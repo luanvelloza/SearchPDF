@@ -104,7 +104,13 @@ def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
     def on_dir_error(rel, exc: OSError) -> None:
         acc.add_failure(FileFailure(rel, FailureReason.READ_ERROR, str(exc)))
 
-    files = list(discover(options.input_dir, recursive=options.recursive, on_error=on_dir_error))
+    files = list(discover(
+        options.input_dir,
+        recursive=options.recursive,
+        include=options.include,
+        exclude=options.exclude,
+        on_error=on_dir_error,
+    ))
     acc.files_found = len(files)
     cloud = [f for f in files if f.cloud_only]
     acc.cloud_files = len(cloud)

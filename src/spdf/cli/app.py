@@ -13,7 +13,7 @@ from typing import Annotated, NoReturn
 import typer
 
 from spdf import __version__
-from spdf.search import run_extract
+from spdf.search import run_extract, validate_target
 from spdf.shared import (
     ExtractOptions,
     GuardViolation,
@@ -95,9 +95,30 @@ def extract(
         str | None,
         typer.Option("--output", "-o", help="Onde salvar o resultado. Padrão: pasta atual."),
     ] = None,
+    no_recursive: Annotated[
+        bool,
+        typer.Option("--no-recursive", "-n", help="Só a pasta de entrada, sem subpastas."),
+    ] = False,
+    include: Annotated[
+        list[str] | None,
+        typer.Option("--include", help="Só caminhos que casem com o padrão (pode repetir)."),
+    ] = None,
+    exclude: Annotated[
+        list[str] | None,
+        typer.Option("--exclude", help="Ignora caminhos que casem com o padrão (pode repetir)."),
+    ] = None,
     skip_cloud: Annotated[
         bool,
         typer.Option("--skip-cloud", help="Não baixa arquivos que estão só na nuvem do OneDrive."),
+    ] = False,
+    exact: Annotated[
+        bool, typer.Option("--exact", help="Busca literal (maiúsculas, acentos e espaços).")
+    ] = False,
+    regex: Annotated[
+        bool, typer.Option("--regex", help="Trata o termo como expressão regular.")
+    ] = False,
+    per_page: Annotated[
+        bool, typer.Option("--per-page", help="Gera um PDF por página encontrada.")
     ] = False,
     workers: Annotated[
         int | None,
@@ -121,8 +142,15 @@ def extract(
 ) -> None:
     """Procura o termo e gera PDFs só com as páginas encontradas."""
     term = _validated_target(target)
+    if exact and regex:
+        _usage_error("--exact e --regex não podem ser usados juntos.")
     if quiet and verbose:
         _usage_error("--quiet e --verbose não podem ser usados juntos.")
+    mode = MatchMode.REGEX if regex else MatchMode.EXACT if exact else MatchMode.NORMALIZED
+    try:
+        validate_target(mode, term)
+    except ValueError as exc:
+        _usage_error(str(exc))
     input_path = _validated_input(input_dir)
     guard = InputGuard(input_path)
     try:
@@ -141,8 +169,12 @@ def extract(
         input_dir=input_path,
         output_dir=output_path,
         started_at=datetime.now(),
-        mode=MatchMode.NORMALIZED,
+        mode=mode,
+        recursive=not no_recursive,
+        include=tuple(include or ()),
+        exclude=tuple(exclude or ()),
         skip_cloud=skip_cloud,
+        per_page=per_page,
         write_report=not no_report,
         dry_run=dry_run,
         workers=workers or os.cpu_count() or 1,

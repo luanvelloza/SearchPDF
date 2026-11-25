@@ -1,5 +1,16 @@
 """Pipes / orchestrator: assembles the pipeline of each subcommand."""
 
+from spdf.matching import build_matcher
 from spdf.search.extract_pipeline import run_extract
+from spdf.shared import MatchMode
 
-__all__ = ["run_extract"]
+
+def validate_target(mode: MatchMode, target: str) -> None:
+    """Raise ValueError if ``target`` is unusable in ``mode`` (e.g. invalid regex).
+
+    Lets the CLI validate before starting without importing the matching filter.
+    """
+    build_matcher(mode, target)
+
+
+__all__ = ["run_extract", "validate_target"]

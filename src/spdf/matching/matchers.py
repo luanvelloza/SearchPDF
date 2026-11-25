@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from typing import Protocol
 
 from spdf.matching.normalize import normalize, normalize_with_map
@@ -37,8 +38,43 @@ class NormalizedMatcher:
         return Match(page_number=page.page_number, snippet=_snippet(page.text[start:end]))
 
 
+class ExactMatcher:
+    """--exact: literal substring of the original text."""
+
+    def __init__(self, target: str) -> None:
+        if not target:
+            raise ValueError("O termo não pode ser vazio")
+        self._target = target
+
+    def match_page(self, page: PageText) -> Match | None:
+        pos = page.text.find(self._target)
+        if pos < 0:
+            return None
+        return Match(page.page_number, _snippet(page.text[pos: pos + len(self._target)]))
+
+
+class RegexMatcher:
+    """--regex: regular expression over the original text (no implicit flags)."""
+
+    def __init__(self, pattern: str) -> None:
+        try:
+            self._regex = re.compile(pattern)
+        except re.error as exc:
+            raise ValueError(f"Expressão regular inválida: {exc}") from exc
+
+    def match_page(self, page: PageText) -> Match | None:
+        for found in self._regex.finditer(page.text):
+            if found.group(0):  # ignore empty matches (e.g. "x*")
+                return Match(page.page_number, _snippet(found.group(0)))
+        return None
+
+
 def build_matcher(mode: MatchMode, target: str) -> Matcher:
-    """Matcher for ``mode`` (ExtractOptions.mode)."""
+    """Matcher for ``mode`` (ExtractOptions.mode). Raises ValueError for invalid targets."""
     if mode is MatchMode.NORMALIZED:
         return NormalizedMatcher(target)
-    raise NotImplementedError(f"modo de busca não suportado: {mode}")
+    if mode is MatchMode.EXACT:
+        return ExactMatcher(target)
+    if mode is MatchMode.REGEX:
+        return RegexMatcher(target)
+    raise ValueError(f"modo de busca não suportado: {mode}")

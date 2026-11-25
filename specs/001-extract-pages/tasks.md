@@ -315,31 +315,31 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T037 [P] [US3] `tests/unit/matching/test_exact_regex_matchers.py`:
+- [X] T037 [P] [US3] `tests/unit/matching/test_exact_regex_matchers.py`:
   - `EXACT`: comparação literal; "Maria Jose" **não** encontra "MARIA JOSÉ", e um termo quebrado por linha não casa;
   - `REGEX`: busca sobre o texto original; o trecho é o `group(0)`; o padrão de CPF encontra as páginas com CPF;
   - regex inválida gera erro ao construir o matcher.
-- [ ] T038 [P] [US3] `tests/unit/discovery/test_filters.py`:
+- [X] T038 [P] [US3] `tests/unit/discovery/test_filters.py`:
   - `--no-recursive` olha só o primeiro nível;
   - `--include` e `--exclude` são aplicados sobre o caminho relativo, podem ser repetidos e combinados, e ignoram maiúsculas e minúsculas;
   - `*2025*` casa com `2025\03-Marco\x.pdf`.
-- [ ] T039 [P] [US3] `tests/unit/export/test_naming_per_page.py`:
+- [X] T039 [P] [US3] `tests/unit/export/test_naming_per_page.py`:
   - `--per-page` gera `<nome>-<termo>-p<NNN>.pdf`, um `ExportResult` por página;
   - dois arquivos de origem com o mesmo nome, ambos com `--per-page`, geram ` (2)` por página, em ordem determinística;
   - com `--regex`, os nomes usam `regex`.
-- [ ] T040 [US3] `tests/integration/test_extract_refinements.py`: cenários 1 a 5 da US3 da [spec](spec.md#user-story-3---refinar-a-busca-e-o-formato-do-resultado-priority-p3), mais as validações `--exact` com `--regex` (código 2), regex inválida (código 2), `-n` combinado com `--include` e `--flat` rejeitado como opção desconhecida (código 2).
+- [X] T040 [US3] `tests/integration/test_extract_refinements.py`: cenários 1 a 5 da US3 da [spec](spec.md#user-story-3---refinar-a-busca-e-o-formato-do-resultado-priority-p3), mais as validações `--exact` com `--regex` (código 2), regex inválida (código 2), `-n` combinado com `--include` e `--flat` rejeitado como opção desconhecida (código 2).
 
 ### Implementation for User Story 3
 
-- [ ] T041 [P] [US3] Estender `src/spdf/matching/matchers.py`:
+- [X] T041 [P] [US3] Estender `src/spdf/matching/matchers.py`:
   - `ExactMatcher` e `RegexMatcher`, que produzem `data-model.md: Match.page_number` e `Match.snippet`;
   - `build_matcher` passa a escolher pelo `data-model.md: ExtractOptions.mode`;
   - o `RegexMatcher` compila o padrão no construtor e lança `ValueError` com a mensagem do `re`.
-- [ ] T042 [P] [US3] Estender `src/spdf/discovery/scanner.py`:
+- [X] T042 [P] [US3] Estender `src/spdf/discovery/scanner.py`:
   - `recursive=False` olha só o primeiro nível (`data-model.md: ExtractOptions.recursive`);
   - filtros `include` e `exclude` com `fnmatch.fnmatch` sobre `PdfFile.relative_path` (`ExtractOptions.include`, `ExtractOptions.exclude`), conforme o [research R7](research.md#r7-descoberta-dos-pdfs).
-- [ ] T043 [P] [US3] Estender `src/spdf/export/writer.py`: com `data-model.md: ExtractOptions.per_page`, gerar um PDF e um `ExportResult` por página, com o nome de `output_file_name(..., page=N)`, mantendo a ordem determinística do `export_all` ([research R10](research.md#r10-exportação-e-nomes)).
-- [ ] T044 [US3] Estender o `extract` em `src/spdf/cli/app.py` com as opções:
+- [X] T043 [P] [US3] Estender `src/spdf/export/writer.py`: com `data-model.md: ExtractOptions.per_page`, gerar um PDF e um `ExportResult` por página, com o nome de `output_file_name(..., page=N)`, mantendo a ordem determinística do `export_all` ([research R10](research.md#r10-exportação-e-nomes)).
+- [X] T044 [US3] Estender o `extract` em `src/spdf/cli/app.py` com as opções:
   - `-n/--no-recursive` (`data-model.md: ExtractOptions.recursive`);
   - `--include` e `--exclude`, repetíveis (`ExtractOptions.include`, `ExtractOptions.exclude`);
   - `--exact` e `--regex` (`ExtractOptions.mode`): os dois juntos saem com código 2, e a regex é compilada antes de começar (inválida sai com código 2);
