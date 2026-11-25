@@ -1,0 +1,21 @@
+# Configurações locais do Claude Code (permissões pessoais; não versionar)
+.claude/settings.local.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Testes e ferramentas
+.pytest_cache/
+.coverage
+htmlcov/
+.import_linter_cache/
+
+# Sistema
+Thumbs.db
+desktop.ini
