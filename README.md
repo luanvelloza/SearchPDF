@@ -92,8 +92,8 @@ O `spdf` foi feito para lidar com documentos que podem virar prova num processo.
 **Requisitos:** Windows 10 ou 11 e Python 3.12 ou mais novo.
 
 ```powershell
-git clone <url-do-repositorio> searchPdf
-cd searchPdf
+git clone https://github.com/luanvelloza/SearchPDF.git
+cd SearchPDF
 python -m venv .venv
 .venv\Scripts\python -m pip install -e .
 .venv\Scripts\spdf --version
