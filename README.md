@@ -1,0 +1,217 @@
+# searchPDF (`spdf`)
+
+**Encontre um nome, CPF ou qualquer texto em milhares de PDFs e receba só as páginas que importam.**
+
+`spdf` é uma ferramenta de linha de comando para Windows. Ela varre uma pasta, e todas as subpastas, procurando um termo dentro dos PDFs. Para cada PDF onde o termo aparece, gera um **PDF novo** contendo apenas as páginas encontradas. Os arquivos originais **nunca são alterados**.
+
+![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
+![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
+![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.0-blue)
+
+---
+
+## O problema
+
+Num departamento de RH, os documentos costumam ficar organizados assim:
+
+```
+RH\
+├── 2025\
+│   ├── 03-Marco\
+│   │   ├── Folha de Pagamento\   (90+ PDFs, 100+ páginas cada)
+│   │   ├── Recibo de Ponto\
+│   │   └── Vale Transporte\
+│   └── 04-Abril\ ...
+└── 2024\ ...
+```
+
+Quando chega um processo trabalhista, alguém precisa reunir **todas as páginas de um funcionário**. Sem uma ferramenta, isso significa abrir PDF por PDF, procurar o nome e imprimir ou exportar página por página. São milhares de arquivos e horas de trabalho.
+
+Com o `spdf`, é um comando:
+
+```powershell
+spdf extract -t "Maria José da Silva" -i "D:\RH" -o "C:\Processos\Caso-Maria"
+```
+
+## O que ele faz
+
+- **Busca recursiva** em todas as subpastas, em qualquer profundidade.
+- **Busca tolerante**: ignora maiúsculas e minúsculas, acentos, espaços repetidos e quebras de linha, então `"maria jose"` encontra `"MARIA  JOSÉ"` mesmo com o nome quebrado entre duas linhas. Também tem busca literal (`--exact`) e por expressão regular (`--regex`).
+- **Um PDF novo por PDF de origem**, só com as páginas encontradas, na ordem original. Ou um PDF por página, com `--per-page`.
+- **Uma pasta de resultado simples**, com nomes que se explicam sozinhos.
+- **`relatorio.csv`**, que abre direto no Excel e registra a origem de cada página e todo arquivo que não pôde ser verificado.
+- **Simulação** com `--dry-run`: mostra onde o termo aparece sem gravar nada.
+- **Processamento paralelo**, usando todos os núcleos do processador.
+- **OneDrive:** arquivos que estão só na nuvem são baixados automaticamente, com aviso de volume. `--skip-cloud` pula esses arquivos.
+
+## Exemplo
+
+```powershell
+PS C:\Processos\Caso-Maria> spdf extract -t "maria jose" -i "D:\RH"
+☁ 37 PDFs estão só na nuvem do OneDrive e serão baixados (2,3 GB). Use --skip-cloud para pular.
+✔ 10.482 PDFs verificados · 1.048.200 páginas
+✔ 37 PDFs baixados do OneDrive (2,3 GB)
+✔ 23 páginas encontradas em 14 PDFs
+⚠ 3.120 páginas sem texto não foram verificadas (PDFs escaneados)
+⚠ 2 PDFs não verificados:
+    2024\12-Dezembro\Folha\folha_dez.pdf — protegido por senha
+    2023\05-Maio\Ponto\ponto_mai.pdf — arquivo corrompido ou inválido
+→ Resultado em: C:\Processos\Caso-Maria\spdf_maria-jose_2026-11-25_0930
+```
+
+O resultado fica numa pasta só:
+
+```
+spdf_maria-jose_2026-11-25_0930\
+├── relatorio.csv
+├── folha-maria-jose.pdf           ← páginas 47 e 82 de 2025\03-Marco\...\folha.pdf
+├── folha-maria-jose (2).pdf       ← página 51 de 2025\04-Abril\...\folha.pdf
+├── ponto_marco-maria-jose.pdf
+└── vt_nov-maria-jose.pdf
+```
+
+Cada arquivo se chama `<nome original>-<termo>.pdf`. Nomes repetidos recebem ` (2)`, ` (3)`, como no Windows, sempre na mesma ordem. O `relatorio.csv` diz de onde veio cada um:
+
+| arquivo_origem | pagina | trecho_encontrado | arquivo_gerado | situacao |
+|---|---|---|---|---|
+| `D:\RH\2025\03-Marco\Folha de Pagamento\folha.pdf` | 47 | MARIA JOSÉ DA SILVA | `folha-maria-jose.pdf` | ok |
+| `D:\RH\2025\04-Abril\Folha de Pagamento\folha.pdf` | 51 | MARIA JOSÉ DA SILVA | `folha-maria-jose (2).pdf` | ok |
+| `D:\RH\2024\12-Dezembro\Folha\folha_dez.pdf` | | | | não verificado: protegido por senha |
+
+## Garantias
+
+O `spdf` foi feito para lidar com documentos que podem virar prova num processo. Por isso, três regras são inegociáveis. Todas estão na [constituição do projeto](.specify/memory/constitution.md) e são verificadas por testes automatizados:
+
+1. **A pasta de entrada é somente leitura.** Nenhum PDF é alterado e nada é criado dentro dela. Se a pasta de saída estiver dentro da entrada, o programa recusa antes de começar. Toda gravação é verificada antes de acontecer e nada é sobrescrito. Os testes comparam o hash de cada arquivo da entrada antes e depois de cada execução.
+2. **Tudo é processado localmente.** Nenhum conteúdo sai da sua máquina, o que é importante para a LGPD.
+3. **Nada se perde em silêncio.** Um PDF corrompido ou com senha não interrompe o lote: ele é pulado, listado no resumo e no relatório, e o código de saída sinaliza que nem tudo foi verificado. Assim, "não encontrei" nunca se confunde com "não consegui olhar tudo".
+
+## Instalação
+
+**Requisitos:** Windows 10 ou 11 e Python 3.12 ou mais novo.
+
+```powershell
+git clone <url-do-repositorio> searchPdf
+cd searchPdf
+python -m venv .venv
+.venv\Scripts\python -m pip install -e .
+.venv\Scripts\spdf --version
+```
+
+Para usar `spdf` de qualquer terminal, ative o ambiente (`.venv\Scripts\Activate.ps1`) ou adicione `.venv\Scripts` ao PATH. Uma forma de instalação mais simples está no [roadmap](docs/ROADMAP.md).
+
+## Uso
+
+```
+spdf extract -t TERMO [-i ENTRADA] [-o SAÍDA] [opções]
+```
+
+Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pode ficar dentro da entrada, o uso típico é abrir o terminal na pasta onde você quer o resultado e apontar `-i` para o arquivo do RH.
+
+| Opção | O que faz |
+|---|---|
+| `-t, --target TEXTO` | O termo a procurar (obrigatório) |
+| `-i, --input PASTA` | Onde procurar (padrão: pasta atual) |
+| `-o, --output PASTA` | Onde salvar o resultado (padrão: pasta atual) |
+| `-n, --no-recursive` | Só a pasta indicada, sem subpastas |
+| `--include` / `--exclude PADRÃO` | Filtra pelo caminho, ex.: `--include "*2025*" --exclude "*backup*"` (pode repetir) |
+| `--exact` | Busca literal (respeita maiúsculas, acentos e espaços) |
+| `--regex` | Termo como expressão regular, ex.: `-t "\d{3}\.\d{3}\.\d{3}-\d{2}" --regex` |
+| `--per-page` | Um PDF por página encontrada |
+| `--dry-run` | Só mostra onde encontrou; não grava nada |
+| `--no-report` | Não gera o `relatorio.csv` |
+| `--skip-cloud` | Não baixa arquivos que estão só na nuvem do OneDrive |
+| `-w, --workers N` | PDFs processados em paralelo (padrão: nº de núcleos) |
+| `-q, --quiet` / `-v, --verbose` | Menos ou mais detalhes no console |
+| `--log ARQUIVO` | Log completo num arquivo |
+
+A referência completa, com todas as regras e exemplos, está em [docs/CLI.md](docs/CLI.md).
+
+### Códigos de saída
+
+| Código | Significado |
+|---|---|
+| `0` | Encontrou, e todos os arquivos foram verificados |
+| `1` | Não encontrou nada, e todos os arquivos foram verificados |
+| `2` | Erro de uso (opção inválida, pasta inexistente, saída dentro da entrada) |
+| `3` | Algum arquivo não pôde ser verificado (corrompido, com senha, falha no download, interrupção). Confira o resumo |
+
+## Desempenho
+
+Medido numa máquina de escritório com 14 núcleos (`pytest -m benchmark -s`):
+
+| | Páginas por segundo |
+|---|---|
+| 1 processo | ~850 |
+| 14 processos | ~5.600 |
+
+Isso dá **cerca de 3 minutos para 1 milhão de páginas** em disco local. Na primeira execução sobre uma pasta do OneDrive, o tempo de download pode dominar.
+
+## Limitações atuais
+
+- **Páginas escaneadas** (imagem, sem camada de texto) ainda não são lidas. O resumo informa quantas existem. OCR opcional é a próxima etapa do roadmap.
+- **Busca aproximada** (tolerar erros de OCR, como `Luis` em vez de `Luiz`) ainda não existe.
+- **Um termo por execução.**
+- **Feito e testado para Windows.**
+
+## Como funciona
+
+O `spdf` segue o estilo arquitetural **pipeline (pipes and filters)**. Cada etapa é um módulo independente, e os módulos só conversam por contratos de dados imutáveis:
+
+```
+discovery ──► extraction ──► matching ──► export + report
+(acha os PDFs) (texto das     (compara    (grava os PDFs novos,
+               páginas)        o termo)    resumo e relatorio.csv)
+```
+
+- A extração e a comparação rodam em **processos paralelos**, um PDF por tarefa.
+- A gravação acontece no processo principal, num único ponto protegido pela trava da entrada.
+- As regras de dependência entre os módulos são verificadas automaticamente com o [import-linter](https://github.com/seddonym/import-linter).
+
+Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus porquês em [docs/adr/](docs/adr/README.md).
+
+**Stack:** [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium, o motor de PDF do Chrome), [Typer](https://typer.tiangolo.com/) e [Rich](https://github.com/Textualize/rich). Todas as dependências têm licença compatível com MIT.
+
+## Roadmap
+
+| Etapa | Estado |
+|---|---|
+| 001: Extrair páginas por termo | ✅ v0.1.0 |
+| 002: OCR opcional para páginas escaneadas, com cache | ⏳ Planejada |
+| 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ⏳ Planejada |
+| 005: Instalação simplificada | ⏳ Planejada |
+| 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ⏳ Planejada |
+
+Detalhes e próximas melhorias em [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Desenvolvimento
+
+O projeto é desenvolvido com **desenvolvimento guiado por especificação**, usando o [Spec Kit](https://github.com/github/spec-kit). Cada funcionalidade tem spec, plano, pesquisa, contratos e tarefas em [`specs/`](specs/) antes de qualquer código.
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python -m pip install -e ".[dev]"
+
+.venv\Scripts\python -m pytest              # unidade, integração e arquitetura
+.venv\Scripts\lint-imports                  # regras de dependência entre os módulos
+.venv\Scripts\python -m pytest -m benchmark -s
+.venv\Scripts\python scripts\make_sample.py C:\spdf-teste\RH   # massa de teste manual
+```
+
+| Documento | Conteúdo |
+|---|---|
+| [Constituição](.specify/memory/constitution.md) | Princípios inegociáveis do projeto |
+| [docs/CLI.md](docs/CLI.md) | Referência completa da linha de comando |
+| [docs/ARQUITETURA.md](docs/ARQUITETURA.md) | Estilo, módulos, contratos e fitness functions |
+| [docs/adr/](docs/adr/README.md) | Registro das decisões de arquitetura |
+| [specs/001-extract-pages/](specs/001-extract-pages/spec.md) | Spec, plano, pesquisa e validação da v0.1.0 |
+| [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
+
+## Contribuindo
+
+Contribuições são bem-vindas. Antes de começar, leia o [CONTRIBUTING.md](CONTRIBUTING.md). Os commits seguem o Conventional Commits (em inglês), as versões seguem SemVer, e nenhuma mudança pode quebrar a regra número um: **a pasta de entrada é somente leitura**.
+
+## Licença
+
+MIT.

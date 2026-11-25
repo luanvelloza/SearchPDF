@@ -6,6 +6,7 @@ build-backend = "hatchling.build"
 name = "spdf"
 dynamic = ["version"]
 description = "Search PDFs recursively for a term and extract the matching pages into new PDFs."
+readme = "README.md"
 requires-python = ">=3.12"
 license = "MIT"
 dependencies = [
