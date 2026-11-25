@@ -123,10 +123,10 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 ## Phase 3: User Story 1 — Extrair as páginas de um funcionário de todo o arquivo (Priority: P1) 🎯 MVP
 
-**Goal**: `spdf extract -t TERMO [-i] [-o]` varre a entrada recursivamente, encontra as páginas com o termo (modo tolerante) e grava um PDF novo por PDF de origem numa pasta de execução fora da entrada, espelhando as subpastas. Mostra progresso e resumo, baixa arquivos do OneDrive com aviso (ou pula com `--skip-cloud`) e nunca toca na entrada.
+**Goal**: `spdf extract -t TERMO [-i] [-o]` varre a entrada recursivamente, encontra as páginas com o termo (modo tolerante) e grava um PDF novo por PDF de origem (`<nome original>-<termo>.pdf`) diretamente numa pasta de execução única, fora da entrada. Nomes repetidos recebem ` (2)`, ` (3)` em ordem determinística. Mostra progresso e resumo, baixa arquivos do OneDrive com aviso (ou pula com `--skip-cloud`) e nunca toca na entrada.
 
 **Independent Test**: em `sample_tree`, rodar `spdf extract -t "maria jose" -i <RH> -o <saida>` e verificar:
-- a pasta `spdf_maria-jose_<data-hora>` contém exatamente as páginas esperadas, na estrutura espelhada;
+- a pasta `spdf_maria-jose_<data-hora>` contém, sem subpastas, os arquivos `<nome>-maria-jose.pdf` (com ` (2)` para nomes repetidos) e exatamente as páginas esperadas;
 - o resumo informa os PDFs com falha e as páginas sem texto;
 - o código de saída é `3`, por causa dos PDFs com senha e corrompido;
 - a entrada está idêntica.
@@ -155,13 +155,16 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - um termo repetido na mesma página gera um único `Match`.
 - [ ] T018 [P] [US1] `tests/unit/export/test_naming.py` e `tests/unit/export/test_writer.py`:
   - a pasta da execução segue a sanitização do [research R10](research.md#r10-exportação-e-nomes), com data-hora em minutos (`data-model.md: ExtractOptions.started_at`);
-  - a pasta só é criada na primeira gravação;
-  - pastas e arquivos que já existem recebem sufixo `_2`, `_3`;
+  - o nome do arquivo é `<nome original>-<termo>.pdf`; com `MatchMode.REGEX`, o termo vira `regex`; nomes com mais de 200 caracteres encurtam só a parte do nome original (`data-model.md: ExportResult.output_path`);
+  - a pasta só é criada na primeira gravação, e todos os arquivos ficam diretamente nela, sem subpastas;
+  - pastas e arquivos que já existem recebem sufixo ` (2)`, ` (3)`;
+  - dois `FileResult` cujos nomes colidem são numerados pela ordem de `PdfFile.relative_path`, qualquer que seja a ordem em que foram entregues;
   - as páginas copiadas ficam na ordem original (`data-model.md: ExportResult.pages`);
   - nada é sobrescrito;
   - um destino dentro da entrada é recusado pela trava.
-- [ ] T019 [US1] `tests/integration/test_extract_basic.py`: cenários 1 a 7 da US1 da [spec](spec.md#user-story-1---extrair-as-páginas-de-um-funcionário-de-todo-o-arquivo-priority-p1), usando `sample_tree` e `run_spdf`:
-  - estrutura espelhada com só as páginas esperadas;
+- [ ] T019 [US1] `tests/integration/test_extract_basic.py`: cenários 1 a 7 e 9 da US1 da [spec](spec.md#user-story-1---extrair-as-páginas-de-um-funcionário-de-todo-o-arquivo-priority-p1), usando `sample_tree` e `run_spdf`:
+  - pasta única, sem subpastas, com arquivos `<nome>-<termo>.pdf` contendo só as páginas esperadas;
+  - os dois `folha.pdf` de pastas diferentes geram `folha-<termo>.pdf` e `folha-<termo> (2).pdf`, com a mesma numeração em duas execuções seguidas;
   - o nome quebrado em linha é encontrado;
   - sem `--output`, a saída vai para o diretório atual (`cwd` do subprocesso);
   - saída dentro da entrada é recusada nas três grafias do [quickstart Q2](quickstart.md#q2--saída-dentro-da-entrada-é-recusada-us1-cenário-4), com código 2 e nada criado;
@@ -203,12 +206,15 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
     - devolve no máximo um `Match` por página, em `FileResult.matches`;
     - captura qualquer exceção como `FileResult.failure` via `classify_failure`, com `matches=()`.
 - [ ] T026 [P] [US1] Implementar `src/spdf/export/naming.py` conforme o [research R10](research.md#r10-exportação-e-nomes):
-  - `run_dir_name(target, started_at)`: sanitização e corte em 40 caracteres (`data-model.md: ExtractOptions.started_at`);
-  - `unique_path(path)`: sufixos `_2`, `_3`;
-  - `mirrored_path(run_dir, relative_path)`.
+  - `sanitize_term(target, mode)`: troca de caracteres inválidos, espaços por `-`, corte em 40 caracteres; `regex` para `MatchMode.REGEX` (`data-model.md: ExtractOptions.mode`);
+  - `run_dir_name(term, started_at)`: `spdf_<termo>_<AAAA-MM-DD_HHMM>` (`data-model.md: ExtractOptions.started_at`);
+  - `output_file_name(relative_path, term, page=None)`: `<nome original sem extensão>-<termo>[-p<NNN>].pdf`, encurtando a parte do nome original para no máximo 200 caracteres no total (`data-model.md: ExportResult.output_path`);
+  - `unique_path(path)`: sufixos no padrão do Windows, ` (2)`, ` (3)`.
 - [ ] T027 [US1] Implementar `src/spdf/export/writer.py` com a classe `Exporter(options, guard)`. Depende de T007 e T026. Expor `Exporter` em `src/spdf/export/__init__.py`.
+  - `export_all(file_results) -> list[ExportResult]`: ordena os resultados por `data-model.md: PdfFile.relative_path` e chama `export` para cada um, em ordem. É isso que torna a numeração ` (2)` determinística (`data-model.md: ExportResult`).
   - `export(file_result) -> list[ExportResult]`:
     - cria a pasta da execução sob `data-model.md: ExtractOptions.output_dir` só na primeira chamada com matches, com sufixo se ela existir;
+    - grava diretamente na pasta da execução, com o nome de `output_file_name`;
     - chama `guard.check_write_target` antes de cada gravação;
     - abre a origem com `rb` e cria um `PdfDocument.new()`;
     - copia as páginas em ordem com `import_pages`;
@@ -228,9 +234,9 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - calcular `data-model.md: RunReport.cloud_files` e `RunReport.cloud_bytes` e chamar `ui.cloud_warning`;
   - com `data-model.md: ExtractOptions.skip_cloud`, converter os arquivos só na nuvem em `FailureReason.CLOUD_SKIPPED`;
   - criar o `ProcessPoolExecutor(max_workers=options.workers, initializer=init_worker)` (`data-model.md: ExtractOptions.workers`), com no máximo `2 × workers` tarefas em voo;
-  - no processo principal, para cada resultado: `accumulator.add`, `exporter.export` e `ui.advance`;
+  - no processo principal, para cada resultado que chega: `accumulator.add` e `ui.advance`, guardando o `FileResult`;
   - em `KeyboardInterrupt`: `shutdown(cancel_futures=True)`, os pendentes viram `FailureReason.INTERRUPTED` e `RunReport.interrupted=True`;
-  - no `finally`, chamar `ui.summary`;
+  - no `finally`: `exporter.export_all(resultados coletados)`, que exporta inclusive após interrupção; os `ExportResult` vão para o acumulador e então é chamado `ui.summary`;
   - devolver o `RunReport`.
 - [ ] T030 [US1] Implementar o subcomando `extract` em `src/spdf/cli/app.py`. Depende de T029.
   - **Opções:**
@@ -303,9 +309,9 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 ## Phase 5: User Story 3 — Refinar a busca e o formato do resultado (Priority: P3)
 
-**Goal**: `--no-recursive`, `--include`/`--exclude`, `--exact`, `--regex`, `--per-page` e `--flat`.
+**Goal**: `--no-recursive`, `--include`/`--exclude`, `--exact`, `--regex` e `--per-page`.
 
-**Independent Test**: em `sample_tree`, cada opção produz o resultado descrito nos cenários 1 a 6 da US3, comparado com a execução padrão.
+**Independent Test**: em `sample_tree`, cada opção produz o resultado descrito nos cenários 1 a 5 da US3, comparado com a execução padrão.
 
 ### Tests for User Story 3 ⚠️
 
@@ -317,13 +323,11 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - `--no-recursive` olha só o primeiro nível;
   - `--include` e `--exclude` são aplicados sobre o caminho relativo, podem ser repetidos e combinados, e ignoram maiúsculas e minúsculas;
   - `*2025*` casa com `2025\03-Marco\x.pdf`.
-- [ ] T039 [P] [US3] `tests/unit/export/test_naming_variants.py`:
-  - `--per-page` gera `<nome>_p<NNN>.pdf`, um `ExportResult` por página;
-  - `--flat` une as partes do caminho com `_`;
-  - um nome com mais de 200 caracteres é truncado e recebe um hash de 8 caracteres, continuando único;
-  - `--flat` com `--per-page` funciona junto;
-  - arquivos com o mesmo nome em pastas diferentes não colidem.
-- [ ] T040 [US3] `tests/integration/test_extract_refinements.py`: cenários 1 a 6 da US3 da [spec](spec.md#user-story-3---refinar-a-busca-e-o-formato-do-resultado-priority-p3), mais as validações `--exact` com `--regex` (código 2), regex inválida (código 2) e `-n` combinado com `--include`.
+- [ ] T039 [P] [US3] `tests/unit/export/test_naming_per_page.py`:
+  - `--per-page` gera `<nome>-<termo>-p<NNN>.pdf`, um `ExportResult` por página;
+  - dois arquivos de origem com o mesmo nome, ambos com `--per-page`, geram ` (2)` por página, em ordem determinística;
+  - com `--regex`, os nomes usam `regex`.
+- [ ] T040 [US3] `tests/integration/test_extract_refinements.py`: cenários 1 a 5 da US3 da [spec](spec.md#user-story-3---refinar-a-busca-e-o-formato-do-resultado-priority-p3), mais as validações `--exact` com `--regex` (código 2), regex inválida (código 2), `-n` combinado com `--include` e `--flat` rejeitado como opção desconhecida (código 2).
 
 ### Implementation for User Story 3
 
@@ -334,14 +338,12 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 - [ ] T042 [P] [US3] Estender `src/spdf/discovery/scanner.py`:
   - `recursive=False` olha só o primeiro nível (`data-model.md: ExtractOptions.recursive`);
   - filtros `include` e `exclude` com `fnmatch.fnmatch` sobre `PdfFile.relative_path` (`ExtractOptions.include`, `ExtractOptions.exclude`), conforme o [research R7](research.md#r7-descoberta-dos-pdfs).
-- [ ] T043 [P] [US3] Estender `src/spdf/export/naming.py` e `src/spdf/export/writer.py`:
-  - com `data-model.md: ExtractOptions.per_page`, um PDF e um `ExportResult` por página;
-  - com `ExtractOptions.flat`, o nome achatado com truncamento e hash, conforme o [research R10](research.md#r10-exportação-e-nomes).
+- [ ] T043 [P] [US3] Estender `src/spdf/export/writer.py`: com `data-model.md: ExtractOptions.per_page`, gerar um PDF e um `ExportResult` por página, com o nome de `output_file_name(..., page=N)`, mantendo a ordem determinística do `export_all` ([research R10](research.md#r10-exportação-e-nomes)).
 - [ ] T044 [US3] Estender o `extract` em `src/spdf/cli/app.py` com as opções:
   - `-n/--no-recursive` (`data-model.md: ExtractOptions.recursive`);
   - `--include` e `--exclude`, repetíveis (`ExtractOptions.include`, `ExtractOptions.exclude`);
   - `--exact` e `--regex` (`ExtractOptions.mode`): os dois juntos saem com código 2, e a regex é compilada antes de começar (inválida sai com código 2);
-  - `--per-page` (`ExtractOptions.per_page`) e `--flat` (`ExtractOptions.flat`).
+  - `--per-page` (`ExtractOptions.per_page`).
 
   Repassar `recursive`, `include` e `exclude` ao `discover` no `src/spdf/search/extract_pipeline.py`.
 

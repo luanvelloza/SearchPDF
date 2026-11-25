@@ -147,7 +147,8 @@ O mínimo 3.12 vem de `os.DirEntry.is_junction()` (R7). Todas as licenças são 
 - **Pool:** `concurrent.futures.ProcessPoolExecutor` com `max_workers = --workers` (padrão `os.cpu_count()`). Unidade de trabalho = 1 PDF.
 - **Worker:** função de módulo (serializável), que abre o PDF, extrai, compara e devolve um `FileResult` pequeno, com os matches e as contagens, mas sem o texto completo.
 - **Memória:** no máximo `2 × workers` tarefas em voo, para não enfileirar 10 mil futures de uma vez.
-- **Ctrl+C:** os workers ignoram SIGINT (via `initializer`). No processo principal, `KeyboardInterrupt` executa `shutdown(cancel_futures=True)`, conclui a gravação em andamento e gera o resumo marcado como interrompido. Execução interrompida termina com código **3** (nem todos os arquivos foram verificados).
+- **Ctrl+C:** os workers ignoram SIGINT (via `initializer`). No processo principal, `KeyboardInterrupt` executa `shutdown(cancel_futures=True)`, exporta os resultados já coletados (R10) e gera o resumo marcado como interrompido. Execução interrompida termina com código **3** (nem todos os arquivos foram verificados).
+- **Exportação depois do processamento:** os `FileResult` são guardados em memória e exportados ao final, em ordem de caminho de origem (R10).
 - **Spawn:** no Windows os processos são criados por *spawn*; o ponto de entrada fica protegido em `__main__`, e o *console script* do pip já cuida disso.
 
 **Justificativa:** o PDFium não é thread-safe (ADR 0009), então o paralelismo é por processo. Também contorna o GIL na extração.
@@ -159,17 +160,26 @@ O mínimo 3.12 vem de `os.DirEntry.is_junction()` (R7). Todas as licenças são 
 ## R10. Exportação e nomes
 
 **Decisão:**
-- **Pasta da execução:** `spdf_<termo>_<AAAA-MM-DD_HHMM>`, criada **só na primeira gravação** (FR-023). O termo é sanitizado: troca `<>:"/\|?*` e controles por `_`, espaços por `-`, e corta em 40 caracteres. Se a pasta existir, recebe sufixo `_2`, `_3`...
-- **Nome padrão:** mesmo nome do PDF de origem, no mesmo caminho relativo.
-- **`--per-page`:** `<nome>_p<NNN>.pdf`, com número de 3 dígitos ou mais.
-- **`--flat`:** partes do caminho relativo unidas por `_`. Se um nome passar de 200 caracteres, é truncado e recebe 8 caracteres de hash do caminho, para continuar único.
-- **Nunca sobrescrever:** gravar com `open(destino, "xb")` (criação exclusiva, já testada); em `FileExistsError`, tentar `_2`, `_3`...
+- **Termo sanitizado** (usado na pasta e nos arquivos): o termo como foi digitado, com `<>:"/\|?*` e caracteres de controle trocados por `_`, espaços por `-` e corte em 40 caracteres. Com `--regex`, usa-se a palavra `regex` no lugar do termo.
+- **Pasta da execução:** `spdf_<termo>_<AAAA-MM-DD_HHMM>`, criada **só na primeira gravação** (FR-023). Se já existir, recebe ` (2)`, ` (3)`...
+- **Layout:** todos os PDFs ficam **diretamente** na pasta da execução, sem subpastas.
+- **Nome do arquivo:** `<nome original sem extensão>-<termo>.pdf` (ex.: `folha_lote2-maria-jose.pdf`).
+- **`--per-page`:** `<nome original>-<termo>-p<NNN>.pdf`, com número de 3 dígitos ou mais.
+- **Nomes repetidos:** sufixo no padrão do Windows, `<nome> (2).pdf`, `<nome> (3).pdf`...
+- **Nome longo:** se o nome final passar de 200 caracteres, a parte do nome original é encurtada. O termo, o número da página e o sufixo são preservados.
+- **Numeração determinística:** a exportação acontece **depois** do processamento, percorrendo os resultados em ordem de `PdfFile.relative_path` e, dentro de cada arquivo, de página. Assim `folha-maria-jose.pdf` é sempre o de março e `folha-maria-jose (2).pdf` sempre o de abril, mesmo com os workers terminando em ordem aleatória. Após Ctrl+C, os resultados já coletados são exportados do mesmo jeito.
+- **Nunca sobrescrever:** gravar com `open(destino, "xb")` (criação exclusiva, já testada); em `FileExistsError`, tentar o próximo sufixo.
 - **Ordem das páginas:** as páginas mantêm a ordem original.
 - **Onde grava:** a exportação roda no processo principal, que reabre o PDF de origem para copiar as páginas (ARQUITETURA §7).
+- **Rastreabilidade:** como o nome não carrega mais a pasta de origem, o `relatorio.csv` é a referência de origem de cada arquivo gerado (coluna `arquivo_origem` ao lado de `arquivo_gerado`).
 
-**Justificativa:** criação exclusiva elimina o risco de sobrescrever, mesmo em condição de corrida.
+**Justificativa:** é o layout pedido pelo usuário, com uma pasta só e nomes curtos e reconhecíveis. A criação exclusiva elimina o risco de sobrescrever, e a exportação ordenada torna a numeração previsível. Guardar os `Match`es até o fim custa pouca memória (só números de página e trechos).
 
-**Alternativas:** checar `exists()` antes de gravar (sujeito a corrida); gravar nos workers (espalharia a escrita e a trava).
+**Alternativas:**
+- espelhar a estrutura de pastas da entrada: o padrão original, trocado a pedido do usuário por ser aninhado demais para poucos arquivos;
+- embutir o caminho de origem no nome (`2025_03-Marco_..._folha.pdf`, o antigo `--flat`): rejeitado pelo usuário, que prefere nomes curtos;
+- exportar conforme os resultados chegam: numeração ` (2)` imprevisível;
+- checar `exists()` antes de gravar: sujeito a corrida.
 
 ---
 

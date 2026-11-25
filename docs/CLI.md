@@ -143,10 +143,16 @@ O texto obtido por OCR fica em cache em `%LOCALAPPDATA%\spdf` (fora da pasta de 
 
 | Opção | Padrão | Descrição | Etapa |
 |---|---|---|---|
-| `--per-page` | desligado | Gera **um PDF por página** encontrada, em vez de um por PDF de origem | 001 |
-| `--flat` | desligado | Salva tudo numa pasta só, com o caminho de origem embutido no nome (`2025_03-Marco_Folha_folha.pdf`) | 001 |
+| `--per-page` | desligado | Gera **um PDF por página** encontrada (`<nome>-<termo>-p047.pdf`), em vez de um por PDF de origem | 001 |
 | `--no-report` | desligado | Não gera o `relatorio.csv` | 001 |
 | `--dry-run` | desligado | Só **lista** onde encontrou; não gera nenhum arquivo | 001 |
+
+**Como os arquivos são nomeados:**
+- Tudo fica numa **pasta só**, sem subpastas: `spdf_<termo>_<data-hora>\`.
+- Cada PDF gerado se chama **`<nome original>-<termo>.pdf`**. Ex.: `folha_lote2.pdf` buscado por `"maria jose"` vira `folha_lote2-maria-jose.pdf`.
+- **Nomes repetidos** (o mesmo `folha.pdf` em março e em abril) ganham ` (2)`, ` (3)`, como no Windows: `folha-maria-jose.pdf` e `folha-maria-jose (2).pdf`. A numeração segue a ordem das pastas de origem e é sempre a mesma.
+- De onde veio cada arquivo está no **`relatorio.csv`**.
+- Com `--regex`, o nome usa `regex` no lugar do termo (`folha_lote2-regex.pdf`).
 
 ### Execução
 
@@ -170,7 +176,7 @@ O texto obtido por OCR fica em cache em `%LOCALAPPDATA%\spdf` (fora da pasta de 
 **Proteção da saída:**
 - Cada execução cria sua própria subpasta `spdf_<termo>_<data-hora>\`.
 - Se nada for encontrado, nenhuma pasta é criada.
-- Nunca sobrescreve um arquivo ou pasta existente: adiciona `_2`, `_3`, ...
+- Nunca sobrescreve um arquivo ou pasta existente: adiciona ` (2)`, ` (3)`, ... como o Windows.
 
 **Windows:**
 - Caminhos digitados com barra no final (`"D:\RH\"`), que o Windows entrega como `D:\RH"`, são corrigidos automaticamente.
@@ -202,18 +208,11 @@ spdf extract --target "Maria Jose" --input "D:\RH" --ocr --fuzzy
 ```
 C:\Processos\spdf_Maria-Jose_2026-11-24_0930\
 ├── relatorio.csv
-├── 2025\
-│   ├── 03-Marco\
-│   │   ├── Folha de Pagamento\
-│   │   │   └── folha_lote2.pdf          ← páginas 47 e 82 (exatas)
-│   │   └── Recibo de Ponto\
-│   │       └── ponto_marco.pdf          ← página 12 (exata, via OCR)
-│   └── ...
+├── folha_lote2-Maria-Jose.pdf           ← páginas 47 e 82 (exatas)
+├── folha_lote2-Maria-Jose (2).pdf       ← outro folha_lote2.pdf, de abril
+├── ponto_marco-Maria-Jose.pdf           ← página 12 (exata, via OCR)
 └── aproximados\
-    └── 2025\
-        └── 04-Abril\
-            └── Recibo de Ponto\
-                └── ponto_abril.pdf      ← página 30 (89%), revisar!
+    └── ponto_abril-Maria-Jose.pdf       ← página 30 (89%), revisar!
 ```
 
 Se um mesmo PDF de origem tiver páginas exatas e aproximadas, as exatas vão para a pasta principal e as aproximadas para `aproximados\`.
@@ -222,10 +221,11 @@ Se um mesmo PDF de origem tiver páginas exatas e aproximadas, as exatas vão pa
 
 | arquivo_origem | pagina | tipo | trecho_encontrado | similaridade | via_ocr | arquivo_gerado | situacao |
 |---|---|---|---|---|---|---|---|
-| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 47 | exato | MARIA JOSÉ | 100% | não | `2025\03-Marco\...\folha_lote2.pdf` | ok |
-| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 82 | exato | MARIA JOSÉ | 100% | não | `2025\03-Marco\...\folha_lote2.pdf` | ok |
-| `D:\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf` | 12 | exato | Maria Jose | 100% | sim | `2025\03-Marco\...\ponto_marco.pdf` | ok |
-| `D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf` | 30 | aproximado | Mraia Jose | 89% | sim | `aproximados\2025\04-Abril\...\ponto_abril.pdf` | ok |
+| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 47 | exato | MARIA JOSÉ | 100% | não | `folha_lote2-Maria-Jose.pdf` | ok |
+| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 82 | exato | MARIA JOSÉ | 100% | não | `folha_lote2-Maria-Jose.pdf` | ok |
+| `D:\RH\2025\04-Abril\Folha de Pagamento\folha_lote2.pdf` | 51 | exato | MARIA JOSÉ | 100% | não | `folha_lote2-Maria-Jose (2).pdf` | ok |
+| `D:\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf` | 12 | exato | Maria Jose | 100% | sim | `ponto_marco-Maria-Jose.pdf` | ok |
+| `D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf` | 30 | aproximado | Mraia Jose | 89% | sim | `aproximados\ponto_abril-Maria-Jose.pdf` | ok |
 | `D:\RH\2024\12-Dezembro\Folha\folha_dez.pdf` | | | | | | | não verificado: protegido por senha |
 
 Na 001 o relatório tem só as colunas `arquivo_origem`, `pagina`, `trecho_encontrado`, `arquivo_gerado` e `situacao`. As colunas `tipo`, `similaridade` e `via_ocr` chegam com as etapas 002 e 003.

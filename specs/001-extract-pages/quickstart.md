@@ -69,7 +69,8 @@ $LASTEXITCODE
 
 **Esperado:**
 - código `3`, porque a massa contém PDFs com senha e corrompido (sem eles, seria `0`);
-- `.\saida\spdf_maria-jose_<data-hora>\` espelhando as subpastas;
+- `.\saida\spdf_maria-jose_<data-hora>\` com todos os PDFs diretamente nela, sem subpastas, cada um chamado `<nome original>-maria-jose.pdf`;
+- os dois `folha.pdf` de pastas diferentes geram `folha-maria-jose.pdf` (o de caminho menor na ordem) e `folha-maria-jose (2).pdf`, e o relatório indica a origem de cada um;
 - cada PDF gerado com **só** as páginas esperadas, na ordem original;
 - o nome quebrado em linha também foi encontrado;
 - o resumo lista os 2 PDFs não verificados com o motivo e informa as páginas sem texto.
@@ -113,17 +114,15 @@ spdf extract -t "termo que nao existe" -i .\RH -o .\saida ; $LASTEXITCODE
 | `spdf extract -t "maria jose" -i .\RH -o .\saida -n` | Só os PDFs na raiz de `RH` |
 | `spdf extract -t "maria jose" -i .\RH -o .\saida --include "*2025*" --exclude "*backup*"` | Só 2025, sem a pasta `backup` |
 | `spdf extract -t "Maria Jose" -i .\RH -o .\saida --exact` | Não encontra "MARIA JOSÉ" |
-| `spdf extract -t "\d{3}\.\d{3}\.\d{3}-\d{2}" -i .\RH -o .\saida --regex` | Todas as páginas com CPF |
-| `spdf extract -t "maria jose" -i .\RH -o .\saida --per-page` | Um PDF de 1 página por ocorrência (`_pNNN.pdf`) |
-| `spdf extract -t "maria jose" -i .\RH -o .\saida --flat` | Uma pasta só, sem colisões entre nomes repetidos |
-| `spdf extract -t "a" -t "b"` | Código `2`, "apenas um `--target`" |
+| `spdf extract -t "\d{3}\.\d{3}\.\d{3}-\d{2}" -i .\RH -o .\saida --regex` | Todas as páginas com CPF, em arquivos `<nome>-regex.pdf` |
+| `spdf extract -t "maria jose" -i .\RH -o .\saida --per-page` | Um PDF de 1 página por ocorrência (`<nome>-maria-jose-pNNN.pdf`) || `spdf extract -t "a" -t "b"` | Código `2`, "apenas um `--target`" |
 | `spdf extract -t "x" --exact --regex` | Código `2` |
 
 ### Q6 — Nunca sobrescrever
 
 Rode o Q1 duas vezes no mesmo minuto.
 
-**Esperado:** a segunda pasta recebe o sufixo `_2`; a primeira continua intacta.
+**Esperado:** a segunda pasta recebe o sufixo ` (2)`; a primeira continua intacta. Dentro das duas, a numeração dos nomes repetidos é idêntica.
 
 ### Q7 — Interrupção
 

@@ -8,7 +8,7 @@
 
 ## Summary
 
-Entregar o subcomando `spdf extract`. Ele varre recursivamente uma pasta de entrada **somente leitura**, extrai o texto de cada página dos PDFs (sem OCR), compara com um termo (modo tolerante, `--exact` ou `--regex`) e grava, numa pasta de resultado nova fora da entrada, um PDF novo por PDF de origem contendo só as páginas encontradas, mais um `relatorio.csv`.
+Entregar o subcomando `spdf extract`. Ele varre recursivamente uma pasta de entrada **somente leitura**, extrai o texto de cada página dos PDFs (sem OCR), compara com um termo (modo tolerante, `--exact` ou `--regex`) e grava, numa pasta de resultado única e nova fora da entrada, um PDF novo por PDF de origem (`<nome original>-<termo>.pdf`) contendo só as páginas encontradas, mais um `relatorio.csv`.
 
 A abordagem técnica segue o estilo **pipeline** ([ARQUITETURA](../../docs/ARQUITETURA.md)):
 - `discovery` produz os PDFs;
@@ -117,7 +117,7 @@ src/spdf/
 │   └── matchers.py            #   Normalized / Exact / Regex
 ├── export/                    # CONSUMIDOR: PDFs
 │   ├── __init__.py            #   expõe: Exporter
-│   ├── naming.py              #   pasta da execução, --per-page, --flat, sufixos
+│   ├── naming.py              #   pasta da execução, <nome>-<termo>.pdf, --per-page, sufixos " (N)"
 │   └── writer.py              #   import_pages + gravação exclusiva
 ├── report/                    # CONSUMIDOR: console + CSV
 │   ├── __init__.py            #   expõe: ConsoleUI, write_csv(), build_run_report()

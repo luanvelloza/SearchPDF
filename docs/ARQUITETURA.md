@@ -142,14 +142,16 @@ search: discovery produz a lista de PdfFile (rápido, só metadados)
         ├──► [processo worker 2] ...
         └──► [processo worker N] ...
         │
-processo principal: recebe resultados conforme chegam
+processo principal: recebe resultados conforme chegam ──► report (progresso)
+        │
+        ao final (ou após Ctrl+C), em ordem de caminho de origem:
         ├──► export  (grava PDFs: único ponto de escrita, passa pelo InputGuard)
-        └──► report  (progresso, resumo, relatorio.csv)
+        └──► report  (resumo, relatorio.csv)
 ```
 
 Decisões:
 - **Unidade de paralelismo = um PDF.** Cada worker abre um PDF, extrai e compara, e devolve só os `Match`es e falhas (dados pequenos).
-- **Exportação no processo principal.** Toda escrita passa por um único lugar, o que centraliza a trava da entrada e evita gravações concorrentes. Exportar só as páginas encontradas é barato perto de ler 1 milhão de páginas.
+- **Exportação no processo principal, no fim e em ordem.** Toda escrita passa por um único lugar, o que centraliza a trava da entrada e evita gravações concorrentes. Os resultados são exportados depois do processamento, em ordem de caminho de origem, para que a numeração ` (2)` dos nomes repetidos seja sempre a mesma. Exportar só as páginas encontradas é barato perto de ler 1 milhão de páginas.
 - **Falha isolada.** Uma exceção num PDF vira um `FileFailure` e o lote continua (Princípio III).
 - **Ctrl+C.** O processo principal para de distribuir trabalho, finaliza os PDFs já em gravação e gera o resumo marcado como interrompido.
 

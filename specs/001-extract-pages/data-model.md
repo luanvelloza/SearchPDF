@@ -7,6 +7,7 @@ Os dados que passam pelos *pipes* do pipeline ([ARQUITETURA §5](../../docs/ARQU
 ```
 ExtractOptions ──► discovery ──► PdfFile ──► [worker: extraction + matching] ──► FileResult
                                                                                     │
+                                     (coletados e ordenados por caminho de origem)  │
                                      export ◄── Match ◄─────────────────────────────┤
                                        │                                            │
                                   ExportResult ──► report ◄── FileFailure ◄─────────┘
@@ -31,7 +32,6 @@ Configuração validada de uma execução de `spdf extract`. É montada pelo `cl
 | `exclude` | `tuple[str, ...]` | `--exclude` (repetível) | padrões `fnmatch` |
 | `skip_cloud` | `bool` | `--skip-cloud` | padrão `False` |
 | `per_page` | `bool` | `--per-page` | — |
-| `flat` | `bool` | `--flat` | — |
 | `write_report` | `bool` | `--no-report` | padrão `True` |
 | `dry_run` | `bool` | `--dry-run` | — |
 | `workers` | `int` | `--workers` | ≥ 1; padrão `os.cpu_count()` |
@@ -50,7 +50,7 @@ Um PDF descoberto na entrada. É produzido por `discovery`.
 | Campo | Tipo | Descrição |
 |---|---|---|
 | `path` | `Path` | Caminho absoluto (forma estendida `\\?\` aplicada só na E/S) |
-| `relative_path` | `PurePath` | Caminho relativo a `input_dir`. Usado para espelhar a estrutura, nos filtros e na ordenação |
+| `relative_path` | `PurePath` | Caminho relativo a `input_dir`. Usado nos filtros, no relatório e na ordenação que define a numeração ` (2)` dos nomes repetidos |
 | `size` | `int` | Tamanho lógico em bytes (vale também para arquivos só na nuvem) |
 | `cloud_only` | `bool` | `True` se os atributos indicam arquivo só na nuvem (research R5) |
 
@@ -147,11 +147,12 @@ Um PDF gravado por `export`.
 |---|---|---|
 | `source` | `PurePath` | `relative_path` do PDF de origem |
 | `pages` | `tuple[int, ...]` | Páginas copiadas (base 1, ordem original) |
-| `output_path` | `Path` | Caminho final gravado (já com sufixo `_2`… se houve conflito) |
+| `output_path` | `Path` | Caminho final gravado, diretamente na pasta da execução: `<nome original>-<termo>[-p<NNN>][ (N)].pdf` (research R10) |
 
 **Regras:**
 - Com `--per-page`, há um `ExportResult` por página.
 - O destino nunca está dentro de `input_dir`, nunca é um arquivo de origem e nunca sobrescreve nada (gravado com criação exclusiva).
+- Os `ExportResult` são produzidos **em ordem** de `PdfFile.relative_path` e, dentro de cada arquivo, de página, depois que todos os `FileResult` foram coletados. É essa ordem que define quem recebe ` (2)`, ` (3)`.
 - Uma falha de gravação vira mensagem no resumo e no log. A entrada continua intacta.
 
 ---

@@ -14,15 +14,18 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
 | 007 | Modo pesquisa (`spdf find`) | ⏳ Planejada | — |
 
-Melhorias sem número ainda: vários `--target` na mesma execução; incluir a página seguinte quando um funcionário ocupa duas páginas.
+Melhorias sem número ainda:
+- vários `--target` na mesma execução;
+- incluir a página seguinte quando um funcionário ocupa duas páginas;
+- `--merge`: um único PDF com todas as páginas encontradas e marcadores indicando a origem de cada uma.
 
 ---
 
 ## 001 — Extrair páginas por termo (MVP)
 
-**Escopo:** subcomando `spdf extract` sem OCR. Busca recursiva, um PDF novo por PDF de origem, pasta de entrada somente leitura, `--dry-run`, `relatorio.csv`, filtros de caminho, `--exact`/`--regex`, `--per-page`/`--flat`. Arquivos só na nuvem do OneDrive são baixados por padrão, com aviso de volume (`--skip-cloud` pula). Páginas sem texto são contadas.
+**Escopo:** subcomando `spdf extract` sem OCR. Busca recursiva, um PDF novo por PDF de origem, pasta de entrada somente leitura, `--dry-run`, `relatorio.csv`, filtros de caminho, `--exact`/`--regex`, `--per-page`. Resultado numa pasta única, com arquivos `<nome original>-<termo>.pdf` e ` (2)` para nomes repetidos. Arquivos só na nuvem do OneDrive são baixados por padrão, com aviso de volume (`--skip-cloud` pula). Páginas sem texto são contadas.
 
-**Opções:** `--target`, `--input`, `--output`, `--no-recursive`, `--include`, `--exclude`, `--skip-cloud`, `--exact`, `--regex`, `--per-page`, `--flat`, `--no-report`, `--dry-run`, `--workers`, `--quiet`, `--verbose`, `--log`, `--version`, `--help`.
+**Opções:** `--target`, `--input`, `--output`, `--no-recursive`, `--include`, `--exclude`, `--skip-cloud`, `--exact`, `--regex`, `--per-page`, `--no-report`, `--dry-run`, `--workers`, `--quiet`, `--verbose`, `--log`, `--version`, `--help`.
 
 **Spec:** [specs/001-extract-pages/spec.md](../specs/001-extract-pages/spec.md)
 
@@ -54,7 +57,7 @@ Melhorias sem número ainda: vários `--target` na mesma execução; incluir a p
 **Opções:** `--fuzzy`, `--fuzzy-threshold` (padrão 85). Colunas `tipo` e `similaridade` no relatório.
 
 **Entrada para o `/speckit-specify`:**
-> Adicionar busca aproximada ao `spdf extract` com `--fuzzy` (desligado por padrão) e `--fuzzy-threshold N` (0–100, padrão 85). A tolerância vale apenas para palavras com letras; sequências numéricas (CPF, matrícula) exigem correspondência exata. Diferenças de espaçamento causadas por OCR ("Ma ria", "MariaJose") devem ser toleradas. Páginas encontradas só de forma aproximada vão para a subpasta `aproximados\` do resultado, espelhando a estrutura de origem; um mesmo PDF pode gerar um arquivo de exatas e outro de aproximadas. O relatório indica tipo (exato/aproximado), trecho encontrado e porcentagem de similaridade. O resumo destaca a quantidade de aproximados e recomenda revisão.
+> Adicionar busca aproximada ao `spdf extract` com `--fuzzy` (desligado por padrão) e `--fuzzy-threshold N` (0–100, padrão 85). A tolerância vale apenas para palavras com letras; sequências numéricas (CPF, matrícula) exigem correspondência exata. Diferenças de espaçamento causadas por OCR ("Ma ria", "MariaJose") devem ser toleradas. Páginas encontradas só de forma aproximada vão para a subpasta `aproximados\` do resultado, com a mesma regra de nomes da pasta principal (`<nome original>-<termo>.pdf`); um mesmo PDF pode gerar um arquivo de exatas e outro de aproximadas. O relatório indica tipo (exato/aproximado), trecho encontrado e porcentagem de similaridade. O resumo destaca a quantidade de aproximados e recomenda revisão.
 
 ---
 

@@ -27,7 +27,7 @@ spdf <subcomando> ...
 spdf extract -t TEXT [-i DIR] [-o DIR]
              [-n] [--include PATTERN]... [--exclude PATTERN]... [--skip-cloud]
              [--exact | --regex]
-             [--per-page] [--flat] [--no-report] [--dry-run]
+             [--per-page] [--no-report] [--dry-run]
              [-w N] [-q | -v] [--log FILE]
 ```
 
@@ -43,7 +43,6 @@ spdf extract -t TEXT [-i DIR] [-o DIR]
 | `--exact` | flag | desligada | — |
 | `--regex` | flag | desligada | — |
 | `--per-page` | flag | desligada | — |
-| `--flat` | flag | desligada | — |
 | `--no-report` | flag | desligada | — |
 | `--dry-run` | flag | desligada | — |
 | `-w, --workers` | inteiro ≥ 1 | nº de núcleos | não |
@@ -107,19 +106,28 @@ Todas estas condições são verificadas **antes** de varrer a entrada. A mensag
 | Situação | Efeito |
 |---|---|
 | Qualquer caso | **Nada** é criado, alterado ou apagado dentro da entrada |
-| Encontrou e não é `--dry-run` | Cria `<output>\spdf_<termo>_<AAAA-MM-DD_HHMM>[_N]\` com os PDFs e o `relatorio.csv` (salvo `--no-report`) |
+| Encontrou e não é `--dry-run` | Cria `<output>\spdf_<termo>_<AAAA-MM-DD_HHMM>[ (N)]\` com os PDFs e o `relatorio.csv` (salvo `--no-report`) |
 | Nada encontrado | Nenhuma pasta é criada |
 | `--dry-run` | Nenhum arquivo ou pasta é criado (exceto o `--log`, se pedido) |
-| Arquivo ou pasta de destino já existe | Novo nome com sufixo `_2`, `_3`…; nada é sobrescrito |
+| Arquivo ou pasta de destino já existe | Novo nome com sufixo ` (2)`, ` (3)`…, como no Windows; nada é sobrescrito |
 
-**Layout da pasta da execução:**
+**Layout da pasta da execução:** uma pasta só, **sem subpastas**.
 
-| Opção | Caminho de cada PDF gerado |
+| Opção | Nome de cada PDF gerado |
 |---|---|
-| padrão | `<execução>\<caminho relativo da origem>` |
-| `--per-page` | `<execução>\<pasta relativa>\<nome>_p<NNN>.pdf` |
-| `--flat` | `<execução>\<partes do caminho relativo unidas por _>.pdf` |
-| `--flat --per-page` | `<execução>\<partes unidas por _>_p<NNN>.pdf` |
+| padrão | `<execução>\<nome original sem extensão>-<termo>.pdf` |
+| `--per-page` | `<execução>\<nome original sem extensão>-<termo>-p<NNN>.pdf` |
+
+- `<termo>` é o termo sanitizado ([research R10](../research.md#r10-exportação-e-nomes)). Com `--regex`, é a palavra `regex`.
+- **Nomes repetidos** (ex.: um `folha.pdf` em março e outro em abril) recebem ` (2)`, ` (3)`… seguindo a ordem do caminho de origem, de modo que a numeração é a mesma em execuções repetidas. A origem de cada arquivo está no `relatorio.csv`.
+
+```
+C:\Caso\spdf_maria-jose_2026-11-25_0930\
+├── relatorio.csv
+├── folha-maria-jose.pdf          ← 2025\03-Marco\folha.pdf
+├── folha-maria-jose (2).pdf      ← 2025\04-Abril\folha.pdf
+└── ponto_marco-maria-jose.pdf    ← 2025\03-Marco\Ponto\ponto_marco.pdf
+```
 
 ---
 

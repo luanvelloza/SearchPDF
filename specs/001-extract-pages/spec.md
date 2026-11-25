@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "MVP do spdf: aplicativo de console que, a partir de uma pasta de entrada, procura recursivamente em todos os PDFs as páginas que contêm um termo (nome, CPF, matrícula, qualquer texto) e gera, para cada PDF de origem com ocorrências, um novo PDF contendo só essas páginas. Sem OCR. A pasta de entrada é somente leitura. Inclui simulação (--dry-run), relatório CSV, busca não recursiva, filtros de caminho, busca exata/regex e formatos alternativos de saída (--per-page, --flat)."
+**Input**: User description: "MVP do spdf: aplicativo de console que, a partir de uma pasta de entrada, procura recursivamente em todos os PDFs as páginas que contêm um termo (nome, CPF, matrícula, qualquer texto) e gera, para cada PDF de origem com ocorrências, um novo PDF contendo só essas páginas. Sem OCR. A pasta de entrada é somente leitura. Inclui simulação (--dry-run), relatório CSV, busca não recursiva, filtros de caminho, busca exata/regex e formato alternativo de saída (--per-page)."
 
 > Os títulos das seções seguem o template do Spec Kit (em inglês); o conteúdo está em português.
 > Referências: `docs/CLI.md` (comandos), `docs/ARQUITETURA.md`, `docs/ROADMAP.md`.
@@ -23,6 +23,9 @@
 - Q: Arquivos do OneDrive que estão só na nuvem devem ser baixados por padrão? → A: Sim. Baixar
   e verificar por padrão, com aviso de quantidade e tamanho; `--skip-cloud` pula. (Constituição
   2.0.0, ADR 0008.)
+- Q: Como organizar a pasta de resultado? → A: Uma pasta só, sem espelhar subpastas. Cada PDF se
+  chama `<nome original>-<termo>.pdf`; nomes repetidos recebem ` (2)`, ` (3)`, como no Windows.
+  A opção `--flat` deixa de existir.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -48,8 +51,8 @@ de entrada continua idêntica.
 1. **Given** a pasta `D:\RH` com subpastas `2025\03-Marco\Folha de Pagamento\` e PDFs com texto,
    em que `folha_lote2.pdf` contém "MARIA JOSÉ" nas páginas 47 e 82, **When** o usuário executa
    `spdf extract --target "Maria Jose" --input "D:\RH" --output "C:\Caso"`, **Then** é criada a
-   pasta `C:\Caso\spdf_Maria-Jose_<data-hora>\2025\03-Marco\Folha de Pagamento\` contendo um
-   `folha_lote2.pdf` novo, só com as páginas 47 e 82, nessa ordem.
+   pasta `C:\Caso\spdf_Maria-Jose_<data-hora>\` contendo, diretamente nela (sem subpastas), um
+   `folha_lote2-Maria-Jose.pdf` novo, só com as páginas 47 e 82, nessa ordem.
 2. **Given** um PDF cujo texto contém "MARIA  JOSÉ" (maiúsculas, acento, espaço duplo) ou
    "Maria" no fim de uma linha e "José" no início da seguinte, **When** o usuário busca
    `"maria jose"`, **Then** a página é encontrada.
@@ -74,6 +77,11 @@ de entrada continua idêntica.
    (com o tamanho total) serão baixados, baixa e verifica todos, e o resumo inclui esses
    arquivos. **When** o usuário usa `--skip-cloud`, **Then** nada é baixado e os 37 arquivos
    aparecem como não verificados.
+9. **Given** `2025\03-Marco\folha.pdf` e `2025\04-Abril\folha.pdf`, ambos com o termo, **When** o
+   usuário busca `"maria jose"`, **Then** a pasta de resultado contém `folha-maria-jose.pdf`
+   (origem: março, que vem primeiro na ordem do caminho de origem) e `folha-maria-jose (2).pdf`
+   (origem: abril), e o relatório indica a origem de cada um. Repetir a mesma busca produz a
+   mesma numeração.
 
 ---
 
@@ -109,8 +117,8 @@ gerados.
 ### User Story 3 - Refinar a busca e o formato do resultado (Priority: P3)
 
 Em situações específicas, o analista quer limitar onde procurar (só uma pasta, só um ano,
-ignorar backups), controlar como o termo é comparado (literal ou por padrão) e escolher como o
-resultado é organizado (um arquivo por página, tudo numa pasta só).
+ignorar backups), controlar como o termo é comparado (literal ou por padrão) e receber um
+arquivo por página em vez de um por PDF de origem.
 
 **Why this priority**: são refinamentos; o comportamento padrão (P1) atende a maioria dos casos.
 
@@ -130,11 +138,10 @@ comparando o resultado com o da execução padrão.
    **Then** é encontrada.
 4. **Given** PDFs com CPFs, **When** o usuário busca `"\d{3}\.\d{3}\.\d{3}-\d{2}"` com
    `--regex`, **Then** todas as páginas com um CPF formatado são encontradas.
-5. **Given** um PDF de origem com 3 páginas encontradas, **When** o usuário usa `--per-page`,
-   **Then** são gerados 3 PDFs de uma página cada, com o número da página no nome.
-6. **Given** ocorrências em PDFs de subpastas diferentes com o mesmo nome de arquivo,
-   **When** o usuário usa `--flat`, **Then** todos os PDFs gerados ficam numa única pasta, com o
-   caminho relativo de origem embutido no nome, sem colisões.
+5. **Given** um PDF de origem `folha_lote2.pdf` com as páginas 12, 47 e 82 encontradas,
+   **When** o usuário busca `"maria jose"` com `--per-page`, **Then** são gerados 3 PDFs de uma
+   página cada: `folha_lote2-maria-jose-p012.pdf`, `folha_lote2-maria-jose-p047.pdf` e
+   `folha_lote2-maria-jose-p082.pdf`.
 
 ---
 
@@ -151,11 +158,16 @@ comparando o resultado com o da execução padrão.
   do OneDrive); o aviso inicial deixa o volume visível.
 - **Páginas sem camada de texto (escaneadas):** não podem ser verificadas nesta funcionalidade;
   a quantidade é informada no resumo, para que o usuário saiba que existe uma parte não coberta.
-- **Arquivos com o mesmo nome em pastas diferentes:** não colidem, porque a estrutura de pastas
-  é espelhada (ou, com `--flat`, o caminho entra no nome).
-- **Arquivo de destino já existente:** nunca é sobrescrito; o novo recebe sufixo `_2`, `_3`...
-- **Duas execuções no mesmo minuto:** a segunda pasta de resultado recebe sufixo, sem
+- **Arquivos com o mesmo nome em pastas diferentes:** geram o mesmo nome de saída; o primeiro na
+  ordem do caminho de origem fica com o nome simples e os seguintes recebem ` (2)`, ` (3)`...,
+  como o Windows faz. A origem de cada um fica no relatório.
+- **Arquivo de destino já existente:** nunca é sobrescrito; o novo recebe sufixo ` (2)`, ` (3)`...
+- **Duas execuções no mesmo minuto:** a segunda pasta de resultado recebe sufixo ` (2)`, sem
   sobrescrever a primeira.
+- **Nome de saída longo demais** (nome original + termo): o nome original é encurtado para que
+  o nome final caiba no limite do sistema de arquivos, mantendo o termo e o sufixo.
+- **Busca com `--regex`:** como um padrão não serve como nome de arquivo, o nome usa `regex` no
+  lugar do termo (ex.: `folha_lote2-regex.pdf`).
 - **Caminho com mais de 260 caracteres** (entrada ou saída): funciona normalmente.
 - **Caminho digitado com barra final entre aspas** (`"D:\RH\"`): interpretado corretamente.
 - **Saída dentro da entrada**, inclusive com outra grafia (`d:\rh\..\RH\saida`): recusada antes
@@ -226,12 +238,14 @@ comparando o resultado com o da execução padrão.
 - **FR-018**: Para cada PDF de origem com ocorrências, o sistema DEVE gerar um PDF novo contendo
   apenas as páginas encontradas, na ordem original.
 - **FR-019**: O resultado DEVE ser gravado numa subpasta nova `spdf_<termo>_<data-hora>` dentro da
-  pasta de saída, espelhando a estrutura de subpastas da entrada.
-- **FR-020**: Com `--per-page`, o sistema DEVE gerar um PDF por página encontrada.
-- **FR-021**: Com `--flat`, o sistema DEVE gravar todos os PDFs numa única pasta, com o caminho
-  relativo de origem embutido no nome do arquivo.
+  pasta de saída, com todos os PDFs gerados diretamente nela, **sem subpastas**.
+- **FR-020**: Com `--per-page`, o sistema DEVE gerar um PDF por página encontrada, com nome
+  `<nome original>-<termo>-p<NNN>.pdf`.
+- **FR-021**: O nome de cada PDF gerado DEVE ser `<nome original sem extensão>-<termo>.pdf`, sem
+  o caminho da pasta de origem. Quando dois PDFs gerados tiverem o mesmo nome, a numeração DEVE
+  seguir a ordem do caminho de origem e ser a mesma em execuções repetidas.
 - **FR-022**: O sistema NUNCA DEVE sobrescrever arquivos ou pastas existentes; em caso de
-  conflito, DEVE acrescentar um sufixo numérico.
+  conflito, DEVE acrescentar um sufixo no padrão do Windows: ` (2)`, ` (3)`...
 - **FR-023**: Se nada for encontrado, o sistema NÃO DEVE criar a pasta de resultado.
 - **FR-024**: O sistema DEVE gerar, por padrão, um relatório CSV com uma linha por página
   encontrada e uma linha por arquivo não verificado (com o motivo). `--no-report` desativa o
@@ -284,7 +298,7 @@ comparando o resultado com o da execução padrão.
 - **SC-005**: Um arquivo de cerca de 10 mil PDFs com texto (cerca de 1 milhão de páginas) é
   processado por completo em até 30 minutos num computador de escritório comum.
 - **SC-006**: Para 100% das páginas extraídas, o usuário identifica a origem (pasta, arquivo e
-  página) sem abrir os PDFs originais.
+  página) pelo relatório, sem abrir os PDFs originais.
 - **SC-007**: Execuções com erro de uso terminam em até 2 segundos, com uma mensagem que diz o que
   corrigir, sem criar nada.
 

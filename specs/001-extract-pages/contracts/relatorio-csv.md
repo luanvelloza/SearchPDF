@@ -21,18 +21,21 @@
 | 1 | `arquivo_origem` | Caminho **absoluto** do PDF de origem | nunca |
 | 2 | `pagina` | Número da página (base 1) | linha de não verificado |
 | 3 | `trecho_encontrado` | Trecho como aparece no PDF (espaços colapsados, até 120 caracteres) | linha de não verificado |
-| 4 | `arquivo_gerado` | Caminho do PDF gerado, **relativo** à pasta da execução | linha de não verificado |
+| 4 | `arquivo_gerado` | Nome do PDF gerado na pasta da execução (ex.: `folha-maria-jose (2).pdf`) | linha de não verificado |
 | 5 | `situacao` | `ok` ou `não verificado: <motivo>` (ver `FailureReason` no [data-model](../data-model.md#filefailure)) | nunca |
 
 ## Exemplo
 
 ```csv
 arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao
-D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf;47;MARIA JOSÉ DA SILVA;2025\03-Marco\Folha de Pagamento\folha_lote2.pdf;ok
-D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf;82;MARIA JOSÉ DA SILVA;2025\03-Marco\Folha de Pagamento\folha_lote2.pdf;ok
+D:\RH\2025\03-Marco\Folha de Pagamento\folha.pdf;47;MARIA JOSÉ DA SILVA;folha-maria-jose.pdf;ok
+D:\RH\2025\03-Marco\Folha de Pagamento\folha.pdf;82;MARIA JOSÉ DA SILVA;folha-maria-jose.pdf;ok
+D:\RH\2025\04-Abril\Folha de Pagamento\folha.pdf;51;MARIA JOSÉ DA SILVA;folha-maria-jose (2).pdf;ok
 D:\RH\2024\12-Dezembro\Folha\folha_dez.pdf;;;;não verificado: protegido por senha
 D:\RH\2025\07-Julho\Ponto\ponto_jul.pdf;;;;não verificado: falha ao baixar do OneDrive
 ```
+
+Como os PDFs gerados ficam numa pasta só e o nome não traz a pasta de origem, este relatório é **a referência de origem** de cada arquivo: `arquivo_gerado` aponta para o arquivo na pasta de resultado, e `arquivo_origem`, para de onde ele veio.
 
 ## Quando o relatório é (ou não é) gerado
 
