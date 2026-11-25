@@ -1,0 +1,270 @@
+# spdf — Referência de comandos
+
+> **Status:** referência planejada. Nada está implementado ainda.
+> A coluna **Etapa** indica em qual funcionalidade do [ROADMAP](ROADMAP.md) cada item chega.
+
+`spdf` procura um termo dentro de PDFs, de forma recursiva, e gera um PDF novo para cada PDF de origem, contendo só as páginas onde o termo aparece.
+
+**Regra número um:** a pasta de entrada é **somente leitura**. Nenhum PDF é alterado e nenhum arquivo ou pasta é criado dentro dela. Ver [ADR 0002](adr/0002-entrada-somente-leitura.md).
+
+**Convenções:**
+- Todas as opções do console são em **inglês**.
+- Tudo o que o programa gera para você ler (pasta de resultado, relatório, colunas) é em **português**.
+
+---
+
+## Visão geral
+
+```
+spdf [--version | --help]
+spdf <subcomando> [opções]
+```
+
+| Subcomando | O que faz | Etapa |
+|---|---|---|
+| `extract` | Procura o termo e gera PDFs só com as páginas encontradas | 001 |
+| `check-ocr` | Lista os motores de OCR disponíveis e se estão funcionando | 002 |
+| `clear-cache` | Apaga o cache de OCR | 002 |
+| `index` | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
+| `find` | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 |
+
+| Opção raiz | Descrição | Etapa |
+|---|---|---|
+| `-V, --version` | Mostra a versão instalada | 001 |
+| `-h, --help` | Mostra a ajuda geral. `spdf <subcomando> --help` mostra a ajuda do subcomando | 001 |
+
+---
+
+## `spdf extract`
+
+```
+spdf extract --target TERMO [--input PASTA] [--output PASTA] [OPÇÕES]
+```
+
+| Opção | Obrigatória | Padrão | Descrição | Etapa |
+|---|---|---|---|---|
+| `-t, --target TEXT` | **sim** | — | O texto a procurar: nome, CPF, matrícula, qualquer coisa. Use aspas se tiver espaços. Um termo por execução | 001 |
+| `-i, --input DIR` | não | pasta atual | Pasta onde a busca começa. A busca entra em todas as subpastas | 001 |
+| `-o, --output DIR` | não | pasta atual | Onde os resultados são salvos. O programa cria ali uma subpasta `spdf_<termo>_<data-hora>\` | 001 |
+
+**A saída nunca pode ficar dentro da entrada.** Se ficar, o programa **recusa antes de começar**:
+
+```
+✖ A pasta de saída (D:\RH) está dentro da pasta de entrada (D:\RH).
+  A pasta de entrada é somente leitura. Use --output para escolher outro destino.
+```
+
+### Dinâmica básica
+
+```powershell
+# Terminal aberto em C:\Processos: busca em D:\RH, salva em C:\Processos
+spdf extract --target "Maria Jose" --input "D:\RH"
+
+# Escolhendo o destino
+spdf extract --target "Maria Jose" --input "D:\RH" --output "C:\Processos\Caso123"
+
+# Forma curta
+spdf extract -t "Maria Jose" -i "D:\RH" -o "C:\Processos\Caso123"
+
+# Só a pasta indicada, sem subpastas
+spdf extract -t "Maria Jose" -i "D:\RH\2025\03-Marco" --no-recursive
+
+# Ver onde encontraria, sem gerar nada
+spdf extract -t "Maria Jose" -i "D:\RH" --dry-run
+
+# Incluindo páginas escaneadas (etapa 002)
+spdf extract -t "Maria Jose" -i "D:\RH" --ocr
+
+# Tolerando erros de digitação/OCR (etapa 003)
+spdf extract -t "Maria Jose" -i "D:\RH" --ocr --fuzzy
+```
+
+**Onde o resultado é salvo:**
+
+| Terminal aberto em | Comando | Busca em | Resultado em |
+|---|---|---|---|
+| `C:\Processos` | `spdf extract -t "Maria" -i "D:\RH"` | `D:\RH` | `C:\Processos\spdf_Maria_2026-11-24_0930\` |
+| qualquer lugar | `spdf extract -t "Maria" -i "D:\RH" -o "C:\Caso123"` | `D:\RH` | `C:\Caso123\spdf_Maria_2026-11-24_0930\` |
+| `D:\RH` | `spdf extract -t "Maria"` | `D:\RH` | ✖ **recusado**: saída dentro da entrada |
+| `D:\RH` | `spdf extract -t "Maria" -o "C:\Caso123"` | `D:\RH` | `C:\Caso123\spdf_Maria_2026-11-24_0930\` |
+| `C:\Caso123` | `spdf extract -t "Maria" -i "D:\RH" -o "D:\RH\saida"` | `D:\RH` | ✖ **recusado**: saída dentro da entrada |
+
+### Origem: onde procurar
+
+| Opção | Padrão | Descrição | Etapa |
+|---|---|---|---|
+| `-n, --no-recursive` | desligado | Busca só nos PDFs da pasta de entrada, sem entrar nas subpastas | 001 |
+| `--include PATTERN` | todos | Só considera caminhos que casem com o padrão. Pode repetir. Ex.: `--include "*2025*"` | 001 |
+| `--exclude PATTERN` | nenhum | Ignora caminhos que casem com o padrão. Pode repetir. Ex.: `--exclude "*backup*"` | 001 |
+| `--skip-cloud` | desligado | **Não** baixa arquivos do OneDrive que estão só na nuvem; eles são pulados e listados como não verificados | 001 |
+
+- Por padrão, arquivos "só na nuvem" (ícone ☁️ do OneDrive) **são baixados e verificados**. Antes de começar, o programa avisa quantos arquivos e quanto espaço serão baixados. Ver [ADR 0008](adr/0008-onedrive-baixar-por-padrao.md).
+- Os arquivos baixados continuam no disco depois da execução (comportamento do OneDrive). Para liberar espaço, use "Liberar espaço" no Explorador de Arquivos.
+- Se o download de um arquivo falhar (ex.: sem internet), ele é listado como não verificado.
+- Atalhos e links de pasta não são seguidos.
+
+### Busca: como comparar
+
+| Opção | Padrão | Descrição | Etapa |
+|---|---|---|---|
+| *(nenhuma)* | — | Busca **tolerante**: ignora maiúsculas e minúsculas, acentos, espaços repetidos e quebras de linha. `"maria jose"` encontra `"MARIA  JOSÉ"` | 001 |
+| `--exact` | desligado | Busca literal: respeita maiúsculas, acentos e espaços | 001 |
+| `--regex` | desligado | Trata o termo como expressão regular. Ex.: `-t "\d{3}\.\d{3}\.\d{3}-\d{2}" --regex`. Não combina com `--exact` | 001 |
+| `--fuzzy` | desligado | Liga a busca **aproximada**: aceita pequenas diferenças (`"Mraia Jose"` encontra `"Maria José"`) | 003 |
+| `--fuzzy-threshold N` | `85` | Semelhança mínima (0–100) para aceitar um resultado aproximado. Só vale com `--fuzzy` | 003 |
+
+**Regras da busca aproximada (`--fuzzy`, etapa 003):**
+- A tolerância vale só para **palavras com letras**. **Números são sempre exatos**: um dígito diferente no CPF é outra pessoa.
+- Diferenças de espaço causadas pelo OCR (`"Ma ria"`, `"MariaJose"`) são toleradas.
+- Resultados aproximados vão para uma **subpasta separada** (`aproximados\`) e aparecem no relatório com o trecho encontrado e a porcentagem, para revisão manual.
+- ⚠️ Nomes parecidos de pessoas diferentes (`José` / `Josué`) podem aparecer. **Sempre revise os aproximados.**
+
+### OCR: páginas escaneadas (etapa 002)
+
+| Opção | Padrão | Descrição |
+|---|---|---|
+| `--ocr` | **desligado** | Roda OCR **apenas nas páginas que precisam** (critério abaixo) |
+| `--ocr-engine ENGINE` | a definir | `windows`, `rapidocr` ou `tesseract` |
+| `--ocr-lang LANG` | `por` | Idioma do OCR |
+| `--ocr-dpi N` | `300` | Resolução usada para converter a página em imagem antes do OCR |
+| `--ocr-min-chars N` | `50` | Páginas com menos caracteres que isso são consideradas "sem texto" |
+| `--no-cache` | desligado | Ignora o cache de OCR e processa tudo de novo |
+
+**Quando uma página passa pelo OCR:**
+1. A página **não tem texto** nenhum, ou
+2. Tem **pouco texto** (menos que `--ocr-min-chars`), ou
+3. É basicamente uma **imagem grande** com pouco texto por cima (escaneada com OCR ruim do scanner).
+
+Se a página já tinha texto e também passou pelo OCR, a busca é feita **nos dois**: se qualquer um encontrar, a página entra. O OCR só **soma** resultados, nunca tira.
+
+O texto obtido por OCR fica em cache em `%LOCALAPPDATA%\spdf` (fora da pasta de entrada), identificado por caminho, tamanho e data de modificação do arquivo. Sem `--ocr`, desde a 001, o resumo informa quantas páginas não tinham texto e não foram verificadas.
+
+### Saída: o que é gerado
+
+| Opção | Padrão | Descrição | Etapa |
+|---|---|---|---|
+| `--per-page` | desligado | Gera **um PDF por página** encontrada, em vez de um por PDF de origem | 001 |
+| `--flat` | desligado | Salva tudo numa pasta só, com o caminho de origem embutido no nome (`2025_03-Marco_Folha_folha.pdf`) | 001 |
+| `--no-report` | desligado | Não gera o `relatorio.csv` | 001 |
+| `--dry-run` | desligado | Só **lista** onde encontrou; não gera nenhum arquivo | 001 |
+
+### Execução
+
+| Opção | Padrão | Descrição | Etapa |
+|---|---|---|---|
+| `-w, --workers N` | nº de núcleos | Quantos PDFs processar em paralelo | 001 |
+| `-q, --quiet` | desligado | Mostra só o resumo final | 001 |
+| `-v, --verbose` | desligado | Mostra detalhes de cada arquivo processado | 001 |
+| `--log FILE` | nenhum | Salva o log completo num arquivo (não pode estar dentro da entrada) | 001 |
+
+---
+
+## Regras fixas (não configuráveis)
+
+**Proteção da entrada:**
+- A pasta de entrada é **somente leitura**: nenhum PDF é alterado e nenhum arquivo ou pasta é criado dentro dela.
+- Os PDFs são abertos **somente para leitura**. Todo PDF gerado é um documento novo.
+- Se a saída estiver dentro da entrada, o programa **recusa antes de começar**. A comparação considera caminhos relativos, `..`, maiúsculas e minúsculas (`d:\rh` = `D:\RH`).
+- Como verificação final, o programa aborta se o destino de algum arquivo coincidir com um PDF de origem.
+
+**Proteção da saída:**
+- Cada execução cria sua própria subpasta `spdf_<termo>_<data-hora>\`.
+- Se nada for encontrado, nenhuma pasta é criada.
+- Nunca sobrescreve um arquivo ou pasta existente: adiciona `_2`, `_3`, ...
+
+**Windows:**
+- Caminhos digitados com barra no final (`"D:\RH\"`), que o Windows entrega como `D:\RH"`, são corrigidos automaticamente.
+- Caminhos com mais de 260 caracteres são suportados.
+
+---
+
+## Códigos de saída
+
+| Código | Significado |
+|---|---|
+| `0` | Encontrou pelo menos uma página e todos os arquivos foram verificados |
+| `1` | Não encontrou nada e todos os arquivos foram verificados |
+| `2` | Erro de uso: opção inválida, pasta inexistente, saída dentro da entrada, regex inválida |
+| `3` | Pelo menos um arquivo **não pôde ser verificado** (corrompido, com senha, falha no download do OneDrive, pulado com `--skip-cloud`), com ou sem resultados. Confira o resumo |
+
+O código `3` existe para que "não encontrei" nunca seja confundido com "não consegui olhar tudo".
+
+---
+
+## Exemplo de resultado
+
+Terminal aberto em `C:\Processos`, já com OCR e busca aproximada (etapas 002 e 003):
+
+```powershell
+spdf extract --target "Maria Jose" --input "D:\RH" --ocr --fuzzy
+```
+
+```
+C:\Processos\spdf_Maria-Jose_2026-11-24_0930\
+├── relatorio.csv
+├── 2025\
+│   ├── 03-Marco\
+│   │   ├── Folha de Pagamento\
+│   │   │   └── folha_lote2.pdf          ← páginas 47 e 82 (exatas)
+│   │   └── Recibo de Ponto\
+│   │       └── ponto_marco.pdf          ← página 12 (exata, via OCR)
+│   └── ...
+└── aproximados\
+    └── 2025\
+        └── 04-Abril\
+            └── Recibo de Ponto\
+                └── ponto_abril.pdf      ← página 30 (89%), revisar!
+```
+
+Se um mesmo PDF de origem tiver páginas exatas e aproximadas, as exatas vão para a pasta principal e as aproximadas para `aproximados\`.
+
+`relatorio.csv` (uma linha por página encontrada ou arquivo não verificado):
+
+| arquivo_origem | pagina | tipo | trecho_encontrado | similaridade | via_ocr | arquivo_gerado | situacao |
+|---|---|---|---|---|---|---|---|
+| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 47 | exato | MARIA JOSÉ | 100% | não | `2025\03-Marco\...\folha_lote2.pdf` | ok |
+| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 82 | exato | MARIA JOSÉ | 100% | não | `2025\03-Marco\...\folha_lote2.pdf` | ok |
+| `D:\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf` | 12 | exato | Maria Jose | 100% | sim | `2025\03-Marco\...\ponto_marco.pdf` | ok |
+| `D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf` | 30 | aproximado | Mraia Jose | 89% | sim | `aproximados\2025\04-Abril\...\ponto_abril.pdf` | ok |
+| `D:\RH\2024\12-Dezembro\Folha\folha_dez.pdf` | | | | | | | não verificado: protegido por senha |
+
+Na 001 o relatório tem só as colunas `arquivo_origem`, `pagina`, `trecho_encontrado`, `arquivo_gerado` e `situacao`. As colunas `tipo`, `similaridade` e `via_ocr` chegam com as etapas 002 e 003.
+
+Resumo no console:
+
+Aviso antes de começar:
+
+```
+☁ 37 PDFs estão só na nuvem do OneDrive e serão baixados (2,3 GB). Use --skip-cloud para pular.
+```
+
+Resumo ao final:
+
+```
+✔ 10.482 PDFs verificados · 1.048.200 páginas (3.120 via OCR)
+✔ 37 PDFs baixados do OneDrive (2,3 GB)
+✔ 3 páginas exatas em 2 PDFs
+⚠ 1 página aproximada em 1 PDF, revisar em aproximados\
+⚠ 2 PDFs com erro (ver relatorio.csv)
+→ Resultado em: C:\Processos\spdf_Maria-Jose_2026-11-24_0930
+```
+
+---
+
+## Subcomandos futuros
+
+### `spdf find` (etapa 007)
+
+Só pesquisa: percorre os PDFs e **lista** quais arquivos e páginas contêm o termo, sem gerar PDFs. Usa as mesmas opções de origem, busca e OCR do `extract`, sem as de saída de PDF. Detalhes a definir na especificação da 007.
+
+```powershell
+spdf find -t "Maria Jose" -i "D:\RH"
+```
+
+### `spdf index` (etapa 006, só se a medição justificar)
+
+Cria e atualiza um índice local do texto dos PDFs para buscas instantâneas. Ver [ADR 0005](adr/0005-sem-indice-no-mvp.md).
+
+### `spdf check-ocr` e `spdf clear-cache` (etapa 002)
+
+Utilitários do OCR: verificar os motores instalados e apagar o cache em `%LOCALAPPDATA%\spdf`.

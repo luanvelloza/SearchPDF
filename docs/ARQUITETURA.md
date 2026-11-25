@@ -1,0 +1,214 @@
+# spdf — Arquitetura
+
+> Documento vivo. Decisões individuais estão registradas em [`adr/`](adr/).
+> Referência conceitual: *Fundamentos da Arquitetura de Software* (Richards & Ford).
+
+---
+
+## 1. Características arquiteturais
+
+O livro recomenda escolher **poucas** características e priorizá-las. As do `spdf`:
+
+| # | Característica | O que significa aqui | Como é garantida |
+|---|---|---|---|
+| 1 | **Integridade** | A entrada é intocável e nenhum resultado ou falha se perde em silêncio | Trava da entrada, teste de hash, código de saída `3`, relatório |
+| 2 | **Desempenho** | ~10 mil PDFs / ~1 milhão de páginas numa máquina de escritório | Paralelismo por PDF, extração de texto rápida, benchmark |
+| 3 | **Extensibilidade** | Novos motores de OCR, modos de busca e subcomandos sem mexer no que existe | Pipeline com filtros independentes, OCR plugável |
+
+**O que explicitamente não é prioridade** (e por isso não justifica complexidade):
+
+| Característica | Por quê |
+|---|---|
+| Escalabilidade | Um usuário, uma máquina, uma execução por vez |
+| Disponibilidade | É um comando que roda e termina, não um serviço |
+| Elasticidade, interoperabilidade | Sem rede, sem integrações |
+
+---
+
+## 2. Estilo: pipeline (pipes and filters)
+
+O `spdf` é um **pipeline** implantado como **um único programa** (monolito). Os dados fluem numa direção só, passando por filtros independentes:
+
+```
+Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas / Relatar
+  (produtor)       (transformador)      (testador)          (consumidores)
+```
+
+**Por que não monolito modular?** O monolito modular particiona **por domínio**, e faz sentido quando há vários domínios de negócio (ex.: Folha, Ponto, Férias). O `spdf` tem **um único domínio** (encontrar um termo em PDFs e extrair páginas), então a partição natural é **por etapa de processamento**, ou seja, um pipeline. Ver [ADR 0001](adr/0001-estilo-pipeline.md).
+
+**Onde entra ports & adapters?** Só dentro do filtro de extração, para os motores de OCR, que é o único lugar com variação real (Princípio VII da constituição).
+
+---
+
+## 3. Filtros e módulos
+
+| Módulo | Papel no pipeline | Responsabilidade | Entrada → Saída |
+|---|---|---|---|
+| `discovery` | Produtor | Varre pastas: recursão, include/exclude, links, arquivos só na nuvem | opções de origem (`ExtractOptions`) → `PdfFile`s |
+| `extraction` | Transformador | Texto de cada página; OCR plugável e cache (002) | `PdfFile` → `PageText`s |
+| `matching` | Testador | Normalização, exato, regex, fuzzy (003) | `PageText` + modo e termo → `Match`es |
+| `export` | Consumidor | Monta os PDFs novos, nomes, nunca sobrescreve | `Match`es → `ExportResult`s |
+| `report` | Consumidor | Resumo no console e `relatorio.csv` | resultados → `RunReport` |
+| `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza | — |
+| `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída | — |
+| `shared` | — | Contratos (os dados que passam pelos pipes) e a trava da entrada (`InputGuard`) | — |
+
+Cada módulo é um pacote Python com uma **API pública** (o que o `__init__.py` exporta). Todo o resto é interno e não pode ser importado de fora.
+
+---
+
+## 4. Regras de dependência
+
+```mermaid
+flowchart TD
+    cli --> search
+    search --> discovery
+    search --> extraction
+    search --> matching
+    search --> export
+    search --> report
+    discovery --> shared
+    extraction --> shared
+    matching --> shared
+    export --> shared
+    report --> shared
+    cli --> shared
+    search --> shared
+```
+
+Versão em texto (o preview padrão do VS Code não renderiza Mermaid sem extensão):
+
+```
+                cli
+                 │
+               search  (orquestrador / pipes)
+     ┌─────┬─────┼──────┬────────┐
+discovery extraction matching export report   ← filtros: NÃO se importam entre si
+     └─────┴─────┼──────┴────────┘
+               shared  (contratos + InputGuard)
+```
+
+**Regras** (verificadas por teste, ver §8):
+1. Filtros (`discovery`, `extraction`, `matching`, `export`, `report`) **não importam uns aos outros**.
+2. Só o `search` conhece todos os filtros.
+3. Só o `cli` conhece o `search`. Nenhum filtro importa `cli` ou `search`.
+4. `shared` não importa nenhum outro módulo do projeto.
+
+---
+
+## 5. Contratos (o que passa pelos pipes)
+
+Objetos imutáveis (dataclasses `frozen`) definidos em `shared`:
+
+| Contrato | Representa | Campos principais |
+|---|---|---|
+| `PdfFile` | Um PDF descoberto | caminho absoluto, caminho relativo à entrada, tamanho, data de modificação, estado (ok / só na nuvem) |
+| `PageText` | O texto de uma página | `PdfFile`, número da página, texto (pode ser vazio), origem do texto (camada / OCR) |
+| `Match` | Uma página que contém o termo | número da página, trecho encontrado; tipo (exato/aproximado) e similaridade a partir da 003 |
+| `FileFailure` | Um arquivo que não pôde ser verificado | `PdfFile`, motivo |
+| `ExportResult` | Um PDF gerado | arquivo de origem, páginas, caminho gerado |
+| `RunReport` | O resultado da execução | contagens, matches, falhas, resultados de exportação, interrompido? |
+
+Definição completa, campo a campo, da 001: [specs/001-extract-pages/data-model.md](../specs/001-extract-pages/data-model.md).
+
+Os filtros conversam **só** por esses contratos. Isso é o que permite trocar ou acrescentar filtros sem efeito colateral.
+
+---
+
+## 6. Um pipeline por subcomando
+
+Os mesmos filtros, compostos de formas diferentes:
+
+| Subcomando | Pipeline | Etapa |
+|---|---|---|
+| `extract` | discovery → extraction → matching → **export + report** | 001 |
+| `find` | discovery → extraction → matching → **report** | 007 |
+| `index` | discovery → extraction → *(gravação no índice)* | 006 |
+
+No `find`, o `matching` pode **parar na primeira página encontrada** de cada PDF quando só a lista de arquivos interessa. É uma opção do filtro, sem mudança de estrutura.
+
+Esta tabela é a demonstração concreta da escolha do estilo: **um modo novo não altera nenhum filtro existente**, só monta uma composição nova no `search`.
+
+---
+
+## 7. Fluxo de execução e paralelismo
+
+```
+cli: valida opções ──► InputGuard: recusa se saída ⊂ entrada (antes de tudo)
+        │
+search: discovery produz a lista de PdfFile (rápido, só metadados)
+        │
+        ├──► [processo worker 1] PdfFile → extraction → matching → Matches | FileFailure
+        ├──► [processo worker 2] ...
+        └──► [processo worker N] ...
+        │
+processo principal: recebe resultados conforme chegam
+        ├──► export  (grava PDFs: único ponto de escrita, passa pelo InputGuard)
+        └──► report  (progresso, resumo, relatorio.csv)
+```
+
+Decisões:
+- **Unidade de paralelismo = um PDF.** Cada worker abre um PDF, extrai e compara, e devolve só os `Match`es e falhas (dados pequenos).
+- **Exportação no processo principal.** Toda escrita passa por um único lugar, o que centraliza a trava da entrada e evita gravações concorrentes. Exportar só as páginas encontradas é barato perto de ler 1 milhão de páginas.
+- **Falha isolada.** Uma exceção num PDF vira um `FileFailure` e o lote continua (Princípio III).
+- **Ctrl+C.** O processo principal para de distribuir trabalho, finaliza os PDFs já em gravação e gera o resumo marcado como interrompido.
+
+---
+
+## 8. Fitness functions (regras verificadas automaticamente)
+
+| Regra | Como é verificada | Onde |
+|---|---|---|
+| Filtros não se importam entre si; camadas de dependência da §4 | Contratos do **import-linter** (`pyproject.toml`), rodados como teste | `tests/architecture/` |
+| A entrada é intocável | Teste de integração: hash de todos os arquivos e listagem da árvore **antes e depois** de executar, em cenários normais, com falhas e com `--dry-run` | `tests/integration/` |
+| Saída dentro da entrada é recusada | Testes com grafias variadas (`..`, maiúsculas, barra final) | `tests/integration/` |
+| Desempenho | Benchmark de páginas/segundo sobre um conjunto de PDFs sintéticos; acompanhado, não bloqueante | `tests/benchmark/` |
+
+Uma funcionalidade só está pronta com as duas primeiras passando (Princípio VI).
+
+---
+
+## 9. Estrutura de pastas
+
+```
+searchPdf/
+├── pyproject.toml           (projeto, dependências, script "spdf", contratos do import-linter)
+├── src/
+│   └── spdf/
+│       ├── __main__.py
+│       ├── cli/
+│       ├── search/
+│       ├── discovery/
+│       ├── extraction/
+│       │   └── ocr/         (002: porta OcrEngine + adaptadores windows/rapidocr/tesseract)
+│       ├── matching/
+│       ├── export/
+│       ├── report/
+│       └── shared/
+├── tests/
+│   ├── unit/                (um diretório por módulo)
+│   ├── integration/         (PDFs de teste gerados nos fixtures)
+│   ├── architecture/        (import-linter)
+│   └── benchmark/
+├── docs/
+└── specs/
+```
+
+---
+
+## 10. Stack
+
+| Necessidade | Escolha | Observação |
+|---|---|---|
+| Linguagem | Python | Desenvolvimento em `.venv` com `pip` |
+| CLI | Typer | Subcomandos e `--help` automáticos |
+| Saída no console | Rich | Progresso, tabelas, resumo |
+| Ler texto e montar PDFs | pypdfium2 | PDFium (motor do Chrome); lê texto, copia páginas para documento novo e renderiza para OCR. Licença compatível com MIT ([ADR 0009](adr/0009-licenca-mit-e-pypdfium2.md)). Não é thread-safe: paralelismo só por processos |
+| Busca aproximada (003) | RapidFuzz | Implementado em C++ |
+| OCR (002) | A definir após teste com páginas reais | Candidatos: OCR do Windows, RapidOCR, Tesseract |
+| Testes | pytest | |
+| Regras de arquitetura | import-linter | |
+
+**Licença do projeto:** MIT. Toda dependência precisa ter licença compatível (constituição, "Restrições de Arquitetura e Tecnologia").
+
+**A verificar no `/speckit-plan` da 001:** compatibilidade do pypdfium2 com o Python 3.14 instalado. Se não houver suporte, instalar o Python 3.13 pelo python.org e criar a `.venv` com ele.
