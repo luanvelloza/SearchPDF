@@ -19,6 +19,7 @@ from spdf.shared import (
     GuardViolation,
     InputGuard,
     MatchMode,
+    Verbosity,
     clean_user_path,
     resolve,
 )
@@ -102,19 +103,38 @@ def extract(
         int | None,
         typer.Option("--workers", "-w", help="Quantos PDFs processar em paralelo."),
     ] = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Só lista onde encontrou; não gera nenhum arquivo."),
+    ] = False,
+    no_report: Annotated[
+        bool, typer.Option("--no-report", help="Não gera o relatorio.csv.")
+    ] = False,
+    quiet: Annotated[bool, typer.Option("--quiet", "-q", help="Mostra só o resumo final.")] = False,
+    verbose: Annotated[
+        bool, typer.Option("--verbose", "-v", help="Mostra uma linha por arquivo processado.")
+    ] = False,
+    log_file: Annotated[
+        str | None,
+        typer.Option("--log", help="Salva o log completo neste arquivo (fora da entrada)."),
+    ] = None,
 ) -> None:
     """Procura o termo e gera PDFs só com as páginas encontradas."""
     term = _validated_target(target)
+    if quiet and verbose:
+        _usage_error("--quiet e --verbose não podem ser usados juntos.")
     input_path = _validated_input(input_dir)
     guard = InputGuard(input_path)
     try:
         output_path = guard.validate_output_dir(
             clean_user_path(output_dir) if output_dir else Path.cwd()
         )
+        log_path = guard.validate_log_file(clean_user_path(log_file)) if log_file else None
     except GuardViolation as exc:
         _usage_error(str(exc))
     if workers is not None and workers < 1:
         _usage_error("--workers deve ser 1 ou mais.")
+    verbosity = Verbosity.QUIET if quiet else Verbosity.VERBOSE if verbose else Verbosity.NORMAL
 
     options = ExtractOptions(
         target=term,
@@ -123,7 +143,11 @@ def extract(
         started_at=datetime.now(),
         mode=MatchMode.NORMALIZED,
         skip_cloud=skip_cloud,
+        write_report=not no_report,
+        dry_run=dry_run,
         workers=workers or os.cpu_count() or 1,
+        verbosity=verbosity,
+        log_file=log_path,
     )
     try:
         report = run_extract(options)

@@ -5,6 +5,8 @@ discovery -> [worker processes: extraction + matching] -> export + report
 
 from __future__ import annotations
 
+import logging
+import os
 import time
 from collections.abc import Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
@@ -12,7 +14,7 @@ from datetime import timedelta
 
 from spdf.discovery import discover
 from spdf.export import Exporter
-from spdf.report import ConsoleUI, RunAccumulator
+from spdf.report import REPORT_NAME, ConsoleUI, RunAccumulator, write_csv
 from spdf.search.worker import init_worker, process_file
 from spdf.shared import (
     ExtractOptions,
@@ -22,7 +24,34 @@ from spdf.shared import (
     InputGuard,
     PdfFile,
     RunReport,
+    to_extended,
 )
+
+log = logging.getLogger("spdf")
+
+
+def _open_log(options: ExtractOptions, guard: InputGuard) -> logging.Handler | None:
+    """--log: full detail in a file (validated to be outside the input)."""
+    if options.log_file is None:
+        return None
+    guard.check_write_target(options.log_file)
+    os.makedirs(to_extended(options.log_file.parent), exist_ok=True)
+    handler = logging.FileHandler(to_extended(options.log_file), mode="a", encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(handler)
+    log.setLevel(logging.INFO)
+    return handler
+
+
+def _log_result(result: FileResult) -> None:
+    rel = result.file.relative_path
+    if result.failure is not None:
+        log.warning("not-verified %s reason=%s detail=%s", rel, result.failure.reason.name,
+                    result.failure.detail)
+    else:
+        pages = ",".join(str(m.page_number) for m in result.matches)
+        log.info("verified %s pages=%d without_text=%d matches=%d [%s]", rel, result.pages_total,
+                 result.pages_without_text, len(result.matches), pages)
 
 
 def _run_files(files: list[PdfFile], options: ExtractOptions) -> Iterator[FileResult]:
@@ -55,10 +84,22 @@ def _run_files(files: list[PdfFile], options: ExtractOptions) -> Iterator[FileRe
 
 def run_extract(options: ExtractOptions) -> RunReport:
     """Run the extract pipeline. Options must already be validated by the CLI."""
-    started = time.monotonic()
     guard = InputGuard(options.input_dir)
+    handler = _open_log(options, guard)
+    try:
+        return _run(options, guard)
+    finally:
+        if handler is not None:
+            log.removeHandler(handler)
+            handler.close()
+
+
+def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
+    started = time.monotonic()
     ui = ConsoleUI(options.verbosity)
     acc = RunAccumulator()
+    log.info("start target=%r input=%s output=%s mode=%s dry_run=%s", options.target,
+             options.input_dir, options.output_dir, options.mode.name, options.dry_run)
 
     def on_dir_error(rel, exc: OSError) -> None:
         acc.add_failure(FileFailure(rel, FailureReason.READ_ERROR, str(exc)))
@@ -87,6 +128,7 @@ def run_extract(options: ExtractOptions) -> RunReport:
             processed.add(result.file.relative_path)
             acc.add_result(result)
             ui.advance(result)
+            _log_result(result)
     except KeyboardInterrupt:
         acc.interrupted = True
     finally:
@@ -102,9 +144,21 @@ def run_extract(options: ExtractOptions) -> RunReport:
         for failure in exporter.failures:
             acc.add_failure(failure)
 
-    report = acc.build(
-        exporter.run_dir if exporter is not None else None,
-        timedelta(seconds=time.monotonic() - started),
-    )
+    run_dir = exporter.run_dir if exporter is not None else None
+    report = acc.build(run_dir, timedelta(seconds=time.monotonic() - started))
+    if run_dir is not None and options.write_report:
+        guard.check_write_target(run_dir / REPORT_NAME)
+        write_csv(report, run_dir, options.input_dir)
+    for export in report.exports:
+        log.info("exported %s pages=%s -> %s", export.source, list(export.pages), export.output_path)
+    for failure in report.failures:
+        if failure.reason in (FailureReason.CLOUD_SKIPPED, FailureReason.INTERRUPTED,
+                              FailureReason.WRITE_ERROR, FailureReason.READ_ERROR):
+            log.warning("not-verified %s reason=%s", failure.relative_path, failure.reason.name)
+    log.info("end exit_code=%d interrupted=%s elapsed=%s", report.exit_code(), report.interrupted,
+             report.elapsed)
+
+    if options.dry_run:
+        ui.dry_run_table(report)
     ui.summary(report, skip_cloud=options.skip_cloud, dry_run=options.dry_run)
     return report

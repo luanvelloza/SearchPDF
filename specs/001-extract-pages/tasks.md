@@ -272,14 +272,14 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T031 [P] [US2] `tests/unit/report/test_csv_report.py`, cobrindo o [contrato do relatório](contracts/relatorio-csv.md):
+- [X] T031 [P] [US2] `tests/unit/report/test_csv_report.py`, cobrindo o [contrato do relatório](contracts/relatorio-csv.md):
   - formato: BOM UTF-8, separador `;`, fim de linha `\r\n`, cabeçalho;
   - ordem: linhas `ok` por arquivo e página, depois as de não verificado;
   - nas linhas de não verificado, as colunas de página, trecho e arquivo gerado ficam vazias;
   - um trecho com `;` ou aspas fica entre aspas;
   - `arquivo_gerado` é relativo à pasta da execução;
   - pendentes de uma execução interrompida aparecem como `INTERRUPTED`.
-- [ ] T032 [P] [US2] `tests/integration/test_extract_dryrun_report.py`: cenários 1 a 4 da US2 da [spec](spec.md#user-story-2---conferir-antes-e-rastrear-depois-priority-p2):
+- [X] T032 [P] [US2] `tests/integration/test_extract_dryrun_report.py`: cenários 1 a 4 da US2 da [spec](spec.md#user-story-2---conferir-antes-e-rastrear-depois-priority-p2):
   - `--dry-run` não cria nenhum arquivo nem pasta e devolve o mesmo código que a execução real;
   - o relatório tem uma linha por página;
   - as falhas aparecem com o motivo;
@@ -292,16 +292,16 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 ### Implementation for User Story 2
 
-- [ ] T033 [P] [US2] Implementar `src/spdf/report/csv_report.py` com `write_csv(run_report, run_dir) -> Path`, conforme o [contrato do relatório](contracts/relatorio-csv.md) e o [research R11](research.md#r11-relatório-csv). Usar o módulo `csv` com `delimiter=";"`, `encoding="utf-8-sig"`, `newline=""` e gravação exclusiva `xb`. Expor em `src/spdf/report/__init__.py`.
-- [ ] T034 [US2] Estender `src/spdf/report/console.py` conforme `data-model.md: ExtractOptions.verbosity`:
+- [X] T033 [P] [US2] Implementar `src/spdf/report/csv_report.py` com `write_csv(run_report, run_dir) -> Path`, conforme o [contrato do relatório](contracts/relatorio-csv.md) e o [research R11](research.md#r11-relatório-csv). Usar o módulo `csv` com `delimiter=";"`, `encoding="utf-8-sig"`, `newline=""` e gravação exclusiva `xb`. Expor em `src/spdf/report/__init__.py`.
+- [X] T034 [US2] Estender `src/spdf/report/console.py` conforme `data-model.md: ExtractOptions.verbosity`:
   - `dry_run_table(run_report)`: uma tabela de arquivo de origem e páginas;
   - modo `QUIET`: sem barra de progresso;
   - modo `VERBOSE`: uma linha por arquivo processado ou que falhou.
-- [ ] T035 [US2] Estender `src/spdf/search/extract_pipeline.py`:
+- [X] T035 [US2] Estender `src/spdf/search/extract_pipeline.py`:
   - com `data-model.md: ExtractOptions.dry_run`, não instanciar o `Exporter` e chamar `ui.dry_run_table`, mantendo a mesma derivação do código de saída;
   - com `ExtractOptions.write_report` e uma pasta da execução criada, chamar `write_csv` no `finally`, inclusive após interrupção;
   - com `ExtractOptions.log_file`, configurar um `logging.FileHandler` e registrar um evento por arquivo processado e por falha.
-- [ ] T036 [US2] Estender o `extract` em `src/spdf/cli/app.py` com as opções `--dry-run` (`data-model.md: ExtractOptions.dry_run`), `--no-report` (`ExtractOptions.write_report`), `-q/--quiet` e `-v/--verbose` (`ExtractOptions.verbosity`; os dois juntos saem com código 2) e `--log` (`ExtractOptions.log_file`, validado com `InputGuard.validate_log_file` antes de começar).
+- [X] T036 [US2] Estender o `extract` em `src/spdf/cli/app.py` com as opções `--dry-run` (`data-model.md: ExtractOptions.dry_run`), `--no-report` (`ExtractOptions.write_report`), `-q/--quiet` e `-v/--verbose` (`ExtractOptions.verbosity`; os dois juntos saem com código 2) e `--log` (`ExtractOptions.log_file`, validado com `InputGuard.validate_log_file` antes de começar).
 
 **Checkpoint**: US1 e US2 verdes de forma independente.
 

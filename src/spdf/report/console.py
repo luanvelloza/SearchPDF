@@ -148,6 +148,18 @@ class ConsoleUI:
             self._progress = None
 
     # -- after processing --------------------------------------------------------------
+    def dry_run_table(self, report: RunReport) -> None:
+        """--dry-run: where the term appears; nothing was written."""
+        if not report.matches:
+            return
+        pages: dict = {}
+        for pdf_file, match in report.matches:
+            pages.setdefault(pdf_file.relative_path, []).append(match.page_number)
+        self._say("Onde o termo aparece (simulação: nenhum arquivo foi gravado):")
+        for rel, nums in pages.items():
+            label = "página" if len(nums) == 1 else "páginas"
+            self._say(f"  {rel} → {label} {', '.join(map(str, nums))}")
+
     def summary(self, report: RunReport, *, skip_cloud: bool, dry_run: bool) -> None:
         say = self._say
         say(
