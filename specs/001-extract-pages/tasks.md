@@ -135,25 +135,25 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 > Escrever primeiro e garantir que **falham** antes da implementação.
 
-- [ ] T014 [P] [US1] `tests/unit/discovery/test_scanner.py`:
+- [X] T014 [P] [US1] `tests/unit/discovery/test_scanner.py`:
   - recursão em qualquer profundidade;
   - `.PDF` em maiúsculas é incluído;
   - arquivos que não são PDF são ignorados;
   - links simbólicos e junções não são seguidos;
   - `data-model.md: PdfFile.relative_path` e `PdfFile.size` corretos;
   - caminhos com mais de 260 caracteres funcionam.
-- [ ] T015 [P] [US1] `tests/unit/discovery/test_cloud.py`: com atributos simulados, `0x00400000`, `0x00040000` e `0x00001000` resultam em só na nuvem e `0x20` não (`data-model.md: PdfFile.cloud_only`).
-- [ ] T016 [P] [US1] `tests/unit/extraction/test_pdf_text.py`:
+- [X] T015 [P] [US1] `tests/unit/discovery/test_cloud.py`: com atributos simulados, `0x00400000`, `0x00040000` e `0x00001000` resultam em só na nuvem e `0x20` não (`data-model.md: PdfFile.cloud_only`).
+- [X] T016 [P] [US1] `tests/unit/extraction/test_pdf_text.py`:
   - números de página em base 1 e texto com acentos preservados (`data-model.md: PageText.page_number`, `PageText.text`);
   - página sem texto devolve `""`;
   - PDF com senha resulta em `FailureReason.PASSWORD`; PDF corrompido, em `CORRUPT`; `OSError` num `PdfFile` só na nuvem, em `CLOUD_DOWNLOAD` (`data-model.md: FileFailure.reason`);
   - depois da leitura, o arquivo de origem pode ser renomeado, o que prova que os handles foram fechados.
-- [ ] T017 [P] [US1] `tests/unit/matching/test_normalize.py` e `tests/unit/matching/test_normalized_matcher.py`:
+- [X] T017 [P] [US1] `tests/unit/matching/test_normalize.py` e `tests/unit/matching/test_normalized_matcher.py`:
   - acentos, maiúsculas e minúsculas, espaços duplos, `\r\n` e espaço não separável são equivalentes;
   - o mapa de índices devolve o trecho como aparece no original;
   - o trecho tem os espaços colapsados e no máximo 120 caracteres (`data-model.md: Match.snippet`);
   - um termo repetido na mesma página gera um único `Match`.
-- [ ] T018 [P] [US1] `tests/unit/export/test_naming.py` e `tests/unit/export/test_writer.py`:
+- [X] T018 [P] [US1] `tests/unit/export/test_naming.py` e `tests/unit/export/test_writer.py`:
   - a pasta da execução segue a sanitização do [research R10](research.md#r10-exportação-e-nomes), com data-hora em minutos (`data-model.md: ExtractOptions.started_at`);
   - o nome do arquivo é `<nome original>-<termo>.pdf`; com `MatchMode.REGEX`, o termo vira `regex`; nomes com mais de 200 caracteres encurtam só a parte do nome original (`data-model.md: ExportResult.output_path`);
   - a pasta só é criada na primeira gravação, e todos os arquivos ficam diretamente nela, sem subpastas;
@@ -162,7 +162,7 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - as páginas copiadas ficam na ordem original (`data-model.md: ExportResult.pages`);
   - nada é sobrescrito;
   - um destino dentro da entrada é recusado pela trava.
-- [ ] T019 [US1] `tests/integration/test_extract_basic.py`: cenários 1 a 7 e 9 da US1 da [spec](spec.md#user-story-1---extrair-as-páginas-de-um-funcionário-de-todo-o-arquivo-priority-p1), usando `sample_tree` e `run_spdf`:
+- [X] T019 [US1] `tests/integration/test_extract_basic.py`: cenários 1 a 7 e 9 da US1 da [spec](spec.md#user-story-1---extrair-as-páginas-de-um-funcionário-de-todo-o-arquivo-priority-p1), usando `sample_tree` e `run_spdf`:
   - pasta única, sem subpastas, com arquivos `<nome>-<termo>.pdf` contendo só as páginas esperadas;
   - os dois `folha.pdf` de pastas diferentes geram `folha-<termo>.pdf` e `folha-<termo> (2).pdf`, com a mesma numeração em duas execuções seguidas;
   - o nome quebrado em linha é encontrado;
@@ -177,40 +177,40 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 ### Implementation for User Story 1
 
-- [ ] T020 [P] [US1] Implementar `src/spdf/discovery/cloud.py`: as constantes de atributo e `is_cloud_only(attributes: int) -> bool`, conforme o [research R5](research.md#r5-arquivos-só-na-nuvem-onedrive).
-- [ ] T021 [US1] Implementar `src/spdf/discovery/scanner.py` com `discover(input_dir, *, recursive=True) -> Iterator[PdfFile]`, conforme o [research R7](research.md#r7-descoberta-dos-pdfs). Depende de T020.
+- [X] T020 [P] [US1] Implementar `src/spdf/discovery/cloud.py`: as constantes de atributo e `is_cloud_only(attributes: int) -> bool`, conforme o [research R5](research.md#r5-arquivos-só-na-nuvem-onedrive).
+- [X] T021 [US1] Implementar `src/spdf/discovery/scanner.py` com `discover(input_dir, *, recursive=True) -> Iterator[PdfFile]`, conforme o [research R7](research.md#r7-descoberta-dos-pdfs). Depende de T020.
   - `os.scandir` iterativo, com pilha explícita, sobre `to_extended(input_dir)`;
   - entradas com `is_symlink()` ou `is_junction()` são ignoradas;
   - extensão `.pdf` em qualquer caixa;
   - preenche `data-model.md: PdfFile.path`, `PdfFile.relative_path` e `PdfFile.size` (via `DirEntry.stat()`) e `PdfFile.cloud_only` (via `is_cloud_only(st_file_attributes)`).
 
   Expor `discover` em `src/spdf/discovery/__init__.py`.
-- [ ] T022 [P] [US1] Implementar `src/spdf/extraction/pdf_text.py`. Expor as duas funções em `src/spdf/extraction/__init__.py`.
+- [X] T022 [P] [US1] Implementar `src/spdf/extraction/pdf_text.py`. Expor as duas funções em `src/spdf/extraction/__init__.py`.
   - `iter_page_texts(pdf_file) -> Iterator[PageText]`:
     - abre com `open(to_extended(path), "rb")` e `pypdfium2.PdfDocument(fh)`;
     - para cada página, obtém `get_textpage().get_text_bounded()`;
     - fecha textpage, página e documento num `finally`;
     - preenche `data-model.md: PageText.page_number`, `PageText.text` e `PageText.source` (`LAYER`).
   - `classify_failure(exc, pdf_file) -> FileFailure`: segue a tabela do [research R4](research.md#r4-classificação-de-falhas-por-arquivo) e preenche `data-model.md: FileFailure.relative_path`, `FileFailure.reason` e `FileFailure.detail`.
-- [ ] T023 [P] [US1] Implementar `src/spdf/matching/normalize.py` conforme o [research R8](research.md#r8-comparação-do-termo):
+- [X] T023 [P] [US1] Implementar `src/spdf/matching/normalize.py` conforme o [research R8](research.md#r8-comparação-do-termo):
   - `normalize_with_map(text) -> tuple[str, list[int]]`: NFKD, remoção das marcas combinantes, `casefold`, colapso de `\s+`, e o mapa do índice normalizado para o original;
   - `normalize(term) -> str`.
-- [ ] T024 [US1] Implementar `src/spdf/matching/matchers.py`. Depende de T023. Expor `build_matcher` e `Matcher` em `src/spdf/matching/__init__.py`.
+- [X] T024 [US1] Implementar `src/spdf/matching/matchers.py`. Depende de T023. Expor `build_matcher` e `Matcher` em `src/spdf/matching/__init__.py`.
   - um protocolo `Matcher` com `match_page(page: PageText) -> Match | None`;
   - `NormalizedMatcher`, que produz `data-model.md: Match.page_number` e `Match.snippet`;
   - `build_matcher(mode, target)`, que nesta fase só aceita `MatchMode.NORMALIZED`.
-- [ ] T025 [US1] Implementar `src/spdf/search/worker.py`. Depende de T022 e T024.
+- [X] T025 [US1] Implementar `src/spdf/search/worker.py`. Depende de T022 e T024.
   - `init_worker()`: ignora SIGINT;
   - `process_file(pdf_file, mode, target) -> FileResult`, uma função de nível de módulo:
     - preenche `data-model.md: FileResult.pages_total` e `FileResult.pages_without_text` (página com `PageText.text.strip() == ""`);
     - devolve no máximo um `Match` por página, em `FileResult.matches`;
     - captura qualquer exceção como `FileResult.failure` via `classify_failure`, com `matches=()`.
-- [ ] T026 [P] [US1] Implementar `src/spdf/export/naming.py` conforme o [research R10](research.md#r10-exportação-e-nomes):
+- [X] T026 [P] [US1] Implementar `src/spdf/export/naming.py` conforme o [research R10](research.md#r10-exportação-e-nomes):
   - `sanitize_term(target, mode)`: troca de caracteres inválidos, espaços por `-`, corte em 40 caracteres; `regex` para `MatchMode.REGEX` (`data-model.md: ExtractOptions.mode`);
   - `run_dir_name(term, started_at)`: `spdf_<termo>_<AAAA-MM-DD_HHMM>` (`data-model.md: ExtractOptions.started_at`);
   - `output_file_name(relative_path, term, page=None)`: `<nome original sem extensão>-<termo>[-p<NNN>].pdf`, encurtando a parte do nome original para no máximo 200 caracteres no total (`data-model.md: ExportResult.output_path`);
   - `unique_path(path)`: sufixos no padrão do Windows, ` (2)`, ` (3)`.
-- [ ] T027 [US1] Implementar `src/spdf/export/writer.py` com a classe `Exporter(options, guard)`. Depende de T007 e T026. Expor `Exporter` em `src/spdf/export/__init__.py`.
+- [X] T027 [US1] Implementar `src/spdf/export/writer.py` com a classe `Exporter(options, guard)`. Depende de T007 e T026. Expor `Exporter` em `src/spdf/export/__init__.py`.
   - `export_all(file_results) -> list[ExportResult]`: ordena os resultados por `data-model.md: PdfFile.relative_path` e chama `export` para cada um, em ordem. É isso que torna a numeração ` (2)` determinística (`data-model.md: ExportResult`).
   - `export(file_result) -> list[ExportResult]`:
     - cria a pasta da execução sob `data-model.md: ExtractOptions.output_dir` só na primeira chamada com matches, com sufixo se ela existir;
@@ -222,13 +222,13 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
     - fecha os documentos;
     - devolve `data-model.md: ExportResult.source`, `ExportResult.pages` e `ExportResult.output_path`.
   - `run_dir`: propriedade com a pasta criada, ou `None`.
-- [ ] T028 [P] [US1] Implementar `src/spdf/report/console.py`. Expor ambos em `src/spdf/report/__init__.py`.
+- [X] T028 [P] [US1] Implementar `src/spdf/report/console.py`. Expor ambos em `src/spdf/report/__init__.py`.
   - `ConsoleUI(verbosity)`, usando Rich:
     - `cloud_warning(count, bytes, skip)`, com os dois textos do [contrato § Saídas no console](contracts/cli-extract.md#saídas-no-console);
     - `start(total)`, `advance(file_result)` e `finish()` para a barra de progresso;
     - `summary(run_report)`, com as linhas do resumo do contrato: até 10 falhas, a linha de interrompido e o caminho do resultado.
   - `RunAccumulator`: agrega os `FileResult` e `ExportResult` e produz um `RunReport` com todos os campos de `data-model.md: RunReport`, com matches ordenados por caminho relativo e página.
-- [ ] T029 [US1] Implementar `src/spdf/search/extract_pipeline.py` e expor `run_extract(options) -> RunReport` em `src/spdf/search/__init__.py`, conforme [ARQUITETURA §7](../../docs/ARQUITETURA.md#7-fluxo-de-execução-e-paralelismo) e o [research R9](research.md#r9-paralelismo-e-interrupção). Depende de T021, T025, T027 e T028.
+- [X] T029 [US1] Implementar `src/spdf/search/extract_pipeline.py` e expor `run_extract(options) -> RunReport` em `src/spdf/search/__init__.py`, conforme [ARQUITETURA §7](../../docs/ARQUITETURA.md#7-fluxo-de-execução-e-paralelismo) e o [research R9](research.md#r9-paralelismo-e-interrupção). Depende de T021, T025, T027 e T028.
   - criar `InputGuard`, `ConsoleUI(options.verbosity)`, `RunAccumulator` e `Exporter`;
   - montar a lista com `discover`;
   - calcular `data-model.md: RunReport.cloud_files` e `RunReport.cloud_bytes` e chamar `ui.cloud_warning`;
@@ -238,7 +238,7 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - em `KeyboardInterrupt`: `shutdown(cancel_futures=True)`, os pendentes viram `FailureReason.INTERRUPTED` e `RunReport.interrupted=True`;
   - no `finally`: `exporter.export_all(resultados coletados)`, que exporta inclusive após interrupção; os `ExportResult` vão para o acumulador e então é chamado `ui.summary`;
   - devolver o `RunReport`.
-- [ ] T030 [US1] Implementar o subcomando `extract` em `src/spdf/cli/app.py`. Depende de T029.
+- [X] T030 [US1] Implementar o subcomando `extract` em `src/spdf/cli/app.py`. Depende de T029.
   - **Opções:**
     - `-t/--target`, declarado como lista e validado para exatamente 1 item não vazio (`data-model.md: ExtractOptions.target`, [research R12](research.md#r12-interface-de-linha-de-comando));
     - `-i/--input` (`data-model.md: ExtractOptions.input_dir`);

@@ -5,11 +5,23 @@ The CLI only knows ``spdf.search`` and ``spdf.shared`` (docs/ARQUITETURA.md §4)
 
 from __future__ import annotations
 
-from typing import Annotated
+import os
+from datetime import datetime
+from pathlib import Path
+from typing import Annotated, NoReturn
 
 import typer
 
 from spdf import __version__
+from spdf.search import run_extract
+from spdf.shared import (
+    ExtractOptions,
+    GuardViolation,
+    InputGuard,
+    MatchMode,
+    clean_user_path,
+    resolve,
+)
 
 app = typer.Typer(
     name="spdf",
@@ -39,3 +51,82 @@ def root(
     ] = False,
 ) -> None:
     """spdf: procura um termo em PDFs e separa as páginas encontradas."""
+
+
+def _usage_error(message: str) -> NoReturn:
+    typer.echo(f"✖ {message}", err=True)
+    raise typer.Exit(code=2)
+
+
+def _validated_target(values: list[str] | None) -> str:
+    """ExtractOptions.target: exactly one non-empty value (FR-004)."""
+    if not values:
+        _usage_error("--target é obrigatório. Ex.: spdf extract -t \"Maria Jose\" -i D:\\RH")
+    if len(values) > 1:
+        _usage_error("Informe apenas um --target por execução.")
+    target = values[0]
+    if not target.strip():
+        _usage_error("O termo não pode ser vazio.")
+    return target
+
+
+def _validated_input(raw: str | None) -> Path:
+    """ExtractOptions.input_dir: must exist and be a folder."""
+    path = resolve(clean_user_path(raw)) if raw else resolve(Path.cwd())
+    if not path.exists():
+        _usage_error(f"A pasta de entrada não existe: {path}")
+    if not path.is_dir():
+        _usage_error(f"A entrada precisa ser uma pasta: {path}")
+    return path
+
+
+@app.command()
+def extract(
+    target: Annotated[
+        list[str] | None,
+        typer.Option("--target", "-t", help="Texto a procurar (nome, CPF, matrícula...)."),
+    ] = None,
+    input_dir: Annotated[
+        str | None,
+        typer.Option("--input", "-i", help="Pasta onde a busca começa. Padrão: pasta atual."),
+    ] = None,
+    output_dir: Annotated[
+        str | None,
+        typer.Option("--output", "-o", help="Onde salvar o resultado. Padrão: pasta atual."),
+    ] = None,
+    skip_cloud: Annotated[
+        bool,
+        typer.Option("--skip-cloud", help="Não baixa arquivos que estão só na nuvem do OneDrive."),
+    ] = False,
+    workers: Annotated[
+        int | None,
+        typer.Option("--workers", "-w", help="Quantos PDFs processar em paralelo."),
+    ] = None,
+) -> None:
+    """Procura o termo e gera PDFs só com as páginas encontradas."""
+    term = _validated_target(target)
+    input_path = _validated_input(input_dir)
+    guard = InputGuard(input_path)
+    try:
+        output_path = guard.validate_output_dir(
+            clean_user_path(output_dir) if output_dir else Path.cwd()
+        )
+    except GuardViolation as exc:
+        _usage_error(str(exc))
+    if workers is not None and workers < 1:
+        _usage_error("--workers deve ser 1 ou mais.")
+
+    options = ExtractOptions(
+        target=term,
+        input_dir=input_path,
+        output_dir=output_path,
+        started_at=datetime.now(),
+        mode=MatchMode.NORMALIZED,
+        skip_cloud=skip_cloud,
+        workers=workers or os.cpu_count() or 1,
+    )
+    try:
+        report = run_extract(options)
+    except GuardViolation as exc:  # defensive: the guard refused a write at the last moment
+        _usage_error(str(exc))
+    raise typer.Exit(code=report.exit_code())
