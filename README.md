@@ -214,4 +214,4 @@ Contribuições são bem-vindas. Antes de começar, leia o [CONTRIBUTING.md](CON
 
 ## Licença
 
-MIT.
+Distribuído sob a licença MIT. Veja [LICENSE](LICENSE).

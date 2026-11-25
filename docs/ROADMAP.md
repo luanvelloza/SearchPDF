@@ -69,7 +69,7 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 ## 005 — Instalação
 
-**Escopo:** instalar o `spdf` como comando no Windows, via `pip`, de forma que `spdf` funcione em qualquer terminal. Documentar a instalação, a atualização e a remoção. Avaliar se vale gerar um `.exe` para máquinas sem Python. Preparar a publicação open source: arquivo `LICENSE` (MIT, com o nome do titular dos direitos), README público e lista de licenças das dependências.
+**Escopo:** instalar o `spdf` como comando no Windows, via `pip`, de forma que `spdf` funcione em qualquer terminal. Documentar a instalação, a atualização e a remoção. Avaliar se vale gerar um `.exe` para máquinas sem Python. Preparar a publicação open source: `LICENSE` (MIT) e `README.md` ✅ já existem; falta a lista de licenças das dependências.
 
 **Entrada para o `/speckit-specify`:**
 > Permitir que o `spdf` seja instalado e atualizado com um único comando via pip em uma máquina Windows com Python, ficando disponível como `spdf` em qualquer terminal. Incluir guia de instalação, atualização e remoção, e o tratamento do caso em que a pasta de scripts do Python não está no PATH. Avaliar a distribuição como executável único para máquinas sem Python.
