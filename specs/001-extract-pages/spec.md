@@ -181,6 +181,10 @@ comparando o resultado com o da execução padrão.
 - **Atalhos ou links de pasta:** não são seguidos (evita laços e varreduras fora da entrada).
 - **Interrupção pelo usuário (Ctrl+C):** o processamento para; os PDFs já gerados permanecem
   válidos e o resumo indica que a execução foi interrompida.
+- **Encerramento abrupto** (computador desligado, janela do terminal fechada, queda de energia):
+  nenhum resultado é gravado e nenhum arquivo parcial fica na saída, porque a gravação acontece
+  só no fim. A entrada continua intacta. Para obter o resultado, basta executar o comando de
+  novo; a execução recomeça do início, sem retomar de onde parou.
 - **Falta de espaço ou erro ao gravar na saída:** a falha é informada; a entrada continua intacta.
 
 ## Requirements *(mandatory)*
