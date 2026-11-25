@@ -28,6 +28,8 @@ from spdf.shared import (
 )
 
 log = logging.getLogger("spdf")
+log.addHandler(logging.NullHandler())  # without --log, nothing is logged (no stderr fallback)
+log.propagate = False
 
 
 def _open_log(options: ExtractOptions, guard: InputGuard) -> logging.Handler | None:

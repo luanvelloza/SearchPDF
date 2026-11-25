@@ -46,6 +46,7 @@ def test_extracts_matching_pages_into_a_single_flat_folder(sample_tree, run_spdf
 
     assert "senha.pdf" in r.stdout and "protegido por senha" in r.stdout
     assert "corrompido.pdf" in r.stdout
+    assert r.stderr.strip() == "", f"unexpected stderr: {r.stderr}"  # no stray log lines
     assert "páginas sem texto" in r.stdout
     assert str(run) in r.stdout
 

@@ -6,7 +6,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 
 | # | Funcionalidade | Estado | Spec |
 |---|---|---|---|
-| 001 | Extrair páginas por termo (MVP) | 📐 Planejada (plan.md) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
+| 001 | Extrair páginas por termo (MVP) | ✅ Implementada (v0.1.0; falta a validação manual do OneDrive, Q8) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 002 | OCR plugável + cache | ⏳ Planejada | — |
 | 003 | Busca aproximada | ⏳ Planejada | — |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |

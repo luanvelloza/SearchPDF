@@ -191,7 +191,7 @@ O texto obtido por OCR fica em cache em `%LOCALAPPDATA%\spdf` (fora da pasta de 
 | `0` | Encontrou pelo menos uma página e todos os arquivos foram verificados |
 | `1` | Não encontrou nada e todos os arquivos foram verificados |
 | `2` | Erro de uso: opção inválida, pasta inexistente, saída dentro da entrada, regex inválida |
-| `3` | Pelo menos um arquivo **não pôde ser verificado** (corrompido, com senha, falha no download do OneDrive, pulado com `--skip-cloud`), com ou sem resultados. Confira o resumo |
+| `3` | Pelo menos um arquivo **não pôde ser verificado** (corrompido, com senha, falha no download do OneDrive, pulado com `--skip-cloud`, execução interrompida) ou o resultado de um arquivo **não pôde ser gravado**, com ou sem resultados. Confira o resumo |
 
 O código `3` existe para que "não encontrei" nunca seja confundido com "não consegui olhar tudo".
 

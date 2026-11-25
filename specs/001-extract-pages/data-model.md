@@ -108,9 +108,10 @@ Um arquivo que não pôde ser verificado.
 | `CORRUPT` | arquivo corrompido ou inválido | demais `PdfiumError` |
 | `CLOUD_DOWNLOAD` | falha ao baixar do OneDrive | `OSError` num arquivo com `cloud_only` |
 | `CLOUD_SKIPPED` | só na nuvem (pulado com --skip-cloud) | `skip_cloud` e `cloud_only` |
-| `READ_ERROR` | falha de leitura | demais `OSError` |
+| `READ_ERROR` | falha de leitura | demais `OSError`, inclusive pasta ilegível na varredura |
+| `WRITE_ERROR` | falha ao gravar o resultado | o arquivo foi verificado, mas o PDF gerado não pôde ser gravado (ex.: disco cheio) |
 | `UNEXPECTED` | erro inesperado | qualquer outra exceção |
-| `INTERRUPTED` | não verificado (execução interrompida) | arquivo pendente no Ctrl+C |
+| `INTERRUPTED` | execução interrompida | arquivo pendente no Ctrl+C |
 
 ---
 
@@ -153,7 +154,7 @@ Um PDF gravado por `export`.
 - Com `--per-page`, há um `ExportResult` por página.
 - O destino nunca está dentro de `input_dir`, nunca é um arquivo de origem e nunca sobrescreve nada (gravado com criação exclusiva).
 - Os `ExportResult` são produzidos **em ordem** de `PdfFile.relative_path` e, dentro de cada arquivo, de página, depois que todos os `FileResult` foram coletados. É essa ordem que define quem recebe ` (2)`, ` (3)`.
-- Uma falha de gravação vira mensagem no resumo e no log. A entrada continua intacta.
+- Uma falha de gravação vira um `FileFailure` com `WRITE_ERROR`: aparece no resumo, no relatório e no log, e o código de saída passa a ser `3`. Nenhum arquivo parcial é deixado. A entrada continua intacta.
 
 ---
 

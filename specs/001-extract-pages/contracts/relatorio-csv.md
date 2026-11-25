@@ -43,7 +43,7 @@ Como os PDFs gerados ficam numa pasta só e o nome não traz a pasta de origem, 
 |---|---|
 | Encontrou, sem `--no-report` | Gerado |
 | Encontrou, com `--no-report` | Não gerado |
-| Execução interrompida depois de criar a pasta da execução | Gerado com o que foi processado; os pendentes aparecem como `não verificado: não verificado (execução interrompida)` |
+| Execução interrompida depois de criar a pasta da execução | Gerado com o que foi processado; os pendentes aparecem como `não verificado: execução interrompida` |
 | Nada encontrado | Não gerado (não existe pasta da execução); as falhas aparecem no console |
 | `--dry-run` | Não gerado |
 

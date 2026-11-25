@@ -355,15 +355,15 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 **Purpose**: Desempenho, massa manual, documentação e validação final
 
-- [ ] T045 [P] Criar `tests/benchmark/test_throughput.py` com o marker `benchmark`: gera um PDF de 1.000 páginas com `tests/pdf_factory.py`, mede páginas/s em `process_file` com 1 processo e em `run_extract` com todos os núcleos, e imprime os resultados. Referência: [research R2](research.md#r2-biblioteca-de-pdf-api-e-desempenho-do-pypdfium2), cerca de 1.500 páginas/s por processo.
-- [ ] T046 [P] Criar `scripts/make_sample.py <destino>`, que gera a massa manual do [quickstart](quickstart.md#massa-de-teste-manual) reutilizando `tests/pdf_factory.py` e imprime as páginas esperadas por arquivo.
-- [ ] T047 [P] Atualizar a documentação:
+- [X] T045 [P] Criar `tests/benchmark/test_throughput.py` com o marker `benchmark`: gera um PDF de 1.000 páginas com `tests/pdf_factory.py`, mede páginas/s em `process_file` com 1 processo e em `run_extract` com todos os núcleos, e imprime os resultados. Referência: [research R2](research.md#r2-biblioteca-de-pdf-api-e-desempenho-do-pypdfium2), cerca de 1.500 páginas/s por processo.
+- [X] T046 [P] Criar `scripts/make_sample.py <destino>`, que gera a massa manual do [quickstart](quickstart.md#massa-de-teste-manual) reutilizando `tests/pdf_factory.py` e imprime as páginas esperadas por arquivo.
+- [X] T047 [P] Atualizar a documentação:
   - `docs/CLI.md`: conferir com [contracts/cli-extract.md](contracts/cli-extract.md) e corrigir divergências nas mensagens, opções e códigos;
   - `docs/ROADMAP.md`: a 001 passa a "✅ Implementada";
   - `CHANGELOG.md`: nova seção `[0.1.0] - <data>`, com a lista do que foi adicionado.
-- [ ] T048 Rodar a suíte completa (`.venv\Scripts\python -m pytest` e `.venv\Scripts\lint-imports`) e corrigir as falhas até tudo ficar verde. Rodar também `pytest -m benchmark -s` e registrar o resultado.
-- [ ] T049 Executar os cenários Q1 a Q7, Q9 e Q10 do [quickstart.md](quickstart.md) sobre a massa do `scripts/make_sample.py`. Registrar o resultado de cada cenário (ok/falha e observações) em `specs/001-extract-pages/checklists/validation.md`. O Q8 (OneDrive real) fica marcado como **pendente de validação manual pelo usuário**.
-- [ ] T050 Revisão final do Princípio I, registrada em `specs/001-extract-pages/checklists/validation.md`: procurar em `src/` todas as chamadas que gravam no disco (`open(` em modo `w`, `x` ou `a`, `mkdir`, `save(`, `write_`, `FileHandler`) e confirmar que todas passam pelo `InputGuard` ou têm destino já validado.
+- [X] T048 Rodar a suíte completa (`.venv\Scripts\python -m pytest` e `.venv\Scripts\lint-imports`) e corrigir as falhas até tudo ficar verde. Rodar também `pytest -m benchmark -s` e registrar o resultado.
+- [X] T049 Executar os cenários Q1 a Q7, Q9 e Q10 do [quickstart.md](quickstart.md) sobre a massa do `scripts/make_sample.py`. Registrar o resultado de cada cenário (ok/falha e observações) em `specs/001-extract-pages/checklists/validation.md`. O Q8 (OneDrive real) fica marcado como **pendente de validação manual pelo usuário**.
+- [X] T050 Revisão final do Princípio I, registrada em `specs/001-extract-pages/checklists/validation.md`: procurar em `src/` todas as chamadas que gravam no disco (`open(` em modo `w`, `x` ou `a`, `mkdir`, `save(`, `write_`, `FileHandler`) e confirmar que todas passam pelo `InputGuard` ou têm destino já validado.
 
 ---
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 from datetime import timedelta
 from pathlib import Path
 
@@ -36,6 +37,18 @@ def format_bytes(n: int) -> str:
             return f"{text.replace('.', ',')} {unit}"
         size /= 1024
     raise AssertionError("unreachable")
+
+
+def _never_fail_on_encoding() -> None:
+    """Symbols like ✔ → must not crash when output is redirected to a cp1252 stream."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        errors = getattr(stream, "errors", "strict")
+        if reconfigure is not None and errors not in ("replace", "backslashreplace"):
+            try:
+                reconfigure(errors="replace")
+            except (ValueError, OSError):
+                pass
 
 
 class RunAccumulator:
@@ -94,6 +107,7 @@ class ConsoleUI:
 
     def __init__(self, verbosity: Verbosity) -> None:
         self.verbosity = verbosity
+        _never_fail_on_encoding()
         self.out = Console(highlight=False, soft_wrap=True)
         self.err = Console(stderr=True, highlight=False, soft_wrap=True)
         self._progress: Progress | None = None

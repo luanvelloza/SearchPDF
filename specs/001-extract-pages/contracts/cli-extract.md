@@ -138,6 +138,6 @@ C:\Caso\spdf_maria-jose_2026-11-25_0930\
 | `0` | Encontrou ≥ 1 página **e** todos os PDFs foram verificados |
 | `1` | Nada encontrado **e** todos os PDFs foram verificados (inclui entrada sem PDFs) |
 | `2` | Erro de uso (tabela de validação acima) |
-| `3` | ≥ 1 PDF não verificado (falha, `--skip-cloud`, interrupção), com ou sem resultados |
+| `3` | ≥ 1 PDF não verificado (falha, `--skip-cloud`, interrupção) ou cujo resultado não pôde ser gravado, com ou sem resultados |
 
 `--dry-run` retorna o mesmo código que a execução real retornaria.
