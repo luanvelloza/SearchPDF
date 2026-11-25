@@ -16,6 +16,9 @@ dist/
 htmlcov/
 .import_linter_cache/
 
-# Sistema
+# Sistema e editores
 Thumbs.db
 desktop.ini
+*.tmp
+*.swp
+.idea/

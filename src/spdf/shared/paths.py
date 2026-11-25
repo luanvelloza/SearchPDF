@@ -1,0 +1,67 @@
+"""Windows-aware path helpers (research R3 and R6)."""
+
+from __future__ import annotations
+
+import os
+import re
+from pathlib import Path
+
+_EXTENDED_PREFIX = "\\\\?\\"
+_EXTENDED_UNC_PREFIX = "\\\\?\\UNC\\"
+_DRIVE_ONLY = re.compile(r"^[A-Za-z]:$")
+
+
+def clean_user_path(raw: str) -> str:
+    """Clean a path typed by the user.
+
+    Removes surrounding whitespace and stray quotes. On Windows, ``"D:\\RH\\"`` reaches
+    the program as ``D:\\RH"``; this turns it back into ``D:\\RH``.
+    """
+    cleaned = raw.strip().strip('"').strip()
+    if _DRIVE_ONLY.match(cleaned):
+        cleaned += "\\"
+    return cleaned
+
+
+def strip_extended(path: str | os.PathLike[str]) -> str:
+    """Remove a ``\\\\?\\`` prefix, if present."""
+    text = os.fspath(path)
+    if text.startswith(_EXTENDED_UNC_PREFIX):
+        return "\\\\" + text[len(_EXTENDED_UNC_PREFIX):]
+    if text.startswith(_EXTENDED_PREFIX):
+        return text[len(_EXTENDED_PREFIX):]
+    return text
+
+
+def resolve(path: str | os.PathLike[str]) -> Path:
+    """Absolute path with ``..``, links and junctions resolved (target may not exist)."""
+    return Path(strip_extended(path)).resolve(strict=False)
+
+
+def to_extended(path: str | os.PathLike[str]) -> str:
+    """Extended-length form for Windows file I/O (paths longer than 260 characters)."""
+    text = os.fspath(path)
+    if os.name != "nt":
+        return os.path.abspath(text)
+    if text.startswith(_EXTENDED_PREFIX):
+        return text
+    absolute = os.path.abspath(text)
+    if absolute.startswith("\\\\"):
+        return _EXTENDED_UNC_PREFIX + absolute[2:]
+    return _EXTENDED_PREFIX + absolute
+
+
+def _normalized(path: str | os.PathLike[str]) -> str:
+    return os.path.normcase(os.path.abspath(strip_extended(path)))
+
+
+def is_within(child: str | os.PathLike[str], parent: str | os.PathLike[str]) -> bool:
+    """True if ``child`` is ``parent`` or lies inside it (case-insensitive on Windows).
+
+    Both paths should already be resolved (see :func:`resolve`).
+    """
+    child_n, parent_n = _normalized(child), _normalized(parent)
+    try:
+        return os.path.commonpath([child_n, parent_n]) == parent_n
+    except ValueError:  # different drives
+        return False

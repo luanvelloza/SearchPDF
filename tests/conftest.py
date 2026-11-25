@@ -1,0 +1,152 @@
+"""Shared fixtures: sample trees, input-integrity snapshot and a CLI runner."""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from spdf.shared.paths import strip_extended, to_extended
+from tests.pdf_factory import BLANK, CORRUPT, ENCRYPTED, filler, maria, make_tree
+
+LONG_DIR = "/".join(["pasta_com_nome_bem_comprido_para_testar_caminhos_longos"] * 5)
+
+
+def snapshot(root: Path) -> dict[str, str]:
+    """Map every file and folder under ``root`` to its SHA-256 (folders map to '<dir>')."""
+    result: dict[str, str] = {}
+    base = to_extended(root)
+    for dirpath, dirnames, filenames in os.walk(base):
+        rel_dir = os.path.relpath(dirpath, base)
+        for d in dirnames:
+            result[os.path.normpath(os.path.join(rel_dir, d))] = "<dir>"
+        for f in filenames:
+            with open(os.path.join(dirpath, f), "rb") as fh:
+                digest = hashlib.sha256(fh.read()).hexdigest()
+            result[os.path.normpath(os.path.join(rel_dir, f))] = digest
+    return result
+
+
+@dataclass
+class Tree:
+    root: Path
+    expected: dict[str, list[int]]
+
+
+def _build(tmp_path: Path, spec: dict[str, object]) -> Tree:
+    root = tmp_path / "RH"
+    root.mkdir()
+    return Tree(root=root, expected=make_tree(root, spec))
+
+
+def _sample_spec() -> dict[str, object]:
+    return {
+        "2024/11-Novembro/Vale Transporte/vt_nov.pdf": (
+            [filler(i) if i != 8 else maria(i) for i in range(1, 11)], [8]),
+        "2025/03-Marco/Folha de Pagamento/folha.pdf": (
+            [maria(1), filler(2), filler(3), maria(4), filler(5)], [1, 4]),
+        "2025/04-Abril/Folha de Pagamento/folha.pdf": (
+            [filler(1), filler(2), maria(3)], [3]),
+        "2025/03-Marco/Recibo de Ponto/ponto_marco.pdf": (
+            [["Recibo de ponto do funcionário Maria", "José, referente a março."],
+             ["Recibo de ponto de outra pessoa."]], [1]),
+        "2025/03-Marco/Recibo de Ponto/escaneado.pdf": BLANK,
+        "2025/backup/folha_antiga.pdf": ([maria(1)], [1]),
+        "raiz.pdf": ([maria(1, cpf="987.654.321-00"), filler(2)], [1]),
+        f"{LONG_DIR}/longo.pdf": ([filler(1), maria(2)], [2]),
+        "2023/senha.pdf": ENCRYPTED,
+        "2023/corrompido.pdf": CORRUPT,
+        "2023/anotacoes.txt": b"MARIA JOSE em arquivo que nao e PDF",
+        "2023/MAIUSCULO.PDF": ([maria(1)], [1]),
+    }
+
+
+def _clean_spec() -> dict[str, object]:
+    return {
+        "2025/03-Marco/folha.pdf": ([maria(1), filler(2), maria(3)], [1, 3]),
+        "2025/04-Abril/folha.pdf": ([filler(1), maria(2)], [2]),
+        "2025/04-Abril/ponto.pdf": ([filler(1)], []),
+    }
+
+
+@pytest.fixture
+def sample_tree(tmp_path: Path):
+    """RH-like tree with matches, a line-broken name, repeated names, a blank PDF,
+    an encrypted and a corrupt PDF, a backup folder, a long path and a non-PDF file.
+
+    The input integrity check (SC-001) runs on teardown.
+    """
+    tree = _build(tmp_path, _sample_spec())
+    before = snapshot(tree.root)
+    yield tree
+    assert snapshot(tree.root) == before, "a pasta de entrada foi alterada (Princípio I)"
+
+
+@pytest.fixture
+def clean_tree(tmp_path: Path):
+    """Small tree with no failures (exit codes 0/1). Integrity checked on teardown."""
+    tree = _build(tmp_path, _clean_spec())
+    before = snapshot(tree.root)
+    yield tree
+    assert snapshot(tree.root) == before, "a pasta de entrada foi alterada (Princípio I)"
+
+
+@dataclass
+class RunResult:
+    code: int
+    stdout: str
+    stderr: str
+
+
+@pytest.fixture
+def run_spdf():
+    """Run ``python -m spdf`` in a subprocess and capture its output."""
+
+    def _run(*args: str, cwd: Path | None = None) -> RunResult:
+        env = dict(os.environ, PYTHONIOENCODING="utf-8", COLUMNS="200")
+        proc = subprocess.run(
+            [sys.executable, "-m", "spdf", *args],
+            cwd=cwd,
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            timeout=300,
+        )
+        return RunResult(proc.returncode, proc.stdout, proc.stderr)
+
+    return _run
+
+
+def run_dirs(output: Path) -> list[Path]:
+    """Run folders created by spdf under ``output``."""
+    if not output.exists():
+        return []
+    return sorted(p for p in output.iterdir() if p.is_dir() and p.name.startswith("spdf_"))
+
+
+def page_texts(pdf: Path) -> list[str]:
+    """Texts of every page of a generated PDF (used to check which pages were copied)."""
+    import pypdfium2 as pdfium
+
+    with open(to_extended(pdf), "rb") as fh:
+        doc = pdfium.PdfDocument(fh)
+        try:
+            texts = []
+            for i in range(len(doc)):
+                page = doc[i]
+                tp = page.get_textpage()
+                texts.append(tp.get_text_bounded())
+                tp.close()
+                page.close()
+            return texts
+        finally:
+            doc.close()
+
+
+__all__ = ["page_texts", "run_dirs", "snapshot", "strip_extended"]

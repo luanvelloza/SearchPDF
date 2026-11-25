@@ -1,0 +1,160 @@
+"""Data contracts that flow through the pipeline pipes.
+
+Canonical definitions: specs/001-extract-pages/data-model.md.
+This module must not import anything else from the project.
+"""
+
+from __future__ import annotations
+
+import enum
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from pathlib import Path, PurePath
+
+
+class MatchMode(enum.Enum):
+    """How the target is compared with the page text (ExtractOptions.mode)."""
+
+    NORMALIZED = "normalized"
+    EXACT = "exact"
+    REGEX = "regex"
+
+
+class Verbosity(enum.Enum):
+    """Console verbosity (ExtractOptions.verbosity)."""
+
+    QUIET = "quiet"
+    NORMAL = "normal"
+    VERBOSE = "verbose"
+
+
+class TextSource(enum.Enum):
+    """Where a page text came from (PageText.source). OCR arrives in feature 002."""
+
+    LAYER = "layer"
+
+
+class FailureReason(enum.Enum):
+    """Why a file could not be verified (FileFailure.reason)."""
+
+    PASSWORD = "protegido por senha"
+    CORRUPT = "arquivo corrompido ou inválido"
+    CLOUD_DOWNLOAD = "falha ao baixar do OneDrive"
+    CLOUD_SKIPPED = "só na nuvem (pulado com --skip-cloud)"
+    READ_ERROR = "falha de leitura"
+    WRITE_ERROR = "falha ao gravar o resultado"
+    UNEXPECTED = "erro inesperado"
+    INTERRUPTED = "execução interrompida"
+
+    @property
+    def label(self) -> str:
+        """Human-readable reason, in Portuguese."""
+        return self.value
+
+
+@dataclass(frozen=True, slots=True)
+class ExtractOptions:
+    """Validated configuration of one ``spdf extract`` run."""
+
+    target: str
+    input_dir: Path
+    output_dir: Path
+    started_at: datetime
+    mode: MatchMode = MatchMode.NORMALIZED
+    recursive: bool = True
+    include: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
+    skip_cloud: bool = False
+    per_page: bool = False
+    write_report: bool = True
+    dry_run: bool = False
+    workers: int = 1
+    verbosity: Verbosity = Verbosity.NORMAL
+    log_file: Path | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PdfFile:
+    """A PDF found inside the input folder."""
+
+    path: Path
+    relative_path: PurePath
+    size: int
+    cloud_only: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class PageText:
+    """The text of one page (page_number is 1-based)."""
+
+    page_number: int
+    text: str
+    source: TextSource = TextSource.LAYER
+
+
+@dataclass(frozen=True, slots=True)
+class Match:
+    """A page that contains the target."""
+
+    page_number: int
+    snippet: str
+
+
+@dataclass(frozen=True, slots=True)
+class FileFailure:
+    """A file that could not be verified (or whose result could not be written)."""
+
+    relative_path: PurePath
+    reason: FailureReason
+    detail: str = ""
+
+
+@dataclass(frozen=True, slots=True)
+class FileResult:
+    """What a worker returns for one PdfFile."""
+
+    file: PdfFile
+    pages_total: int = 0
+    pages_without_text: int = 0
+    matches: tuple[Match, ...] = ()
+    failure: FileFailure | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ExportResult:
+    """One PDF written to the run folder."""
+
+    source: PurePath
+    pages: tuple[int, ...]
+    output_path: Path
+
+
+@dataclass(frozen=True, slots=True)
+class RunReport:
+    """Consolidated result of one run."""
+
+    files_found: int = 0
+    files_verified: int = 0
+    pages_verified: int = 0
+    pages_without_text: int = 0
+    cloud_files: int = 0
+    cloud_bytes: int = 0
+    matches: tuple[tuple[PdfFile, Match], ...] = ()
+    failures: tuple[FileFailure, ...] = ()
+    exports: tuple[ExportResult, ...] = ()
+    output_run_dir: Path | None = None
+    interrupted: bool = False
+    elapsed: timedelta = field(default_factory=timedelta)
+
+    def exit_code(self) -> int:
+        """Exit code per FR-029 (usage errors, code 2, are handled by the CLI)."""
+        if self.failures or self.interrupted:
+            return 3
+        if self.matches:
+            return 0
+        return 1
+
+
+def source_sort_key(relative_path: PurePath) -> tuple[str, ...]:
+    """Deterministic, case-insensitive ordering by source path."""
+    return tuple(part.casefold() for part in relative_path.parts)

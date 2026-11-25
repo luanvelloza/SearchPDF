@@ -29,12 +29,12 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 **Purpose**: Inicialização do projeto e estrutura básica
 
-- [ ] T001 Criar o esqueleto de pastas do [plan.md § Source Code](plan.md#source-code-repository-root):
+- [X] T001 Criar o esqueleto de pastas do [plan.md § Source Code](plan.md#source-code-repository-root):
   - `src/spdf/__init__.py` com `__version__ = "0.1.0"`;
   - `src/spdf/__main__.py`, ainda vazio;
   - um `__init__.py` vazio em cada subpacote: `src/spdf/{cli,search,discovery,extraction,matching,export,report,shared}/`;
   - as pastas `tests/unit/{discovery,extraction,matching,export,report,shared}/`, `tests/integration/`, `tests/architecture/`, `tests/benchmark/` e `scripts/`.
-- [ ] T002 Criar `pyproject.toml` conforme [research R1 e R15](research.md#r15-empacotamento-para-desenvolvimento):
+- [X] T002 Criar `pyproject.toml` conforme [research R1 e R15](research.md#r15-empacotamento-para-desenvolvimento):
   - build backend `hatchling`;
   - `dynamic = ["version"]` com `[tool.hatch.version] path = "src/spdf/__init__.py"`;
   - `requires-python = ">=3.12"` e `license = "MIT"`;
@@ -42,10 +42,10 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - extra `dev`: `pytest>=9`, `import-linter>=2.17`, `reportlab>=5.1`;
   - `[project.scripts] spdf = "spdf.cli:main"`;
   - `[tool.pytest.ini_options]` com `testpaths = ["tests"]`, o marker `benchmark` e `addopts = "-m 'not benchmark'"`.
-- [ ] T003 Adicionar ao `pyproject.toml` os contratos do import-linter (`[tool.importlinter]`, `root_package = "spdf"`), conforme [ARQUITETURA §4](../../docs/ARQUITETURA.md#4-regras-de-dependência):
+- [X] T003 Adicionar ao `pyproject.toml` os contratos do import-linter (`[tool.importlinter]`, `root_package = "spdf"`), conforme [ARQUITETURA §4](../../docs/ARQUITETURA.md#4-regras-de-dependência):
   - um contrato `layers`: `spdf.cli` > `spdf.search` > `spdf.discovery | spdf.extraction | spdf.matching | spdf.export | spdf.report` > `spdf.shared`;
   - um contrato `independence` entre `spdf.discovery`, `spdf.extraction`, `spdf.matching`, `spdf.export` e `spdf.report`.
-- [ ] T004 Criar o ambiente e instalar o projeto em modo editável:
+- [X] T004 Criar o ambiente e instalar o projeto em modo editável:
   - `python -m venv .venv`;
   - `.venv\Scripts\python -m pip install -e ".[dev]"`;
   - confirmar que `.venv\Scripts\python -m pytest` roda (0 testes) e que `.venv\Scripts\lint-imports` executa os 2 contratos.
@@ -58,7 +58,7 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
 
 **⚠️ CRITICAL**: Nenhuma história pode começar antes desta fase estar completa.
 
-- [ ] T005 [P] Implementar `src/spdf/shared/contracts.py` com todas as dataclasses `frozen=True, slots=True` e enums do [data-model.md](data-model.md):
+- [X] T005 [P] Implementar `src/spdf/shared/contracts.py` com todas as dataclasses `frozen=True, slots=True` e enums do [data-model.md](data-model.md):
   - `ExtractOptions`, com todos os campos e os enums `MatchMode` e `Verbosity`;
   - `PdfFile`, `PageText` (com o enum `TextSource`, só `LAYER`) e `Match` (só `page_number` e `snippet`);
   - `FileFailure` e o enum `FailureReason`, com uma propriedade `label` que devolve o texto em português da tabela de `FailureReason`;
@@ -67,18 +67,18 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - `RunReport`, com um método `exit_code()` que implementa a "Derivação do código de saída" (`data-model.md: RunReport`).
 
   O módulo não importa nada do projeto. Exportar tudo em `src/spdf/shared/__init__.py`.
-- [ ] T006 [P] Implementar `src/spdf/shared/paths.py` conforme [research R3 e R6](research.md#r6-trava-da-entrada-comparação-de-caminhos):
+- [X] T006 [P] Implementar `src/spdf/shared/paths.py` conforme [research R3 e R6](research.md#r6-trava-da-entrada-comparação-de-caminhos):
   - `clean_user_path(raw: str) -> str`: remove espaços nas pontas e aspas finais;
   - `resolve(path) -> Path`: `Path.resolve(strict=False)`;
   - `to_extended(path) -> str`: prefixo `\\?\` para caminho absoluto, `\\?\UNC\` para UNC, sem duplicar se o prefixo já existir;
   - `is_within(child, parent) -> bool`: usa `os.path.normcase` e `os.path.commonpath`; vale `True` quando `child == parent`.
-- [ ] T007 Implementar `src/spdf/shared/guard.py` com a classe `InputGuard(input_dir)` e a exceção `GuardViolation`. Depende de T006.
+- [X] T007 Implementar `src/spdf/shared/guard.py` com a classe `InputGuard(input_dir)` e a exceção `GuardViolation`. Depende de T006.
   - `validate_output_dir(output_dir)`: recusa saída igual à entrada ou dentro dela (`data-model.md: ExtractOptions.output_dir`);
   - `validate_log_file(log_file)`: aplica a mesma regra ao log (`data-model.md: ExtractOptions.log_file`);
   - `check_write_target(path)`: verificação final antes de **cada** gravação (FR-007).
 
   A mensagem de `GuardViolation` reproduz o texto do [contrato](contracts/cli-extract.md#validação-antes-de-começar-código-2-nada-é-criado). Exportar em `src/spdf/shared/__init__.py`.
-- [ ] T008 [P] Criar `tests/pdf_factory.py`, usando reportlab:
+- [X] T008 [P] Criar `tests/pdf_factory.py`, usando reportlab:
   - `make_text_pdf(path, pages)`: cada página é uma lista de linhas; aceita acentos;
   - `make_blank_pdf(path, n)`: páginas só com desenho, sem texto;
   - `make_encrypted_pdf(path, password)`;
@@ -86,7 +86,7 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - `make_tree(root, spec: dict) -> dict`: monta árvores de pastas e devolve as páginas esperadas por arquivo.
 
   Usar `to_extended` (T006) para suportar caminhos com mais de 260 caracteres.
-- [ ] T009 Criar `tests/conftest.py` e `tests/integration/conftest.py`. Depende de T008.
+- [X] T009 Criar `tests/conftest.py` e `tests/integration/conftest.py`. Depende de T008.
   - **Fixture `sample_tree`:** uma árvore `RH\ano\mês\tipo` com:
     - "MARIA JOSÉ DA SILVA" em páginas conhecidas;
     - um caso com "Maria" no fim de uma linha e "José" no início da seguinte;
@@ -98,7 +98,7 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
     Ela devolve também as páginas esperadas.
   - **Fixture `run_spdf(*args, cwd)`:** executa `[sys.executable, "-m", "spdf", *args]` via `subprocess` e devolve código de saída, stdout e stderr.
   - **Fixture autouse `input_integrity`** (em `tests/integration/conftest.py`): grava o SHA-256 e a listagem completa (arquivos e pastas) da entrada antes de cada teste de integração e, no fim, verifica que tudo está idêntico e que nada foi criado (SC-001).
-- [ ] T010 [P] Testes unitários de `shared` em `tests/unit/shared/test_paths.py` e `tests/unit/shared/test_guard.py`:
+- [X] T010 [P] Testes unitários de `shared` em `tests/unit/shared/test_paths.py` e `tests/unit/shared/test_guard.py`:
   - `D:\RH"` vira `D:\RH`;
   - `..` é resolvido;
   - diferenças de maiúsculas e minúsculas são equivalentes;
@@ -106,13 +106,13 @@ Projeto único: `src/spdf/` e `tests/` na raiz, conforme [plan.md § Project Str
   - `to_extended` não duplica o prefixo;
   - uma junção criada com `_winapi.CreateJunction` que aponta para dentro da entrada é recusada;
   - `check_write_target` recusa destinos dentro da entrada.
-- [ ] T011 [P] Criar `tests/architecture/test_import_contracts.py`: executa `lint-imports` via `subprocess` e falha se o código de saída for diferente de 0, mostrando a saída.
-- [ ] T012 Implementar a CLI raiz em `src/spdf/cli/app.py`:
+- [X] T011 [P] Criar `tests/architecture/test_import_contracts.py`: executa `lint-imports` via `subprocess` e falha se o código de saída for diferente de 0, mostrando a saída.
+- [X] T012 Implementar a CLI raiz em `src/spdf/cli/app.py`:
   - app Typer com `no_args_is_help=True`;
   - callback com `-V/--version`, que imprime `spdf <__version__>` e sai com 0.
 
   Em `src/spdf/cli/__init__.py`, expor `main()`, que chama o app. Em `src/spdf/__main__.py`, chamar `main()`. Ver o [contrato § Comando raiz](contracts/cli-extract.md#comando-raiz).
-- [ ] T013 Criar `tests/integration/test_root_cli.py`, cobrindo o [contrato § Comando raiz](contracts/cli-extract.md#comando-raiz):
+- [X] T013 Criar `tests/integration/test_root_cli.py`, cobrindo o [contrato § Comando raiz](contracts/cli-extract.md#comando-raiz):
   - `--version` e `-V` imprimem a versão;
   - `--help`, `-h` e a chamada sem argumentos saem com 0 e listam os subcomandos;
   - um subcomando inexistente sai com 2.

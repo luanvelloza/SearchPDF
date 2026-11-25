@@ -1,0 +1,63 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "spdf"
+dynamic = ["version"]
+description = "Search PDFs recursively for a term and extract the matching pages into new PDFs."
+requires-python = ">=3.12"
+license = "MIT"
+dependencies = [
+    "pypdfium2>=5.15",
+    "typer>=0.29",
+    "rich>=15",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9",
+    "import-linter>=2.17",
+    "reportlab>=5.1",
+]
+
+[project.scripts]
+spdf = "spdf.cli:main"
+
+[tool.hatch.version]
+path = "src/spdf/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spdf"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-m 'not benchmark'"
+markers = [
+    "benchmark: performance measurements (excluded by default; run with -m benchmark)",
+]
+
+# Architecture rules (docs/ARQUITETURA.md §4), checked by tests/architecture.
+[tool.importlinter]
+root_package = "spdf"
+
+[[tool.importlinter.contracts]]
+name = "Pipeline layers: cli > search > filters > shared"
+type = "layers"
+layers = [
+    "spdf.cli",
+    "spdf.search",
+    "spdf.discovery | spdf.extraction | spdf.matching | spdf.export | spdf.report",
+    "spdf.shared",
+]
+
+[[tool.importlinter.contracts]]
+name = "Pipeline filters do not import each other"
+type = "independence"
+modules = [
+    "spdf.discovery",
+    "spdf.extraction",
+    "spdf.matching",
+    "spdf.export",
+    "spdf.report",
+]
