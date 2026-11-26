@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.1.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.2.0-blue)
 
 ---
 
@@ -105,6 +105,7 @@ Para usar `spdf` de qualquer terminal, ative o ambiente (`.venv\Scripts\Activate
 
 ```
 spdf extract -t TERMO [-i ENTRADA] [-o SAÍDA] [opções]
+spdf e       -t TERMO [-i ENTRADA] [-o SAÍDA] [opções]     # atalho, idêntico
 ```
 
 Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pode ficar dentro da entrada, o uso típico é abrir o terminal na pasta onde você quer o resultado e apontar `-i` para o arquivo do RH.
@@ -178,6 +179,7 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | Etapa | Estado |
 |---|---|
 | 001: Extrair páginas por termo | ✅ v0.1.0 |
+| 008: Atalho `spdf e` (e letras reservadas para os próximos comandos) | ✅ v0.2.0 |
 | 002: OCR opcional para páginas escaneadas, com cache | ⏳ Planejada |
 | 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ⏳ Planejada |
 | 005: Instalação simplificada | ⏳ Planejada |

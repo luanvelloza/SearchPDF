@@ -6,6 +6,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-11-25
+
+Funcionalidade 008, apelidos de subcomandos ([spec](specs/008-command-aliases/spec.md)).
+
+### Added
+- Atalho `spdf e`, idêntico a `spdf extract`: mesmas opções, mesmo resultado e mesmo código de saída.
+- `spdf --help` mostra o atalho; `spdf e --help` mostra a ajuda do `extract`.
+- As letras `f` (`find`) e `i` (`index`) ficam reservadas para os próximos subcomandos.
+- Os atalhos são fixos: não há correspondência por prefixo (`spdf ex` é erro).
+
 ## [0.1.0] - 2026-11-24
 
 Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/001-extract-pages/spec.md)).

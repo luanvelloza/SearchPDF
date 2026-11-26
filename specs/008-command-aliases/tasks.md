@@ -25,7 +25,7 @@ Sem fases de Setup e Foundational: o projeto e a CLI já existem (feature 001).
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T001 [US1] Criar `tests/integration/test_aliases.py`, usando as fixtures `clean_tree` e `run_spdf`:
+- [X] T001 [US1] Criar `tests/integration/test_aliases.py`, usando as fixtures `clean_tree` e `run_spdf`:
   - `spdf e` e `spdf extract`, com as mesmas opções, geram os mesmos arquivos, as mesmas páginas e o mesmo código;
   - `spdf e` sem `--target` dá a mesma mensagem e o código 2;
   - `spdf --help` contém "Atalho: spdf e";
@@ -35,10 +35,10 @@ Sem fases de Setup e Foundational: o projeto e a CLI já existem (feature 001).
 
 ### Implementation for User Story 1
 
-- [ ] T002 [US1] Criar `src/spdf/cli/aliases.py`, conforme o [research R1 e R2](research.md#r1-como-implementar-apelidos-no-typer):
+- [X] T002 [US1] Criar `src/spdf/cli/aliases.py`, conforme o [research R1 e R2](research.md#r1-como-implementar-apelidos-no-typer):
   - a constante `ALIASES` (`data-model.md: ALIASES`);
   - a classe `AliasGroup(TyperGroup)`, que sobrescreve `get_command`, para traduzir o apelido, e `resolve_command`, para devolver o nome completo.
-- [ ] T003 [US1] Em `src/spdf/cli/app.py`, usar `typer.Typer(cls=AliasGroup, ...)` e acrescentar "Atalho: spdf e." ao help do `extract` ([research R3](research.md#r3-como-mostrar-o-apelido-na-ajuda-geral)). Depende de T002.
+- [X] T003 [US1] Em `src/spdf/cli/app.py`, usar `typer.Typer(cls=AliasGroup, ...)` e acrescentar "Atalho: spdf e." ao help do `extract` ([research R3](research.md#r3-como-mostrar-o-apelido-na-ajuda-geral)). Depende de T002.
 
 **Checkpoint**: `pytest` e `lint-imports` verdes.
 
@@ -46,14 +46,14 @@ Sem fases de Setup e Foundational: o projeto e a CLI já existem (feature 001).
 
 ## Phase 2: Polish & Cross-Cutting Concerns
 
-- [ ] T004 [P] Registrar a decisão em `docs/adr/0010-apelidos-de-subcomandos.md` e incluí-la no índice `docs/adr/README.md`.
-- [ ] T005 [P] Atualizar a documentação:
+- [X] T004 [P] Registrar a decisão em `docs/adr/0010-apelidos-de-subcomandos.md` e incluí-la no índice `docs/adr/README.md`.
+- [X] T005 [P] Atualizar a documentação:
   - `docs/CLI.md`: tabela de subcomandos com apelidos e exemplos com `spdf e`;
   - `README.md`: uso com o atalho;
   - `docs/ROADMAP.md`: linha da 008;
   - [contracts/cli-extract.md da 001](../001-extract-pages/contracts/cli-extract.md): link para o contrato de apelidos.
-- [ ] T006 Versão `0.2.0`: `__version__` em `src/spdf/__init__.py`, o selo de versão no `README.md` e a seção `[0.2.0]` no `CHANGELOG.md`.
-- [ ] T007 Rodar `pytest` e `lint-imports` e executar os cenários A1 a A5 do [quickstart](quickstart.md). Registrar os resultados em `specs/008-command-aliases/checklists/validation.md`.
+- [X] T006 Versão `0.2.0`: `__version__` em `src/spdf/__init__.py`, o selo de versão no `README.md` e a seção `[0.2.0]` no `CHANGELOG.md`.
+- [X] T007 Rodar `pytest` e `lint-imports` e executar os cenários A1 a A5 do [quickstart](quickstart.md). Registrar os resultados em `specs/008-command-aliases/checklists/validation.md`.
 
 ---
 

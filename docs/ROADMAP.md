@@ -13,6 +13,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 005 | Instalação | ⏳ Planejada | — |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
 | 007 | Modo pesquisa (`spdf find`) | ⏳ Planejada | — |
+| 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;

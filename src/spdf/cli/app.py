@@ -13,6 +13,7 @@ from typing import Annotated, NoReturn
 import typer
 
 from spdf import __version__
+from spdf.cli.aliases import AliasGroup
 from spdf.search import run_extract, validate_target
 from spdf.shared import (
     ExtractOptions,
@@ -25,6 +26,7 @@ from spdf.shared import (
 )
 
 app = typer.Typer(
+    cls=AliasGroup,
     name="spdf",
     help="Procura um termo em PDFs e gera PDFs novos só com as páginas encontradas.",
     add_completion=False,
@@ -140,7 +142,7 @@ def extract(
         typer.Option("--log", help="Salva o log completo neste arquivo (fora da entrada)."),
     ] = None,
 ) -> None:
-    """Procura o termo e gera PDFs só com as páginas encontradas."""
+    """Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e."""
     term = _validated_target(target)
     if exact and regex:
         _usage_error("--exact e --regex não podem ser usados juntos.")

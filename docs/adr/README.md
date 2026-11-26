@@ -13,5 +13,6 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0007](0007-busca-aproximada-separada.md) | Busca aproximada separada dos exatos; números sempre exatos | Aceito |
 | [0008](0008-onedrive-baixar-por-padrao.md) | Arquivos só na nuvem do OneDrive são baixados por padrão | Aceito |
 | [0009](0009-licenca-mit-e-pypdfium2.md) | Licença MIT; pypdfium2 no lugar do PyMuPDF | Aceito |
+| [0010](0010-apelidos-de-subcomandos.md) | Apelidos explícitos de uma letra para subcomandos | Aceito |
 
 Modelo para novos ADRs: copie qualquer um deles e mantenha as seções.

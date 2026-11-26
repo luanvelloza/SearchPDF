@@ -20,13 +20,15 @@ spdf [--version | --help]
 spdf <subcomando> [opções]
 ```
 
-| Subcomando | O que faz | Etapa |
-|---|---|---|
-| `extract` | Procura o termo e gera PDFs só com as páginas encontradas | 001 |
-| `check-ocr` | Lista os motores de OCR disponíveis e se estão funcionando | 002 |
-| `clear-cache` | Apaga o cache de OCR | 002 |
-| `index` | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
-| `find` | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 |
+| Subcomando | Atalho | O que faz | Etapa |
+|---|---|---|---|
+| `extract` | `e` | Procura o termo e gera PDFs só com as páginas encontradas | 001 (atalho desde 0.2.0) |
+| `check-ocr` | — | Lista os motores de OCR disponíveis e se estão funcionando | 002 |
+| `clear-cache` | — | Apaga o cache de OCR | 002 |
+| `index` | `i` *(reservado)* | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
+| `find` | `f` *(reservado)* | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 |
+
+**Atalhos:** `spdf e` é exatamente o mesmo que `spdf extract`, com as mesmas opções e o mesmo resultado. Os atalhos são fixos: não existe correspondência por prefixo (`spdf ex` dá erro). As letras `f` e `i` já estão reservadas para os comandos futuros. Ver [ADR 0010](adr/0010-apelidos-de-subcomandos.md).
 
 | Opção raiz | Descrição | Etapa |
 |---|---|---|
@@ -63,8 +65,8 @@ spdf extract --target "Maria Jose" --input "D:\RH"
 # Escolhendo o destino
 spdf extract --target "Maria Jose" --input "D:\RH" --output "C:\Processos\Caso123"
 
-# Forma curta
-spdf extract -t "Maria Jose" -i "D:\RH" -o "C:\Processos\Caso123"
+# Forma curta (atalho "e" + opções curtas)
+spdf e -t "Maria Jose" -i "D:\RH" -o "C:\Processos\Caso123"
 
 # Só a pasta indicada, sem subpastas
 spdf extract -t "Maria Jose" -i "D:\RH\2025\03-Marco" --no-recursive

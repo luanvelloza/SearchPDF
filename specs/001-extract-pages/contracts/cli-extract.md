@@ -19,6 +19,8 @@ spdf <subcomando> ...
 | `spdf --help` / `spdf -h` / `spdf` (sem argumentos) | Ajuda geral com a lista de subcomandos | 0 |
 | `spdf <subcomando-inexistente>` | Erro de uso (stderr) | 2 |
 
+Desde a `0.2.0`, `spdf e` é um atalho idêntico a `spdf extract`. Ver o [contrato de apelidos](../../008-command-aliases/contracts/cli-aliases.md).
+
 ---
 
 ## Sintaxe
