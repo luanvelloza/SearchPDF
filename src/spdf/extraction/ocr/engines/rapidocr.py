@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import logging
+import os
 
 from spdf.shared import OCR_API_VERSION, PageImage
 
@@ -34,7 +35,13 @@ class RapidOcrEngine:
                 raise RuntimeError(f"motor rapidocr {reason}")
             from rapidocr import RapidOCR
 
-            self._engine = RapidOCR()
+            # Without a limit, each process uses every core and up to 4 processes fight for the
+            # CPU (measured: 2.55 -> 1.45 s/page with 3 threads, even in a single process).
+            threads = max(1, (os.cpu_count() or 4) // (self.max_workers or 1))
+            self._engine = RapidOCR(params={
+                "EngineConfig.onnxruntime.intra_op_num_threads": threads,
+                "EngineConfig.onnxruntime.inter_op_num_threads": 1,
+            })
             logging.getLogger("RapidOCR").setLevel(logging.ERROR)  # keep the console clean
         return self._engine
 

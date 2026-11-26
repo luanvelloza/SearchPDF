@@ -254,13 +254,13 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T032 [P] Criar `scripts/ocr_approval.py <pasta> <gabarito.csv>`, conforme o [research R13](research.md#r13-teste-de-aprovação-sc-001-sem-expor-dados) e o [quickstart](quickstart.md#teste-de-aprovação-no-escritório-com-dados-reais):
+- [X] T032 [P] Criar `scripts/ocr_approval.py <pasta> <gabarito.csv>`, conforme o [research R13](research.md#r13-teste-de-aprovação-sc-001-sem-expor-dados) e o [quickstart](quickstart.md#teste-de-aprovação-no-escritório-com-dados-reais):
   - roda todos os motores prontos em cada página do gabarito;
   - imprime **só** a tabela de métricas: páginas, encontrados (%), acentos exatos (%), s/página e falhas;
   - não grava nada.
-- [ ] T033 [P] Criar `tests/test_ocr_approval_privacy.py`: roda o script sobre PDFs escaneados sintéticos e um gabarito, e verifica que a saída contém as métricas e **não** contém nenhum nome do gabarito nem texto das páginas (fitness function de LGPD).
-- [ ] T034 [P] Incluir na amostra (`tests/conftest.py`, `_sample_spec`) e em `scripts/make_sample.py` um PDF escaneado com o nome e uma página escaneada com camada de texto ruim, usando os utilitários do T004.
-- [ ] T035 [P] Estender `tests/benchmark/test_throughput.py` com:
+- [X] T033 [P] Criar `tests/test_ocr_approval_privacy.py`: roda o script sobre PDFs escaneados sintéticos e um gabarito, e verifica que a saída contém as métricas e **não** contém nenhum nome do gabarito nem texto das páginas (fitness function de LGPD).
+- [X] T034 [P] Incluir na amostra (`tests/conftest.py`, `_sample_spec`) e em `scripts/make_sample.py` um PDF escaneado com o nome e uma página escaneada com camada de texto ruim, usando os utilitários do T004.
+- [X] T035 [P] Estender `tests/benchmark/test_throughput.py` com:
   - páginas/s com OCR para cada motor pronto;
   - a razão entre a primeira e a segunda passada com cache (SC-002, meta ≥ 10×);
   - o tempo sem `--ocr`, comparado com a referência registrada na validação da 001 (~5.600 páginas/s com 14 processos, `specs/001-extract-pages/checklists/validation.md`), com o alerta se a queda passar de 5% (SC-003);

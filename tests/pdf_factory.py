@@ -65,6 +65,16 @@ def make_corrupt_pdf(path: Path) -> Path:
     return path
 
 
+class Scanned:
+    """A make_tree entry for a scanned PDF (found only with --ocr; not in ``expected``)."""
+
+    def __init__(self, pages: list[list[str]], layer_text: str | None = None,
+                 ocr_hits: list[int] | None = None) -> None:
+        self.pages = pages
+        self.layer_text = layer_text
+        self.ocr_hits = ocr_hits or []
+
+
 def make_tree(root: Path, spec: dict[str, object]) -> dict[str, list[int]]:
     """Create files under ``root`` from ``spec`` and return the expected matching pages.
 
@@ -77,7 +87,9 @@ def make_tree(root: Path, spec: dict[str, object]) -> dict[str, list[int]]:
     expected: dict[str, list[int]] = {}
     for rel, content in spec.items():
         path = root / rel
-        if content == BLANK:
+        if isinstance(content, Scanned):
+            make_scanned_pdf(path, content.pages, layer_text=content.layer_text)
+        elif content == BLANK:
             make_blank_pdf(path, 2)
         elif content == ENCRYPTED:
             make_encrypted_pdf(path)

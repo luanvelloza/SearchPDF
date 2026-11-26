@@ -53,15 +53,26 @@ class OcrCache:
         self._touched: list[tuple[str, int, str]] = []
 
     # -- connection -----------------------------------------------------------------
+    def initialize(self) -> None:
+        """Create the database, schema and WAL mode once, in the main process.
+
+        Switching to WAL needs an exclusive lock, so it must happen before worker processes
+        connect concurrently (WAL is persistent; workers then only connect).
+        """
+        con = self._db()
+        if con.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
+            con.execute("PRAGMA journal_mode=WAL")
+        con.execute(_SCHEMA)
+
     def _db(self) -> sqlite3.Connection:
         if self._con is None:
             os.makedirs(to_extended(self.directory), exist_ok=True)
             con = sqlite3.connect(str(self.path), timeout=30, isolation_level=None)
             con.execute("PRAGMA busy_timeout=30000")
-            con.execute("PRAGMA journal_mode=WAL")
             con.execute("PRAGMA synchronous=NORMAL")
-            con.execute(_SCHEMA)
             self._con = con
+            if con.execute("SELECT 1 FROM sqlite_master WHERE name='ocr_text'").fetchone() is None:
+                self.initialize()
         return self._con
 
     def close(self) -> None:

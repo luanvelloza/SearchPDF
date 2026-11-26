@@ -99,6 +99,11 @@ def _ocr_settings(options: ExtractOptions, guard: InputGuard) -> tuple[OcrSettin
     workers = validate_ocr(options)
     cache_dir = default_cache_dir()
     guard.check_write_target(cache_dir)  # the cache never lives inside the input (principle I)
+    cache = OcrCache(cache_dir)
+    try:
+        cache.initialize()  # schema + WAL before workers connect concurrently
+    finally:
+        cache.close()
     settings = OcrSettings(
         engine_name=engine_name(options),
         min_chars=options.ocr_min_chars,

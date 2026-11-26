@@ -45,3 +45,77 @@ def test_pages_per_second(tmp_path: Path):
     print(f"{workers} processos: {parallel:,.0f} páginas/s "
           f"({report.pages_verified:,} páginas em {report.files_verified} PDFs)")
     print(f"Projeção para 1.000.000 de páginas: {1_000_000 / parallel / 60:.1f} min")
+    # SC-003 (002): without --ocr, at most 5% slower than 0.2.0 (reference from the 001
+    # validation on this machine: ~5,600 pages/s with 14 processes).
+    reference = 5_600
+    ratio = parallel / reference
+    print(f"Sem --ocr vs referência 0.2.0: {ratio:.0%}"
+          + ("" if ratio >= 0.95 else "  ⚠ abaixo de 95% (verificar)"))
+
+
+class _PeakMemory:
+    """Samples the RSS of this process and its children (SC-004)."""
+
+    def __init__(self) -> None:
+        import threading
+
+        import psutil
+
+        self._proc = psutil.Process()
+        self.peak = 0
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._run, daemon=True)
+
+    def _run(self) -> None:
+        import psutil
+
+        while not self._stop.is_set():
+            total = 0
+            for p in [self._proc, *self._proc.children(recursive=True)]:
+                try:
+                    total += p.memory_info().rss
+                except psutil.Error:
+                    pass
+            self.peak = max(self.peak, total)
+            self._stop.wait(0.05)
+
+    def __enter__(self):
+        self._thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self._stop.set()
+        self._thread.join()
+
+
+@pytest.mark.benchmark
+def test_ocr_throughput_cache_and_memory(tmp_path: Path):
+    from spdf.extraction import engine_statuses
+    from tests.pdf_factory import make_scanned_pdf, scanned_receipt
+
+    for i in range(4):
+        make_scanned_pdf(tmp_path / "RH" / f"ponto_{i}.pdf", [scanned_receipt()] * 5)
+    pages = 20
+    common = dict(target="maria jose", input_dir=tmp_path / "RH", output_dir=tmp_path / "saida",
+                  started_at=datetime.now(), workers=os.cpu_count() or 1,
+                  verbosity=Verbosity.QUIET, dry_run=True)
+    # Fixed cost (process pool, reading the PDFs) exists with or without OCR: measure it apart
+    # so SC-002 compares the OCR part only.
+    t0 = time.perf_counter()
+    run_extract(ExtractOptions(**common))
+    base_s = time.perf_counter() - t0
+    for status in [s for s in engine_statuses() if s.ready]:
+        os.environ["SPDF_CACHE_DIR"] = str(tmp_path / f"cache-{status.name}")
+        options = ExtractOptions(**common, ocr=True, ocr_engine=status.name)
+        with _PeakMemory() as mem:
+            t0 = time.perf_counter()
+            first = run_extract(options)
+            first_s = time.perf_counter() - t0
+        t0 = time.perf_counter()
+        second = run_extract(options)
+        second_s = time.perf_counter() - t0
+        assert first.pages_ocr == pages and second.pages_ocr_cached == pages
+        ocr_first, ocr_second = max(first_s - base_s, 1e-3), max(second_s - base_s, 1e-3)
+        print(f"\n{status.name}: 1ª passada {pages / first_s:.1f} páginas/s; 2ª (cache) {second_s:.2f} s "
+              f"(total {first_s / second_s:.0f}×; parte de OCR {ocr_first / ocr_second:.0f}× — "
+              f"SC-002: ≥ 10×); pico de memória {mem.peak / 2**30:.2f} GB (SC-004: < 8 GB)")

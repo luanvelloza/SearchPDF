@@ -28,8 +28,11 @@ def main() -> int:
     print("Páginas esperadas para \"maria jose\":")
     for rel, pages in sorted(expected.items()):
         print(f"  {rel}: {', '.join(map(str, pages))}")
+    print("\nCom --ocr, também: 2025\\03-Marco\\Recibo de Ponto\\ponto_escaneado.pdf: 2")
+    print("Com --ocr --ocr-force, também: 2025\\04-Abril\\Recibo de Ponto\\ponto_ruim.pdf: 1")
     print("\nTambém contém: 1 PDF sem texto, 1 com senha, 1 corrompido, 1 arquivo .txt,")
-    print("uma pasta 'backup', dois 'folha.pdf' em pastas diferentes e um caminho > 260 caracteres.")
+    print("uma pasta 'backup', dois 'folha.pdf' em pastas diferentes, um caminho > 260 caracteres,")
+    print("um PDF escaneado e uma página escaneada com camada de texto ruim.")
     return 0
 
 

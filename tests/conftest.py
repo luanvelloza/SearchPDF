@@ -12,7 +12,17 @@ from pathlib import Path
 import pytest
 
 from spdf.shared.paths import strip_extended, to_extended
-from tests.pdf_factory import BLANK, CORRUPT, ENCRYPTED, filler, maria, make_tree
+from tests.pdf_factory import (
+    BAD_LAYER,
+    BLANK,
+    CORRUPT,
+    ENCRYPTED,
+    Scanned,
+    filler,
+    make_tree,
+    maria,
+    scanned_receipt,
+)
 
 LONG_DIR = "/".join(["pasta_com_nome_bem_comprido_para_testar_caminhos_longos"] * 5)
 
@@ -63,6 +73,11 @@ def _sample_spec() -> dict[str, object]:
         "2023/corrompido.pdf": CORRUPT,
         "2023/anotacoes.txt": b"MARIA JOSE em arquivo que nao e PDF",
         "2023/MAIUSCULO.PDF": ([maria(1)], [1]),
+        # Scanned (002): found only with --ocr (page 2), and only with --ocr-force (bad layer).
+        "2025/03-Marco/Recibo de Ponto/ponto_escaneado.pdf": Scanned(
+            [scanned_receipt("JOÃO CARLOS SOUZA"), scanned_receipt()], ocr_hits=[2]),
+        "2025/04-Abril/Recibo de Ponto/ponto_ruim.pdf": Scanned(
+            [scanned_receipt()], layer_text=BAD_LAYER, ocr_hits=[1]),
     }
 
 

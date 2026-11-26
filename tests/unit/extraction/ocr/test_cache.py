@@ -97,7 +97,35 @@ def _writer(args):
 
 
 def test_concurrent_writers(tmp_path: Path):
+    """Regression: many processes on a fresh cache once failed with 'database is locked'."""
     pdf = _pdf(tmp_path / "a.pdf")
-    with ProcessPoolExecutor(2) as pool:
-        list(pool.map(_writer, [(str(tmp_path / "c"), str(pdf.path), w) for w in (1, 2)]))
-    assert OcrCache(tmp_path / "c").stats().pages == 100
+    initializer = OcrCache(tmp_path / "c")
+    initializer.initialize()  # as the pipeline does before starting workers
+    initializer.close()
+    workers = 8
+    with ProcessPoolExecutor(workers) as pool:
+        list(pool.map(_writer, [(str(tmp_path / "c"), str(pdf.path), w) for w in range(workers)]))
+    assert OcrCache(tmp_path / "c").stats().pages == 50 * workers
+
+
+def test_cache_failure_never_fails_the_file(tmp_path: Path):
+    from spdf.extraction import iter_page_texts
+    from spdf.extraction.ocr.context import OcrContext, OcrSettings
+    from tests.fake_ocr import FakeEngine
+    from tests.pdf_factory import make_blank_pdf
+
+    class BrokenCache:
+        def get(self, *a):
+            raise RuntimeError("database is locked")
+
+        def put(self, *a):
+            raise RuntimeError("database is locked")
+
+        def flush_touches(self):
+            raise RuntimeError("database is locked")
+
+    path = make_blank_pdf(tmp_path / "b.pdf", 2)
+    pdf = PdfFile(path, PurePath("b.pdf"), path.stat().st_size)
+    ctx = OcrContext(pdf, FakeEngine(), OcrSettings(engine_name="fake"), cache=BrokenCache())
+    texts = list(iter_page_texts(pdf, ocr=ctx))
+    assert sum(1 for t in texts if t.source.name == "OCR") == 2 and not ctx.failures

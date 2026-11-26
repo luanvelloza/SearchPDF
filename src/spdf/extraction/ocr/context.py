@@ -63,18 +63,30 @@ class OcrContext:
         texts.append(PageText(page_number, text, TextSource.OCR))
         return texts
 
-    # Cache hooks (feature 002, US2).
+    # Cache hooks (feature 002, US2). The cache is an optimization: if it fails, OCR results
+    # are still used and the cache is skipped for the rest of this file (never fails the file).
     def _cached(self, page_number: int) -> str | None:
         if self.cache is None or not self.settings.use_cache:
             return None
-        return self.cache.get(self.pdf_file, page_number, self.settings.engine_name,
-                              self.settings.dpi)
+        try:
+            return self.cache.get(self.pdf_file, page_number, self.settings.engine_name,
+                                  self.settings.dpi)
+        except Exception:  # noqa: BLE001
+            self.cache = None
+            return None
 
     def _store(self, page_number: int, text: str) -> None:
-        if self.cache is not None:
+        if self.cache is None:
+            return
+        try:
             self.cache.put(self.pdf_file, page_number, self.settings.engine_name,
                            self.settings.dpi, text)
+        except Exception:  # noqa: BLE001
+            self.cache = None
 
     def finish(self) -> None:
         if self.cache is not None:
-            self.cache.flush_touches()
+            try:
+                self.cache.flush_touches()
+            except Exception:  # noqa: BLE001
+                pass
