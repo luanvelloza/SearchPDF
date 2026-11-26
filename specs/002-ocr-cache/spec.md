@@ -1,0 +1,245 @@
+# Feature Specification: OCR opcional com motores plugáveis e cache
+
+**Feature Branch**: `feat/002-ocr-cache`
+
+**Created**: 2026-11-25
+
+**Status**: Draft
+
+**Input**: User description: "Texto da etapa 002 do roadmap com as decisões da conversa: adicionar OCR opcional ao `spdf extract`, desligado por padrão; com `--ocr`, aplicar OCR só nas páginas sem texto, com pouco texto ou que sejam majoritariamente imagem; buscar nos dois textos quando houver os dois. Motores como plugins instaláveis à parte, no próprio pacote, descobertos automaticamente: RapidOCR como padrão e o OCR do Windows como alternativa (Tesseract descartado por exigir instalação externa). Escolha do motor por execução com `--ocr-engine`; a configuração permanente fica para a etapa 009. Cache local do texto obtido por OCR, por motor, fora da entrada, com `--no-cache` e `spdf clear-cache`. `spdf check-ocr` mostra os motores e se estão prontos. Validação com um teste de aprovação em ~20 páginas escaneadas reais, trazendo só as métricas."
+
+> Os títulos das seções seguem o template do Spec Kit (em inglês); o conteúdo está em português.
+> Referências: `docs/ROADMAP.md` (002), `docs/CLI.md`, `specs/001-extract-pages/`, ADR 0003.
+
+## Clarifications
+
+### Session 2026-11-25 (decisões tomadas em conversa antes da spec)
+
+- Q: Qual motor de OCR? → A: RapidOCR como padrão; OCR do Windows como alternativa. Tesseract
+  descartado, por exigir instalação de um programa externo.
+- Q: Como os motores chegam ao usuário? → A: Como extensões instaláveis à parte, dentro do
+  próprio projeto. Sem nenhuma instalada, o `spdf` continua funcionando para PDFs com texto.
+  Extensões de terceiros são descobertas da mesma forma.
+- Q: Configuração permanente do motor? → A: Fica para a etapa 009. Nesta etapa, a escolha é por
+  execução (`--ocr-engine`).
+- Q: Como validar a qualidade? → A: Teste de aprovação com ~20 páginas escaneadas reais, rodado
+  no escritório; só as métricas saem da máquina (LGPD).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Encontrar o funcionário também nas páginas escaneadas (Priority: P1)
+
+Parte dos documentos do RH é escaneada, como recibos de ponto assinados. Hoje o `spdf` só avisa
+que essas páginas "não têm texto" e não olha para elas. O analista quer que, ao pedir `--ocr`,
+essas páginas também sejam lidas, e que as que contêm o funcionário entrem no resultado junto com
+as demais. O OCR é aplicado só onde precisa, para não deixar a busca lenta sem necessidade.
+
+**Why this priority**: é o valor central da etapa. Sem ele, parte do arquivo fica de fora de
+toda busca.
+
+**Independent Test**: numa pasta com PDFs com texto e PDFs escaneados contendo o termo, executar
+com e sem `--ocr` e verificar que só a execução com `--ocr` encontra as páginas escaneadas, e que
+as páginas com texto são encontradas nas duas.
+
+**Acceptance Scenarios**:
+
+1. **Given** um PDF escaneado (páginas sem texto) cuja página 2 mostra "MARIA JOSÉ DA SILVA",
+   **When** o usuário executa `spdf e -t "maria jose" -i D:\RH --ocr`, **Then** a página 2 entra
+   no PDF gerado e o relatório indica que ela foi encontrada via OCR.
+2. **Given** a mesma pasta, **When** o usuário executa sem `--ocr`, **Then** o comportamento é
+   exatamente o da versão 0.2.0: a página escaneada não é verificada e o resumo informa quantas
+   páginas ficaram sem texto, sugerindo `--ocr`.
+3. **Given** um PDF cujas páginas têm texto adequado, **When** o usuário executa com `--ocr`,
+   **Then** nenhuma dessas páginas passa pelo OCR.
+4. **Given** uma página com pouco texto (ex.: só um cabeçalho digitado sobre uma imagem
+   escaneada), **When** o usuário executa com `--ocr`, **Then** a página passa pelo OCR e é
+   encontrada se o termo estiver no texto original **ou** no texto do OCR.
+5. **Given** o OCR leu "MARIA JOSE" sem acento, **When** o usuário busca "maria josé" no modo
+   padrão, **Then** a página é encontrada (o modo padrão já ignora acentos).
+6. **Given** uma execução com `--ocr`, **When** ela termina, **Then** o resumo informa quantas
+   páginas passaram pelo OCR e a entrada continua intacta.
+
+---
+
+### User Story 2 - Repetir buscas sem esperar o OCR de novo (Priority: P2)
+
+O OCR é lento: segundos por página. O analista costuma buscar várias pessoas no mesmo arquivo, em
+dias diferentes. Ele quer que, na segunda busca, as páginas que já passaram pelo OCR não sejam
+processadas de novo.
+
+**Why this priority**: sem isso, cada busca com OCR sobre o arquivo inteiro custaria o mesmo
+tempo longo, tornando o recurso pouco prático no dia a dia.
+
+**Independent Test**: executar duas buscas com `--ocr` (termos diferentes) sobre a mesma pasta e
+medir que a segunda é muito mais rápida e dá os mesmos resultados de OCR.
+
+**Acceptance Scenarios**:
+
+1. **Given** uma busca com `--ocr` já executada sobre uma pasta, **When** o usuário busca outro
+   termo com `--ocr` na mesma pasta, **Then** as páginas já reconhecidas não passam pelo OCR de
+   novo e o resultado é o mesmo que seria sem o reaproveitamento.
+2. **Given** um PDF que foi alterado ou substituído desde a última busca, **When** o usuário
+   busca de novo, **Then** as páginas desse PDF passam pelo OCR outra vez.
+3. **Given** um texto reconhecido pelo motor A, **When** o usuário busca com o motor B, **Then**
+   o texto do motor A não é reaproveitado para o motor B.
+4. **Given** o usuário quer ignorar o que foi guardado, **When** executa com `--no-cache`,
+   **Then** todas as páginas que precisam de OCR são processadas de novo.
+5. **Given** o usuário quer apagar o texto guardado (por exemplo, por privacidade), **When**
+   executa `spdf clear-cache`, **Then** todo o conteúdo guardado é removido e o comando informa
+   quanto espaço foi liberado.
+6. **Given** uma execução com OCR interrompida com Ctrl+C, **When** o usuário executa de novo,
+   **Then** as páginas reconhecidas antes da interrupção são reaproveitadas.
+
+---
+
+### User Story 3 - Escolher e verificar o motor de OCR (Priority: P3)
+
+O analista quer saber quais motores estão instalados e prontos no computador, poder usar o OCR
+do Windows quando ele funcionar melhor nos seus documentos e receber instruções claras quando
+algo estiver faltando.
+
+**Why this priority**: o motor padrão já atende à P1. Escolha e diagnóstico são refinamentos.
+
+**Independent Test**: com os dois motores instalados, executar `spdf check-ocr` e uma busca com
+`--ocr-engine windows`; depois, numa instalação sem motores, verificar as mensagens de erro.
+
+**Acceptance Scenarios**:
+
+1. **Given** os dois motores instalados, **When** o usuário executa `spdf check-ocr`, **Then** vê
+   cada motor com o estado (pronto ou o motivo de não estar pronto) e qual é o padrão.
+2. **Given** o OCR do Windows pronto, **When** o usuário executa com `--ocr --ocr-engine windows`,
+   **Then** a busca usa esse motor e o relatório reflete o resultado dele.
+3. **Given** nenhum motor instalado, **When** o usuário executa com `--ocr`, **Then** a execução é
+   recusada antes de começar (código 2), com a instrução de como instalar o motor padrão.
+4. **Given** o OCR do Windows instalado mas sem o idioma português no Windows, **When** o usuário
+   pede esse motor, **Then** a execução é recusada antes de começar (código 2), explicando o que
+   falta e como resolver.
+5. **Given** o usuário pede um motor inexistente (`--ocr-engine xyz`), **When** executa, **Then**
+   recebe erro de uso (código 2) com a lista de motores disponíveis.
+6. **Given** um motor de OCR de terceiros instalado, **When** o usuário executa `spdf check-ocr`,
+   **Then** esse motor aparece na lista e pode ser escolhido com `--ocr-engine`.
+
+### Edge Cases
+
+- **Falha do OCR numa página** (erro do motor, imagem ilegível): a página é contada como não
+  verificada; o arquivo continua sendo processado e suas demais páginas encontradas entram no
+  resultado; o resumo e o relatório informam a falha, e o código de saída é 3.
+- **PDF com senha ou corrompido**: mesmo comportamento da 0.2.0 (não verificado), com ou sem OCR.
+- **`--ocr` com `--dry-run`**: o OCR é executado normalmente (e o texto é guardado para as próximas
+  buscas), mas nenhum arquivo de resultado é gravado.
+- **`--ocr` com `--exact`**: o OCR pode perder acentos ou trocar letras; a busca literal pode não
+  encontrar. A ajuda e a documentação avisam.
+- **`--ocr-engine` sem `--ocr`**: erro de uso (código 2), para evitar a impressão de que o OCR
+  está ligado.
+- **Arquivo movido ou renomeado**: é tratado como arquivo novo; o OCR é refeito.
+- **Página muito grande ou de resolução muito alta**: processada com a resolução padrão; não pode
+  esgotar a memória.
+- **Arquivo do OneDrive só na nuvem**: baixado como na 0.2.0, depois processado com OCR se
+  necessário.
+- **Espaço do cache**: cresce com o uso; `spdf check-ocr` mostra o tamanho atual e `spdf
+  clear-cache` o remove.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Ativação e seleção de páginas**
+
+- **FR-001**: O OCR DEVE ficar desligado por padrão e ser ativado com `--ocr` no `spdf extract`
+  (e no atalho `spdf e`).
+- **FR-002**: Com `--ocr`, o sistema DEVE aplicar OCR apenas às páginas que: (a) não têm texto;
+  (b) têm menos caracteres que o mínimo configurável `--ocr-min-chars` (padrão 50); ou (c) são
+  majoritariamente imagem, com pouco texto.
+- **FR-003**: Páginas com texto adequado NÃO DEVEM passar pelo OCR.
+- **FR-004**: Quando uma página tiver texto original e texto de OCR, ela DEVE ser incluída se
+  qualquer um dos dois contiver o termo, segundo a regra de comparação escolhida.
+- **FR-005**: O sistema DEVE aceitar `--ocr-dpi` (padrão 300), a resolução usada para ler a página
+  como imagem.
+- **FR-006**: Sem `--ocr`, o comportamento DEVE ser idêntico ao da versão 0.2.0, e o resumo DEVE
+  sugerir `--ocr` quando houver páginas sem texto.
+
+**Motores**
+
+- **FR-007**: Os motores de OCR DEVEM ser extensões instaláveis à parte. Sem nenhuma instalada, o
+  `spdf` DEVE continuar funcionando normalmente para PDFs com texto.
+- **FR-008**: O sistema DEVE descobrir automaticamente os motores instalados, inclusive os de
+  terceiros, sem mudança no núcleo.
+- **FR-009**: O projeto DEVE oferecer dois motores: `rapidocr` (padrão) e `windows`.
+- **FR-010**: `--ocr-engine NOME` DEVE escolher o motor para a execução. Usado sem `--ocr`, é erro
+  de uso.
+- **FR-011**: Se o motor escolhido não estiver instalado, não estiver pronto ou não existir, a
+  execução DEVE ser recusada antes de começar (código 2), com o motivo e a instrução de como
+  resolver (ex.: comando de instalação, idioma do Windows).
+- **FR-012**: O subcomando `spdf check-ocr` DEVE listar os motores instalados, o estado de cada um
+  (pronto ou motivo), qual é o padrão e o tamanho atual do texto guardado.
+- **FR-013**: Um motor feito para uma versão incompatível da interface de extensões DEVE ser
+  recusado com uma mensagem clara, sem derrubar o programa.
+
+**Reaproveitamento (cache)**
+
+- **FR-014**: O texto obtido por OCR DEVE ser guardado no perfil do usuário, **nunca** dentro da
+  pasta de entrada.
+- **FR-015**: O texto guardado DEVE ser reaproveitado somente quando o arquivo (caminho, tamanho e
+  data de modificação), o motor e a resolução forem os mesmos; caso contrário, o OCR DEVE ser
+  refeito.
+- **FR-016**: `--no-cache` DEVE fazer o OCR ser refeito em todas as páginas que precisam dele,
+  atualizando o que está guardado.
+- **FR-017**: O subcomando `spdf clear-cache` DEVE remover todo o texto guardado e informar o
+  espaço liberado.
+- **FR-018**: Páginas reconhecidas antes de uma interrupção (Ctrl+C) DEVEM ficar guardadas.
+
+**Relatório e resumo**
+
+- **FR-019**: O `relatorio.csv` DEVE ganhar a coluna `via_ocr` (`sim`/`não`), acrescentada depois
+  das colunas existentes.
+- **FR-020**: O resumo DEVE informar quantas páginas passaram pelo OCR, quantas foram
+  reaproveitadas do cache e quantas falharam no OCR.
+- **FR-021**: Páginas em que o OCR falhar DEVEM ser informadas no resumo e no relatório e tornam o
+  código de saída `3`.
+
+**Recursos e segurança**
+
+- **FR-022**: O processamento com OCR DEVE limitar a quantidade de páginas reconhecidas ao mesmo
+  tempo, de forma a não esgotar a memória de um computador comum.
+- **FR-023**: `check-ocr` e `clear-cache` NÃO DEVEM ter atalho de uma letra (008).
+
+### Key Entities *(include if feature involves data)*
+
+- **Motor de OCR**: uma extensão instalada que transforma a imagem de uma página em texto. Tem
+  nome, estado (pronto ou motivo), indicação de padrão e a versão da interface que implementa.
+- **Texto de página**: passa a ter origem: camada de texto do PDF ou OCR (com o motor usado).
+- **Texto guardado (cache)**: o texto de OCR de uma página, identificado por arquivo (caminho,
+  tamanho, data de modificação), número da página, motor e resolução. Contém dados pessoais.
+- **Falha de OCR**: uma página que precisava de OCR e não pôde ser reconhecida, com o motivo.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: No teste de aprovação com ~20 páginas escaneadas reais, o motor padrão permite
+  encontrar o funcionário em pelo menos 90% das páginas em que ele aparece.
+- **SC-002**: Uma segunda busca com `--ocr` sobre a mesma pasta, sem arquivos alterados, é pelo
+  menos 10 vezes mais rápida na parte de OCR que a primeira.
+- **SC-003**: Sem `--ocr`, o tempo de uma busca não piora mais que 5% em relação à versão 0.2.0.
+- **SC-004**: Uma busca com `--ocr` sobre o arquivo inteiro conclui num computador comum de
+  escritório (8 GB de memória) sem esgotar a memória.
+- **SC-005**: Em 100% das execuções, nada é alterado ou criado na pasta de entrada (herdado da 001).
+- **SC-006**: Para 100% das páginas encontradas, o relatório indica se vieram do OCR.
+- **SC-007**: Um usuário sem nenhum motor instalado entende, só pela mensagem de erro, o que
+  instalar para usar `--ocr`.
+
+## Assumptions
+
+- O idioma do OCR é português; uma opção para escolher outro idioma fica fora desta etapa.
+- O OCR do Windows depende do idioma português instalado no Windows (normalmente presente num
+  Windows em português).
+- A configuração permanente do motor (`spdf config`) é a etapa 009; aqui, a escolha é por
+  execução.
+- Tesseract está fora do escopo; nada impede que um terceiro o ofereça como extensão.
+- O teste de aprovação (SC-001) é rodado pelo usuário no escritório, com um script fornecido pelo
+  projeto; apenas as métricas (acertos, tempo por página) são compartilhadas.
+- O texto guardado contém dados pessoais de funcionários; fica no perfil do usuário, que é
+  considerado protegido pelo próprio Windows, e pode ser apagado a qualquer momento com
+  `spdf clear-cache`.
+- O OCR leva da ordem de segundos por página; a primeira busca com OCR sobre muitos escaneados
+  pode levar bastante tempo, e o reaproveitamento torna as seguintes rápidas.
