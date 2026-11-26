@@ -14,7 +14,7 @@ import typer
 
 from spdf import __version__
 from spdf.cli.aliases import AliasGroup
-from spdf.search import run_extract, validate_target
+from spdf.search import run_extract, validate_ocr, validate_target
 from spdf.shared import (
     ExtractOptions,
     GuardViolation,
@@ -71,6 +71,15 @@ def _validated_target(values: list[str] | None) -> str:
     if not target.strip():
         _usage_error("O termo não pode ser vazio.")
     return target
+
+
+def _validate_ocr_flags(ocr: bool, used: dict[str, bool]) -> None:
+    """OCR options only make sense together with --ocr (contracts/cli-ocr.md)."""
+    if ocr:
+        return
+    for option, present in used.items():
+        if present:
+            _usage_error(f"{option} só pode ser usado junto com --ocr.")
 
 
 def _validated_input(raw: str | None) -> Path:
@@ -141,9 +150,43 @@ def extract(
         str | None,
         typer.Option("--log", help="Salva o log completo neste arquivo (fora da entrada)."),
     ] = None,
+    ocr: Annotated[
+        bool, typer.Option("--ocr", help="Lê também páginas escaneadas (OCR).")
+    ] = False,
+    ocr_engine: Annotated[
+        str | None,
+        typer.Option("--ocr-engine", help="Motor de OCR (padrão: windows). Ver: spdf check-ocr."),
+    ] = None,
+    ocr_force: Annotated[
+        bool,
+        typer.Option("--ocr-force", help="OCR também em páginas ≥ 80% imagem, mesmo com texto."),
+    ] = False,
+    ocr_min_chars: Annotated[
+        int | None,
+        typer.Option("--ocr-min-chars", help="Abaixo desse nº de caracteres, faz OCR (padrão 50)."),
+    ] = None,
+    ocr_dpi: Annotated[
+        int | None,
+        typer.Option("--ocr-dpi", help="Resolução para o OCR, 72 a 600 (padrão 300)."),
+    ] = None,
+    no_cache: Annotated[
+        bool,
+        typer.Option("--no-cache", help="Refaz o OCR sem reaproveitar o texto guardado."),
+    ] = False,
 ) -> None:
     """Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e."""
     term = _validated_target(target)
+    _validate_ocr_flags(ocr, {
+        "--ocr-engine": ocr_engine is not None,
+        "--ocr-force": ocr_force,
+        "--ocr-min-chars": ocr_min_chars is not None,
+        "--ocr-dpi": ocr_dpi is not None,
+        "--no-cache": no_cache,
+    })
+    if ocr_min_chars is not None and ocr_min_chars < 0:
+        _usage_error("--ocr-min-chars fora da faixa permitida (0 ou mais).")
+    if ocr_dpi is not None and not 72 <= ocr_dpi <= 600:
+        _usage_error("--ocr-dpi fora da faixa permitida (72 a 600).")
     if exact and regex:
         _usage_error("--exact e --regex não podem ser usados juntos.")
     if quiet and verbose:
@@ -182,7 +225,18 @@ def extract(
         workers=workers or os.cpu_count() or 1,
         verbosity=verbosity,
         log_file=log_path,
+        ocr=ocr,
+        ocr_engine=ocr_engine,
+        ocr_force=ocr_force,
+        ocr_min_chars=50 if ocr_min_chars is None else ocr_min_chars,
+        ocr_dpi=300 if ocr_dpi is None else ocr_dpi,
+        use_cache=not no_cache,
     )
+    if ocr:
+        try:
+            validate_ocr(options)
+        except ValueError as exc:
+            _usage_error(str(exc))
     try:
         report = run_extract(options)
     except GuardViolation as exc:  # defensive: the guard refused a write at the last moment

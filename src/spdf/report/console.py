@@ -1,4 +1,4 @@
-"""Consumer filter: console output and run aggregation (contracts/cli-extract.md)."""
+"""Consumer filter: console output and run aggregation (contracts/cli-extract.md, cli-ocr.md)."""
 
 from __future__ import annotations
 
@@ -14,29 +14,16 @@ from spdf.shared import (
     FileFailure,
     FileResult,
     Match,
+    OcrPageFailure,
     PdfFile,
     RunReport,
     Verbosity,
+    format_bytes,
+    format_int,
     source_sort_key,
 )
 
 MAX_FAILURE_LINES = 10
-
-
-def format_int(n: int) -> str:
-    """Brazilian thousands separator: 10482 -> '10.482'."""
-    return f"{n:,}".replace(",", ".")
-
-
-def format_bytes(n: int) -> str:
-    """Human size with a decimal comma: 2.3 GB -> '2,3 GB'."""
-    size = float(n)
-    for unit in ("B", "KB", "MB", "GB"):
-        if size < 1024 or unit == "GB":
-            text = f"{size:.0f}" if unit == "B" else f"{size:.1f}"
-            return f"{text.replace('.', ',')} {unit}"
-        size /= 1024
-    raise AssertionError("unreachable")
 
 
 def _never_fail_on_encoding() -> None:
@@ -59,11 +46,15 @@ class RunAccumulator:
         self.cloud_files = 0
         self.cloud_bytes = 0
         self.interrupted = False
+        self.ocr_engine: str | None = None
         self._verified = 0
         self._pages = 0
         self._without_text = 0
+        self._pages_ocr = 0
+        self._pages_ocr_cached = 0
         self._matches: list[tuple[PdfFile, Match]] = []
         self._failures: list[FileFailure] = []
+        self._ocr_failures: list[OcrPageFailure] = []
         self._exports: list[ExportResult] = []
 
     def add_result(self, result: FileResult) -> None:
@@ -73,6 +64,9 @@ class RunAccumulator:
         self._verified += 1
         self._pages += result.pages_total
         self._without_text += result.pages_without_text
+        self._pages_ocr += result.pages_ocr
+        self._pages_ocr_cached += result.pages_ocr_cached
+        self._ocr_failures.extend(result.ocr_failures)
         self._matches.extend((result.file, m) for m in result.matches)
 
     def add_failure(self, failure: FileFailure) -> None:
@@ -86,6 +80,8 @@ class RunAccumulator:
             self._matches, key=lambda fm: (source_sort_key(fm[0].relative_path), fm[1].page_number)
         )
         failures = sorted(self._failures, key=lambda f: source_sort_key(f.relative_path))
+        ocr_failures = sorted(self._ocr_failures,
+                              key=lambda f: (source_sort_key(f.relative_path), f.page_number))
         return RunReport(
             files_found=self.files_found,
             files_verified=self._verified,
@@ -99,6 +95,10 @@ class RunAccumulator:
             output_run_dir=output_run_dir,
             interrupted=self.interrupted,
             elapsed=elapsed,
+            pages_ocr=self._pages_ocr,
+            pages_ocr_cached=self._pages_ocr_cached,
+            ocr_failures=tuple(ocr_failures),
+            ocr_engine=self.ocr_engine,
         )
 
 
@@ -151,9 +151,10 @@ class ConsoleUI:
             if result.failure is not None:
                 self._say(f"✖ {rel} — {result.failure.reason.label}")
             else:
+                ocr = f", {result.pages_ocr} via OCR" if result.pages_ocr else ""
                 self._say(
                     f"✔ {rel} ({format_int(result.pages_total)} páginas, "
-                    f"{len(result.matches)} encontradas)"
+                    f"{len(result.matches)} encontradas{ocr})"
                 )
 
     def finish(self) -> None:
@@ -185,19 +186,33 @@ class ConsoleUI:
                 f"✔ {format_int(report.cloud_files)} PDFs baixados do OneDrive "
                 f"({format_bytes(report.cloud_bytes)})"
             )
+        if report.ocr_engine is not None:
+            say(
+                f"✔ {format_int(report.pages_ocr)} páginas passaram pelo OCR ({report.ocr_engine}) · "
+                f"{format_int(report.pages_ocr_cached)} reaproveitadas do cache"
+            )
         if report.matches:
             files_with_matches = len({fm[0].relative_path for fm in report.matches})
+            via_ocr = sum(1 for _, m in report.matches if m.via_ocr)
+            suffix = f" ({format_int(via_ocr)} via OCR)" if via_ocr else ""
             say(
                 f"✔ {format_int(len(report.matches))} páginas encontradas em "
-                f"{format_int(files_with_matches)} PDFs"
+                f"{format_int(files_with_matches)} PDFs{suffix}"
             )
         else:
             say("✖ Nenhuma página encontrada")
-        if report.pages_without_text:
+        if report.pages_without_text and report.ocr_engine is None:
             say(
                 f"⚠ {format_int(report.pages_without_text)} páginas sem texto não foram "
-                "verificadas (PDFs escaneados)"
+                "verificadas (PDFs escaneados). Use --ocr para incluí-las."
             )
+        if report.ocr_failures:
+            say(f"⚠ {format_int(len(report.ocr_failures))} páginas com falha no OCR:")
+            for failure in report.ocr_failures[:MAX_FAILURE_LINES]:
+                say(f"    {failure.relative_path} p. {failure.page_number} — falha no OCR")
+            hidden = len(report.ocr_failures) - MAX_FAILURE_LINES
+            if hidden > 0:
+                say(f"    ... e mais {format_int(hidden)} (ver relatorio.csv ou o log)")
         if report.failures:
             say(f"⚠ {format_int(len(report.failures))} PDFs não verificados:")
             for failure in report.failures[:MAX_FAILURE_LINES]:

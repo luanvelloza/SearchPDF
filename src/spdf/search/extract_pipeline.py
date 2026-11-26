@@ -15,6 +15,8 @@ from datetime import timedelta
 from spdf.discovery import discover
 from spdf.export import Exporter
 from spdf.report import REPORT_NAME, ConsoleUI, RunAccumulator, write_csv
+from spdf.extraction import OcrSettings
+from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.worker import init_worker, process_file
 from spdf.shared import (
     ExtractOptions,
@@ -52,16 +54,21 @@ def _log_result(result: FileResult) -> None:
                     result.failure.detail)
     else:
         pages = ",".join(str(m.page_number) for m in result.matches)
-        log.info("verified %s pages=%d without_text=%d matches=%d [%s]", rel, result.pages_total,
-                 result.pages_without_text, len(result.matches), pages)
+        log.info("verified %s pages=%d without_text=%d matches=%d [%s] ocr=%d ocr_cached=%d",
+                 rel, result.pages_total, result.pages_without_text, len(result.matches), pages,
+                 result.pages_ocr, result.pages_ocr_cached)
+        for failure in result.ocr_failures:
+            log.warning("ocr-failed %s page=%d detail=%s", rel, failure.page_number, failure.detail)
 
 
-def _run_files(files: list[PdfFile], options: ExtractOptions) -> Iterator[FileResult]:
+def _run_files(files: list[PdfFile], options: ExtractOptions, workers: int,
+               ocr: OcrSettings | None) -> Iterator[FileResult]:
     """Process files in parallel (one PDF per task), yielding results as they finish."""
-    workers = max(1, min(options.workers, len(files)))
+    workers = max(1, min(workers, len(files)))
+    args = (options.mode, options.target, ocr)
     if workers == 1:
         for pdf_file in files:
-            yield process_file(pdf_file, options.mode, options.target)
+            yield process_file(pdf_file, *args)
         return
 
     pending = iter(files)
@@ -72,16 +79,32 @@ def _run_files(files: list[PdfFile], options: ExtractOptions) -> Iterator[FileRe
             nxt = next(pending, None)
             if nxt is None:
                 break
-            in_flight.add(pool.submit(process_file, nxt, options.mode, options.target))
+            in_flight.add(pool.submit(process_file, nxt, *args))
         while in_flight:
             done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
             for future in done:
                 nxt = next(pending, None)
                 if nxt is not None:
-                    in_flight.add(pool.submit(process_file, nxt, options.mode, options.target))
+                    in_flight.add(pool.submit(process_file, nxt, *args))
                 yield future.result()
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
+
+
+def _ocr_settings(options: ExtractOptions, guard: InputGuard) -> tuple[OcrSettings | None, int]:
+    """OCR settings for the workers and the effective number of processes."""
+    if not options.ocr:
+        return None, options.workers
+    workers = validate_ocr(options)
+    settings = OcrSettings(
+        engine_name=engine_name(options),
+        min_chars=options.ocr_min_chars,
+        dpi=options.ocr_dpi,
+        force=options.ocr_force,
+        use_cache=options.use_cache,
+        cache_dir=None,
+    )
+    return settings, workers
 
 
 def run_extract(options: ExtractOptions) -> RunReport:
@@ -126,12 +149,14 @@ def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
         else:
             to_process.append(pdf_file)
 
+    ocr, workers = _ocr_settings(options, guard)
+    acc.ocr_engine = ocr.engine_name if ocr else None
     exporter = None if options.dry_run else Exporter(options, guard)
     results: list[FileResult] = []
     processed: set = set()
     ui.start(len(to_process))
     try:
-        for result in _run_files(to_process, options):
+        for result in _run_files(to_process, options, workers, ocr):
             results.append(result)
             processed.add(result.file.relative_path)
             acc.add_result(result)

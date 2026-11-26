@@ -86,25 +86,25 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T007 [P] [US1] `tests/unit/extraction/ocr/test_render.py`:
+- [X] T007 [P] [US1] `tests/unit/extraction/ocr/test_render.py`:
   - a `PageImage` tem as dimensões esperadas para o `--ocr-dpi` e `len(rgba) == w*h*4` (`data-model.md: PageImage.rgba`);
   - a escala é reduzida quando a página excederia `OcrEngine.max_dimension`;
   - uma página enorme (ex.: A0) com um motor sem `max_dimension` é limitada ao teto global de 10.000 px no maior lado (`data-model.md: PageImage.width`, `PageImage.height`);
   - a cobertura de imagem é ≥ 0,8 numa página escaneada e ≈ 0 numa página de texto.
-- [ ] T008 [P] [US1] `tests/unit/extraction/test_ocr_pages.py`, com o `FakeEngine`:
+- [X] T008 [P] [US1] `tests/unit/extraction/test_ocr_pages.py`, com o `FakeEngine`:
   - página sem texto passa pelo OCR;
   - página com menos de `ExtractOptions.ocr_min_chars` caracteres passa pelo OCR;
   - página com texto suficiente **não** passa;
   - com `ExtractOptions.ocr_force` e cobertura ≥ 0,8, passa;
   - os dois textos são entregues com `PageText.source` correto;
   - exceção do motor numa página gera `OcrPageFailure` e as demais páginas continuam.
-- [ ] T009 [P] [US1] `tests/unit/extraction/ocr/test_windows_engine.py` (pulado se o motor não estiver pronto):
+- [X] T009 [P] [US1] `tests/unit/extraction/ocr/test_windows_engine.py` (pulado se o motor não estiver pronto):
   - reconhece "MARIA JOSÉ DA SILVA" numa página escaneada sintética;
   - `check()` devolve não pronto, com a instrução do idioma, quando nenhuma tag `pt-*` estiver disponível (lista de idiomas simulada).
-- [ ] T010 [P] [US1] `tests/unit/report/test_ocr_report.py`:
+- [X] T010 [P] [US1] `tests/unit/report/test_ocr_report.py`:
   - **CSV:** a coluna `via_ocr` vem em 6º lugar, com `sim`/`não`, e as linhas `não verificado: falha no OCR` trazem o número da página ([contracts/relatorio-csv-ocr.md](contracts/relatorio-csv-ocr.md));
   - **resumo:** mostra as linhas de OCR e a sugestão de `--ocr` quando houver páginas sem texto e o OCR estiver desligado ([contracts/cli-ocr.md](contracts/cli-ocr.md#saídas-no-console-acréscimos)).
-- [ ] T011 [US1] `tests/integration/test_extract_ocr.py`: cenários 1 a 7 da US1 da [spec](spec.md#user-story-1---encontrar-o-funcionário-também-nas-páginas-escaneadas-priority-p1), com o motor `windows` (pulado se não estiver pronto):
+- [X] T011 [US1] `tests/integration/test_extract_ocr.py`: cenários 1 a 7 da US1 da [spec](spec.md#user-story-1---encontrar-o-funcionário-também-nas-páginas-escaneadas-priority-p1), com o motor `windows` (pulado se não estiver pronto):
   - página escaneada encontrada, com `via_ocr=sim`;
   - sem `--ocr`, mesmas páginas, arquivos e código de saída da 0.2.0, com as adições compatíveis do FR-006: a sugestão de `--ocr` no resumo e a coluna `via_ocr` (toda `não`) ao fim do relatório, com as 5 colunas anteriores inalteradas;
   - página com texto não passa pelo OCR (contagem no resumo);
@@ -115,34 +115,34 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Implementation for User Story 1
 
-- [ ] T012 [P] [US1] Implementar `src/spdf/extraction/ocr/render.py`, conforme o [research R5 e R6](research.md#r5-seleção-das-páginas-para-ocr):
+- [X] T012 [P] [US1] Implementar `src/spdf/extraction/ocr/render.py`, conforme o [research R5 e R6](research.md#r5-seleção-das-páginas-para-ocr):
   - `render_page(page, dpi, max_dimension) -> PageImage`: RGBA via `force_bitmap_format` BGRA com `rev_byteorder=True`, escala reduzida para que o maior lado fique ≤ min(10.000 px, `max_dimension`) (`data-model.md: PageImage.width`, `PageImage.height`, `PageImage.dpi`, `PageImage.rgba`);
   - `image_coverage(page) -> float`: soma de `get_bounds()` dos objetos-imagem, recortada à página e limitada a 1,0.
-- [ ] T013 [P] [US1] Implementar `src/spdf/extraction/ocr/engines/__init__.py` e `src/spdf/extraction/ocr/engines/windows.py`, conforme o [research R2](research.md#r2-ocr-do-windows-viabilidade). Os imports de `winrt` são feitos só dentro dos métodos.
+- [X] T013 [P] [US1] Implementar `src/spdf/extraction/ocr/engines/__init__.py` e `src/spdf/extraction/ocr/engines/windows.py`, conforme o [research R2](research.md#r2-ocr-do-windows-viabilidade). Os imports de `winrt` são feitos só dentro dos métodos.
   - `WindowsOcrEngine`: `name="windows"`, `api_version=1`, `max_dimension=10000`, `max_workers=None` (`data-model.md: OcrEngine.max_dimension`, `.max_workers`);
   - `check()`: diz se não está instalado (`pip install spdf[windows-ocr]`) ou se falta o idioma pt-BR, com a instrução de instalação e a alternativa `--ocr-engine rapidocr`;
   - `recognize()`: `SoftwareBitmap` RGBA8, executado com `asyncio.run`.
-- [ ] T014 [US1] Criar `src/spdf/extraction/ocr/context.py` com `OcrContext(engine, min_chars, dpi, force)`. Depende de T012.
+- [X] T014 [US1] Criar `src/spdf/extraction/ocr/context.py` com `OcrContext(engine, min_chars, dpi, force)`. Depende de T012.
   - mantém os contadores `pages_ocr` e `failures` (`data-model.md: FileResult.pages_ocr`, `OcrPageFailure`);
   - `page_texts(pdf_file, page, layer_text) -> list[PageText]`: decide se a página precisa de OCR (`data-model.md: ExtractOptions.ocr_min_chars`, `.ocr_force`) e devolve o texto da camada mais, se for o caso, o de OCR (`data-model.md: PageText.source`); exceções do motor viram `OcrPageFailure`.
 
   Estender `src/spdf/extraction/pdf_text.py` para que `iter_page_texts(pdf_file, ocr: OcrContext | None = None)` repasse cada página ao contexto quando houver um.
-- [ ] T015 [US1] Estender `src/spdf/search/worker.py`. Depende de T006, T013 e T014.
+- [X] T015 [US1] Estender `src/spdf/search/worker.py`. Depende de T006, T013 e T014.
   - quando `data-model.md: ExtractOptions.ocr` está ligado, carregar o motor **uma vez por processo** (cache por nome) e criar o `OcrContext`;
   - comparar primeiro o texto da camada e depois o do OCR; quando o termo estiver só no do OCR, gerar o `Match` com `via_ocr=True` (`data-model.md: Match.via_ocr`);
   - preencher `FileResult.pages_ocr` e `FileResult.ocr_failures`.
-- [ ] T016 [US1] Criar `src/spdf/search/ocr_admin.py`. Expor em `src/spdf/search/__init__.py`.
+- [X] T016 [US1] Criar `src/spdf/search/ocr_admin.py`. Expor em `src/spdf/search/__init__.py`.
   - `validate_ocr(options) -> int`: resolve o motor (`data-model.md: ExtractOptions.ocr_engine`, `None` = `DEFAULT_ENGINE`), confere que está instalado e pronto e lança `ValueError` com a mensagem do [contrato](contracts/cli-ocr.md#validação-antes-de-começar-código-2-nada-é-criado), **sem trocar de motor**;
   - devolve o número efetivo de processos, `min(workers, engine.max_workers)`, ou `workers` se o motor não declarar limite (`data-model.md: OcrEngine.max_workers`).
-- [ ] T017 [US1] Estender `src/spdf/search/extract_pipeline.py`:
+- [X] T017 [US1] Estender `src/spdf/search/extract_pipeline.py`:
   - usar o número de processos devolvido pelo `validate_ocr` quando o OCR estiver ligado;
   - repassar as configurações de OCR ao `process_file`;
   - acumular `RunReport.pages_ocr` e `RunReport.ocr_failures` e preencher `RunReport.ocr_engine` (`data-model.md: RunReport.pages_ocr`, `.ocr_failures`, `.ocr_engine`).
-- [ ] T018 [US1] Estender `src/spdf/report/console.py` e `src/spdf/report/csv_report.py`:
+- [X] T018 [US1] Estender `src/spdf/report/console.py` e `src/spdf/report/csv_report.py`:
   - **resumo:** as linhas de OCR e de falhas de OCR, e a sugestão de `--ocr` ([contracts/cli-ocr.md](contracts/cli-ocr.md#saídas-no-console-acréscimos));
   - **`RunAccumulator`:** os campos novos;
   - **CSV:** a coluna `via_ocr` e as linhas de falha de OCR com `FailureReason.OCR_ERROR` ([contracts/relatorio-csv-ocr.md](contracts/relatorio-csv-ocr.md)).
-- [ ] T019 [US1] Estender o `extract` em `src/spdf/cli/app.py` com `--ocr`, `--ocr-min-chars`, `--ocr-dpi` e `--ocr-force` (`data-model.md: ExtractOptions.ocr`, `ExtractOptions.ocr_min_chars`, `ExtractOptions.ocr_dpi`, `ExtractOptions.ocr_force`).
+- [X] T019 [US1] Estender o `extract` em `src/spdf/cli/app.py` com `--ocr`, `--ocr-min-chars`, `--ocr-dpi` e `--ocr-force` (`data-model.md: ExtractOptions.ocr`, `ExtractOptions.ocr_min_chars`, `ExtractOptions.ocr_dpi`, `ExtractOptions.ocr_force`).
   - validações do contrato: as opções de OCR exigem `--ocr`, e as faixas de valores são conferidas;
   - chamar `search.validate_ocr` antes de começar; um erro sai com código 2.
 

@@ -13,11 +13,11 @@ def test_interruption_exports_what_was_found(clean_tree, tmp_path, monkeypatch):
     real = pipeline.process_file
     calls = {"n": 0}
 
-    def interrupt_on_second(pdf_file, mode, target):
+    def interrupt_on_second(pdf_file, *args):
         calls["n"] += 1
         if calls["n"] == 2:
             raise KeyboardInterrupt
-        return real(pdf_file, mode, target)
+        return real(pdf_file, *args)
 
     monkeypatch.setattr(pipeline, "process_file", interrupt_on_second)
     options = ExtractOptions(

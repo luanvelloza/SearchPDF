@@ -103,6 +103,54 @@ class RunResult:
     stderr: str
 
 
+@pytest.fixture(autouse=True)
+def isolated_ocr_cache(tmp_path_factory, monkeypatch):
+    """Every test uses its own OCR cache folder, never the user's real cache."""
+    cache_dir = tmp_path_factory.mktemp("ocr-cache")
+    monkeypatch.setenv("SPDF_CACHE_DIR", str(cache_dir))
+    return cache_dir
+
+
+def windows_ocr_ready() -> bool:
+    try:
+        from spdf.extraction.ocr.engines.windows import WindowsOcrEngine
+    except Exception:  # noqa: BLE001
+        return False
+    return WindowsOcrEngine().check()[0]
+
+
+def rapidocr_ready() -> bool:
+    try:
+        from spdf.extraction.ocr.engines.rapidocr import RapidOcrEngine
+    except Exception:  # noqa: BLE001
+        return False
+    return RapidOcrEngine().check()[0]
+
+
+needs_windows_ocr = pytest.mark.skipif(not windows_ocr_ready(), reason="OCR do Windows (pt-BR) indisponível")
+needs_rapidocr = pytest.mark.skipif(not rapidocr_ready(), reason="rapidocr não instalado")
+
+
+@pytest.fixture
+def ocr_tree(tmp_path: Path):
+    """Text PDF + scanned PDF (name on page 2) + scanned page with a bad text layer.
+
+    Integrity of the input is checked on teardown.
+    """
+    from tests.pdf_factory import BAD_LAYER, make_scanned_pdf, make_text_pdf, scanned_receipt
+
+    root = tmp_path / "RH"
+    make_text_pdf(root / "2025/03-Marco/Folha/folha.pdf", [maria(1), filler(2)])
+    make_scanned_pdf(root / "2025/03-Marco/Ponto/ponto_marco.pdf",
+                     [scanned_receipt("JOÃO CARLOS SOUZA"), scanned_receipt()])
+    make_scanned_pdf(root / "2025/04-Abril/Ponto/ponto_ruim.pdf", [scanned_receipt()],
+                     layer_text=BAD_LAYER)
+    tree = Tree(root=root, expected={})
+    before = snapshot(root)
+    yield tree
+    assert snapshot(root) == before, "a pasta de entrada foi alterada (Princípio I)"
+
+
 @pytest.fixture
 def run_spdf():
     """Run ``python -m spdf`` in a subprocess and capture its output."""

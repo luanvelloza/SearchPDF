@@ -6,11 +6,16 @@ from collections.abc import Iterator
 
 import pypdfium2 as pdfium
 
+from spdf.extraction.ocr.context import OcrContext
 from spdf.shared import FailureReason, FileFailure, PageText, PdfFile, TextSource, to_extended
 
 
-def iter_page_texts(pdf_file: PdfFile) -> Iterator[PageText]:
-    """Yield the text layer of every page (1-based). The file is opened read-only."""
+def iter_page_texts(pdf_file: PdfFile, ocr: OcrContext | None = None) -> Iterator[PageText]:
+    """Yield the text layer of every page (1-based); the file is opened read-only.
+
+    With an OCR context, pages that need OCR are followed by a second PageText with
+    ``source=TextSource.OCR`` and the same page number.
+    """
     with open(to_extended(pdf_file.path), "rb") as fh:
         doc = pdfium.PdfDocument(fh)
         try:
@@ -22,11 +27,17 @@ def iter_page_texts(pdf_file: PdfFile) -> Iterator[PageText]:
                         text = textpage.get_text_bounded()
                     finally:
                         textpage.close()
+                    if ocr is None:
+                        texts = [PageText(index + 1, text, TextSource.LAYER)]
+                    else:
+                        texts = ocr.page_texts(page, index + 1, text)
                 finally:
                     page.close()
-                yield PageText(page_number=index + 1, text=text, source=TextSource.LAYER)
+                yield from texts
         finally:
             doc.close()
+            if ocr is not None:
+                ocr.finish()
 
 
 def classify_failure(exc: BaseException, pdf_file: PdfFile) -> FileFailure:
