@@ -61,9 +61,9 @@ as páginas com texto são encontradas nas duas.
 1. **Given** um PDF escaneado (páginas sem texto) cuja página 2 mostra "MARIA JOSÉ DA SILVA",
    **When** o usuário executa `spdf e -t "maria jose" -i D:\RH --ocr`, **Then** a página 2 entra
    no PDF gerado e o relatório indica que ela foi encontrada via OCR.
-2. **Given** a mesma pasta, **When** o usuário executa sem `--ocr`, **Then** o comportamento é
-   exatamente o da versão 0.2.0: a página escaneada não é verificada e o resumo informa quantas
-   páginas ficaram sem texto, sugerindo `--ocr`.
+2. **Given** a mesma pasta, **When** o usuário executa sem `--ocr`, **Then** o resultado é o da
+   versão 0.2.0: a página escaneada não é verificada e o resumo informa quantas páginas ficaram
+   sem texto, sugerindo `--ocr` (com as adições compatíveis do FR-006).
 3. **Given** um PDF cujas páginas têm texto adequado, **When** o usuário executa com `--ocr`,
    **Then** nenhuma dessas páginas passa pelo OCR.
 4. **Given** uma página com pouco texto (ex.: só um cabeçalho digitado sobre uma imagem
@@ -150,8 +150,8 @@ algo estiver faltando.
   buscas), mas nenhum arquivo de resultado é gravado.
 - **`--ocr` com `--exact`**: o OCR pode perder acentos ou trocar letras; a busca literal pode não
   encontrar. A ajuda e a documentação avisam.
-- **`--ocr-engine` ou `--ocr-force` sem `--ocr`**: erro de uso (código 2), para evitar a
-  impressão de que o OCR está ligado.
+- **Opções de OCR sem `--ocr`** (`--ocr-engine`, `--ocr-force`, `--ocr-min-chars`, `--ocr-dpi`,
+  `--no-cache`): erro de uso (código 2), para evitar a impressão de que o OCR está ligado.
 - **Página escaneada com texto ruim gravado pelo scanner** (≥ 50 caracteres): sem `--ocr-force`,
   não passa pelo OCR e é comparada com o texto existente; com `--ocr-force`, passa pelo OCR e é
   comparada com os dois textos.
@@ -159,8 +159,9 @@ algo estiver faltando.
   `--ocr-force`, não passa pelo OCR (tem texto adequado); com `--ocr-force`, passa, ao custo de
   tempo, apenas na primeira vez (o texto fica guardado).
 - **Arquivo movido ou renomeado**: é tratado como arquivo novo; o OCR é refeito.
-- **Página muito grande ou de resolução muito alta**: processada com a resolução padrão; não pode
-  esgotar a memória.
+- **Página muito grande ou de resolução muito alta** (ex.: plantas em A0): a imagem enviada ao
+  motor tem o lado maior limitado a 10.000 pixels, com a resolução reduzida proporcionalmente; não
+  pode esgotar a memória.
 - **Arquivo do OneDrive só na nuvem**: baixado como na 0.2.0, depois processado com OCR se
   necessário.
 - **Texto guardado atingindo o teto de 1 GB**: as entradas usadas há mais tempo são descartadas
@@ -187,8 +188,10 @@ algo estiver faltando.
   qualquer um dos dois contiver o termo, segundo a regra de comparação escolhida.
 - **FR-005**: O sistema DEVE aceitar `--ocr-dpi` (padrão 300), a resolução usada para ler a página
   como imagem.
-- **FR-006**: Sem `--ocr`, o comportamento DEVE ser idêntico ao da versão 0.2.0, e o resumo DEVE
-  sugerir `--ocr` quando houver páginas sem texto.
+- **FR-006**: Sem `--ocr`, o comportamento DEVE ser idêntico ao da versão 0.2.0 (mesmas páginas,
+  arquivos e códigos de saída), com duas adições compatíveis: o resumo sugere `--ocr` quando houver
+  páginas sem texto, e o `relatorio.csv` ganha ao fim a coluna `via_ocr` (sempre `não`), mantendo
+  as 5 colunas anteriores na mesma posição.
 
 **Motores**
 

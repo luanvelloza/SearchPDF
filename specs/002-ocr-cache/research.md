@@ -88,7 +88,7 @@ Nas páginas sintéticas, o OCR do Windows teve **o mesmo acerto** do RapidOCR (
 **Decisão:**
 - **Escala:** `page.render(scale=dpi/72)` com `--ocr-dpi` (padrão 300, faixa aceita 72 a 600).
 - **Formato:** saída em RGBA (`force_bitmap_format` BGRA + `rev_byteorder=True`), entregue ao motor como `PageImage` (bytes, largura, altura, dpi). O núcleo não precisa de numpy nem de pillow.
-- **Limite de dimensão:** se a imagem exceder o limite informado pelo motor (`max_dimension`, ex.: 10.000 px no Windows), a escala é reduzida proporcionalmente.
+- **Limite de dimensão:** o lado maior da imagem é limitado ao **menor** valor entre um teto global de 10.000 px (que vale para qualquer motor, inclusive os que não declaram limite, como o rapidocr) e o `max_dimension` do motor. A escala é reduzida proporcionalmente. Sem o teto global, uma página A0 a 300 dpi geraria ~560 MB de imagem.
 - **Memória:** uma página A4 a 300 dpi em RGBA ocupa ~35 MB, por pouco tempo.
 
 ## R7. Cache
@@ -104,8 +104,9 @@ Nas páginas sintéticas, o OCR do Windows teve **o mesmo acerto** do RapidOCR (
   - O `last_used` dos acertos é atualizado em lote, uma transação por arquivo.
   - `--no-cache` pula a leitura, mas grava.
 - **Teto (FR-017a):** ao fim da execução, o processo principal verifica o espaço.
-  - Se o arquivo passar de 1 GiB, apaga as entradas de menor `last_used` até que a soma de `bytes` fique em ≤ 90% do teto. A folga evita limpezas a cada execução.
-  - Depois roda `wal_checkpoint(TRUNCATE)` e `VACUUM`. A sondagem confirmou que, sem `VACUUM`, o arquivo não encolhe.
+  - Se o **tamanho do arquivo** (banco + WAL) passar de 1 GiB, apaga as entradas de menor `last_used` e roda `wal_checkpoint(TRUNCATE)` e `VACUUM`, **repetindo até que o tamanho do arquivo depois do `VACUUM`** fique em ≤ 90% do teto. A folga evita limpezas a cada execução.
+  - O critério é o tamanho real em disco, e não a soma do tamanho dos textos, porque a sobrecarga do SQLite (índice, páginas parcialmente cheias) pode passar de 10%. A sondagem confirmou que, sem `VACUUM`, o arquivo não encolhe.
+  - A soma de `bytes` serve só para estimar quantas entradas apagar em cada rodada.
 - **`clear-cache`:** apaga os arquivos do banco (`.sqlite3`, `-wal` e `-shm`) e informa o espaço liberado.
 - **Não cifrado** (decisão do clarify).
 

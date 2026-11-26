@@ -18,7 +18,7 @@ cd C:\spdf-teste
 | # | Comando | Esperado |
 |---|---|---|
 | O1 | `spdf check-ocr` | `windows` e `rapidocr` prontos; windows é o padrão; cache vazio |
-| O2 | `spdf e -t "maria jose" -i .\RH2 -o .\s1` | Igual à 0.2.0. O resumo sugere `--ocr` para as páginas sem texto |
+| O2 | `spdf e -t "maria jose" -i .\RH2 -o .\s1` | Mesmas páginas e arquivos da 0.2.0. O resumo sugere `--ocr` para as páginas sem texto, e o relatório tem a coluna `via_ocr` (toda `não`) ao fim |
 | O3 | `spdf e -t "maria jose" -i .\RH2 -o .\s2 --ocr` | Páginas escaneadas com o nome entram no resultado; `via_ocr=sim` no relatório; o resumo mostra as páginas que passaram pelo OCR |
 | O4 | Repetir O3 com outro `-o` e `Measure-Command` | Mesmo resultado; o resumo indica as páginas reaproveitadas do cache; a parte de OCR é ≥ 10× mais rápida (SC-002) |
 | O5 | `spdf e -t "maria jose" -i .\RH2 -o .\s3 --ocr --ocr-engine rapidocr` | Resultado equivalente com o motor rapidocr (mais lento) |

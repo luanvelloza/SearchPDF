@@ -26,7 +26,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 - [ ] T001 Atualizar `pyproject.toml` conforme o [research R11](research.md#r11-empacotamento):
   - extras `windows-ocr` (os 5 pacotes `winrt-*`, com marcador `sys_platform == 'win32'`), `rapidocr` (`rapidocr>=3.10`, `onnxruntime>=1.32`) e `ocr` (os dois);
-  - o extra `dev` passa a incluir `ocr`;
+  - o extra `dev` passa a incluir `ocr` e `psutil` (BSD, para medir a memória no benchmark);
   - `[project.entry-points."spdf.ocr_engines"]` com `windows = "spdf.extraction.ocr.engines.windows:WindowsOcrEngine"` e `rapidocr = "spdf.extraction.ocr.engines.rapidocr:RapidOcrEngine"`.
 
   Reinstalar com `.venv\Scripts\python -m pip install -e ".[dev]"` e confirmar que `importlib.metadata.entry_points(group="spdf.ocr_engines")` lista os dois nomes.
@@ -89,6 +89,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 - [ ] T007 [P] [US1] `tests/unit/extraction/ocr/test_render.py`:
   - a `PageImage` tem as dimensões esperadas para o `--ocr-dpi` e `len(rgba) == w*h*4` (`data-model.md: PageImage.rgba`);
   - a escala é reduzida quando a página excederia `OcrEngine.max_dimension`;
+  - uma página enorme (ex.: A0) com um motor sem `max_dimension` é limitada ao teto global de 10.000 px no maior lado (`data-model.md: PageImage.width`, `PageImage.height`);
   - a cobertura de imagem é ≥ 0,8 numa página escaneada e ≈ 0 numa página de texto.
 - [ ] T008 [P] [US1] `tests/unit/extraction/test_ocr_pages.py`, com o `FakeEngine`:
   - página sem texto passa pelo OCR;
@@ -105,7 +106,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
   - **resumo:** mostra as linhas de OCR e a sugestão de `--ocr` quando houver páginas sem texto e o OCR estiver desligado ([contracts/cli-ocr.md](contracts/cli-ocr.md#saídas-no-console-acréscimos)).
 - [ ] T011 [US1] `tests/integration/test_extract_ocr.py`: cenários 1 a 7 da US1 da [spec](spec.md#user-story-1---encontrar-o-funcionário-também-nas-páginas-escaneadas-priority-p1), com o motor `windows` (pulado se não estiver pronto):
   - página escaneada encontrada, com `via_ocr=sim`;
-  - sem `--ocr`, resultado idêntico ao da 0.2.0, com a sugestão de `--ocr`;
+  - sem `--ocr`, mesmas páginas, arquivos e código de saída da 0.2.0, com as adições compatíveis do FR-006: a sugestão de `--ocr` no resumo e a coluna `via_ocr` (toda `não`) ao fim do relatório, com as 5 colunas anteriores inalteradas;
   - página com texto não passa pelo OCR (contagem no resumo);
   - `--ocr-force` encontra o nome na página com camada de texto ruim;
   - `--ocr-force`, `--ocr-min-chars` e `--ocr-dpi` sem `--ocr` saem com código 2;
@@ -115,7 +116,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 ### Implementation for User Story 1
 
 - [ ] T012 [P] [US1] Implementar `src/spdf/extraction/ocr/render.py`, conforme o [research R5 e R6](research.md#r5-seleção-das-páginas-para-ocr):
-  - `render_page(page, dpi, max_dimension) -> PageImage`: RGBA via `force_bitmap_format` BGRA com `rev_byteorder=True`, escala reduzida se necessário (`data-model.md: PageImage.width`, `.height`, `.dpi`, `.rgba`);
+  - `render_page(page, dpi, max_dimension) -> PageImage`: RGBA via `force_bitmap_format` BGRA com `rev_byteorder=True`, escala reduzida para que o maior lado fique ≤ min(10.000 px, `max_dimension`) (`data-model.md: PageImage.width`, `PageImage.height`, `PageImage.dpi`, `PageImage.rgba`);
   - `image_coverage(page) -> float`: soma de `get_bounds()` dos objetos-imagem, recortada à página e limitada a 1,0.
 - [ ] T013 [P] [US1] Implementar `src/spdf/extraction/ocr/engines/__init__.py` e `src/spdf/extraction/ocr/engines/windows.py`, conforme o [research R2](research.md#r2-ocr-do-windows-viabilidade). Os imports de `winrt` são feitos só dentro dos métodos.
   - `WindowsOcrEngine`: `name="windows"`, `api_version=1`, `max_dimension=10000`, `max_workers=None` (`data-model.md: OcrEngine.max_dimension`, `.max_workers`);
@@ -164,7 +165,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 - [ ] T020 [P] [US2] `tests/unit/extraction/ocr/test_cache.py`, conforme `data-model.md: OcrCacheEntry`:
   - **validade e substituição:** a entrada é válida só se `size`, `mtime_ns` e `dpi` coincidirem; quando o arquivo muda, a entrada é substituída, e não acumulada;
   - **separação por motor:** textos de motores diferentes não se misturam;
-  - **uso e descarte:** `last_used` é atualizado nos acertos; acima do teto (passado como parâmetro pequeno), as entradas de menor `last_used` são descartadas até ≤ 90%, e o arquivo encolhe depois do `VACUUM`;
+  - **uso e descarte:** `last_used` é atualizado nos acertos; acima do teto (passado como parâmetro pequeno), as entradas de menor `last_used` são descartadas até que o **tamanho do arquivo** (banco + WAL), depois do `VACUUM`, fique em ≤ 90% do teto (SC-008);
   - **administração:** `clear()` devolve os bytes liberados e remove `-wal`/`-shm`; `stats()` preenche `CacheStats`;
   - **ambiente:** dois processos gravando ao mesmo tempo funcionam; `SPDF_CACHE_DIR` muda o local; caminhos com caixas diferentes são a mesma chave.
 - [ ] T021 [US2] `tests/integration/test_extract_ocr_cache.py`: cenários 1 a 6 da US2 da [spec](spec.md#user-story-2---repetir-buscas-sem-esperar-o-ocr-de-novo-priority-p2), com o motor `windows` (pulado se não estiver pronto):
@@ -185,7 +186,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
     - `get(pdf_file, page, engine, dpi)`;
     - `put(...)`, com commit por página e `INSERT OR REPLACE`;
     - `touch(keys)`;
-    - `enforce_limit(limit_bytes=1 GiB)`, com descarte até ≤ 90% e depois `wal_checkpoint(TRUNCATE)` e `VACUUM`;
+    - `enforce_limit(limit_bytes=1 GiB)`: enquanto o tamanho do arquivo (banco + WAL) passar de 90% do teto, apaga as entradas de menor `last_used` (a soma de `bytes` estima quantas) e roda `wal_checkpoint(TRUNCATE)` e `VACUUM`;
     - `clear() -> int`;
     - `stats() -> CacheStats` (`data-model.md: CacheStats.path`, `.size_bytes`, `.pages`, `.limit_bytes`).
 
@@ -231,7 +232,8 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
   - a saída do `spdf check-ocr` segue o [contrato](contracts/cli-ocr.md#spdf-check-ocr): motores, padrão, linha do cache e aviso de dados pessoais; código 0 com o padrão pronto;
   - `--ocr --ocr-engine rapidocr` sobre um PDF escaneado de 1 página encontra o nome (pulado se o rapidocr não estiver instalado);
   - `--ocr-engine xyz` sai com código 2, listando os disponíveis;
-  - `--ocr-engine` sem `--ocr` sai com código 2.
+  - `--ocr-engine` sem `--ocr` sai com código 2;
+  - `check-ocr` e `clear-cache` não têm atalho: `spdf c` e `spdf cc` saem com código 2 (FR-023).
 
 ### Implementation for User Story 3
 
@@ -261,7 +263,8 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 - [ ] T035 [P] Estender `tests/benchmark/test_throughput.py` com:
   - páginas/s com OCR para cada motor pronto;
   - a razão entre a primeira e a segunda passada com cache (SC-002, meta ≥ 10×);
-  - o tempo sem `--ocr` comparado ao da 0.2.0 (SC-003).
+  - o tempo sem `--ocr`, comparado com a referência registrada na validação da 001 (~5.600 páginas/s com 14 processos, `specs/001-extract-pages/checklists/validation.md`), com o alerta se a queda passar de 5% (SC-003);
+  - o **pico de memória** (soma dos processos, via `psutil`) de uma execução com `--ocr` para cada motor, registrado e comparado ao limite de 8 GB (SC-004).
 - [ ] T036 [P] Criar `docs/adr/0011-ocr-plugins-windows-padrao.md`, registrando:
   - o microkernel de motores dentro do filtro de extração (estilo híbrido);
   - o `windows` como padrão e o `rapidocr` como alternativa, sem troca automática;

@@ -12,10 +12,10 @@ Este documento estende o [data-model da 001](../001-extract-pages/data-model.md)
 |---|---|---|---|
 | `ocr` | `bool` | `--ocr` | padrão `False` |
 | `ocr_engine` | `str \| None` | `--ocr-engine` | `None` = padrão (`windows`). Exige `ocr=True` |
-| `ocr_min_chars` | `int` | `--ocr-min-chars` | ≥ 0; padrão 50 |
-| `ocr_dpi` | `int` | `--ocr-dpi` | 72 a 600; padrão 300 |
+| `ocr_min_chars` | `int` | `--ocr-min-chars` | ≥ 0; padrão 50. A opção exige `ocr=True` |
+| `ocr_dpi` | `int` | `--ocr-dpi` | 72 a 600; padrão 300. A opção exige `ocr=True` |
 | `ocr_force` | `bool` | `--ocr-force` | exige `ocr=True` |
-| `use_cache` | `bool` | `--no-cache` | padrão `True`. Se `False`, não lê o cache, mas grava |
+| `use_cache` | `bool` | `--no-cache` | padrão `True`. Se `False`, não lê o cache, mas grava. A opção exige `ocr=True` |
 
 Com `ocr=True`, o número efetivo de processos é `min(workers, motor.max_workers)` quando o motor declara limite (`rapidocr` = 4), ou `workers` quando não declara (`windows`) ([research R8](research.md#r8-paralelismo-e-memória-com-ocr)).
 
@@ -93,7 +93,7 @@ Ver [contracts/ocr-plugin-api.md](contracts/ocr-plugin-api.md).
 
 | Campo | Tipo | Regra |
 |---|---|---|
-| `width`, `height` | `int` | pixels, > 0 |
+| `width`, `height` | `int` | pixels, > 0; o maior lado é ≤ 10.000 e ≤ `OcrEngine.max_dimension` |
 | `dpi` | `int` | resolução usada na renderização |
 | `rgba` | `bytes` | `width × height × 4` bytes, linhas contíguas, ordem R, G, B, A |
 
@@ -136,7 +136,7 @@ Ver [contracts/ocr-plugin-api.md](contracts/ocr-plugin-api.md).
 
 - **Chave primária:** `(path, page, engine)`. Há no máximo uma entrada por combinação, e a gravação **substitui** a anterior (FR-015).
 - **Validade:** a entrada vale se `size`, `mtime_ns` e `dpi` forem iguais aos atuais. Senão, o OCR é refeito e a entrada substituída.
-- **Teto:** 1 GiB por arquivo do banco. Ao passar dele, as entradas de menor `last_used` são apagadas até que a soma de `bytes` fique em ≤ 90% do teto; em seguida rodam `VACUUM` e o checkpoint do WAL ([research R7](research.md#r7-cache)).
+- **Teto:** 1 GiB de tamanho do arquivo (banco + WAL). Ao passar dele, as entradas de menor `last_used` são apagadas, e rodam o checkpoint do WAL e o `VACUUM`, repetindo até que o tamanho do arquivo fique em ≤ 90% do teto ([research R7](research.md#r7-cache)).
 
 ### CacheStats
 

@@ -39,7 +39,7 @@ class MeuMotor:
 
 - **Uma instância por processo**, reutilizada para todas as páginas daquele processo.
 - **Limite de processos respeitado:** se o motor declarar `max_workers`, o núcleo nunca roda mais processos com OCR do que isso. É útil para motores que consomem muita memória.
-- **Só imagens dentro do limite:** `recognize` só recebe imagens com lado ≤ `max_dimension`. O núcleo reduz a escala se necessário.
+- **Só imagens dentro do limite:** `recognize` só recebe imagens com o maior lado ≤ 10.000 px (teto global) e ≤ `max_dimension`. O núcleo reduz a escala se necessário.
 - **Exceções contidas:** uma exceção em `recognize` afeta só aquela página. Uma exceção ao importar ou instanciar o motor faz ele aparecer como "com erro" no `check-ocr`, sem derrubar o programa.
 - **Versão conferida:** um motor com `api_version` diferente de `OCR_API_VERSION` é recusado com uma mensagem clara.
 - **O texto é guardado pelo núcleo:** o motor não precisa cuidar de cache.

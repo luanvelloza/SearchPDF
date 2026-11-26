@@ -103,16 +103,16 @@ src/spdf/
 ├── extraction/
 │   ├── pdf_text.py                 # passa a produzir também o texto de OCR quando necessário
 │   └── ocr/                        # NOVO: microkernel dentro do filtro de extração
-│       ├── __init__.py             #   API: needs_ocr, load_engine, engine_statuses, OcrCache
+│       ├── __init__.py             #   API: OcrContext, load_engine, engine_statuses, OcrCache
+│       ├── context.py              #   OcrContext: decide se a página precisa de OCR, contadores, falhas
 │       ├── registry.py             #   descoberta por entry points, versão da API, status
 │       ├── render.py               #   página → PageImage; cobertura de imagem (--ocr-force)
 │       ├── cache.py                #   SQLite: get/put/touch, teto e descarte, clear, stats
 │       └── engines/
 │           ├── rapidocr.py         #   RapidOcrEngine (imports pesados sob demanda)
 │           └── windows.py          #   WindowsOcrEngine (winrt, pt-BR)
-├── matching/matchers.py            # Match.via_ocr
 ├── search/
-│   ├── worker.py                   # OCR por página, cache, contadores
+│   ├── worker.py                   # OCR por página, cache, contadores, Match.via_ocr (o matching não muda)
 │   ├── extract_pipeline.py         # limite de processos por motor (max_workers); teto do cache ao final
 │   └── ocr_admin.py                # NOVO: ocr_status(), clear_ocr_cache(), validate_ocr()
 ├── report/
