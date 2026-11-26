@@ -29,9 +29,10 @@ class Verbosity(enum.Enum):
 
 
 class TextSource(enum.Enum):
-    """Where a page text came from (PageText.source). OCR arrives in feature 002."""
+    """Where a page text came from (PageText.source)."""
 
     LAYER = "layer"
+    OCR = "ocr"
 
 
 class FailureReason(enum.Enum):
@@ -43,6 +44,7 @@ class FailureReason(enum.Enum):
     CLOUD_SKIPPED = "só na nuvem (pulado com --skip-cloud)"
     READ_ERROR = "falha de leitura"
     WRITE_ERROR = "falha ao gravar o resultado"
+    OCR_ERROR = "falha no OCR"
     UNEXPECTED = "erro inesperado"
     INTERRUPTED = "execução interrompida"
 
@@ -71,6 +73,13 @@ class ExtractOptions:
     workers: int = 1
     verbosity: Verbosity = Verbosity.NORMAL
     log_file: Path | None = None
+    # Feature 002 (OCR). All defaults keep the 0.2.0 behavior.
+    ocr: bool = False
+    ocr_engine: str | None = None
+    ocr_min_chars: int = 50
+    ocr_dpi: int = 300
+    ocr_force: bool = False
+    use_cache: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,6 +107,16 @@ class Match:
 
     page_number: int
     snippet: str
+    via_ocr: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class OcrPageFailure:
+    """A page that needed OCR and could not be recognized."""
+
+    relative_path: PurePath
+    page_number: int
+    detail: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -118,6 +137,9 @@ class FileResult:
     pages_without_text: int = 0
     matches: tuple[Match, ...] = ()
     failure: FileFailure | None = None
+    pages_ocr: int = 0
+    pages_ocr_cached: int = 0
+    ocr_failures: tuple[OcrPageFailure, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,10 +167,14 @@ class RunReport:
     output_run_dir: Path | None = None
     interrupted: bool = False
     elapsed: timedelta = field(default_factory=timedelta)
+    pages_ocr: int = 0
+    pages_ocr_cached: int = 0
+    ocr_failures: tuple[OcrPageFailure, ...] = ()
+    ocr_engine: str | None = None
 
     def exit_code(self) -> int:
         """Exit code per FR-029 (usage errors, code 2, are handled by the CLI)."""
-        if self.failures or self.interrupted:
+        if self.failures or self.ocr_failures or self.interrupted:
             return 3
         if self.matches:
             return 0

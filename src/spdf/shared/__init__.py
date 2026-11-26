@@ -1,4 +1,4 @@
-"""Shared contracts and the input guard. Imports nothing else from the project."""
+"""Shared contracts, the OCR plugin API and the input guard. Imports nothing else from the project."""
 
 from spdf.shared.contracts import (
     ExportResult,
@@ -8,6 +8,7 @@ from spdf.shared.contracts import (
     FileResult,
     Match,
     MatchMode,
+    OcrPageFailure,
     PageText,
     PdfFile,
     RunReport,
@@ -15,10 +16,27 @@ from spdf.shared.contracts import (
     Verbosity,
     source_sort_key,
 )
+from spdf.shared.formatting import format_bytes, format_int
 from spdf.shared.guard import GuardViolation, InputGuard
+from spdf.shared.ocr import (
+    DEFAULT_ENGINE,
+    ENTRY_POINT_GROUP,
+    MAX_IMAGE_SIDE,
+    OCR_API_VERSION,
+    CacheStats,
+    EngineStatus,
+    OcrEngine,
+    PageImage,
+)
 from spdf.shared.paths import clean_user_path, is_within, resolve, strip_extended, to_extended
 
 __all__ = [
+    "DEFAULT_ENGINE",
+    "ENTRY_POINT_GROUP",
+    "MAX_IMAGE_SIDE",
+    "OCR_API_VERSION",
+    "CacheStats",
+    "EngineStatus",
     "ExportResult",
     "ExtractOptions",
     "FailureReason",
@@ -28,12 +46,17 @@ __all__ = [
     "InputGuard",
     "Match",
     "MatchMode",
+    "OcrEngine",
+    "OcrPageFailure",
+    "PageImage",
     "PageText",
     "PdfFile",
     "RunReport",
     "TextSource",
     "Verbosity",
     "clean_user_path",
+    "format_bytes",
+    "format_int",
     "is_within",
     "resolve",
     "source_sort_key",

@@ -16,14 +16,33 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# OCR engines are optional plugins (specs/002-ocr-cache, ADR 0011).
+windows-ocr = [
+    "winrt-Windows.Media.Ocr>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Graphics.Imaging>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Foundation>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Globalization>=3.0; sys_platform == 'win32'",
+]
+rapidocr = [
+    "rapidocr>=3.10",
+    "onnxruntime>=1.32",
+]
+ocr = ["spdf[windows-ocr,rapidocr]"]
 dev = [
+    "spdf[ocr]",
     "pytest>=9",
     "import-linter>=2.17",
     "reportlab>=5.1",
+    "psutil>=7",
 ]
 
 [project.scripts]
 spdf = "spdf.cli:main"
+
+[project.entry-points."spdf.ocr_engines"]
+windows = "spdf.extraction.ocr.engines.windows:WindowsOcrEngine"
+rapidocr = "spdf.extraction.ocr.engines.rapidocr:RapidOcrEngine"
 
 [tool.hatch.version]
 path = "src/spdf/__init__.py"

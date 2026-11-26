@@ -93,6 +93,65 @@ def make_tree(root: Path, spec: dict[str, object]) -> dict[str, list[int]]:
     return expected
 
 
+def _scan_image(lines: list[str], seed: int):
+    """Render lines at 300 dpi and degrade them like a scanner (needs pillow, a dev dependency)."""
+    import random
+
+    import pypdfium2 as pdfium
+    from PIL import ImageFilter
+
+    pdf = pdfium.PdfDocument(_render([lines]))
+    try:
+        img = pdf[0].render(scale=300 / 72).to_pil().convert("L")
+    finally:
+        pdf.close()
+    rnd = random.Random(seed)
+    img = img.rotate(rnd.uniform(-1.0, 1.0), expand=False, fillcolor=255)
+    img = img.filter(ImageFilter.GaussianBlur(0.7))
+    px = img.load()
+    for _ in range(15000):
+        px[rnd.randrange(img.width), rnd.randrange(img.height)] = rnd.choice((0, 255))
+    return img.convert("RGB")
+
+
+def make_scanned_pdf(path: Path, pages: list[list[str]], layer_text: str | None = None) -> Path:
+    """PDF whose pages are images of the given lines (no text layer).
+
+    With ``layer_text``, each page also gets a small, real text layer (e.g. bad scanner OCR
+    that does not contain the name), so it has text but is mostly an image.
+    """
+    from reportlab.lib.utils import ImageReader
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=A4)
+    for i, lines in enumerate(pages):
+        img = _scan_image(lines, seed=i)
+        png = io.BytesIO()
+        img.save(png, "PNG")
+        c.drawImage(ImageReader(io.BytesIO(png.getvalue())), 0, 0, *A4)
+        if layer_text:
+            c.setFont("Helvetica", 6)
+            c.drawString(20, 12, layer_text)
+        c.showPage()
+    c.save()
+    _write_bytes(path, buf.getvalue())
+    return path
+
+
+def scanned_receipt(name: str = "MARIA JOSÉ DA SILVA") -> list[str]:
+    """Lines of a typical scanned time-sheet receipt."""
+    return [
+        "RECIBO DE PONTO - MARÇO/2025",
+        f"Funcionário: {name}",
+        "CPF: 123.456.789-00",
+        "Período: 01/03/2025 a 31/03/2025",
+        "Assinatura do empregado: ____________",
+    ]
+
+
+BAD_LAYER = "digitalizado pelo scanner xyz em 01/03/2025 lote 0042 pagina 0001 qualidade ruim"
+
+
 def filler(i: int) -> list[str]:
     """A generic page about some other employee."""
     return [

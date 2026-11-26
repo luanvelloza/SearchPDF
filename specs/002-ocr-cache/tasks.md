@@ -24,7 +24,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ## Phase 1: Setup
 
-- [ ] T001 Atualizar `pyproject.toml` conforme o [research R11](research.md#r11-empacotamento):
+- [X] T001 Atualizar `pyproject.toml` conforme o [research R11](research.md#r11-empacotamento):
   - extras `windows-ocr` (os 5 pacotes `winrt-*`, com marcador `sys_platform == 'win32'`), `rapidocr` (`rapidocr>=3.10`, `onnxruntime>=1.32`) e `ocr` (os dois);
   - o extra `dev` passa a incluir `ocr` e `psutil` (BSD, para medir a memória no benchmark);
   - `[project.entry-points."spdf.ocr_engines"]` com `windows = "spdf.extraction.ocr.engines.windows:WindowsOcrEngine"` e `rapidocr = "spdf.extraction.ocr.engines.rapidocr:RapidOcrEngine"`.
@@ -37,7 +37,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 **⚠️ CRITICAL**: Nenhuma história começa antes desta fase.
 
-- [ ] T002 [P] Estender `src/spdf/shared/contracts.py` conforme o [data-model.md](data-model.md):
+- [X] T002 [P] Estender `src/spdf/shared/contracts.py` conforme o [data-model.md](data-model.md):
   - `ExtractOptions`: `ocr`, `ocr_engine`, `ocr_min_chars`, `ocr_dpi`, `ocr_force` e `use_cache` (`data-model.md: ExtractOptions.ocr`, `ExtractOptions.ocr_engine`, `ExtractOptions.ocr_min_chars`, `ExtractOptions.ocr_dpi`, `ExtractOptions.ocr_force`, `ExtractOptions.use_cache`);
   - `TextSource.OCR` (`data-model.md: PageText.source`);
   - `Match.via_ocr`, com padrão `False` (`data-model.md: Match.via_ocr`);
@@ -47,7 +47,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
   - `RunReport.pages_ocr`, `.pages_ocr_cached`, `.ocr_failures` e `.ocr_engine` (`data-model.md: RunReport.pages_ocr`, `.pages_ocr_cached`, `.ocr_failures`, `.ocr_engine`).
 
   `RunReport.exit_code()` passa a retornar 3 também quando houver `ocr_failures`. Todos os campos novos têm padrão que mantém o comportamento da 0.2.0. Exportar tudo em `src/spdf/shared/__init__.py`.
-- [ ] T003 [P] Criar `src/spdf/shared/ocr.py` com o contrato público do plugin ([contracts/ocr-plugin-api.md](contracts/ocr-plugin-api.md)):
+- [X] T003 [P] Criar `src/spdf/shared/ocr.py` com o contrato público do plugin ([contracts/ocr-plugin-api.md](contracts/ocr-plugin-api.md)):
   - `OCR_API_VERSION = 1`;
   - `PageImage` (`data-model.md: PageImage.width`, `.height`, `.dpi`, `.rgba`);
   - `EngineStatus` (`data-model.md: EngineStatus.name`, `.ready`, `.reason`, `.is_default`, `.api_version`);
@@ -56,18 +56,18 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
   - a constante `DEFAULT_ENGINE = "windows"`.
 
   Exportar em `src/spdf/shared/__init__.py`.
-- [ ] T004 [P] Criar os utilitários de teste:
+- [X] T004 [P] Criar os utilitários de teste:
   - em `tests/pdf_factory.py`:
     - `make_scanned_pdf(path, pages)`: texto → imagem a 300 dpi, degradada (rotação, desfoque, ruído) → PDF só com imagem;
     - `make_scanned_with_text_layer(path, lines, layer_text)`: página-imagem com uma camada de texto de ≥ 50 caracteres que **não** contém o nome;
   - `tests/fake_ocr.py`: `FakeEngine`, que implementa o protocolo `OcrEngine`, devolve textos pré-definidos por página, pode ser configurado para lançar exceção e conta as chamadas.
-- [ ] T005 Criar `tests/unit/extraction/ocr/__init__.py` e `tests/unit/extraction/ocr/test_registry.py`, com os entry points simulados (monkeypatch):
+- [X] T005 Criar `tests/unit/extraction/ocr/__init__.py` e `tests/unit/extraction/ocr/test_registry.py`, com os entry points simulados (monkeypatch):
   - descoberta dos motores e marcação do padrão (`windows`);
   - nome desconhecido gera erro com a lista de disponíveis;
   - `api_version` diferente gera `EngineStatus` não pronto, com mensagem de versão;
   - exceção ao importar ou instanciar o motor gera `EngineStatus` "com erro", sem derrubar o programa;
   - um motor de terceiros aparece na lista.
-- [ ] T006 Implementar `src/spdf/extraction/ocr/registry.py`, conforme o [research R4](research.md#r4-mecanismo-de-plugins) e `data-model.md: EngineStatus`. Depende de T003.
+- [X] T006 Implementar `src/spdf/extraction/ocr/registry.py`, conforme o [research R4](research.md#r4-mecanismo-de-plugins) e `data-model.md: EngineStatus`. Depende de T003.
   - `discover_engines() -> dict[str, EntryPoint]` (grupo `spdf.ocr_engines`);
   - `load_engine(name) -> OcrEngine`, que confere `api_version` e lança `ValueError` com a mensagem do [contrato](contracts/cli-ocr.md#validação-antes-de-começar-código-2-nada-é-criado);
   - `engine_statuses() -> list[EngineStatus]`.
