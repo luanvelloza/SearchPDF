@@ -1,6 +1,9 @@
 <!--
 Sync Impact Report
-- Version change: 1.0.0 → 2.0.0 → 2.1.0 → 2.2.0 (mesma data)
+- Version change: 1.0.0 → 2.0.0 → 2.1.0 → 2.2.0 (2026-11-24) → 2.2.1 (2026-11-25)
+- 2.2.1 (PATCH): esclarece a regra de licença. Copyleft fraco por arquivo (MPL-2.0) é aceito
+  apenas em dependências indiretas e não modificadas (ex.: certifi e tqdm, trazidos pelo extra
+  rapidocr). Copyleft forte continua proibido. Follow-up: Constitution Check da 002.
 - 2.2.0 (MINOR): "Fluxo de Desenvolvimento" ganha as regras de commits (Conventional Commits em
   inglês) e de versionamento do programa (SemVer, tag e CHANGELOG). Follow-up: CONTRIBUTING.md,
   CHANGELOG.md, research R15 da 001.
@@ -128,7 +131,8 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
 - **Decisões arquiteturais** DEVEM ser registradas como ADR em `docs/adr/`.
 - **Licença:** o projeto é open source sob **MIT**. Toda dependência, obrigatória ou opcional,
   DEVE ter licença compatível com MIT (ex.: MIT, BSD, Apache-2.0). Dependências copyleft
-  (GPL, AGPL) NÃO PODEM ser adotadas. Ver `docs/adr/0009`.
+  (GPL, AGPL) NÃO PODEM ser adotadas. Copyleft **fraco por arquivo** (ex.: MPL-2.0) é aceito
+  apenas em dependências **indiretas e não modificadas**. Ver `docs/adr/0009`.
 
 ## Fluxo de Desenvolvimento
 
@@ -159,4 +163,4 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
   funcionalidade (seção de rastreamento de complexidade).
 - A conformidade é verificada no `/speckit-plan` e no `/speckit-analyze`.
 
-**Version**: 2.2.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-24
+**Version**: 2.2.1 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-25
