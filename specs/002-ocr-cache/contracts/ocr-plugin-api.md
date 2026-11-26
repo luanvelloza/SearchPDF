@@ -24,6 +24,7 @@ class MeuMotor:
     name = "meu-motor"            # igual ao nome do entry point
     api_version = 1               # == OCR_API_VERSION
     max_dimension = None          # maior lado aceito, em pixels, ou None
+    max_workers = None            # opcional: máximo de processos simultâneos, ou None (sem limite)
 
     def check(self) -> tuple[bool, str]:
         """(True, "") se pronto; (False, "motivo e como resolver") se não."""
@@ -37,6 +38,7 @@ class MeuMotor:
 ## Garantias do núcleo
 
 - **Uma instância por processo**, reutilizada para todas as páginas daquele processo.
+- **Limite de processos respeitado:** se o motor declarar `max_workers`, o núcleo nunca roda mais processos com OCR do que isso. É útil para motores que consomem muita memória.
 - **Só imagens dentro do limite:** `recognize` só recebe imagens com lado ≤ `max_dimension`. O núcleo reduz a escala se necessário.
 - **Exceções contidas:** uma exceção em `recognize` afeta só aquela página. Uma exceção ao importar ou instanciar o motor faz ele aparecer como "com erro" no `check-ocr`, sem derrubar o programa.
 - **Versão conferida:** um motor com `api_version` diferente de `OCR_API_VERSION` é recusado com uma mensagem clara.
@@ -44,7 +46,7 @@ class MeuMotor:
 
 ## Motores embutidos
 
-| Nome | Classe | Extra |
-|---|---|---|
-| `rapidocr` | `spdf.extraction.ocr.engines.rapidocr:RapidOcrEngine` | `spdf[rapidocr]` |
-| `windows` | `spdf.extraction.ocr.engines.windows:WindowsOcrEngine` | `spdf[windows-ocr]` |
+| Nome | Classe | Extra | `max_workers` |
+|---|---|---|---|
+| `windows` (padrão) | `spdf.extraction.ocr.engines.windows:WindowsOcrEngine` | `spdf[windows-ocr]` | sem limite |
+| `rapidocr` | `spdf.extraction.ocr.engines.rapidocr:RapidOcrEngine` | `spdf[rapidocr]` | 4 |

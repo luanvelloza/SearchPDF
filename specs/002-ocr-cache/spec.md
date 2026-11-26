@@ -15,8 +15,9 @@
 
 ### Session 2026-11-25 (decisões tomadas em conversa antes da spec)
 
-- Q: Qual motor de OCR? → A: RapidOCR como padrão; OCR do Windows como alternativa. Tesseract
-  descartado, por exigir instalação de um programa externo.
+- Q: Qual motor de OCR? → A: OCR do Windows como padrão; RapidOCR como alternativa. Tesseract
+  descartado, por exigir instalação de um programa externo. (A decisão inicial era RapidOCR como
+  padrão; foi revista após a pesquisa do plano, ver a última pergunta desta sessão.)
 - Q: Como os motores chegam ao usuário? → A: Como extensões instaláveis à parte, dentro do
   próprio projeto. Sem nenhuma instalada, o `spdf` continua funcionando para PDFs com texto.
   Extensões de terceiros são descobertas da mesma forma.
@@ -31,6 +32,10 @@
 - Q: Com `--ocr`, uma página escaneada que já tem texto do scanner (≥ 50 caracteres) deve passar
   pelo OCR de novo? → A: Não por padrão. Com `--ocr-force`, também passam pelo OCR as páginas
   majoritariamente imagem (≥ 80% da área), mesmo com texto.
+- Q: Depois da pesquisa (mesmo acerto, OCR do Windows ~13× mais rápido, ~2 MB contra ~287 MB),
+  qual deve ser o motor padrão? → A: OCR do Windows. RapidOCR passa a ser a alternativa para
+  escaneados difíceis. Sem troca automática de motor: se o padrão não estiver pronto, a execução
+  é recusada com instruções. O teste de aprovação continua comparando os dois.
 - Q: O texto guardado (com dados pessoais) deve ser cifrado no disco? → A: Não. Fica no perfil
   local do usuário, protegido pela conta do Windows, nunca sai da máquina e pode ser apagado com
   `clear-cache`; mesmo nível de proteção dos PDFs originais.
@@ -108,26 +113,28 @@ medir que a segunda é muito mais rápida e dá os mesmos resultados de OCR.
 
 ### User Story 3 - Escolher e verificar o motor de OCR (Priority: P3)
 
-O analista quer saber quais motores estão instalados e prontos no computador, poder usar o OCR
-do Windows quando ele funcionar melhor nos seus documentos e receber instruções claras quando
+O analista quer saber quais motores estão instalados e prontos no computador, poder usar o
+RapidOCR quando ele funcionar melhor em escaneados difíceis e receber instruções claras quando
 algo estiver faltando.
 
 **Why this priority**: o motor padrão já atende à P1. Escolha e diagnóstico são refinamentos.
 
 **Independent Test**: com os dois motores instalados, executar `spdf check-ocr` e uma busca com
-`--ocr-engine windows`; depois, numa instalação sem motores, verificar as mensagens de erro.
+`--ocr-engine rapidocr`; depois, numa instalação sem motores, verificar as mensagens de erro.
 
 **Acceptance Scenarios**:
 
 1. **Given** os dois motores instalados, **When** o usuário executa `spdf check-ocr`, **Then** vê
    cada motor com o estado (pronto ou o motivo de não estar pronto) e qual é o padrão.
-2. **Given** o OCR do Windows pronto, **When** o usuário executa com `--ocr --ocr-engine windows`,
+2. **Given** o RapidOCR pronto, **When** o usuário executa com `--ocr --ocr-engine rapidocr`,
    **Then** a busca usa esse motor e o relatório reflete o resultado dele.
 3. **Given** nenhum motor instalado, **When** o usuário executa com `--ocr`, **Then** a execução é
-   recusada antes de começar (código 2), com a instrução de como instalar o motor padrão.
+   recusada antes de começar (código 2), com a instrução de como instalar o motor padrão
+   (`windows`).
 4. **Given** o OCR do Windows instalado mas sem o idioma português no Windows, **When** o usuário
-   pede esse motor, **Then** a execução é recusada antes de começar (código 2), explicando o que
-   falta e como resolver.
+   executa com `--ocr` (motor padrão), **Then** a execução é recusada antes de começar (código 2),
+   explicando como instalar o idioma ou como usar `--ocr-engine rapidocr`; o `spdf` **não** troca
+   de motor sozinho.
 5. **Given** o usuário pede um motor inexistente (`--ocr-engine xyz`), **When** executa, **Then**
    recebe erro de uso (código 2) com a lista de motores disponíveis.
 6. **Given** um motor de OCR de terceiros instalado, **When** o usuário executa `spdf check-ocr`,
@@ -189,7 +196,8 @@ algo estiver faltando.
   `spdf` DEVE continuar funcionando normalmente para PDFs com texto.
 - **FR-008**: O sistema DEVE descobrir automaticamente os motores instalados, inclusive os de
   terceiros, sem mudança no núcleo.
-- **FR-009**: O projeto DEVE oferecer dois motores: `rapidocr` (padrão) e `windows`.
+- **FR-009**: O projeto DEVE oferecer dois motores: `windows` (padrão) e `rapidocr`. Se o motor
+  escolhido (ou o padrão) não estiver pronto, o sistema NÃO DEVE trocar de motor por conta própria.
 - **FR-010**: `--ocr-engine NOME` DEVE escolher o motor para a execução. Usado sem `--ocr`, é erro
   de uso.
 - **FR-011**: Se o motor escolhido não estiver instalado, não estiver pronto ou não existir, a

@@ -11,13 +11,13 @@ Este documento estende o [data-model da 001](../001-extract-pages/data-model.md)
 | Campo | Tipo | Origem | Regra |
 |---|---|---|---|
 | `ocr` | `bool` | `--ocr` | padrão `False` |
-| `ocr_engine` | `str \| None` | `--ocr-engine` | `None` = padrão (`rapidocr`). Exige `ocr=True` |
+| `ocr_engine` | `str \| None` | `--ocr-engine` | `None` = padrão (`windows`). Exige `ocr=True` |
 | `ocr_min_chars` | `int` | `--ocr-min-chars` | ≥ 0; padrão 50 |
 | `ocr_dpi` | `int` | `--ocr-dpi` | 72 a 600; padrão 300 |
 | `ocr_force` | `bool` | `--ocr-force` | exige `ocr=True` |
 | `use_cache` | `bool` | `--no-cache` | padrão `True`. Se `False`, não lê o cache, mas grava |
 
-Com `ocr=True`, o número efetivo de processos é `min(workers, 4)` ([research R8](research.md#r8-paralelismo-e-memória-com-ocr)).
+Com `ocr=True`, o número efetivo de processos é `min(workers, motor.max_workers)` quando o motor declara limite (`rapidocr` = 4), ou `workers` quando não declara (`windows`) ([research R8](research.md#r8-paralelismo-e-memória-com-ocr)).
 
 ---
 
@@ -114,6 +114,7 @@ Ver [contracts/ocr-plugin-api.md](contracts/ocr-plugin-api.md).
 | `name: str` | Nome único, usado em `--ocr-engine` |
 | `api_version: int` | Deve ser igual a `OCR_API_VERSION` (1) |
 | `max_dimension: int \| None` | Maior lado aceito, em pixels (`None` = sem limite) |
+| `max_workers: int \| None` | Opcional. Máximo de processos simultâneos com este motor (`None` ou ausente = sem limite) |
 | `check() -> tuple[bool, str]` | Pronto? Se não, o motivo e a instrução |
 | `recognize(image: PageImage) -> str` | Texto reconhecido; lança exceção em caso de falha |
 

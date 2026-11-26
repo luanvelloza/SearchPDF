@@ -17,11 +17,11 @@ cd C:\spdf-teste
 
 | # | Comando | Esperado |
 |---|---|---|
-| O1 | `spdf check-ocr` | `rapidocr` e `windows` prontos; rapidocr é o padrão; cache vazio |
+| O1 | `spdf check-ocr` | `windows` e `rapidocr` prontos; windows é o padrão; cache vazio |
 | O2 | `spdf e -t "maria jose" -i .\RH2 -o .\s1` | Igual à 0.2.0. O resumo sugere `--ocr` para as páginas sem texto |
 | O3 | `spdf e -t "maria jose" -i .\RH2 -o .\s2 --ocr` | Páginas escaneadas com o nome entram no resultado; `via_ocr=sim` no relatório; o resumo mostra as páginas que passaram pelo OCR |
 | O4 | Repetir O3 com outro `-o` e `Measure-Command` | Mesmo resultado; o resumo indica as páginas reaproveitadas do cache; a parte de OCR é ≥ 10× mais rápida (SC-002) |
-| O5 | `spdf e -t "maria jose" -i .\RH2 -o .\s3 --ocr --ocr-engine windows` | Resultado equivalente com o motor windows |
+| O5 | `spdf e -t "maria jose" -i .\RH2 -o .\s3 --ocr --ocr-engine rapidocr` | Resultado equivalente com o motor rapidocr (mais lento) |
 | O6 | `spdf e -t "maria jose" -i .\RH2 -o .\s4 --ocr --ocr-force` | A página escaneada com texto ruim do scanner também é encontrada |
 | O7 | `spdf e -t x -i .\RH2 --ocr-engine windows` e `--ocr-force` sem `--ocr` | Código 2, "só pode ser usado junto com --ocr" |
 | O8 | `spdf e -t x -i .\RH2 --ocr --ocr-engine xyz` | Código 2, lista os motores disponíveis |
@@ -30,7 +30,7 @@ cd C:\spdf-teste
 | O11 | Hash da entrada antes e depois de tudo | Idêntico (SC-005) |
 
 **Instalação sem OCR**, num ambiente novo com `pip install -e .`, sem extras:
-- `spdf e ... --ocr` sai com código 2 e diz `pip install spdf[rapidocr]`;
+- `spdf e ... --ocr` sai com código 2 e diz `pip install spdf[windows-ocr]`;
 - sem `--ocr`, tudo funciona (FR-007).
 
 ## Teste de aprovação (no escritório, com dados reais)
@@ -50,11 +50,11 @@ Este é o teste que decide se o motor padrão atende ao SC-001 (≥ 90%).
 4. O script imprime **apenas métricas**, sem nomes, textos ou imagens:
    ```
    motor     páginas  encontrados  acentos exatos  s/página  falhas
-   rapidocr  20       19 (95%)     17 (85%)        2,9       0
    windows   20       18 (90%)     18 (90%)        0,3       0
+   rapidocr  20       19 (95%)     17 (85%)        2,9       0
    ```
 5. **Traga só essa tabela** para a conversa.
 
 O resultado decide:
 - se o SC-001 foi atingido;
-- se vale trocar o motor padrão ([research R3](research.md#r3-observação-sobre-o-motor-padrão-para-o-usuário-decidir-após-o-teste-de-aprovação)).
+- se vale rever o motor padrão ([research R3](research.md#r3-motor-padrão-ocr-do-windows)).

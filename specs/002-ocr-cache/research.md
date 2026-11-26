@@ -8,7 +8,7 @@ Sondagens executadas em 2026-11-25 num ambiente virtual descartável (Windows 11
 
 ## R1. RapidOCR: instalação, licenças, desempenho
 
-**Decisão:** motor padrão `rapidocr`, usando `rapidocr` 3.10 e `onnxruntime` 1.32, oferecido como extra opcional `spdf[rapidocr]`.
+**Decisão:** motor **alternativo** `rapidocr`, usando `rapidocr` 3.10 e `onnxruntime` 1.32, oferecido como extra opcional `spdf[rapidocr]`. Era o padrão na decisão inicial, até o R3.
 
 **Medições:**
 
@@ -30,7 +30,7 @@ Sondagens executadas em 2026-11-25 num ambiente virtual descartável (Windows 11
 
 ## R2. OCR do Windows: viabilidade
 
-**Decisão:** motor alternativo `windows`, usando os pacotes `winrt-Windows.Media.Ocr`, `winrt-Windows.Graphics.Imaging`, `winrt-Windows.Storage.Streams`, `winrt-Windows.Foundation` e `winrt-Windows.Globalization` (todos MIT), oferecido como extra opcional `spdf[windows-ocr]`.
+**Decisão:** motor **padrão** `windows` (ver R3), usando os pacotes `winrt-Windows.Media.Ocr`, `winrt-Windows.Graphics.Imaging`, `winrt-Windows.Storage.Streams`, `winrt-Windows.Foundation` e `winrt-Windows.Globalization` (todos MIT), oferecido como extra opcional `spdf[windows-ocr]`.
 
 **Medições:**
 
@@ -51,17 +51,22 @@ Sondagens executadas em 2026-11-25 num ambiente virtual descartável (Windows 11
 
 **Sem o idioma:** a instrução ao usuário é "Configurações → Hora e idioma → Idioma e região → Português (Brasil) → Opções de idioma → instalar o reconhecimento óptico de caracteres". Ou, como administrador, `Add-WindowsCapability -Online -Name "Language.OCR~~~pt-BR~0.0.1.0"`.
 
-## R3. Observação sobre o motor padrão (para o usuário decidir após o teste de aprovação)
+## R3. Motor padrão: OCR do Windows
 
-Nas páginas sintéticas, o OCR do Windows teve **o mesmo acerto** e foi **~13× mais rápido**, com uma fração da memória e da instalação. A spec mantém o RapidOCR como padrão, por decisão do usuário, e a expectativa é de que ele seja mais robusto em escaneamentos ruins.
+Nas páginas sintéticas, o OCR do Windows teve **o mesmo acerto** do RapidOCR (5/5, com acentos) e foi **~13× mais rápido**, com ~8 MB de memória contra ~290 MB, e ~2 MB de instalação contra ~287 MB.
 
-**Decisão:** implementar conforme a spec, com o RapidOCR como padrão. O teste de aprovação (R13) mede **os dois motores** nas páginas reais. Se o OCR do Windows igualar o acerto, a troca do padrão é uma decisão de uma linha, que seria registrada num ADR. A configuração permanente da 009 também permitirá que cada usuário escolha.
+**Decisão** (do usuário, após esta pesquisa; registrada na spec):
+- **`windows` é o motor padrão; `rapidocr` é a alternativa** para escaneados difíceis.
+- **Sem troca automática:** se o padrão não estiver pronto (ex.: falta o idioma português), a execução é recusada com instruções (instalar o idioma ou usar `--ocr-engine rapidocr`). Trocar em silêncio deixaria resultados diferentes entre máquinas sem que ninguém percebesse (Princípio III).
+- **Revisão:** o teste de aprovação (R13) continua comparando os dois motores nas páginas reais. Se o RapidOCR for muito superior, o padrão pode ser revisto. Na 009, cada usuário poderá fixar o seu.
+
+**Alternativas:** manter o RapidOCR como padrão (mais pesado e mais lento, sem ganho de acerto medido).
 
 ## R4. Mecanismo de plugins
 
 **Decisão:**
 - **Descoberta:** os motores são descobertos por **entry points** (grupo `spdf.ocr_engines`), lidos com `importlib.metadata.entry_points`, da biblioteca padrão.
-- **Motores embutidos:** são declarados no próprio `pyproject.toml` do `spdf`. Os imports pesados (`rapidocr`, `winrt`) só acontecem dentro dos métodos do motor. Assim, sem o extra instalado, o motor **aparece** no `check-ocr` com o estado "não instalado: `pip install spdf[rapidocr]`".
+- **Motores embutidos:** são declarados no próprio `pyproject.toml` do `spdf`. Os imports pesados (`rapidocr`, `winrt`) só acontecem dentro dos métodos do motor. Assim, sem o extra instalado, o motor **aparece** no `check-ocr` com o estado "não instalado: `pip install spdf[windows-ocr]`" (ou `spdf[rapidocr]`).
 - **Motores de terceiros:** usam o mesmo grupo de entry points.
 - **Contrato do plugin:** definido em `spdf/shared/ocr.py` (ver [contracts/ocr-plugin-api.md](contracts/ocr-plugin-api.md)), com `OCR_API_VERSION = 1`.
 - **Robustez:** um motor com `api_version` diferente, ou cujo carregamento lança erro, aparece no `check-ocr` como recusado, com o motivo, e nunca derruba o programa.
@@ -111,7 +116,9 @@ Nas páginas sintéticas, o OCR do Windows teve **o mesmo acerto** e foi **~13×
 ## R8. Paralelismo e memória com OCR
 
 **Decisão:**
-- **Limite de processos:** com `--ocr`, o número de processos é `min(--workers, 4)`. Com RapidOCR, ~320 MB × 4 ≈ 1,3 GB, dentro de uma máquina de 8 GB (SC-004). Com o Windows, a memória é desprezível, e o limite de 4 ainda dá ~20 páginas/s.
+- **Limite de processos por motor:** cada motor declara um atributo opcional `max_workers` (contrato do plugin). Com `--ocr`, o número de processos é `min(--workers, motor.max_workers)`, ou só `--workers` se o motor não declarar limite.
+  - **`windows`:** sem limite. A memória é desprezível; com 14 núcleos, ~14 × 5 ≈ 70 páginas/s.
+  - **`rapidocr`:** `max_workers = 4`. São ~320 MB × 4 ≈ 1,3 GB, dentro de uma máquina de 8 GB (SC-004).
 - **Carga do motor:** ocorre **uma vez por processo**, sob demanda (só se alguma página precisar de OCR).
 - **Sem `--ocr`:** o comportamento e o número de processos são os da 0.2.0 (SC-003).
 
