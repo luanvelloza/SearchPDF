@@ -7,7 +7,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | # | Funcionalidade | Estado | Spec |
 |---|---|---|---|
 | 001 | Extrair páginas por termo (MVP) | ✅ Implementada (v0.1.0; falta a validação manual do OneDrive, Q8) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
-| 002 | OCR plugável + cache | ⏳ Planejada | — |
+| 002 | OCR plugável + cache | ✅ Implementada (v0.3.0; falta o teste de aprovação com páginas reais) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
 | 003 | Busca aproximada | ⏳ Planejada | — |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 005 | Instalação | ⏳ Planejada | — |
@@ -34,19 +34,15 @@ Melhorias sem número ainda:
 
 ## 002 — OCR plugável + cache
 
-**Escopo:** `--ocr` roda OCR só nas páginas sem texto, com pouco texto ou que são basicamente uma imagem. Busca nos dois textos quando houver os dois. Motores plugáveis; o padrão é escolhido após um teste com ~20 páginas escaneadas reais. Cache em `%LOCALAPPDATA%\spdf` (SQLite), com chave caminho + tamanho + data de modificação, já pensado para evoluir para índice (006).
+**Entregue na 0.3.0** ([spec](../specs/002-ocr-cache/spec.md), [ADR 0011](adr/0011-ocr-plugins-windows-padrao.md)):
+- `--ocr` lê páginas sem texto ou com menos de 50 caracteres; `--ocr-force` inclui as que são ≥ 80% imagem.
+- Motores como plugins: `windows` (padrão, ~2 MB) e `rapidocr` (alternativa, ~287 MB). Tesseract descartado.
+- Cache SQLite no perfil, por motor, com teto de 1 GB; `--no-cache`, `spdf check-ocr` e `spdf clear-cache`.
+- Coluna `via_ocr` no relatório.
 
-**Opções e subcomandos:** `--ocr`, `--ocr-engine`, `--ocr-lang`, `--ocr-dpi`, `--ocr-min-chars`, `--no-cache`, `spdf check-ocr`, `spdf clear-cache`. Colunas `via_ocr` no relatório.
+**Pendente:** o teste de aprovação com ~20 páginas escaneadas reais (`scripts/ocr_approval.py`, só métricas), rodado pelo usuário no escritório. O `--ocr-lang` ficou fora (o idioma é sempre português).
 
-**Candidatos a motor** (verificados em 2026-11-24: todos instalam no Python 3.14 e têm licença compatível com MIT):
-
-| Motor | Pacotes | Licença | Ponto a testar |
-|---|---|---|---|
-| RapidOCR | `rapidocr` 3.10 + `onnxruntime` 1.32 (não o antigo `rapidocr-onnxruntime`) | Apache-2.0 / MIT | Os modelos padrão são voltados a chinês e inglês: verificar a qualidade com português (acentos, cedilha) |
-| OCR do Windows | `winrt-Windows.Media.Ocr` | MIT | Exige o pacote de idioma pt-BR instalado no Windows |
-| Tesseract | `pytesseract` 0.3.13 + instalador externo | Apache-2.0 | Exige instalação separada (fere o "sem programa externo", só aceitável como opcional) |
-
-**Entrada para o `/speckit-specify`:**
+**Entrada original para o `/speckit-specify`** (histórico):
 > Adicionar OCR opcional ao `spdf extract`. Desligado por padrão; com `--ocr`, aplicar OCR apenas às páginas sem texto, com menos de N caracteres (`--ocr-min-chars`, padrão 50) ou que sejam majoritariamente imagem. Quando a página tiver camada de texto e OCR, a página entra se qualquer um dos dois contiver o termo. Motor de OCR selecionável (`--ocr-engine`: windows, rapidocr, tesseract), idioma e DPI configuráveis. O texto obtido por OCR é guardado em cache local no perfil do usuário, nunca na entrada, invalidado quando caminho, tamanho ou data de modificação mudam; `--no-cache` ignora o cache. Novos subcomandos `spdf check-ocr` (lista motores e se funcionam) e `spdf clear-cache`. Se o motor não estiver instalado, mensagem clara só quando `--ocr` for usado. O relatório passa a indicar se a página foi encontrada via OCR.
 
 ---

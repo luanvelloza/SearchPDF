@@ -23,8 +23,8 @@ spdf <subcomando> [opções]
 | Subcomando | Atalho | O que faz | Etapa |
 |---|---|---|---|
 | `extract` | `e` | Procura o termo e gera PDFs só com as páginas encontradas | 001 (atalho desde 0.2.0) |
-| `check-ocr` | — | Lista os motores de OCR disponíveis e se estão funcionando | 002 |
-| `clear-cache` | — | Apaga o cache de OCR | 002 |
+| `check-ocr` | — | Lista os motores de OCR, se estão prontos e o uso do texto guardado | 002 (0.3.0) |
+| `clear-cache` | — | Apaga o texto guardado pelo OCR | 002 (0.3.0) |
 | `index` | `i` *(reservado)* | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
 | `find` | `f` *(reservado)* | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 |
 
@@ -121,25 +121,42 @@ spdf extract -t "Maria Jose" -i "D:\RH" --ocr --fuzzy
 - Resultados aproximados vão para uma **subpasta separada** (`aproximados\`) e aparecem no relatório com o trecho encontrado e a porcentagem, para revisão manual.
 - ⚠️ Nomes parecidos de pessoas diferentes (`José` / `Josué`) podem aparecer. **Sempre revise os aproximados.**
 
-### OCR: páginas escaneadas (etapa 002)
+### OCR: páginas escaneadas (desde 0.3.0)
+
+O OCR é um **plugin opcional**. Instale o motor uma vez:
+
+```powershell
+pip install spdf[windows-ocr]   # motor padrão, ~2 MB (usa o OCR do próprio Windows)
+pip install spdf[rapidocr]      # alternativa para escaneados difíceis, ~287 MB
+```
 
 | Opção | Padrão | Descrição |
 |---|---|---|
-| `--ocr` | **desligado** | Roda OCR **apenas nas páginas que precisam** (critério abaixo) |
-| `--ocr-engine ENGINE` | a definir | `windows`, `rapidocr` ou `tesseract` |
-| `--ocr-lang LANG` | `por` | Idioma do OCR |
-| `--ocr-dpi N` | `300` | Resolução usada para converter a página em imagem antes do OCR |
-| `--ocr-min-chars N` | `50` | Páginas com menos caracteres que isso são consideradas "sem texto" |
-| `--no-cache` | desligado | Ignora o cache de OCR e processa tudo de novo |
+| `--ocr` | **desligado** | Lê também as páginas escaneadas: OCR **só nas páginas que precisam** (critério abaixo) |
+| `--ocr-engine NOME` | `windows` | Motor de OCR: `windows` ou `rapidocr` (ou um de terceiros). Ver `spdf check-ocr` |
+| `--ocr-force` | desligado | OCR também em páginas que são ≥ 80% imagem, mesmo com texto (texto ruim do scanner) |
+| `--ocr-min-chars N` | `50` | Abaixo desse número de caracteres, a página passa pelo OCR |
+| `--ocr-dpi N` | `300` | Resolução usada no OCR (72 a 600) |
+| `--no-cache` | desligado | Refaz o OCR sem reaproveitar o texto guardado (e atualiza o que está guardado) |
+
+Todas as opções `--ocr-*` e `--no-cache` exigem `--ocr`; sem ele, saem com código 2.
 
 **Quando uma página passa pelo OCR:**
-1. A página **não tem texto** nenhum, ou
-2. Tem **pouco texto** (menos que `--ocr-min-chars`), ou
-3. É basicamente uma **imagem grande** com pouco texto por cima (escaneada com OCR ruim do scanner).
+1. a página **não tem texto**; ou
+2. tem **menos de `--ocr-min-chars` caracteres**; ou
+3. com `--ocr-force`: as imagens ocupam **≥ 80% da página**.
 
-Se a página já tinha texto e também passou pelo OCR, a busca é feita **nos dois**: se qualquer um encontrar, a página entra. O OCR só **soma** resultados, nunca tira.
+A página entra se o termo estiver no texto original **ou** no do OCR. O relatório marca `via_ocr=sim` quando ela foi encontrada só pelo OCR.
 
-O texto obtido por OCR fica em cache em `%LOCALAPPDATA%\spdf` (fora da pasta de entrada), identificado por caminho, tamanho e data de modificação do arquivo. Sem `--ocr`, desde a 001, o resumo informa quantas páginas não tinham texto e não foram verificadas.
+**Motor indisponível:** o `spdf` recusa antes de começar e explica o que falta (instalar o plugin ou o idioma Português no Windows). Ele **nunca troca de motor sozinho**.
+
+**Texto guardado (cache):**
+- **O que é:** o texto lido pelo OCR, guardado em `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`, no perfil local, fora da entrada e não sincronizado.
+- **Reaproveitamento:** a segunda busca não refaz o OCR. Um PDF alterado tem o OCR refeito, e o texto novo substitui o antigo.
+- **Teto:** 1 GB, com descarte automático do que foi usado há mais tempo.
+- ⚠️ **Contém texto de documentos (dados pessoais) e não é cifrado.** Veja o uso com `spdf check-ocr` e apague com `spdf clear-cache`.
+
+Sem `--ocr`, o resumo informa quantas páginas não tinham texto e sugere `--ocr`.
 
 ### Saída: o que é gerado
 
@@ -267,6 +284,20 @@ spdf find -t "Maria Jose" -i "D:\RH"
 
 Cria e atualiza um índice local do texto dos PDFs para buscas instantâneas. Ver [ADR 0005](adr/0005-sem-indice-no-mvp.md).
 
-### `spdf check-ocr` e `spdf clear-cache` (etapa 002)
+## `spdf check-ocr` e `spdf clear-cache` (desde 0.3.0)
 
-Utilitários do OCR: verificar os motores instalados e apagar o cache em `%LOCALAPPDATA%\spdf`.
+```
+PS> spdf check-ocr
+Motores de OCR:
+  ✔ windows    pronto   (padrão)
+  ✖ rapidocr   não está instalado. Instale com: pip install spdf[rapidocr]
+Texto guardado: 48,2 MB de 1,0 GB · 24.310 páginas
+  C:\Users\<você>\AppData\Local\spdf\ocr-cache.sqlite3
+  Contém texto de documentos (dados pessoais). Apague com: spdf clear-cache
+
+PS> spdf clear-cache
+✔ Texto guardado apagado: 48,2 MB liberados.
+```
+
+- `check-ocr` sai com código `0` se o motor padrão estiver pronto, e `1` caso contrário.
+- Nenhum dos dois tem atalho de uma letra.

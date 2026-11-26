@@ -36,7 +36,11 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 
 **Por que não monolito modular?** O monolito modular particiona **por domínio**, e faz sentido quando há vários domínios de negócio (ex.: Folha, Ponto, Férias). O `spdf` tem **um único domínio** (encontrar um termo em PDFs e extrair páginas), então a partição natural é **por etapa de processamento**, ou seja, um pipeline. Ver [ADR 0001](adr/0001-estilo-pipeline.md).
 
-**Onde entra ports & adapters?** Só dentro do filtro de extração, para os motores de OCR, que é o único lugar com variação real (Princípio VII da constituição).
+**Microkernel dentro da extração (desde a 0.3.0).** O filtro de extração contém um pequeno **microkernel**, o que torna a arquitetura **híbrida**, no sentido do livro:
+- **o núcleo** decide quais páginas precisam de OCR, renderiza a página e guarda o texto em cache;
+- **os plugins** (motores de OCR) só transformam uma imagem em texto. São descobertos por *entry points* (`spdf.ocr_engines`) e implementam a API pública de `spdf/shared/ocr.py`.
+
+É o único lugar com variação real (Princípio VII): dois motores com dependências muito diferentes, mais motores de terceiros. Ver [ADR 0011](adr/0011-ocr-plugins-windows-padrao.md).
 
 ---
 
@@ -45,13 +49,13 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 | Módulo | Papel no pipeline | Responsabilidade | Entrada → Saída |
 |---|---|---|---|
 | `discovery` | Produtor | Varre pastas: recursão, include/exclude, links, arquivos só na nuvem | opções de origem (`ExtractOptions`) → `PdfFile`s |
-| `extraction` | Transformador | Texto de cada página; OCR plugável e cache (002) | `PdfFile` → `PageText`s |
+| `extraction` | Transformador | Texto de cada página; com OCR, o microkernel `extraction/ocr` (registro de motores, renderização, `OcrContext`, cache SQLite) | `PdfFile` → `PageText`s (camada e, quando preciso, OCR) |
 | `matching` | Testador | Normalização, exato, regex, fuzzy (003) | `PageText` + modo e termo → `Match`es |
 | `export` | Consumidor | Monta os PDFs novos, nomes, nunca sobrescreve | `Match`es → `ExportResult`s |
 | `report` | Consumidor | Resumo no console e `relatorio.csv` | resultados → `RunReport` |
 | `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza | — |
 | `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída | — |
-| `shared` | — | Contratos (os dados que passam pelos pipes) e a trava da entrada (`InputGuard`) | — |
+| `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), formatação e a trava da entrada (`InputGuard`) | — |
 
 Cada módulo é um pacote Python com uma **API pública** (o que o `__init__.py` exporta). Todo o resto é interno e não pode ser importado de fora.
 
@@ -182,7 +186,7 @@ searchPdf/
 │       ├── search/
 │       ├── discovery/
 │       ├── extraction/
-│       │   └── ocr/         (002: porta OcrEngine + adaptadores windows/rapidocr/tesseract)
+│       │   └── ocr/         (microkernel: registry, render, context, cache; engines/windows, engines/rapidocr)
 │       ├── matching/
 │       ├── export/
 │       ├── report/
@@ -207,10 +211,11 @@ searchPdf/
 | Saída no console | Rich | Progresso, tabelas, resumo |
 | Ler texto e montar PDFs | pypdfium2 | PDFium (motor do Chrome); lê texto, copia páginas para documento novo e renderiza para OCR. Licença compatível com MIT ([ADR 0009](adr/0009-licenca-mit-e-pypdfium2.md)). Não é thread-safe: paralelismo só por processos |
 | Busca aproximada (003) | RapidFuzz | Implementado em C++ |
-| OCR (002) | A definir após teste com páginas reais | Candidatos: OCR do Windows, RapidOCR, Tesseract |
+| OCR (002) | OCR do Windows (padrão) e RapidOCR (alternativa), como plugins opcionais | Extras `spdf[windows-ocr]` (~2 MB) e `spdf[rapidocr]` (~287 MB); Tesseract descartado ([ADR 0011](adr/0011-ocr-plugins-windows-padrao.md)) |
+| Cache de OCR | SQLite (biblioteca padrão) | Modo WAL, teto de 1 GiB, `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` |
 | Testes | pytest | |
 | Regras de arquitetura | import-linter | |
 
 **Licença do projeto:** MIT. Toda dependência precisa ter licença compatível (constituição, "Restrições de Arquitetura e Tecnologia").
 
-**A verificar no `/speckit-plan` da 001:** compatibilidade do pypdfium2 com o Python 3.14 instalado. Se não houver suporte, instalar o Python 3.13 pelo python.org e criar a `.venv` com ele.
+**Python:** desenvolvido e testado no 3.14 (`requires-python >= 3.12`). Todas as dependências, inclusive as de OCR, têm wheels para o 3.14.

@@ -6,7 +6,7 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 |---|---|---|
 | [0001](0001-estilo-pipeline.md) | Estilo pipeline (pipes and filters) em um único programa | Aceito |
 | [0002](0002-entrada-somente-leitura.md) | Pasta de entrada somente leitura; saída nunca dentro da entrada | Aceito |
-| [0003](0003-ocr-opcional-por-pagina.md) | OCR desligado por padrão, por página, com motor plugável | Aceito |
+| [0003](0003-ocr-opcional-por-pagina.md) | OCR desligado por padrão, por página, com motor plugável | Aceito (motor: ver 0011) |
 | [0004](0004-pymupdf.md) | PyMuPDF para ler texto e montar os PDFs | Substituído por 0009 |
 | [0005](0005-sem-indice-no-mvp.md) | Sem índice no MVP; cache de OCR preparado para evoluir | Aceito |
 | [0006](0006-cli-subcomandos-em-ingles.md) | CLI com subcomandos e opções nomeadas em inglês | Aceito |
@@ -14,5 +14,6 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0008](0008-onedrive-baixar-por-padrao.md) | Arquivos só na nuvem do OneDrive são baixados por padrão | Aceito |
 | [0009](0009-licenca-mit-e-pypdfium2.md) | Licença MIT; pypdfium2 no lugar do PyMuPDF | Aceito |
 | [0010](0010-apelidos-de-subcomandos.md) | Apelidos explícitos de uma letra para subcomandos | Aceito |
+| [0011](0011-ocr-plugins-windows-padrao.md) | OCR por plugins (microkernel na extração); OCR do Windows padrão | Aceito |
 
 Modelo para novos ADRs: copie qualquer um deles e mantenha as seções.

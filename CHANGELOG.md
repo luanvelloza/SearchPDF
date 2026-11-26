@@ -6,6 +6,34 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-11-25
+
+Funcionalidade 002, OCR opcional com motores plugáveis e cache ([spec](specs/002-ocr-cache/spec.md)).
+
+### Added
+- `--ocr`: lê também páginas escaneadas. O OCR roda só nas páginas sem texto ou com menos de `--ocr-min-chars` caracteres (padrão 50); com `--ocr-force`, também nas que são ≥ 80% imagem. A página entra se o termo estiver no texto original ou no do OCR.
+- Motores de OCR como plugins opcionais, descobertos automaticamente (API pública v1):
+  - `windows` (**padrão**): `pip install spdf[windows-ocr]`, ~2 MB;
+  - `rapidocr`: `pip install spdf[rapidocr]`, ~287 MB.
+- `--ocr-engine` e `--ocr-dpi`.
+- Cache local do texto do OCR (`%LOCALAPPDATA%\spdf`), por motor:
+  - substituído quando o PDF muda;
+  - teto de 1 GB com descarte dos menos usados;
+  - `--no-cache` para não reaproveitar.
+- `spdf check-ocr` (motores, padrão, uso do cache) e `spdf clear-cache`.
+- Coluna `via_ocr` no `relatorio.csv` (ao fim; as 5 colunas anteriores não mudam) e linhas de páginas com falha no OCR.
+- `scripts/ocr_approval.py`: teste de aprovação que compara os motores em páginas reais e imprime só métricas.
+
+### Changed
+- Sem `--ocr`, o resumo sugere `--ocr` quando há páginas sem texto.
+- O código de saída `3` também indica páginas com falha no OCR.
+
+### Fixed
+- Uma instalação limpa (`pip install spdf`, sem as dependências de desenvolvimento) falhava ao iniciar com `No module named 'click'`. O erro vinha da 0.2.0: o atalho `spdf e` importava o `click`, que o Typer 0.29 não instala mais. Um teste de arquitetura agora garante que os módulos só importam dependências declaradas.
+
+### Security
+- O cache fica fora da entrada (recusado se `SPDF_CACHE_DIR` apontar para dentro dela), não é sincronizado, não sai da máquina e pode ser apagado com `clear-cache`. Ele contém dados pessoais e não é cifrado (decisão registrada na spec).
+
 ## [0.2.0] - 2026-11-25
 
 Funcionalidade 008, apelidos de subcomandos ([spec](specs/008-command-aliases/spec.md)).

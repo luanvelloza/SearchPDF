@@ -1,6 +1,6 @@
 # ADR 0003 — OCR desligado por padrão, por página, com motor plugável
 
-- **Status:** Aceito
+- **Status:** Aceito; a escolha do motor foi **substituída** pelo [ADR 0011](0011-ocr-plugins-windows-padrao.md) (OCR do Windows padrão, RapidOCR alternativa, Tesseract descartado)
 - **Data:** 2026-11-24
 
 ## Contexto

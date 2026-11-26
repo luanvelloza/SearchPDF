@@ -265,30 +265,30 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
   - a razão entre a primeira e a segunda passada com cache (SC-002, meta ≥ 10×);
   - o tempo sem `--ocr`, comparado com a referência registrada na validação da 001 (~5.600 páginas/s com 14 processos, `specs/001-extract-pages/checklists/validation.md`), com o alerta se a queda passar de 5% (SC-003);
   - o **pico de memória** (soma dos processos, via `psutil`) de uma execução com `--ocr` para cada motor, registrado e comparado ao limite de 8 GB (SC-004).
-- [ ] T036 [P] Criar `docs/adr/0011-ocr-plugins-windows-padrao.md`, registrando:
+- [X] T036 [P] Criar `docs/adr/0011-ocr-plugins-windows-padrao.md`, registrando:
   - o microkernel de motores dentro do filtro de extração (estilo híbrido);
   - o `windows` como padrão e o `rapidocr` como alternativa, sem troca automática;
   - o Tesseract descartado e o cache com teto.
 
   Marcar o [ADR 0003](../../docs/adr/0003-ocr-opcional-por-pagina.md) como "parcialmente substituído por 0011" (escolha do motor) e atualizar `docs/adr/README.md`.
-- [ ] T037 [P] Atualizar `docs/ARQUITETURA.md`:
+- [X] T037 [P] Atualizar `docs/ARQUITETURA.md`:
   - §2: pipeline com microkernel na extração;
   - §3: `extraction/ocr`;
   - §5: `shared/ocr.py`;
   - §9: estrutura;
   - §10: stack e extras.
-- [ ] T038 [P] Atualizar a documentação de uso e a versão:
+- [X] T038 [P] Atualizar a documentação de uso e a versão:
   - `docs/CLI.md`: seção de OCR conforme os contratos, com o padrão `windows`, os extras, `check-ocr`/`clear-cache` e o aviso de dados pessoais no cache;
   - `README.md`: instalação com extras, uso de `--ocr` e limitações atualizadas; selo de versão;
   - `docs/ROADMAP.md`: estado da 002;
   - `CHANGELOG.md`: `[0.3.0]`;
   - `src/spdf/__init__.py`: `__version__ = "0.3.0"`.
-- [ ] T039 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s` e executar os cenários O1 a O11 do [quickstart](quickstart.md). Também verificar a instalação **sem extras** num ambiente novo (`pip install -e .`):
+- [X] T039 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s` e executar os cenários O1 a O11 do [quickstart](quickstart.md). Também verificar a instalação **sem extras** num ambiente novo (`pip install -e .`):
   - `--ocr` sai com código 2 e diz `pip install spdf[windows-ocr]`;
   - sem `--ocr`, tudo funciona (FR-007).
 
   Registrar tudo em `specs/002-ocr-cache/checklists/validation.md`, com o teste de aprovação real marcado como **pendente, a cargo do usuário**.
-- [ ] T040 Auditoria dos Princípios I e II, registrada em `specs/002-ocr-cache/checklists/validation.md`:
+- [X] T040 Auditoria dos Princípios I e II, registrada em `specs/002-ocr-cache/checklists/validation.md`:
   - toda gravação nova (cache) passa pelo `InputGuard` e fica fora da entrada;
   - nenhuma chamada de rede em `src/` (procurar por `requests`, `urllib`, `http`, `socket`);
   - os modelos do rapidocr são carregados do pacote, sem download.

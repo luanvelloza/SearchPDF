@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.2.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.3.0-blue)
 
 ---
 
@@ -37,6 +37,7 @@ spdf extract -t "Maria José da Silva" -i "D:\RH" -o "C:\Processos\Caso-Maria"
 ## O que ele faz
 
 - **Busca recursiva** em todas as subpastas, em qualquer profundidade.
+- **Páginas escaneadas também** (`--ocr`, opcional): o OCR roda só nas páginas que precisam, com o OCR do próprio Windows (padrão) ou com o RapidOCR. O texto lido fica guardado, então a próxima busca não refaz o OCR.
 - **Busca tolerante**: ignora maiúsculas e minúsculas, acentos, espaços repetidos e quebras de linha, então `"maria jose"` encontra `"MARIA  JOSÉ"` mesmo com o nome quebrado entre duas linhas. Também tem busca literal (`--exact`) e por expressão regular (`--regex`).
 - **Um PDF novo por PDF de origem**, só com as páginas encontradas, na ordem original. Ou um PDF por página, com `--per-page`.
 - **Uma pasta de resultado simples**, com nomes que se explicam sozinhos.
@@ -99,6 +100,16 @@ python -m venv .venv
 .venv\Scripts\spdf --version
 ```
 
+**OCR (opcional).** Para ler páginas escaneadas, instale um motor:
+
+```powershell
+.venv\Scripts\python -m pip install -e ".[windows-ocr]"   # padrão, ~2 MB (usa o OCR do Windows)
+.venv\Scripts\python -m pip install -e ".[rapidocr]"      # alternativa, ~287 MB
+.venv\Scripts\spdf check-ocr                               # mostra se os motores estão prontos
+```
+
+O motor do Windows precisa do idioma Português instalado no Windows, o que é normal num Windows em português. O `check-ocr` diz o que falta.
+
 Para usar `spdf` de qualquer terminal, ative o ambiente (`.venv\Scripts\Activate.ps1`) ou adicione `.venv\Scripts` ao PATH. Uma forma de instalação mais simples está no [roadmap](docs/ROADMAP.md).
 
 ## Uso
@@ -126,6 +137,12 @@ Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pod
 | `-w, --workers N` | PDFs processados em paralelo (padrão: nº de núcleos) |
 | `-q, --quiet` / `-v, --verbose` | Menos ou mais detalhes no console |
 | `--log ARQUIVO` | Log completo num arquivo |
+| `--ocr` | Lê também páginas escaneadas (OCR só onde precisa) |
+| `--ocr-engine NOME` | `windows` (padrão) ou `rapidocr` |
+| `--ocr-force` | OCR também em páginas ≥ 80% imagem com texto ruim do scanner |
+| `--no-cache` | Refaz o OCR sem reaproveitar o texto guardado |
+
+Utilitários: `spdf check-ocr` (motores e uso do texto guardado) e `spdf clear-cache` (apaga o texto guardado, que contém dados pessoais).
 
 A referência completa, com todas as regras e exemplos, está em [docs/CLI.md](docs/CLI.md).
 
@@ -151,8 +168,8 @@ Isso dá **cerca de 3 minutos para 1 milhão de páginas** em disco local. Na pr
 
 ## Limitações atuais
 
-- **Páginas escaneadas** (imagem, sem camada de texto) ainda não são lidas. O resumo informa quantas existem. OCR opcional é a próxima etapa do roadmap.
-- **Busca aproximada** (tolerar erros de OCR, como `Luis` em vez de `Luiz`) ainda não existe.
+- **OCR depende da qualidade do escaneamento.** Erros de leitura (como `Luis` em vez de `Luiz`) fazem a página não ser encontrada; a busca aproximada é a próxima etapa do roadmap.
+- **Texto guardado pelo OCR** fica sem cifragem no perfil local do usuário. Apague com `spdf clear-cache` quando quiser.
 - **Um termo por execução.**
 - **Feito e testado para Windows.**
 
@@ -180,7 +197,7 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 |---|---|
 | 001: Extrair páginas por termo | ✅ v0.1.0 |
 | 008: Atalho `spdf e` (e letras reservadas para os próximos comandos) | ✅ v0.2.0 |
-| 002: OCR opcional para páginas escaneadas, com cache | ⏳ Planejada |
+| 002: OCR opcional para páginas escaneadas (plugins, cache de 1 GB) | ✅ v0.3.0 |
 | 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ⏳ Planejada |
 | 005: Instalação simplificada | ⏳ Planejada |
 | 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ⏳ Planejada |
