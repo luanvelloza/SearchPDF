@@ -24,6 +24,16 @@
   execução (`--ocr-engine`).
 - Q: Como validar a qualidade? → A: Teste de aprovação com ~20 páginas escaneadas reais, rodado
   no escritório; só as métricas saem da máquina (LGPD).
+- Q: Como impedir que o texto guardado cresça sem limite? → A: Substituir em vez de acumular (uma
+  entrada por arquivo + página + motor; tamanho, data e resolução só conferem a validade) e um
+  teto de 1 GB, com descarte automático das entradas usadas há mais tempo. `check-ocr` mostra uso
+  e teto; `clear-cache` apaga tudo. O teto passa a ser configurável na etapa 009.
+- Q: Com `--ocr`, uma página escaneada que já tem texto do scanner (≥ 50 caracteres) deve passar
+  pelo OCR de novo? → A: Não por padrão. Com `--ocr-force`, também passam pelo OCR as páginas
+  majoritariamente imagem (≥ 80% da área), mesmo com texto.
+- Q: O texto guardado (com dados pessoais) deve ser cifrado no disco? → A: Não. Fica no perfil
+  local do usuário, protegido pela conta do Windows, nunca sai da máquina e pode ser apagado com
+  `clear-cache`; mesmo nível de proteção dos PDFs originais.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -54,9 +64,13 @@ as páginas com texto são encontradas nas duas.
 4. **Given** uma página com pouco texto (ex.: só um cabeçalho digitado sobre uma imagem
    escaneada), **When** o usuário executa com `--ocr`, **Then** a página passa pelo OCR e é
    encontrada se o termo estiver no texto original **ou** no texto do OCR.
-5. **Given** o OCR leu "MARIA JOSE" sem acento, **When** o usuário busca "maria josé" no modo
+5. **Given** uma página escaneada com texto do scanner de má qualidade (≥ 50 caracteres) em que o
+   nome está ilegível, **When** o usuário executa com `--ocr`, **Then** ela não passa pelo OCR;
+   **When** executa com `--ocr --ocr-force`, **Then** ela passa pelo OCR e é encontrada se o OCR
+   ler o nome.
+6. **Given** o OCR leu "MARIA JOSE" sem acento, **When** o usuário busca "maria josé" no modo
    padrão, **Then** a página é encontrada (o modo padrão já ignora acentos).
-6. **Given** uma execução com `--ocr`, **When** ela termina, **Then** o resumo informa quantas
+7. **Given** uma execução com `--ocr`, **When** ela termina, **Then** o resumo informa quantas
    páginas passaram pelo OCR e a entrada continua intacta.
 
 ---
@@ -129,15 +143,24 @@ algo estiver faltando.
   buscas), mas nenhum arquivo de resultado é gravado.
 - **`--ocr` com `--exact`**: o OCR pode perder acentos ou trocar letras; a busca literal pode não
   encontrar. A ajuda e a documentação avisam.
-- **`--ocr-engine` sem `--ocr`**: erro de uso (código 2), para evitar a impressão de que o OCR
-  está ligado.
+- **`--ocr-engine` ou `--ocr-force` sem `--ocr`**: erro de uso (código 2), para evitar a
+  impressão de que o OCR está ligado.
+- **Página escaneada com texto ruim gravado pelo scanner** (≥ 50 caracteres): sem `--ocr-force`,
+  não passa pelo OCR e é comparada com o texto existente; com `--ocr-force`, passa pelo OCR e é
+  comparada com os dois textos.
+- **PDF digital com imagem de fundo ocupando a página** (ex.: formulário da folha): sem
+  `--ocr-force`, não passa pelo OCR (tem texto adequado); com `--ocr-force`, passa, ao custo de
+  tempo, apenas na primeira vez (o texto fica guardado).
 - **Arquivo movido ou renomeado**: é tratado como arquivo novo; o OCR é refeito.
 - **Página muito grande ou de resolução muito alta**: processada com a resolução padrão; não pode
   esgotar a memória.
 - **Arquivo do OneDrive só na nuvem**: baixado como na 0.2.0, depois processado com OCR se
   necessário.
-- **Espaço do cache**: cresce com o uso; `spdf check-ocr` mostra o tamanho atual e `spdf
-  clear-cache` o remove.
+- **Texto guardado atingindo o teto de 1 GB**: as entradas usadas há mais tempo são descartadas
+  automaticamente (ex.: de arquivos apagados ou movidos, que nunca mais são usadas); nenhuma busca
+  falha por isso.
+- **PDF editado ou substituído**: o texto antigo daquelas páginas é substituído pelo novo, não
+  acumulado.
 
 ## Requirements *(mandatory)*
 
@@ -147,9 +170,11 @@ algo estiver faltando.
 
 - **FR-001**: O OCR DEVE ficar desligado por padrão e ser ativado com `--ocr` no `spdf extract`
   (e no atalho `spdf e`).
-- **FR-002**: Com `--ocr`, o sistema DEVE aplicar OCR apenas às páginas que: (a) não têm texto;
-  (b) têm menos caracteres que o mínimo configurável `--ocr-min-chars` (padrão 50); ou (c) são
-  majoritariamente imagem, com pouco texto.
+- **FR-002**: Com `--ocr`, o sistema DEVE aplicar OCR apenas às páginas que: (a) não têm texto; ou
+  (b) têm menos caracteres que o mínimo configurável `--ocr-min-chars` (padrão 50).
+- **FR-002a**: Com `--ocr --ocr-force`, o sistema DEVE aplicar OCR também às páginas cujas imagens
+  ocupam pelo menos 80% da área da página, mesmo que tenham texto (ex.: texto de má qualidade
+  gravado pelo scanner). `--ocr-force` sem `--ocr` é erro de uso.
 - **FR-003**: Páginas com texto adequado NÃO DEVEM passar pelo OCR.
 - **FR-004**: Quando uma página tiver texto original e texto de OCR, ela DEVE ser incluída se
   qualquer um dos dois contiver o termo, segundo a regra de comparação escolhida.
@@ -171,21 +196,29 @@ algo estiver faltando.
   execução DEVE ser recusada antes de começar (código 2), com o motivo e a instrução de como
   resolver (ex.: comando de instalação, idioma do Windows).
 - **FR-012**: O subcomando `spdf check-ocr` DEVE listar os motores instalados, o estado de cada um
-  (pronto ou motivo), qual é o padrão e o tamanho atual do texto guardado.
+  (pronto ou motivo), qual é o padrão e o uso do texto guardado em relação ao teto (ex.:
+  "48 MB de 1 GB, 24.310 páginas").
 - **FR-013**: Um motor feito para uma versão incompatível da interface de extensões DEVE ser
   recusado com uma mensagem clara, sem derrubar o programa.
 
 **Reaproveitamento (cache)**
 
-- **FR-014**: O texto obtido por OCR DEVE ser guardado no perfil do usuário, **nunca** dentro da
-  pasta de entrada.
-- **FR-015**: O texto guardado DEVE ser reaproveitado somente quando o arquivo (caminho, tamanho e
-  data de modificação), o motor e a resolução forem os mesmos; caso contrário, o OCR DEVE ser
-  refeito.
+- **FR-014**: O texto obtido por OCR DEVE ser guardado no perfil local do usuário (pasta não
+  sincronizada com a nuvem), **nunca** dentro da pasta de entrada. Não é cifrado: a proteção é a da
+  conta do Windows, a mesma dos PDFs originais. A documentação DEVE informar que esse texto contém
+  dados pessoais e como apagá-lo.
+- **FR-015**: Cada texto guardado DEVE ser identificado por caminho do arquivo + número da página
+  + motor, havendo no máximo uma entrada para essa combinação. O tamanho e a data de modificação
+  do arquivo e a resolução servem para conferir a validade: o texto só é reaproveitado se os três
+  forem iguais; caso contrário, o OCR é refeito e o novo texto **substitui** o antigo.
 - **FR-016**: `--no-cache` DEVE fazer o OCR ser refeito em todas as páginas que precisam dele,
-  atualizando o que está guardado.
+  substituindo o que está guardado.
 - **FR-017**: O subcomando `spdf clear-cache` DEVE remover todo o texto guardado e informar o
   espaço liberado.
+- **FR-017a**: O espaço ocupado pelo texto guardado DEVE ter um teto de 1 GB. Ao ultrapassá-lo, o
+  sistema DEVE descartar automaticamente as entradas usadas há mais tempo (cada entrada registra a
+  data do último uso) até voltar abaixo do teto. O descarte nunca altera resultados: apenas faz o
+  OCR daquelas páginas ser refeito quando forem necessárias de novo.
 - **FR-018**: Páginas reconhecidas antes de uma interrupção (Ctrl+C) DEVEM ficar guardadas.
 
 **Relatório e resumo**
@@ -208,8 +241,10 @@ algo estiver faltando.
 - **Motor de OCR**: uma extensão instalada que transforma a imagem de uma página em texto. Tem
   nome, estado (pronto ou motivo), indicação de padrão e a versão da interface que implementa.
 - **Texto de página**: passa a ter origem: camada de texto do PDF ou OCR (com o motor usado).
-- **Texto guardado (cache)**: o texto de OCR de uma página, identificado por arquivo (caminho,
-  tamanho, data de modificação), número da página, motor e resolução. Contém dados pessoais.
+- **Texto guardado (cache)**: o texto de OCR de uma página, identificado por caminho do arquivo +
+  número da página + motor (uma entrada por combinação). Registra também tamanho e data de
+  modificação do arquivo e resolução (para conferir a validade) e a data do último uso (para o
+  descarte). Contém dados pessoais.
 - **Falha de OCR**: uma página que precisava de OCR e não pôde ser reconhecida, com o motivo.
 
 ## Success Criteria *(mandatory)*
@@ -227,6 +262,8 @@ algo estiver faltando.
 - **SC-006**: Para 100% das páginas encontradas, o relatório indica se vieram do OCR.
 - **SC-007**: Um usuário sem nenhum motor instalado entende, só pela mensagem de erro, o que
   instalar para usar `--ocr`.
+- **SC-008**: O espaço em disco do texto guardado nunca passa de 1 GB após o término de uma
+  execução, por mais buscas que sejam feitas.
 
 ## Assumptions
 
@@ -234,12 +271,12 @@ algo estiver faltando.
 - O OCR do Windows depende do idioma português instalado no Windows (normalmente presente num
   Windows em português).
 - A configuração permanente do motor (`spdf config`) é a etapa 009; aqui, a escolha é por
-  execução.
+  execução e o teto do texto guardado é fixo em 1 GB (configurável a partir da 009).
 - Tesseract está fora do escopo; nada impede que um terceiro o ofereça como extensão.
 - O teste de aprovação (SC-001) é rodado pelo usuário no escritório, com um script fornecido pelo
   projeto; apenas as métricas (acertos, tempo por página) são compartilhadas.
-- O texto guardado contém dados pessoais de funcionários; fica no perfil do usuário, que é
-  considerado protegido pelo próprio Windows, e pode ser apagado a qualquer momento com
+- O texto guardado contém dados pessoais de funcionários; fica sem cifragem no perfil local do
+  usuário, considerado protegido pela conta do Windows, e pode ser apagado a qualquer momento com
   `spdf clear-cache`.
 - O OCR leva da ordem de segundos por página; a primeira busca com OCR sobre muitos escaneados
   pode levar bastante tempo, e o reaproveitamento torna as seguintes rápidas.
