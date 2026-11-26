@@ -2,7 +2,7 @@
 
 from spdf.matching import build_matcher
 from spdf.search.extract_pipeline import run_extract
-from spdf.search.ocr_admin import clear_ocr_cache, validate_ocr
+from spdf.search.ocr_admin import clear_ocr_cache, ocr_status, validate_ocr
 from spdf.shared import MatchMode
 
 
@@ -14,4 +14,4 @@ def validate_target(mode: MatchMode, target: str) -> None:
     build_matcher(mode, target)
 
 
-__all__ = ["clear_ocr_cache", "run_extract", "validate_ocr", "validate_target"]
+__all__ = ["clear_ocr_cache", "ocr_status", "run_extract", "validate_ocr", "validate_target"]

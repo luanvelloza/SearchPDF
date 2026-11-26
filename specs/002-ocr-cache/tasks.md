@@ -218,17 +218,17 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T026 [P] [US3] `tests/unit/extraction/ocr/test_rapidocr_engine.py` (pulado se não estiver instalado):
+- [X] T026 [P] [US3] `tests/unit/extraction/ocr/test_rapidocr_engine.py` (pulado se não estiver instalado):
   - reconhece "MARIA JOSÉ DA SILVA" numa página escaneada sintética;
   - declara `max_workers == 4` (`data-model.md: OcrEngine.max_workers`);
   - `check()` sem o pacote instalado (import simulado) devolve a instrução `pip install spdf[rapidocr]`.
-- [ ] T027 [P] [US3] `tests/unit/search/test_ocr_admin.py`, com o registro simulado:
+- [X] T027 [P] [US3] `tests/unit/search/test_ocr_admin.py`, com o registro simulado:
   - `validate_ocr` com nome desconhecido, motor não pronto ou `api_version` incompatível lança `ValueError` com as mensagens do contrato e **nunca** escolhe outro motor;
   - o número efetivo de processos respeita `max_workers`;
   - `ocr_status()` devolve os `EngineStatus` e o `CacheStats`.
 
   Criar `tests/unit/search/__init__.py`.
-- [ ] T028 [US3] `tests/integration/test_check_ocr.py`: cenários 1 a 6 da US3 da [spec](spec.md#user-story-3---escolher-e-verificar-o-motor-de-ocr-priority-p3):
+- [X] T028 [US3] `tests/integration/test_check_ocr.py`: cenários 1 a 6 da US3 da [spec](spec.md#user-story-3---escolher-e-verificar-o-motor-de-ocr-priority-p3):
   - a saída do `spdf check-ocr` segue o [contrato](contracts/cli-ocr.md#spdf-check-ocr): motores, padrão, linha do cache e aviso de dados pessoais; código 0 com o padrão pronto;
   - `--ocr --ocr-engine rapidocr` sobre um PDF escaneado de 1 página encontra o nome (pulado se o rapidocr não estiver instalado);
   - `--ocr-engine xyz` sai com código 2, listando os disponíveis;
@@ -237,14 +237,14 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Implementation for User Story 3
 
-- [ ] T029 [P] [US3] Implementar `src/spdf/extraction/ocr/engines/rapidocr.py`, conforme o [research R1](research.md#r1-rapidocr-instalação-licenças-desempenho). Os imports de `rapidocr` e `numpy` são feitos só dentro dos métodos.
+- [X] T029 [P] [US3] Implementar `src/spdf/extraction/ocr/engines/rapidocr.py`, conforme o [research R1](research.md#r1-rapidocr-instalação-licenças-desempenho). Os imports de `rapidocr` e `numpy` são feitos só dentro dos métodos.
   - `RapidOcrEngine`: `name="rapidocr"`, `api_version=1`, `max_dimension=None`, `max_workers=4` (`data-model.md: OcrEngine.max_workers`);
   - `check()`: diz se o pacote está instalado (`pip install spdf[rapidocr]`);
   - `recognize()`: converte o RGBA em um array RGB e junta as linhas de `res.txts`.
-- [ ] T030 [US3] Estender `src/spdf/search/ocr_admin.py`:
+- [X] T030 [US3] Estender `src/spdf/search/ocr_admin.py`:
   - `ocr_status() -> tuple[list[EngineStatus], CacheStats | None]` (`data-model.md: EngineStatus`, `CacheStats`);
   - `validate_ocr` passa a tratar o nome explícito, o desconhecido e o incompatível, conforme o [contrato](contracts/cli-ocr.md#validação-antes-de-começar-código-2-nada-é-criado).
-- [ ] T031 [US3] Em `src/spdf/cli/app.py`:
+- [X] T031 [US3] Em `src/spdf/cli/app.py`:
   - acrescentar `--ocr-engine` ao `extract` (`data-model.md: ExtractOptions.ocr_engine`);
   - criar o subcomando `check-ocr`, que imprime os motores (✔/✖, motivo, padrão), o uso do cache em relação ao teto, o caminho do arquivo e o aviso de dados pessoais ([contrato](contracts/cli-ocr.md#spdf-check-ocr)); código 0 se o padrão estiver pronto, 1 caso contrário.
 

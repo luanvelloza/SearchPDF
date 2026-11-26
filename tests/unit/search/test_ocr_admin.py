@@ -1,0 +1,57 @@
+from datetime import datetime
+from pathlib import Path
+
+import pytest
+
+from spdf.extraction.ocr import registry
+from spdf.search.ocr_admin import ocr_status, validate_ocr
+from spdf.shared import ExtractOptions
+from tests.fake_ocr import FakeEngine, FakeEntryPoint
+
+
+class Heavy(FakeEngine):
+    max_workers = 4
+
+
+class Old(FakeEngine):
+    api_version = 7
+
+
+def _opts(tmp_path: Path, **kw) -> ExtractOptions:
+    return ExtractOptions(target="x", input_dir=tmp_path, output_dir=tmp_path / "o",
+                          started_at=datetime(2026, 1, 1), workers=14, ocr=True, **kw)
+
+
+@pytest.fixture
+def engines(monkeypatch):
+    eps = {
+        "windows": FakeEntryPoint("windows", lambda: FakeEngine(ready=False)),
+        "rapidocr": FakeEntryPoint("rapidocr", Heavy),
+        "velho": FakeEntryPoint("velho", Old),
+    }
+    monkeypatch.setattr(registry, "discover_engines", lambda: eps)
+
+
+def test_default_not_ready_is_refused_without_fallback(engines, tmp_path):
+    with pytest.raises(ValueError, match="'windows' não está pronto: motivo de teste"):
+        validate_ocr(_opts(tmp_path))  # rapidocr is ready, but is never chosen silently
+
+
+def test_explicit_engine_and_max_workers(engines, tmp_path):
+    assert validate_ocr(_opts(tmp_path, ocr_engine="rapidocr")) == 4
+
+
+def test_unknown_and_incompatible(engines, tmp_path):
+    with pytest.raises(ValueError, match="desconhecido: xyz. Disponíveis: windows, rapidocr, velho"):
+        validate_ocr(_opts(tmp_path, ocr_engine="xyz"))
+    with pytest.raises(ValueError, match="outra versão do spdf"):
+        validate_ocr(_opts(tmp_path, ocr_engine="velho"))
+
+
+def test_ocr_status(engines, isolated_ocr_cache):
+    statuses, stats = ocr_status()
+    assert [s.name for s in statuses] == ["windows", "rapidocr", "velho"]
+    assert statuses[0].is_default and not statuses[0].ready
+    assert statuses[1].ready
+    assert stats.pages == 0 and stats.limit_bytes == 1 << 30
+    assert stats.path.parent == isolated_ocr_cache

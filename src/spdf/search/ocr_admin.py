@@ -5,8 +5,8 @@ The CLI only talks to `search`; this module composes the extraction OCR microker
 
 from __future__ import annotations
 
-from spdf.extraction import OcrCache, default_cache_dir, load_engine
-from spdf.shared import DEFAULT_ENGINE, ExtractOptions
+from spdf.extraction import OcrCache, default_cache_dir, engine_statuses, load_engine
+from spdf.shared import DEFAULT_ENGINE, CacheStats, EngineStatus, ExtractOptions
 
 
 def engine_name(options: ExtractOptions) -> str:
@@ -26,6 +26,16 @@ def validate_ocr(options: ExtractOptions) -> int:
         raise ValueError(f"O motor de OCR '{name}' {reason}")
     limit = getattr(engine, "max_workers", None)
     return min(options.workers, limit) if limit else options.workers
+
+
+def ocr_status() -> tuple[list[EngineStatus], CacheStats]:
+    """Engines (default first) and cache usage, for `spdf check-ocr`."""
+    cache = OcrCache(default_cache_dir())
+    try:
+        stats = cache.stats()
+    finally:
+        cache.close()
+    return engine_statuses(), stats
 
 
 def clear_ocr_cache() -> int:

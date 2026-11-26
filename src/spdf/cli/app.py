@@ -14,7 +14,7 @@ import typer
 
 from spdf import __version__
 from spdf.cli.aliases import AliasGroup
-from spdf.search import clear_ocr_cache, run_extract, validate_ocr, validate_target
+from spdf.search import clear_ocr_cache, ocr_status, run_extract, validate_ocr, validate_target
 from spdf.shared import (
     ExtractOptions,
     GuardViolation,
@@ -23,6 +23,7 @@ from spdf.shared import (
     Verbosity,
     clean_user_path,
     format_bytes,
+    format_int,
     resolve,
 )
 
@@ -243,6 +244,28 @@ def extract(
     except GuardViolation as exc:  # e.g. SPDF_CACHE_DIR inside the input, or a last-moment refusal
         _usage_error(str(exc))
     raise typer.Exit(code=report.exit_code())
+
+
+@app.command("check-ocr")
+def check_ocr() -> None:
+    """Mostra os motores de OCR instalados, se estão prontos e o uso do texto guardado."""
+    statuses, stats = ocr_status()
+    typer.echo("Motores de OCR:")
+    if not statuses:
+        typer.echo("  nenhum motor instalado. Instale com: pip install spdf[windows-ocr]")
+    for status in statuses:
+        mark = "✔" if status.ready else "✖"
+        state = "pronto" if status.ready else status.reason
+        default = "   (padrão)" if status.is_default else ""
+        typer.echo(f"  {mark} {status.name:<10} {state}{default}")
+    typer.echo(
+        f"Texto guardado: {format_bytes(stats.size_bytes)} de {format_bytes(stats.limit_bytes)} · "
+        f"{format_int(stats.pages)} páginas"
+    )
+    typer.echo(f"  {stats.path}")
+    typer.echo("  Contém texto de documentos (dados pessoais). Apague com: spdf clear-cache")
+    default_ready = any(s.is_default and s.ready for s in statuses)
+    raise typer.Exit(code=0 if default_ready else 1)
 
 
 @app.command("clear-cache")
