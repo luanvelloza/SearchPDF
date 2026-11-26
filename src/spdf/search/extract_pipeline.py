@@ -11,11 +11,12 @@ import time
 from collections.abc import Iterator
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from datetime import timedelta
+from pathlib import Path
 
 from spdf.discovery import discover
 from spdf.export import Exporter
+from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
 from spdf.report import REPORT_NAME, ConsoleUI, RunAccumulator, write_csv
-from spdf.extraction import OcrSettings
 from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.worker import init_worker, process_file
 from spdf.shared import (
@@ -96,15 +97,30 @@ def _ocr_settings(options: ExtractOptions, guard: InputGuard) -> tuple[OcrSettin
     if not options.ocr:
         return None, options.workers
     workers = validate_ocr(options)
+    cache_dir = default_cache_dir()
+    guard.check_write_target(cache_dir)  # the cache never lives inside the input (principle I)
     settings = OcrSettings(
         engine_name=engine_name(options),
         min_chars=options.ocr_min_chars,
         dpi=options.ocr_dpi,
         force=options.ocr_force,
         use_cache=options.use_cache,
-        cache_dir=None,
+        cache_dir=str(cache_dir),
     )
     return settings, workers
+
+
+def _enforce_cache_limit(ocr: OcrSettings | None) -> None:
+    """Keep the OCR cache under its cap (FR-017a), also after an interruption."""
+    if ocr is None or ocr.cache_dir is None:
+        return
+    cache = OcrCache(Path(ocr.cache_dir))
+    try:
+        removed = cache.enforce_limit()
+        if removed:
+            log.info("ocr-cache evicted=%d size=%d", removed, cache.file_size())
+    finally:
+        cache.close()
 
 
 def run_extract(options: ExtractOptions) -> RunReport:
@@ -166,6 +182,7 @@ def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
         acc.interrupted = True
     finally:
         ui.finish()
+    _enforce_cache_limit(ocr)
 
     if acc.interrupted:
         for pdf_file in to_process:

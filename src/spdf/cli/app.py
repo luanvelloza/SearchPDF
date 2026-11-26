@@ -14,7 +14,7 @@ import typer
 
 from spdf import __version__
 from spdf.cli.aliases import AliasGroup
-from spdf.search import run_extract, validate_ocr, validate_target
+from spdf.search import clear_ocr_cache, run_extract, validate_ocr, validate_target
 from spdf.shared import (
     ExtractOptions,
     GuardViolation,
@@ -22,6 +22,7 @@ from spdf.shared import (
     MatchMode,
     Verbosity,
     clean_user_path,
+    format_bytes,
     resolve,
 )
 
@@ -239,6 +240,16 @@ def extract(
             _usage_error(str(exc))
     try:
         report = run_extract(options)
-    except GuardViolation as exc:  # defensive: the guard refused a write at the last moment
+    except GuardViolation as exc:  # e.g. SPDF_CACHE_DIR inside the input, or a last-moment refusal
         _usage_error(str(exc))
     raise typer.Exit(code=report.exit_code())
+
+
+@app.command("clear-cache")
+def clear_cache() -> None:
+    """Apaga o texto guardado pelo OCR (contém dados pessoais)."""
+    freed = clear_ocr_cache()
+    if freed:
+        typer.echo(f"✔ Texto guardado apagado: {format_bytes(freed)} liberados.")
+    else:
+        typer.echo("Nenhum texto guardado.")

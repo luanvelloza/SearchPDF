@@ -162,13 +162,13 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T020 [P] [US2] `tests/unit/extraction/ocr/test_cache.py`, conforme `data-model.md: OcrCacheEntry`:
+- [X] T020 [P] [US2] `tests/unit/extraction/ocr/test_cache.py`, conforme `data-model.md: OcrCacheEntry`:
   - **validade e substituição:** a entrada é válida só se `size`, `mtime_ns` e `dpi` coincidirem; quando o arquivo muda, a entrada é substituída, e não acumulada;
   - **separação por motor:** textos de motores diferentes não se misturam;
   - **uso e descarte:** `last_used` é atualizado nos acertos; acima do teto (passado como parâmetro pequeno), as entradas de menor `last_used` são descartadas até que o **tamanho do arquivo** (banco + WAL), depois do `VACUUM`, fique em ≤ 90% do teto (SC-008);
   - **administração:** `clear()` devolve os bytes liberados e remove `-wal`/`-shm`; `stats()` preenche `CacheStats`;
   - **ambiente:** dois processos gravando ao mesmo tempo funcionam; `SPDF_CACHE_DIR` muda o local; caminhos com caixas diferentes são a mesma chave.
-- [ ] T021 [US2] `tests/integration/test_extract_ocr_cache.py`: cenários 1 a 6 da US2 da [spec](spec.md#user-story-2---repetir-buscas-sem-esperar-o-ocr-de-novo-priority-p2), com o motor `windows` (pulado se não estiver pronto):
+- [X] T021 [US2] `tests/integration/test_extract_ocr_cache.py`: cenários 1 a 6 da US2 da [spec](spec.md#user-story-2---repetir-buscas-sem-esperar-o-ocr-de-novo-priority-p2), com o motor `windows` (pulado se não estiver pronto):
   - a segunda execução reaproveita, e o resumo mostra "reaproveitadas do cache";
   - um arquivo alterado tem o OCR refeito;
   - `--no-cache` refaz o OCR;
@@ -179,7 +179,7 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] Implementar `src/spdf/extraction/ocr/cache.py` com a classe `OcrCache`, conforme o [research R7](research.md#r7-cache):
+- [X] T022 [US2] Implementar `src/spdf/extraction/ocr/cache.py` com a classe `OcrCache`, conforme o [research R7](research.md#r7-cache):
   - **local:** `SPDF_CACHE_DIR` ou `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`;
   - **banco:** WAL, `busy_timeout` de 30 s, tabela `ocr_text` (`data-model.md: OcrCacheEntry.path`, `OcrCacheEntry.page`, `OcrCacheEntry.engine`, `OcrCacheEntry.size`, `OcrCacheEntry.mtime_ns`, `OcrCacheEntry.dpi`, `OcrCacheEntry.text`, `OcrCacheEntry.bytes`, `OcrCacheEntry.last_used`);
   - **operações:**
@@ -191,18 +191,18 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
     - `stats() -> CacheStats` (`data-model.md: CacheStats.path`, `.size_bytes`, `.pages`, `.limit_bytes`).
 
   Exportar em `src/spdf/extraction/ocr/__init__.py`.
-- [ ] T023 [US2] Integrar o cache ao `OcrContext` (`src/spdf/extraction/ocr/context.py`) e ao worker (`src/spdf/search/worker.py`):
+- [X] T023 [US2] Integrar o cache ao `OcrContext` (`src/spdf/extraction/ocr/context.py`) e ao worker (`src/spdf/search/worker.py`):
   - **leitura:** consultar antes de reconhecer, a menos que `data-model.md: ExtractOptions.use_cache` seja `False`;
   - **gravação:** sempre gravar depois de reconhecer;
   - **uso:** atualizar o `last_used` dos acertos ao fim de cada arquivo;
   - **contagem:** preencher `FileResult.pages_ocr_cached` (`data-model.md: FileResult.pages_ocr_cached`).
-- [ ] T024 [US2] Estender `src/spdf/search/extract_pipeline.py`:
+- [X] T024 [US2] Estender `src/spdf/search/extract_pipeline.py`:
   - validar a pasta do cache com `InputGuard.check_write_target` antes de começar;
   - chamar `OcrCache.enforce_limit()` ao final, inclusive depois de uma interrupção;
   - acumular `RunReport.pages_ocr_cached` (`data-model.md: RunReport.pages_ocr_cached`).
 
   Em `src/spdf/search/ocr_admin.py`, acrescentar `clear_ocr_cache() -> int`.
-- [ ] T025 [US2] Em `src/spdf/cli/app.py`:
+- [X] T025 [US2] Em `src/spdf/cli/app.py`:
   - acrescentar `--no-cache` ao `extract` (`data-model.md: ExtractOptions.use_cache`), que exige `--ocr`;
   - criar o subcomando `clear-cache`, que chama `search.clear_ocr_cache()` e imprime "Texto guardado apagado: X liberados." ou "Nenhum texto guardado.", com código 0 ([contrato](contracts/cli-ocr.md#spdf-clear-cache)).
 

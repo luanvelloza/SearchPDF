@@ -5,8 +5,16 @@ from __future__ import annotations
 import dataclasses
 import signal
 from functools import lru_cache
+from pathlib import Path
 
-from spdf.extraction import OcrContext, OcrSettings, classify_failure, iter_page_texts, load_engine
+from spdf.extraction import (
+    OcrCache,
+    OcrContext,
+    OcrSettings,
+    classify_failure,
+    iter_page_texts,
+    load_engine,
+)
 from spdf.matching import Matcher, build_matcher
 from spdf.shared import FileResult, Match, MatchMode, OcrEngine, PageText, PdfFile, TextSource
 
@@ -27,9 +35,16 @@ def _engine(name: str) -> OcrEngine:
     return load_engine(name)
 
 
-def _cache(settings: OcrSettings):
-    """The OCR text cache for this process, or None (feature 002, US2)."""
-    return None
+_caches: dict[str, OcrCache] = {}
+
+
+def _cache(settings: OcrSettings) -> OcrCache | None:
+    """The OCR text cache of this process (one connection per process), or None."""
+    if settings.cache_dir is None:
+        return None
+    if settings.cache_dir not in _caches:
+        _caches[settings.cache_dir] = OcrCache(Path(settings.cache_dir))
+    return _caches[settings.cache_dir]
 
 
 def _match_page(matcher: Matcher, texts: list[PageText]) -> Match | None:
