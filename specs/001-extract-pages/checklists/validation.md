@@ -23,7 +23,7 @@
 | Q5 Refinamentos | ✅ | `-n` → só `raiz.pdf`; `--include "*2025*" --exclude "*backup*"` → 3 arquivos esperados; `-t` repetido → código 2. `--exact`, `--regex` e `--per-page` cobertos pelos testes de integração |
 | Q6 Nunca sobrescrever | ✅ | Segunda execução no mesmo minuto gerou `spdf_..._2330 (2)` |
 | Q7 Interrupção | ✅ (simulada) | `tests/integration/test_interrupt.py`: resultados coletados são exportados, os pendentes ficam como "execução interrompida" e o código é 3. **Recomendado:** um Ctrl+C real numa massa grande, feito pelo usuário |
-| Q8 OneDrive real | ⏳ **pendente, validação manual pelo usuário** | A detecção por atributos tem teste unitário com atributos simulados; falta confirmar com uma pasta real em "Liberar espaço" |
+| Q8 OneDrive real | ✅ (manual, 2026-11-26) | Feito pelo usuário numa pasta real do OneDrive e relatado como funcionando (com e sem `--skip-cloud`, conforme o roteiro do quickstart). Confirma a detecção por atributos do research R5 |
 | Q9 Integridade da entrada | ✅ | Hash SHA-256 e lista de pastas idênticos antes e depois de todos os cenários. Também verificado automaticamente na teardown de toda fixture de árvore |
 | Q10 Desempenho | ✅ | Ver benchmark acima |
 

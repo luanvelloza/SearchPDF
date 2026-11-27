@@ -91,6 +91,7 @@ O mínimo 3.12 vem de `os.DirEntry.is_junction()` (R7). Todas as licenças são 
 **Justificativa:** usa apenas a API padrão do Python, sem dependências, e é coerente com o ADR 0008.
 
 **Risco / validação pendente:** a sondagem só confirmou que `st_file_attributes` está disponível (arquivo local: `0x20`). O comportamento com um arquivo realmente só na nuvem **não pôde ser simulado aqui** e é validado manualmente no [quickstart](quickstart.md) (cenário Q8). O código isola essa verificação numa função, testada com atributos simulados.
+**Validado em 2026-11-26:** o Q8 foi feito pelo usuário numa pasta real do OneDrive e passou ([validação](checklists/validation.md)).
 
 **Alternativas:** APIs do Cloud Files (`cfapi`) via `pywin32`/`ctypes`, mais precisas porém mais complexas; desnecessárias enquanto os atributos bastarem.
 

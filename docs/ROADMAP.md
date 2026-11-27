@@ -6,7 +6,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 
 | # | Funcionalidade | Estado | Spec |
 |---|---|---|---|
-| 001 | Extrair páginas por termo (MVP) | ✅ Implementada (v0.1.0; falta a validação manual do OneDrive, Q8) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
+| 001 | Extrair páginas por termo (MVP) | ✅ Implementada (v0.1.0; OneDrive validado manualmente, Q8) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 002 | OCR plugável + cache | ✅ Implementada (v0.3.0) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
 | 003 | Busca aproximada | ⏳ Planejada | — |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
@@ -14,6 +14,9 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
 | 007 | Modo pesquisa (`spdf find`) | ⏳ Planejada | — |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
+| 009 | Configuração permanente (`spdf config`) | ⏳ Planejada (próxima, antes da 003) | — |
+
+**Próximas, nesta ordem:** 009 → 003. A 005 (instalação) fica para depois.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -89,3 +92,14 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 **Entrada para o `/speckit-specify`:**
 > Adicionar o subcomando `spdf find`, que aceita as mesmas opções de origem, busca, OCR e busca aproximada do `extract`, mas não gera PDFs nem exige pasta de saída. Exibe no console uma tabela com os PDFs que contêm o termo, as páginas e a quantidade de ocorrências, e opcionalmente grava o resultado em CSV. Uma opção permite listar apenas os arquivos (parando no primeiro resultado de cada PDF, para ser mais rápido). Mesmos códigos de saída do `extract`.
+
+---
+
+## 009 — Configuração permanente (`spdf config`)
+
+**Origem:** adiada na 002 ([spec](../specs/002-ocr-cache/spec.md)): a escolha do motor de OCR é só por execução e o teto do cache é fixo em 1 GB.
+
+**Escopo:** arquivo de configuração no perfil do usuário (`%APPDATA%\spdf\config.toml`) e subcomando `spdf config` para ver, alterar e voltar ao padrão. Começa com as opções que já existem (motor de OCR padrão, teto do cache); cada etapa seguinte, como a 003 (`--fuzzy-threshold`), acrescenta as suas chaves. A opção na linha de comando sempre vence a configuração.
+
+**Entrada para o `/speckit-specify`:**
+> Adicionar configuração permanente ao `spdf`. As preferências ficam num arquivo TOML no perfil do usuário (`%APPDATA%\spdf\config.toml`), nunca na entrada. Novo subcomando `spdf config` para listar a configuração em vigor (indicando o que é padrão e o que foi alterado), ler e alterar uma chave e voltar uma chave ou tudo ao padrão. Chaves iniciais: motor de OCR padrão (`windows`/`rapidocr`) e teto do cache de OCR (padrão 1 GB). A ordem de prioridade é: opção na linha de comando, depois a configuração, depois o padrão do programa. Valores inválidos são recusados com mensagem clara ao alterar; um arquivo corrompido ou com chave desconhecida gera aviso e o programa segue com os padrões, sem travar. Novas etapas devem poder registrar suas próprias chaves sem mudar o mecanismo.
