@@ -303,15 +303,15 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Tests ⚠️
 
-- [ ] T041 [P] [US1] `tests/unit/extraction/ocr/test_orientation.py`:
+- [X] T041 [P] [US1] `tests/unit/extraction/ocr/test_orientation.py`:
   - a pontuação do léxico é alta para o texto certo e ≈ 0 para o lixo invertido (`leuop aseq opqes`);
   - o mapeamento das opções para o giro da imagem (`data-model.md: ExtractOptions.ocr_rotate`): `cw` → 270, `ccw` → 90, `180` → 180, `none` → 0;
   - com `auto`, a primeira tentativa é `cw`; a busca para na primeira orientação boa; sem nenhuma boa, fica a melhor;
   - a ordem se adapta: depois de várias páginas aceitas em `none`, `none` passa a ser tentada primeiro;
   - num lote homogêneo de 10 páginas (`FakeEngine` que só lê na orientação certa), há no máximo 12 chamadas ao motor (SC-009);
   - um modo fixo faz uma única tentativa.
-- [ ] T042 [P] [US1] Em `tests/pdf_factory.py`, criar `make_rotated_scan_pdf(path, lines, direction="cw")`: um formulário em paisagem, girado dentro de uma folha A4 em pé, com o ruído dos escaneados.
-- [ ] T043 [US1] `tests/integration/test_extract_ocr_rotation.py`, com o motor windows (pulado se não estiver pronto):
+- [X] T042 [P] [US1] Em `tests/pdf_factory.py`, criar `make_rotated_scan_pdf(path, lines, direction="cw")`: um formulário em paisagem, girado dentro de uma folha A4 em pé, com o ruído dos escaneados.
+- [X] T043 [US1] `tests/integration/test_extract_ocr_rotation.py`, com o motor windows (pulado se não estiver pronto):
   - `--ocr` (auto) e `--ocr-rotate cw` encontram o nome no escaneado girado;
   - `--ocr-rotate none` não encontra;
   - `--ocr-rotate` sem `--ocr` e `--ocr-rotate xyz` saem com código 2;
@@ -320,16 +320,16 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ### Implementation
 
-- [ ] T044 [P] [US1] Criar `src/spdf/extraction/ocr/orientation.py`:
+- [X] T044 [P] [US1] Criar `src/spdf/extraction/ocr/orientation.py`:
   - o léxico do português;
   - `score_text(text) -> int`;
   - `MODES`: o mapa de opção para giro da imagem (`data-model.md: ExtractOptions.ocr_rotate`);
   - `OrientationChooser(mode)`, com `candidates()` na ordem adaptativa e `accept(rotation)`.
-- [ ] T045 [US1] Integrar a orientação. Depende de T044.
+- [X] T045 [US1] Integrar a orientação. Depende de T044.
   - `render_page(..., rotation=0)` em `src/spdf/extraction/ocr/render.py`;
   - `OcrSettings.rotate` e o laço de tentativas no `OcrContext` (`src/spdf/extraction/ocr/context.py`), com o escolhedor por processo;
   - no `src/spdf/extraction/ocr/cache.py`: a coluna `rotate` na validade (`data-model.md: OcrCacheEntry.rotate`) e `PRAGMA user_version = 2`, recriando um cache antigo.
-- [ ] T046 [US1] Repassar a opção ao `OcrSettings` em `src/spdf/search/extract_pipeline.py` e criar `--ocr-rotate` em `src/spdf/cli/app.py` (`data-model.md: ExtractOptions.ocr_rotate`), com a validação de valores e a exigência de `--ocr`. Estender `src/spdf/shared/contracts.py` com `ExtractOptions.ocr_rotate`.
+- [X] T046 [US1] Repassar a opção ao `OcrSettings` em `src/spdf/search/extract_pipeline.py` e criar `--ocr-rotate` em `src/spdf/cli/app.py` (`data-model.md: ExtractOptions.ocr_rotate`), com a validação de valores e a exigência de `--ocr`. Estender `src/spdf/shared/contracts.py` com `ExtractOptions.ocr_rotate`.
 
 ---
 

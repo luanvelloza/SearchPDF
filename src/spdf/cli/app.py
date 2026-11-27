@@ -27,6 +27,8 @@ from spdf.shared import (
     resolve,
 )
 
+ROTATE_CHOICES = ("auto", "cw", "ccw", "180", "none")  # specs/002-ocr-cache/contracts/cli-ocr.md
+
 app = typer.Typer(
     cls=AliasGroup,
     name="spdf",
@@ -175,6 +177,14 @@ def extract(
         bool,
         typer.Option("--no-cache", help="Refaz o OCR sem reaproveitar o texto guardado."),
     ] = False,
+    ocr_rotate: Annotated[
+        str | None,
+        typer.Option(
+            "--ocr-rotate",
+            help="Orientação do conteúdo na folha: auto (padrão), cw (girado no sentido "
+                 "horário), ccw, 180 ou none.",
+        ),
+    ] = None,
 ) -> None:
     """Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e."""
     term = _validated_target(target)
@@ -184,7 +194,10 @@ def extract(
         "--ocr-min-chars": ocr_min_chars is not None,
         "--ocr-dpi": ocr_dpi is not None,
         "--no-cache": no_cache,
+        "--ocr-rotate": ocr_rotate is not None,
     })
+    if ocr_rotate is not None and ocr_rotate not in ROTATE_CHOICES:
+        _usage_error(f"--ocr-rotate aceita: {', '.join(ROTATE_CHOICES)}.")
     if ocr_min_chars is not None and ocr_min_chars < 0:
         _usage_error("--ocr-min-chars fora da faixa permitida (0 ou mais).")
     if ocr_dpi is not None and not 72 <= ocr_dpi <= 600:
@@ -233,6 +246,7 @@ def extract(
         ocr_min_chars=50 if ocr_min_chars is None else ocr_min_chars,
         ocr_dpi=300 if ocr_dpi is None else ocr_dpi,
         use_cache=not no_cache,
+        ocr_rotate=ocr_rotate or "auto",
     )
     if ocr:
         try:

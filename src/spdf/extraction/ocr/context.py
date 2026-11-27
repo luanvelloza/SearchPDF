@@ -1,4 +1,5 @@
-"""Per-file OCR context: decides which pages need OCR and collects counters (research R5)."""
+"""Per-file OCR context: which pages need OCR, which orientation to read them in, counters
+(research R5 and R15)."""
 
 from __future__ import annotations
 
@@ -6,6 +7,7 @@ from dataclasses import dataclass
 
 import pypdfium2 as pdfium
 
+from spdf.extraction.ocr.orientation import GOOD_SCORE, OrientationChooser, letters, score_text
 from spdf.extraction.ocr.render import image_coverage, render_page
 from spdf.shared import OcrEngine, OcrPageFailure, PageText, PdfFile, TextSource
 
@@ -22,19 +24,25 @@ class OcrSettings:
     force: bool = False
     use_cache: bool = True
     cache_dir: str | None = None
+    rotate: str = "auto"
 
 
 class OcrContext:
-    """OCR state for one PDF file: counters, failures and (optionally) the text cache."""
+    """OCR state for one PDF file: counters, failures and (optionally) the text cache.
+
+    ``chooser`` carries the orientation learning across files of the same process.
+    """
 
     def __init__(self, pdf_file: PdfFile, engine: OcrEngine, settings: OcrSettings,
-                 cache=None) -> None:
+                 cache=None, chooser: OrientationChooser | None = None) -> None:
         self.pdf_file = pdf_file
         self.engine = engine
         self.settings = settings
         self.cache = cache
+        self.chooser = chooser or OrientationChooser(settings.rotate)
         self.pages_ocr = 0
         self.pages_cached = 0
+        self.attempts = 0
         self.failures: list[OcrPageFailure] = []
 
     def needs_ocr(self, page: pdfium.PdfPage, layer_text: str) -> bool:
@@ -51,8 +59,7 @@ class OcrContext:
         text = self._cached(page_number)
         if text is None:
             try:
-                image = render_page(page, self.settings.dpi, self.engine.max_dimension)
-                text = self.engine.recognize(image)
+                text = self._recognize(page)
             except Exception as exc:  # noqa: BLE001 - a page failure never stops the file
                 self.failures.append(OcrPageFailure(self.pdf_file.relative_path, page_number,
                                                     f"{type(exc).__name__}: {exc}"[:200]))
@@ -63,6 +70,23 @@ class OcrContext:
         texts.append(PageText(page_number, text, TextSource.OCR))
         return texts
 
+    def _recognize(self, page: pdfium.PdfPage) -> str:
+        """OCR in candidate orientations; stop at the first good one, else keep the best."""
+        best: tuple[int, int, int, str] | None = None  # (score, letters, rotation, text)
+        for rotation in self.chooser.candidates():
+            image = render_page(page, self.settings.dpi, self.engine.max_dimension, rotation)
+            text = self.engine.recognize(image)
+            self.attempts += 1
+            candidate = (score_text(text), letters(text), rotation, text)
+            if best is None or candidate[:2] > best[:2]:
+                best = candidate
+            if candidate[0] >= GOOD_SCORE:
+                break
+        assert best is not None
+        if best[0] >= GOOD_SCORE:
+            self.chooser.accept(best[2])
+        return best[3]
+
     # Cache hooks (feature 002, US2). The cache is an optimization: if it fails, OCR results
     # are still used and the cache is skipped for the rest of this file (never fails the file).
     def _cached(self, page_number: int) -> str | None:
@@ -70,7 +94,7 @@ class OcrContext:
             return None
         try:
             return self.cache.get(self.pdf_file, page_number, self.settings.engine_name,
-                                  self.settings.dpi)
+                                  self.settings.dpi, self.settings.rotate)
         except Exception:  # noqa: BLE001
             self.cache = None
             return None
@@ -80,7 +104,7 @@ class OcrContext:
             return
         try:
             self.cache.put(self.pdf_file, page_number, self.settings.engine_name,
-                           self.settings.dpi, text)
+                           self.settings.dpi, text, self.settings.rotate)
         except Exception:  # noqa: BLE001
             self.cache = None
 

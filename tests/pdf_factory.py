@@ -150,6 +150,59 @@ def make_scanned_pdf(path: Path, pages: list[list[str]], layer_text: str | None 
     return path
 
 
+def make_rotated_scan_pdf(path: Path, pages: list[list[str]], direction: str = "cw") -> Path:
+    """Portrait scan of a LANDSCAPE form whose content is rotated 90° inside the page.
+
+    direction="cw": the top of the form is on the right side of the sheet (the case seen in
+    the real archive); "ccw": on the left side.
+    """
+    import random
+
+    import pypdfium2 as pdfium
+    from PIL import ImageFilter
+    from reportlab.lib.pagesizes import landscape
+    from reportlab.lib.utils import ImageReader
+
+    out = io.BytesIO()
+    c = canvas.Canvas(out, pagesize=A4)
+    for i, lines in enumerate(pages):
+        buf = io.BytesIO()
+        form = canvas.Canvas(buf, pagesize=landscape(A4))
+        y = 540
+        for line in lines:
+            form.setFont("Helvetica", 14)
+            form.drawString(50, y, line)
+            y -= 28
+        form.showPage()
+        form.save()
+        pdf = pdfium.PdfDocument(buf.getvalue())
+        try:
+            img = pdf[0].render(scale=300 / 72).to_pil().convert("L")
+        finally:
+            pdf.close()
+        img = img.rotate(-90 if direction == "cw" else 90, expand=True)  # PIL: negative = clockwise
+        rnd = random.Random(i)
+        img = img.rotate(rnd.uniform(-0.8, 0.8), fillcolor=255).filter(ImageFilter.GaussianBlur(0.6))
+        png = io.BytesIO()
+        img.convert("RGB").save(png, "PNG")
+        c.drawImage(ImageReader(io.BytesIO(png.getvalue())), 0, 0, *A4)
+        c.showPage()
+    c.save()
+    _write_bytes(path, out.getvalue())
+    return path
+
+
+def landscape_receipt(name: str = "MARIA JOSÉ DA SILVA") -> list[str]:
+    """Lines of a landscape payment receipt, like the real archive."""
+    return [
+        "RECIBO DE PAGAMENTO - CONDOMÍNIO RESIDENCIAL JARDIM",
+        f"Colaborador: {name}",
+        "Condomínio: Edifício Primavera - Bloco B",
+        "Função: Porteiro   Período: 03/2025",
+        "Salário base   R$ 1.850,00   Adicional noturno   R$ 210,00",
+    ]
+
+
 def scanned_receipt(name: str = "MARIA JOSÉ DA SILVA") -> list[str]:
     """Lines of a typical scanned time-sheet receipt."""
     return [

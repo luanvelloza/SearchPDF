@@ -11,7 +11,9 @@ class FakeEngine:
     max_dimension: int | None = None
     max_workers: int | None = None
 
-    def __init__(self, text: str = "Funcionário: MARIA JOSE DA SILVA", fail: bool = False,
+    # Default text looks like a real receipt, so automatic orientation accepts it at once.
+    def __init__(self, text: str = "RECIBO DE PAGAMENTO Funcionário: MARIA JOSE DA SILVA Salário base",
+                 fail: bool = False,
                  ready: bool = True) -> None:
         self.text = text
         self.fail = fail

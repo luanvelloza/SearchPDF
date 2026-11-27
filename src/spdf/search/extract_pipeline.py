@@ -111,6 +111,7 @@ def _ocr_settings(options: ExtractOptions, guard: InputGuard) -> tuple[OcrSettin
         force=options.ocr_force,
         use_cache=options.use_cache,
         cache_dir=str(cache_dir),
+        rotate=options.ocr_rotate,
     )
     return settings, workers
 

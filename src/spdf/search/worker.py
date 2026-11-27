@@ -11,6 +11,7 @@ from spdf.extraction import (
     OcrCache,
     OcrContext,
     OcrSettings,
+    OrientationChooser,
     classify_failure,
     iter_page_texts,
     load_engine,
@@ -36,6 +37,14 @@ def _engine(name: str) -> OcrEngine:
 
 
 _caches: dict[str, OcrCache] = {}
+_choosers: dict[str, OrientationChooser] = {}
+
+
+def _chooser(settings: OcrSettings) -> OrientationChooser:
+    """One orientation chooser per process, so learning spans the files of a run."""
+    if settings.rotate not in _choosers:
+        _choosers[settings.rotate] = OrientationChooser(settings.rotate)
+    return _choosers[settings.rotate]
 
 
 def _cache(settings: OcrSettings) -> OcrCache | None:
@@ -70,7 +79,8 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
     matcher = _matcher(mode, target)
     context = None
     if ocr is not None:
-        context = OcrContext(pdf_file, _engine(ocr.engine_name), ocr, cache=_cache(ocr))
+        context = OcrContext(pdf_file, _engine(ocr.engine_name), ocr, cache=_cache(ocr),
+                             chooser=_chooser(ocr))
     total = without_text = 0
     matches: list[Match] = []
     group: list[PageText] = []

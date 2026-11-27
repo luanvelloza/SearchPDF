@@ -8,8 +8,9 @@ import pypdfium2.raw as pdfium_c
 from spdf.shared import MAX_IMAGE_SIDE, PageImage
 
 
-def render_page(page: pdfium.PdfPage, dpi: int, max_dimension: int | None = None) -> PageImage:
-    """Render the page as tightly packed RGBA.
+def render_page(page: pdfium.PdfPage, dpi: int, max_dimension: int | None = None,
+                rotation: int = 0) -> PageImage:
+    """Render the page as tightly packed RGBA, rotated clockwise by ``rotation`` degrees.
 
     The longest side is capped at min(MAX_IMAGE_SIDE, max_dimension); the scale (and the
     effective dpi) is reduced proportionally when needed.
@@ -21,8 +22,8 @@ def render_page(page: pdfium.PdfPage, dpi: int, max_dimension: int | None = None
     if longest > limit:
         # PDFium rounds dimensions up; keep a 1 px margin so the result never exceeds the limit.
         scale *= (limit - 1) / longest
-    bitmap = page.render(scale=scale, force_bitmap_format=pdfium_c.FPDFBitmap_BGRA,
-                         rev_byteorder=True)
+    bitmap = page.render(scale=scale, rotation=rotation,
+                         force_bitmap_format=pdfium_c.FPDFBitmap_BGRA, rev_byteorder=True)
     try:
         width, height, stride = bitmap.width, bitmap.height, bitmap.stride
         raw = bytes(bitmap.buffer)

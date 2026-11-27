@@ -18,6 +18,7 @@ from spdf.shared import CacheStats, PdfFile, to_extended
 DB_NAME = "ocr-cache.sqlite3"
 LIMIT_BYTES = 1 << 30
 TARGET_RATIO = 0.90
+SCHEMA_VERSION = 2  # 2: added the "rotate" validity column (research R15)
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS ocr_text (
@@ -27,6 +28,7 @@ CREATE TABLE IF NOT EXISTS ocr_text (
     size      INTEGER NOT NULL,
     mtime_ns  INTEGER NOT NULL,
     dpi       INTEGER NOT NULL,
+    rotate    TEXT    NOT NULL,
     text      TEXT    NOT NULL,
     bytes     INTEGER NOT NULL,
     last_used REAL    NOT NULL,
@@ -62,6 +64,11 @@ class OcrCache:
         con = self._db()
         if con.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
             con.execute("PRAGMA journal_mode=WAL")
+        if con.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+            # Older layout (e.g. a 0.3.0 pre-release cache): the cache is disposable, recreate it.
+            con.execute("DROP TABLE IF EXISTS ocr_text")
+            con.execute(_SCHEMA)
+            con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         con.execute(_SCHEMA)
 
     def _db(self) -> sqlite3.Connection:
@@ -71,7 +78,7 @@ class OcrCache:
             con.execute("PRAGMA busy_timeout=30000")
             con.execute("PRAGMA synchronous=NORMAL")
             self._con = con
-            if con.execute("SELECT 1 FROM sqlite_master WHERE name='ocr_text'").fetchone() is None:
+            if con.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
                 self.initialize()
         return self._con
 
@@ -105,25 +112,28 @@ class OcrCache:
     def forget_file_meta(self) -> None:
         self._meta.clear()
 
-    def get(self, pdf_file: PdfFile, page: int, engine: str, dpi: int) -> str | None:
+    def get(self, pdf_file: PdfFile, page: int, engine: str, dpi: int,
+            rotate: str = "auto") -> str | None:
         key, size, mtime_ns = self._file_meta(pdf_file)
         row = self._db().execute(
             "SELECT text FROM ocr_text WHERE path=? AND page=? AND engine=? "
-            "AND size=? AND mtime_ns=? AND dpi=?",
-            (key, page, engine, size, mtime_ns, dpi),
+            "AND size=? AND mtime_ns=? AND dpi=? AND rotate=?",
+            (key, page, engine, size, mtime_ns, dpi, rotate),
         ).fetchone()
         if row is None:
             return None
         self._touched.append((key, page, engine))
         return row[0]
 
-    def put(self, pdf_file: PdfFile, page: int, engine: str, dpi: int, text: str) -> None:
+    def put(self, pdf_file: PdfFile, page: int, engine: str, dpi: int, text: str,
+            rotate: str = "auto") -> None:
         """Insert or replace; committed immediately (survives Ctrl+C)."""
         key, size, mtime_ns = self._file_meta(pdf_file)
         self._db().execute(
-            "INSERT OR REPLACE INTO ocr_text(path, page, engine, size, mtime_ns, dpi, text, bytes, "
-            "last_used) VALUES (?,?,?,?,?,?,?,?,?)",
-            (key, page, engine, size, mtime_ns, dpi, text, len(text.encode("utf-8")), time.time()),
+            "INSERT OR REPLACE INTO ocr_text(path, page, engine, size, mtime_ns, dpi, rotate, text, "
+            "bytes, last_used) VALUES (?,?,?,?,?,?,?,?,?,?)",
+            (key, page, engine, size, mtime_ns, dpi, rotate, text, len(text.encode("utf-8")),
+             time.time()),
         )
 
     def flush_touches(self) -> None:
@@ -171,7 +181,10 @@ class OcrCache:
     def stats(self) -> CacheStats:
         pages = 0
         if self._files():
-            pages = self._db().execute("SELECT COUNT(*) FROM ocr_text").fetchone()[0]
+            try:
+                pages = self._db().execute("SELECT COUNT(*) FROM ocr_text").fetchone()[0]
+            except sqlite3.Error:
+                pages = 0
         return CacheStats(path=self.path, size_bytes=self.file_size(), pages=pages,
                           limit_bytes=LIMIT_BYTES)
 

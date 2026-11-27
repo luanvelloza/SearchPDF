@@ -80,6 +80,7 @@ class ExtractOptions:
     ocr_dpi: int = 300
     ocr_force: bool = False
     use_cache: bool = True
+    ocr_rotate: str = "auto"  # auto | cw | ccw | 180 | none (how the content is rotated)
 
 
 @dataclass(frozen=True, slots=True)
