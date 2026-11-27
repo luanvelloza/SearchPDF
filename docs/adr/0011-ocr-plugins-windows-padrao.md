@@ -37,7 +37,7 @@ A etapa 002 traz OCR para páginas escaneadas. O ADR 0003 previa três motores c
 - A API de plugins vira um contrato público, e mudanças incompatíveis exigem uma versão nova da API.
 - O motor padrão depende do idioma português instalado no Windows.
 - O cache guarda dados pessoais em texto puro no perfil do usuário (mitigado por `check-ocr`, que mostra o uso, e por `clear-cache`).
-- A qualidade nos documentos reais só é conhecida após o teste de aprovação (`scripts/ocr_approval.py`).
+- A qualidade nos documentos reais depende do escaneamento. **Teste de aprovação (2026-11-26):** `windows` 9 de 9 (100%), 0,28 s/página, contra 3 de 9 do `rapidocr`, 2,03 s/página, o que confirma a escolha do padrão.
 
 ## Alternativas consideradas
 

@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
-## [0.3.0] - 2026-11-25
+## [0.3.0] - 2026-11-26
 
 Funcionalidade 002, OCR opcional com motores plugáveis e cache ([spec](specs/002-ocr-cache/spec.md)).
 
@@ -24,6 +24,7 @@ Funcionalidade 002, OCR opcional com motores plugáveis e cache ([spec](specs/00
 - `spdf check-ocr` (motores, padrão, uso do cache) e `spdf clear-cache`.
 - Coluna `via_ocr` no `relatorio.csv` (ao fim; as 5 colunas anteriores não mudam) e linhas de páginas com falha no OCR.
 - `scripts/ocr_approval.py`: teste de aprovação que compara os motores em páginas reais e imprime só métricas, com a mesma orientação automática, `--rotate`, `--dpi` e `--diagnostico` (números por linha do gabarito).
+- Aprovado em páginas escaneadas reais: o motor `windows` encontrou 9 de 9 nomes (100%), 0,28 s por página.
 
 ### Changed
 - Sem `--ocr`, o resumo sugere `--ocr` quando há páginas sem texto.
@@ -69,3 +70,8 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - toda gravação é verificada antes;
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
+
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/luanvelloza/SearchPDF/releases/tag/v0.1.0

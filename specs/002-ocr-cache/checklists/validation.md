@@ -85,4 +85,24 @@
 | Cenário: escaneado girado, 10 páginas, nome na 10ª | ✅ `auto` e `cw` encontram a página (código 0); `none` não encontra | Mostra que a página só é legível girada |
 | Cache e modo de orientação | ✅ trocar o modo refaz o OCR | Uma entrada por arquivo + página + motor; o modo faz parte da validade, então `none` depois de `auto` substitui o texto guardado |
 | Privacidade do script (`--diagnostico`) | ✅ só números; nenhum nome, texto ou arquivo gravado (`test_ocr_approval_privacy.py`) | |
-| **Teste de aprovação (SC-001), 2ª rodada** | ⏳ **pendente, a cargo do usuário** | Mesmo gabarito: `scripts\ocr_approval.py <pasta> <gabarito.csv> --diagnostico`; trazer só as tabelas |
+| **Teste de aprovação (SC-001), 2ª rodada** | ✅ **aprovado**: windows **9 de 9 (100%)**, 0,28 s/página | Mesmo gabarito, 9 páginas reais, rodado pelo usuário; só métricas (detalhes abaixo) |
+
+### Teste de aprovação real, 2ª rodada (2026-11-26)
+
+9 páginas escaneadas reais de um mesmo lote (folhas em pé, formulário deitado), mesmo gabarito da 1ª rodada. Só métricas.
+
+| Modo | windows | rapidocr |
+|---|---|---|
+| `auto` (padrão) | **9 (100%)**, 0,28 s/página | 3 (33%), 2,03 s/página |
+| `cw` | 9 (100%), 0,28 s/página | 3 (33%), 2,03 s/página |
+| `none` (como na 1ª rodada) | 0 (0%), 0,21 s/página | 5 (56%), 1,85 s/página |
+
+**`--diagnostico`:**
+- os dois motores escolheram `cw` em todas as linhas, na 1ª tentativa, com 18 a 24 palavras em português (limite: 3);
+- `windows`: 100% de semelhança em todas as linhas;
+- `rapidocr`: 90% a 100%, sempre com o primeiro nome e o sobrenome encontrados.
+
+**Conclusão:**
+- O SC-001 está aprovado com o motor padrão, e o `windows` continua como padrão (ADR 0011 sem mudança).
+- A orientação não prejudica o `rapidocr`, que acerta o sentido sempre. Os erros dele são de 1 a 3 letras no nome completo. A diferença entre 3 e 5 páginas encontradas é variação de páginas no limite, e esses quase acertos são o caso da busca aproximada (próxima etapa).
+- **Ressalva:** a amostra é de 9 páginas de um único lote.

@@ -7,7 +7,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | # | Funcionalidade | Estado | Spec |
 |---|---|---|---|
 | 001 | Extrair páginas por termo (MVP) | ✅ Implementada (v0.1.0; falta a validação manual do OneDrive, Q8) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
-| 002 | OCR plugável + cache | ✅ Implementada (v0.3.0; falta o teste de aprovação com páginas reais) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
+| 002 | OCR plugável + cache | ✅ Implementada (v0.3.0) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
 | 003 | Busca aproximada | ⏳ Planejada | — |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 005 | Instalação | ⏳ Planejada | — |
@@ -40,7 +40,9 @@ Melhorias sem número ainda:
 - Cache SQLite no perfil, por motor, com teto de 1 GB; `--no-cache`, `spdf check-ocr` e `spdf clear-cache`.
 - Coluna `via_ocr` no relatório.
 
-**Pendente:** o teste de aprovação com ~20 páginas escaneadas reais (`scripts/ocr_approval.py`, só métricas), rodado pelo usuário no escritório. O `--ocr-lang` ficou fora (o idioma é sempre português).
+- Orientação automática do conteúdo (`--ocr-rotate`), acrescentada após a 1ª rodada do teste de aprovação.
+
+**Teste de aprovação com páginas reais:** ✅ `windows` 9 de 9 (100%), 0,28 s/página ([validação](../specs/002-ocr-cache/checklists/validation.md)). O `--ocr-lang` ficou fora (o idioma é sempre português).
 
 **Entrada original para o `/speckit-specify`** (histórico):
 > Adicionar OCR opcional ao `spdf extract`. Desligado por padrão; com `--ocr`, aplicar OCR apenas às páginas sem texto, com menos de N caracteres (`--ocr-min-chars`, padrão 50) ou que sejam majoritariamente imagem. Quando a página tiver camada de texto e OCR, a página entra se qualquer um dos dois contiver o termo. Motor de OCR selecionável (`--ocr-engine`: windows, rapidocr, tesseract), idioma e DPI configuráveis. O texto obtido por OCR é guardado em cache local no perfil do usuário, nunca na entrada, invalidado quando caminho, tamanho ou data de modificação mudam; `--no-cache` ignora o cache. Novos subcomandos `spdf check-ocr` (lista motores e se funcionam) e `spdf clear-cache`. Se o motor não estiver instalado, mensagem clara só quando `--ocr` for usado. O relatório passa a indicar se a página foi encontrada via OCR.
