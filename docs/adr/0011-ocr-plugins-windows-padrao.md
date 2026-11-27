@@ -23,6 +23,7 @@ A etapa 002 traz OCR para páginas escaneadas. O ADR 0003 previa três motores c
 - **Tesseract descartado**, porque exige um programa externo. Nada impede que um terceiro o ofereça como plugin.
 - **Sem troca automática de motor:** se o motor escolhido não estiver pronto, a execução é recusada com instruções.
 - **Limite de processos por motor:** cada motor declara `max_workers`. O `rapidocr` usa 4 e o `windows` não tem limite.
+- **Orientação é do núcleo, não do motor** (emenda de 2026-11-26): o filtro de extração gira a imagem antes de entregá-la ao motor e escolhe a orientação pelo número de palavras portuguesas reconhecidas (R15). Assim todo motor, inclusive de terceiros, ganha a correção sem mudar a API v1.
 - **Cache local** do texto reconhecido: SQLite no perfil, uma entrada por arquivo + página + motor, teto de 1 GiB com descarte dos menos usados e sem cifragem.
 
 ## Consequências

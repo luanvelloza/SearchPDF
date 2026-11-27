@@ -16,13 +16,14 @@ Funcionalidade 002, OCR opcional com motores plugáveis e cache ([spec](specs/00
   - `windows` (**padrão**): `pip install spdf[windows-ocr]`, ~2 MB;
   - `rapidocr`: `pip install spdf[rapidocr]`, ~287 MB.
 - `--ocr-engine` e `--ocr-dpi`.
+- Orientação automática do conteúdo antes do OCR (`--ocr-rotate auto`, padrão): começa pelo giro horário (folhas em pé com o formulário deitado), aprende a orientação que mais acerta e aceita `cw`, `ccw`, `180` ou `none` para fixá-la.
 - Cache local do texto do OCR (`%LOCALAPPDATA%\spdf`), por motor:
   - substituído quando o PDF muda;
   - teto de 1 GB com descarte dos menos usados;
   - `--no-cache` para não reaproveitar.
 - `spdf check-ocr` (motores, padrão, uso do cache) e `spdf clear-cache`.
 - Coluna `via_ocr` no `relatorio.csv` (ao fim; as 5 colunas anteriores não mudam) e linhas de páginas com falha no OCR.
-- `scripts/ocr_approval.py`: teste de aprovação que compara os motores em páginas reais e imprime só métricas.
+- `scripts/ocr_approval.py`: teste de aprovação que compara os motores em páginas reais e imprime só métricas, com a mesma orientação automática, `--rotate`, `--dpi` e `--diagnostico` (números por linha do gabarito).
 
 ### Changed
 - Sem `--ocr`, o resumo sugere `--ocr` quando há páginas sem texto.

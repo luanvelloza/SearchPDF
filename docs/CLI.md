@@ -137,6 +137,7 @@ pip install spdf[rapidocr]      # alternativa para escaneados difíceis, ~287 MB
 | `--ocr-force` | desligado | OCR também em páginas que são ≥ 80% imagem, mesmo com texto (texto ruim do scanner) |
 | `--ocr-min-chars N` | `50` | Abaixo desse número de caracteres, a página passa pelo OCR |
 | `--ocr-dpi N` | `300` | Resolução usada no OCR (72 a 600) |
+| `--ocr-rotate MODO` | `auto` | Como o conteúdo está girado na página: `auto`, `cw` (horário), `ccw` (anti-horário), `180` ou `none` |
 | `--no-cache` | desligado | Refaz o OCR sem reaproveitar o texto guardado (e atualiza o que está guardado) |
 
 Todas as opções `--ocr-*` e `--no-cache` exigem `--ocr`; sem ele, saem com código 2.
@@ -145,6 +146,8 @@ Todas as opções `--ocr-*` e `--no-cache` exigem `--ocr`; sem ele, saem com có
 1. a página **não tem texto**; ou
 2. tem **menos de `--ocr-min-chars` caracteres**; ou
 3. com `--ocr-force`: as imagens ocupam **≥ 80% da página**.
+
+**Orientação (`--ocr-rotate`):** muitas folhas são digitalizadas em pé com o formulário deitado. Com `auto` (padrão), o `spdf` tenta primeiro o giro **horário**, depois a página como está, o anti-horário e de cabeça para baixo, e fica com a primeira leitura que tem palavras reconhecíveis em português. Ele aprende a orientação que mais acerta, então num lote igual quase sempre basta uma leitura por página. Se você já sabe o sentido, `--ocr-rotate cw` (por exemplo) lê uma vez só, sem tentativas. O texto guardado (cache) fica separado por modo de orientação.
 
 A página entra se o termo estiver no texto original **ou** no do OCR. O relatório marca `via_ocr=sim` quando ela foi encontrada só pelo OCR.
 

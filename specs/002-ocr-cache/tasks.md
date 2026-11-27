@@ -335,16 +335,16 @@ description: "Task list for feature 002 — OCR with pluggable engines and cache
 
 ## Phase 8: Polish (ajuste)
 
-- [ ] T047 [P] Atualizar `scripts/ocr_approval.py`:
+- [X] T047 [P] Atualizar `scripts/ocr_approval.py`:
   - a orientação automática, com a mesma rotina do núcleo;
   - as opções `--rotate`, `--dpi` e `--diagnostico` ([research R15](research.md#r15-orientação-do-conteúdo-ajuste-após-o-teste-de-aprovação-real)), sempre só com métricas.
 
   Estender `tests/test_ocr_approval_privacy.py` para cobrir o `--diagnostico`.
-- [ ] T048 [P] Atualizar a documentação:
+- [X] T048 [P] Atualizar a documentação:
   - `docs/CLI.md` e `README.md`: o `--ocr-rotate`;
   - `CHANGELOG.md` (0.3.0);
   - o ADR 0011: uma nota sobre a orientação, como responsabilidade do núcleo.
-- [ ] T049 Rodar `pytest`, `lint-imports` e o benchmark, e executar um cenário com escaneado girado. Registrar em `specs/002-ocr-cache/checklists/validation.md`, com o novo teste de aprovação real marcado como **pendente, a cargo do usuário**.
+- [X] T049 Rodar `pytest`, `lint-imports` e o benchmark, e executar um cenário com escaneado girado. Registrar em `specs/002-ocr-cache/checklists/validation.md`, com o novo teste de aprovação real marcado como **pendente, a cargo do usuário**.
 
 ---
 

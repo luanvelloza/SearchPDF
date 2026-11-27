@@ -37,7 +37,7 @@
 | O10 Ctrl+C | ✅ (simulado) | `test_pages_read_before_ctrl_c_are_kept`: as páginas lidas antes ficam no cache. **Recomendado:** um Ctrl+C real feito pelo usuário |
 | O11 integridade | ✅ | Hash e pastas da entrada idênticos; o cache real do usuário não foi tocado (cache isolado) |
 | Instalação sem extras (FR-007) | ✅ | Ambiente de 51 MB sem pacotes de OCR: busca normal funciona; `--ocr` sai com código 2 e `pip install spdf[windows-ocr]`; `check-ocr` mostra "não instalado" e sai com código 1 |
-| **Teste de aprovação (SC-001)** | ⏳ **pendente, a cargo do usuário** | `scripts/ocr_approval.py` com ~20 páginas escaneadas reais; trazer só a tabela de métricas |
+| **Teste de aprovação (SC-001), 1ª rodada** | ❌ windows 0 de 9 (0%); rapidocr 5 de 9 (56%) | Causa: folhas em pé com o formulário deitado (conteúdo girado no sentido horário). Corrigido pelo ajuste de orientação (abaixo) |
 
 ## Problemas encontrados e corrigidos durante a implementação
 
@@ -71,3 +71,18 @@
   - o limite de threads do ONNX Runtime no rapidocr;
   - `shared/formatting.py` (`format_int`/`format_bytes` saíram do `report`, para o `cli` formatar `check-ocr`/`clear-cache` sem importar o `report`);
   - `tests/architecture/test_core_dependencies.py`.
+
+## Ajuste: orientação do conteúdo (T041–T049, 2026-11-26)
+
+| Verificação | Resultado | Observações |
+|---|---|---|
+| `pytest` | ✅ 159 passed, 0 skipped | Inclui `test_extract_ocr_rotation.py` (OCR real do Windows) e o `--diagnostico` do script de aprovação |
+| `lint-imports` | ✅ 2 kept, 0 broken | |
+| SC-009: tentativas num lote girado | ✅ ≤ 12 leituras para 10 páginas (`test_orientation.py`) | O escolhedor aprende o giro que venceu |
+| SC-003: sem `--ocr` vs 0.2.0 | ✅ 96%, 98%, 102% (3 execuções) | O caminho sem `--ocr` não usa a orientação; a variação é ruído da máquina |
+| SC-002: 2ª passada, parte de OCR | ✅ windows **15×**; rapidocr **564×** | Meta ≥ 10× |
+| SC-004: pico de memória | ✅ windows **0,88 GB**; rapidocr **2,47 GB** | Meta < 8 GB |
+| Cenário: escaneado girado, 10 páginas, nome na 10ª | ✅ `auto` e `cw` encontram a página (código 0); `none` não encontra | Mostra que a página só é legível girada |
+| Cache e modo de orientação | ✅ trocar o modo refaz o OCR | Uma entrada por arquivo + página + motor; o modo faz parte da validade, então `none` depois de `auto` substitui o texto guardado |
+| Privacidade do script (`--diagnostico`) | ✅ só números; nenhum nome, texto ou arquivo gravado (`test_ocr_approval_privacy.py`) | |
+| **Teste de aprovação (SC-001), 2ª rodada** | ⏳ **pendente, a cargo do usuário** | Mesmo gabarito: `scripts\ocr_approval.py <pasta> <gabarito.csv> --diagnostico`; trazer só as tabelas |

@@ -15,6 +15,35 @@ FORCE_COVERAGE = 0.80
 
 
 @dataclass(frozen=True, slots=True)
+class OrientedText:
+    """Result of reading one page in the best orientation found."""
+
+    text: str
+    rotation: int   # clockwise rotation applied to the image
+    score: int      # known Portuguese words (see orientation.score_text)
+    attempts: int   # OCR calls spent on this page
+
+
+def recognize_oriented(page: pdfium.PdfPage, engine: OcrEngine, dpi: int,
+                       chooser: OrientationChooser) -> OrientedText:
+    """OCR in candidate orientations; stop at the first good one, else keep the best."""
+    best: tuple[int, int, int, str] | None = None  # (score, letters, rotation, text)
+    attempts = 0
+    for rotation in chooser.candidates():
+        text = engine.recognize(render_page(page, dpi, engine.max_dimension, rotation))
+        attempts += 1
+        candidate = (score_text(text), letters(text), rotation, text)
+        if best is None or candidate[:2] > best[:2]:
+            best = candidate
+        if candidate[0] >= GOOD_SCORE:
+            break
+    assert best is not None
+    if best[0] >= GOOD_SCORE:
+        chooser.accept(best[2])
+    return OrientedText(text=best[3], rotation=best[2], score=best[0], attempts=attempts)
+
+
+@dataclass(frozen=True, slots=True)
 class OcrSettings:
     """OCR options sent to worker processes (picklable)."""
 
@@ -71,21 +100,9 @@ class OcrContext:
         return texts
 
     def _recognize(self, page: pdfium.PdfPage) -> str:
-        """OCR in candidate orientations; stop at the first good one, else keep the best."""
-        best: tuple[int, int, int, str] | None = None  # (score, letters, rotation, text)
-        for rotation in self.chooser.candidates():
-            image = render_page(page, self.settings.dpi, self.engine.max_dimension, rotation)
-            text = self.engine.recognize(image)
-            self.attempts += 1
-            candidate = (score_text(text), letters(text), rotation, text)
-            if best is None or candidate[:2] > best[:2]:
-                best = candidate
-            if candidate[0] >= GOOD_SCORE:
-                break
-        assert best is not None
-        if best[0] >= GOOD_SCORE:
-            self.chooser.accept(best[2])
-        return best[3]
+        result = recognize_oriented(page, self.engine, self.settings.dpi, self.chooser)
+        self.attempts += result.attempts
+        return result.text
 
     # Cache hooks (feature 002, US2). The cache is an optimization: if it fails, OCR results
     # are still used and the cache is skipped for the rest of this file (never fails the file).

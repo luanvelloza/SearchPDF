@@ -140,6 +140,7 @@ Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pod
 | `--ocr` | Lê também páginas escaneadas (OCR só onde precisa) |
 | `--ocr-engine NOME` | `windows` (padrão) ou `rapidocr` |
 | `--ocr-force` | OCR também em páginas ≥ 80% imagem com texto ruim do scanner |
+| `--ocr-rotate MODO` | Orientação do conteúdo: `auto` (padrão, detecta sozinho), `cw`, `ccw`, `180` ou `none` |
 | `--no-cache` | Refaz o OCR sem reaproveitar o texto guardado |
 
 Utilitários: `spdf check-ocr` (motores e uso do texto guardado) e `spdf clear-cache` (apaga o texto guardado, que contém dados pessoais).
