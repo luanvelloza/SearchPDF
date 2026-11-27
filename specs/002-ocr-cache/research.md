@@ -175,6 +175,42 @@ Os entry points dos dois motores são declarados em `[project.entry-points."spdf
 - **Fluxo:** o usuário roda no escritório e cola aqui só a tabela de métricas.
 - **Critério:** ≥ 90% de nomes encontrados com o motor padrão (SC-001).
 
+## R15. Orientação do conteúdo (ajuste após o teste de aprovação real)
+
+**Contexto:** no escritório, o teste de aprovação deu windows **0/9** e rapidocr **5/9**. As folhas são digitalizadas em pé, mas o formulário está deitado: o conteúdo está girado 90° no sentido horário (o topo do formulário fica do lado direito da folha).
+
+**Sondagem** (2026-11-26; 4 recibos sintéticos em paisagem, girados no sentido horário dentro de uma folha A4 em pé, com ruído e desfoque):
+
+| Motor | Renderização sem giro | Girada 90° (lado errado) | Girada 270° (corrige o giro horário) |
+|---|---|---|---|
+| windows | **0/4 nomes, 0 palavras** (reproduz o 0% real) | 0/4; 29–42 "palavras" de lixo (`leuop aseq opqes` = "adicional base salário" invertido) | **4/4 nomes**, 45–46 palavras |
+| rapidocr | 4/4 | 4/4 | 4/4 |
+
+**Decisões:**
+- **Girar no núcleo, não no motor.** O `render_page` aceita `rotation` (0/90/180/270, sentido horário do PDFium), então a correção vale para qualquer motor, inclusive plugins.
+- **Mapeamento:** `--ocr-rotate` descreve **como o conteúdo aparece girado** na folha, e o núcleo gira a imagem no sentido contrário:
+
+  | Opção | Giro da imagem |
+  |---|---|
+  | `cw` | 270° |
+  | `ccw` | 90° |
+  | `180` | 180° |
+  | `none` | 0° |
+
+- **Critério de "texto bom":** **palavras conhecidas do português**. Contar palavras não basta, porque o texto invertido gera muitas palavras de lixo. Usa-se um léxico embutido (~200 palavras comuns e de documentos de RH, sem acento).
+  - A pontuação é o número de palavras do texto (normalizado) que estão no léxico.
+  - A orientação é aceita com pontuação ≥ 3. Senão, ficam as de maior pontuação; no empate, a de mais letras.
+- **Ordem adaptativa:** a ordem inicial é `cw → none → ccw → 180`, porque o caso do usuário vem primeiro. Cada processo conta quantas vezes cada orientação foi aceita e passa a tentar primeiro a mais aceita. Na prática, ~1 OCR por página num arquivo homogêneo (SC-009).
+- **Cache:** a opção de giro pedida (`auto`, `cw`...) entra na validade da entrada. O banco ganha `PRAGMA user_version = 2`; um cache de versão anterior é recriado (o cache é descartável).
+- **Script de aprovação:** usa a mesma rotina de orientação e ganha:
+  - `--dpi`;
+  - `--diagnostico`, que imprime, por linha do gabarito, só números: caracteres lidos, pontuação do léxico, orientação escolhida, semelhança máxima com o nome (%), primeiro nome e sobrenome encontrados (sim/não). Nunca imprime nomes ou texto.
+
+**Alternativas:**
+- detecção pela proporção da imagem (não funciona: a folha é retrato nos dois casos);
+- pedir ao motor o ângulo (o OCR do Windows só estima inclinações pequenas);
+- girar sempre nas 4 orientações (4× mais lento).
+
 ## R14. Versão
 
 **Decisão:** `0.3.0` (funcionalidade nova compatível; constituição 2.2.0).

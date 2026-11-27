@@ -12,12 +12,14 @@
 | `--ocr-min-chars N` | inteiro ≥ 0 | 50 | Abaixo disso, a página passa pelo OCR |
 | `--ocr-dpi N` | inteiro 72–600 | 300 | Resolução da renderização |
 | `--no-cache` | flag | desligada | Não reaproveita texto guardado (mas grava) |
+| `--ocr-rotate MODO` | `auto`, `cw`, `ccw`, `180`, `none` | `auto` | Orientação do conteúdo na folha: `auto` descobre sozinho (começa por `cw` e aprende); `cw` = conteúdo girado no sentido horário (topo do formulário à direita); `ccw` = anti-horário; `none` = sem giro. Exige `--ocr` |
 
 ## Validação antes de começar (código 2, nada é criado)
 
 | Condição | Mensagem (essência) |
 |---|---|
-| `--ocr-engine`, `--ocr-force`, `--ocr-min-chars`, `--ocr-dpi` ou `--no-cache` sem `--ocr` | `<opção>` só pode ser usado junto com `--ocr`. |
+| `--ocr-engine`, `--ocr-force`, `--ocr-min-chars`, `--ocr-dpi`, `--ocr-rotate` ou `--no-cache` sem `--ocr` | `<opção>` só pode ser usado junto com `--ocr`. |
+| `--ocr-rotate` com valor desconhecido | `--ocr-rotate` aceita: auto, cw, ccw, 180, none. |
 | `--ocr-engine` inexistente | Motor de OCR desconhecido: `xyz`. Disponíveis: `windows`, `rapidocr`. |
 | Motor não instalado | O motor `windows` não está instalado. Instale com: `pip install spdf[windows-ocr]` |
 | Motor instalado, mas não pronto | O motor `windows` não está pronto: falta o idioma Português no Windows. `<como instalar>`. Ou use `--ocr-engine rapidocr`. |

@@ -40,6 +40,20 @@
   local do usuário, protegido pela conta do Windows, nunca sai da máquina e pode ser apagado com
   `clear-cache`; mesmo nível de proteção dos PDFs originais.
 
+### Session 2026-11-26 (após o teste de aprovação no escritório)
+
+- Q: O teste de aprovação real deu windows 0/9 e rapidocr 5/9. Qual a causa? → A: As folhas são
+  digitalizadas em pé (retrato), mas o formulário está deitado: o conteúdo está **girado 90° no
+  sentido horário** dentro da página. A pesquisa reproduziu o caso: sem corrigir a orientação o
+  windows lê 0 palavras; corrigida, acerta 4/4.
+- Q: Como tratar a orientação? → A: Automaticamente, por página: tentar primeiro a correção do
+  giro horário (o caso mais comum no arquivo do usuário), depois a orientação normal, anti-horária
+  e 180°; parar na primeira que der um texto bom; cada execução aprende qual orientação está
+  funcionando e passa a começar por ela. Uma opção manual (`--ocr-rotate`) fixa a orientação para
+  ganhar velocidade.
+- Q: Trocar o motor padrão para o rapidocr? → A: Adiado até um novo teste de aprovação com a
+  orientação corrigida, porque o 0% do windows vinha da rotação.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Encontrar o funcionário também nas páginas escaneadas (Priority: P1)
@@ -151,7 +165,14 @@ algo estiver faltando.
 - **`--ocr` com `--exact`**: o OCR pode perder acentos ou trocar letras; a busca literal pode não
   encontrar. A ajuda e a documentação avisam.
 - **Opções de OCR sem `--ocr`** (`--ocr-engine`, `--ocr-force`, `--ocr-min-chars`, `--ocr-dpi`,
-  `--no-cache`): erro de uso (código 2), para evitar a impressão de que o OCR está ligado.
+  `--ocr-rotate`, `--no-cache`): erro de uso (código 2), para evitar a impressão de que o OCR
+  está ligado.
+- **Folha em pé com formulário deitado** (conteúdo girado 90°): com `--ocr-rotate auto`, a
+  orientação é corrigida automaticamente; o texto guardado é o da orientação escolhida.
+- **Página escaneada em branco** (separadores): com `auto`, nenhuma orientação dá texto bom, e as
+  tentativas custam até 4 OCRs nessa página, só na primeira vez (o resultado fica guardado).
+- **Mesma página com outro `--ocr-rotate`**: o texto guardado com uma opção de giro não é
+  reaproveitado com outra.
 - **Página escaneada com texto ruim gravado pelo scanner** (≥ 50 caracteres): sem `--ocr-force`,
   não passa pelo OCR e é comparada com o texto existente; com `--ocr-force`, passa pelo OCR e é
   comparada com os dois textos.
@@ -183,6 +204,13 @@ algo estiver faltando.
 - **FR-002a**: Com `--ocr --ocr-force`, o sistema DEVE aplicar OCR também às páginas cujas imagens
   ocupam pelo menos 80% da área da página, mesmo que tenham texto (ex.: texto de má qualidade
   gravado pelo scanner). `--ocr-force` sem `--ocr` é erro de uso.
+- **FR-002b**: Por padrão (`--ocr-rotate auto`), o sistema DEVE descobrir a orientação do conteúdo
+  de cada página que passa pelo OCR. Ele tenta as orientações na ordem: conteúdo girado no sentido
+  horário (corrigido), sem giro, anti-horário, 180°, começando pela que mais deu certo nas páginas
+  anteriores da execução, e para na primeira com resultado bom (texto com palavras reconhecíveis
+  do português). Se nenhuma for boa, usa a de melhor resultado.
+- **FR-002c**: `--ocr-rotate cw|ccw|180|none` DEVE fixar a orientação do conteúdo (como ele aparece
+  girado na folha), sem tentativas. `--ocr-rotate` sem `--ocr` é erro de uso.
 - **FR-003**: Páginas com texto adequado NÃO DEVEM passar pelo OCR.
 - **FR-004**: Quando uma página tiver texto original e texto de OCR, ela DEVE ser incluída se
   qualquer um dos dois contiver o termo, segundo a regra de comparação escolhida.
@@ -275,6 +303,9 @@ algo estiver faltando.
   instalar para usar `--ocr`.
 - **SC-008**: O espaço em disco do texto guardado nunca passa de 1 GB após o término de uma
   execução, por mais buscas que sejam feitas.
+- **SC-009**: Em páginas escaneadas com o conteúdo girado 90° no sentido horário, o motor padrão
+  encontra o nome com a mesma taxa de acerto que em páginas sem giro; num arquivo em que a maioria
+  das páginas tem a mesma orientação, em média no máximo 1,2 OCR por página na primeira passada.
 
 ## Assumptions
 

@@ -16,6 +16,7 @@ Este documento estende o [data-model da 001](../001-extract-pages/data-model.md)
 | `ocr_dpi` | `int` | `--ocr-dpi` | 72 a 600; padrão 300. A opção exige `ocr=True` |
 | `ocr_force` | `bool` | `--ocr-force` | exige `ocr=True` |
 | `use_cache` | `bool` | `--no-cache` | padrão `True`. Se `False`, não lê o cache, mas grava. A opção exige `ocr=True` |
+| `ocr_rotate` | `str` | `--ocr-rotate` | `auto` (padrão), `cw`, `ccw`, `180` ou `none`: como o conteúdo aparece girado na folha. A opção exige `ocr=True` ([research R15](research.md#r15-orientação-do-conteúdo-ajuste-após-o-teste-de-aprovação-real)) |
 
 Com `ocr=True`, o número efetivo de processos é `min(workers, motor.max_workers)` quando o motor declara limite (`rapidocr` = 4), ou `workers` quando não declara (`windows`) ([research R8](research.md#r8-paralelismo-e-memória-com-ocr)).
 
@@ -130,12 +131,14 @@ Ver [contracts/ocr-plugin-api.md](contracts/ocr-plugin-api.md).
 | `size` | INTEGER | Tamanho do arquivo, para conferir a validade |
 | `mtime_ns` | INTEGER | Data de modificação do arquivo, para conferir a validade |
 | `dpi` | INTEGER | Resolução, para conferir a validade |
+| `rotate` | TEXT | Opção de giro pedida (`ExtractOptions.ocr_rotate`), para conferir a validade |
 | `text` | TEXT | Texto reconhecido |
 | `bytes` | INTEGER | Tamanho do texto em UTF-8, usado para o teto |
 | `last_used` | REAL | Último uso (epoch), usado para o descarte |
 
 - **Chave primária:** `(path, page, engine)`. Há no máximo uma entrada por combinação, e a gravação **substitui** a anterior (FR-015).
-- **Validade:** a entrada vale se `size`, `mtime_ns` e `dpi` forem iguais aos atuais. Senão, o OCR é refeito e a entrada substituída.
+- **Validade:** a entrada vale se `size`, `mtime_ns`, `dpi` e `rotate` forem iguais aos atuais. Senão, o OCR é refeito e a entrada substituída.
+- **Versão do esquema:** `PRAGMA user_version = 2`. Um banco de versão anterior é recriado vazio.
 - **Teto:** 1 GiB de tamanho do arquivo (banco + WAL). Ao passar dele, as entradas de menor `last_used` são apagadas, e rodam o checkpoint do WAL e o `VACUUM`, repetindo até que o tamanho do arquivo fique em ≤ 90% do teto ([research R7](research.md#r7-cache)).
 
 ### CacheStats
