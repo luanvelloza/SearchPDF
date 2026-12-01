@@ -74,3 +74,30 @@ def test_enabled_and_ocr_keys(run_spdf):
     assert r.code == 2 and "inteiro de 72 a 600" in r.stderr
     r = run_spdf("config", "set", "ocr.rotate", "diagonal")
     assert r.code == 2 and "auto, cw, ccw, 180 ou none" in r.stderr
+
+
+# -- US5 (T045) -------------------------------------------------------------------------
+def test_unreadable_file_cycle(run_spdf, write_config, isolated_config):
+    path = write_config("[ocr")
+    r = run_spdf("config")
+    assert r.code == 0 and "padrão" in r.stdout
+    assert r.stderr.strip().startswith("⚠ Configuração ignorada:")
+    r = run_spdf("config", "set", "ocr.dpi", "400")
+    assert r.code == 1 and "não pôde ser lida" in r.stderr
+    assert path.read_text(encoding="utf-8") == "[ocr"
+    r = run_spdf("config", "reset", "--all")
+    assert r.code == 0 and "config.toml.bak" in r.stdout and "O próximo" in r.stdout
+    write_config("[ocr")
+    r = run_spdf("config", "reset", "--all")
+    assert "config.toml.2.bak" in r.stdout
+    r = run_spdf("config", "reset", "--all")
+    assert r.code == 0 and "2 cópias de segurança removidas." in r.stdout
+    assert list(isolated_config.iterdir()) == []
+
+
+def test_write_failure_exits_1(run_spdf, monkeypatch, tmp_path):
+    blocker = tmp_path / "arquivo"
+    blocker.write_text("x", encoding="utf-8")
+    monkeypatch.setenv("SPDF_CONFIG_DIR", str(blocker / "spdf"))  # a folder below a file
+    r = run_spdf("config", "set", "ocr.dpi", "400")
+    assert r.code == 1 and "Não foi possível gravar" in r.stderr

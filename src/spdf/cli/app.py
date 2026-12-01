@@ -203,6 +203,7 @@ def extract(
         settings = effective_extract_settings(request)
     except ConfigUsageError as exc:
         _usage_error(str(exc))
+    warn(w.message for w in settings.warnings)  # stderr, also with --quiet (FR-016 of 009)
     if exact and regex:
         _usage_error("--exact e --regex não podem ser usados juntos.")
     if quiet and verbose:
@@ -251,6 +252,7 @@ def extract(
         ocr_dpi=settings.dpi,
         use_cache=not no_cache,
         ocr_rotate=settings.rotate,
+        config_warnings=tuple(w.message for w in settings.warnings),
     )
     if settings.ocr:
         try:
@@ -268,6 +270,7 @@ def extract(
 def check_ocr() -> None:
     """Mostra os motores de OCR instalados, se estão prontos e o uso do texto guardado."""
     settings = effective_extract_settings(ExtractRequest())
+    warn(w.message for w in settings.warnings)
     statuses, stats = ocr_status(settings.engine, settings.cache_limit)
     from_config = settings.engine_source.value == "config"
     default_label = "   (padrão, da configuração)" if from_config else "   (padrão)"

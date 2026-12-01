@@ -133,6 +133,8 @@ def run_extract(options: ExtractOptions) -> RunReport:
     """Run the extract pipeline. Options must already be validated by the CLI."""
     guard = InputGuard(options.input_dir)
     handler = _open_log(options, guard)
+    for warning in options.config_warnings:  # FR-016 of 009
+        log.warning("config-warning %s", warning)
     try:
         return _run(options, guard)
     finally:

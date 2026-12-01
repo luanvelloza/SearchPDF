@@ -295,18 +295,18 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Testes
 
-- [ ] T043 [P] [US5] Em `tests/unit/search/test_config_admin.py`:
+- [X] T043 [P] [US5] Em `tests/unit/search/test_config_admin.py`:
   - com arquivo ilegível, `update_setting` e `reset_setting` levantam `ConfigFileError` sem alterar o arquivo (FR-015);
   - com arquivo ilegível, `reset_all()` devolve `UpdateOutcome.backup` com o caminho `.bak` e `removed_backups == 0`, mantendo as cópias anteriores (`data-model.md: UpdateOutcome.backup`, `UpdateOutcome.removed_backups`);
   - sem pasta de configuração (monkeypatch como no T005), `update_setting` e `reset_all` levantam `ConfigFileError`;
   - `OSError` na gravação vira `ConfigFileError`;
   - `ExtractSettings.warnings` traz os avisos da leitura (`data-model.md: ExtractSettings.warnings`).
-- [ ] T044 [P] [US5] Em `tests/integration/test_extract_config.py`:
+- [X] T044 [P] [US5] Em `tests/integration/test_extract_config.py`:
   - com `dpi = 5000` e `cor = "azul"`, `spdf e ... -q` mostra os dois avisos no stderr, no formato do [config-file.md](contracts/config-file.md#regras), e sai com o mesmo código de uma busca sem configuração (SC-002);
   - com `--log`, o log contém `config-warning`;
   - com `[ocr` escrito, `spdf e` e `spdf check-ocr` avisam "Configuração ignorada" e seguem com os padrões;
   - `spdf clear-cache` não mostra aviso.
-- [ ] T045 [P] [US5] Em `tests/integration/test_config_cli.py`:
+- [X] T045 [P] [US5] Em `tests/integration/test_config_cli.py`:
   - com `[ocr`, `spdf config` lista os padrões com o aviso no fim;
   - `set ocr.dpi 400` sai com 1 e o arquivo fica idêntico;
   - `reset --all` sai com 0, informa `config.toml.bak` e que o próximo `reset --all` apaga as cópias; um segundo ciclo com arquivo ilegível cria `config.toml.2.bak`; um `reset --all` final, sem arquivo, informa "2 cópias de segurança removidas" e a pasta fica vazia;
@@ -314,14 +314,14 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Implementação
 
-- [ ] T046 [US5] Em `src/spdf/search/config_admin.py`:
+- [X] T046 [US5] Em `src/spdf/search/config_admin.py`:
   - recusa com `ConfigFileError` quando `ConfigFile.readable` é falso no `update_setting`/`reset_setting` (`data-model.md: ConfigFile.readable`), ou quando `ConfigFile.path` é `None` (`data-model.md: ConfigFile.path`);
   - `reset_all()` com arquivo ilegível: `backup_unreadable()` sem apagar as cópias anteriores, preenchendo `UpdateOutcome.backup` (`data-model.md: UpdateOutcome.backup`);
   - repasse dos avisos em `SettingsListing.warnings` e `ExtractSettings.warnings` (`data-model.md: SettingsListing.warnings`, `ExtractSettings.warnings`).
 
   Faz passar T043.
-- [ ] T047 [US5] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.config_warnings` (`data-model.md: ExtractOptions.config_warnings`). Em `src/spdf/search/extract_pipeline.py`, gravar cada aviso no log como `config-warning <mensagem>` logo depois de abrir o log.
-- [ ] T048 [US5] Em `src/spdf/cli/app.py` (`extract` e `check-ocr`) e `src/spdf/cli/config_cmd.py`:
+- [X] T047 [US5] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.config_warnings` (`data-model.md: ExtractOptions.config_warnings`). Em `src/spdf/search/extract_pipeline.py`, gravar cada aviso no log como `config-warning <mensagem>` logo depois de abrir o log.
+- [X] T048 [US5] Em `src/spdf/cli/app.py` (`extract` e `check-ocr`) e `src/spdf/cli/config_cmd.py`:
   - imprimir os avisos no stderr com `⚠ Configuração:`, antes de qualquer outra saída e também com `-q`;
   - no `spdf config`, só no fim da listagem;
   - repassar `config_warnings` ao `ExtractOptions`;

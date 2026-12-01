@@ -112,3 +112,28 @@ def test_ocr_from_config_with_missing_engine(ocr_tree, run_spdf, write_config, t
     r = run_spdf(*_base(ocr_tree, tmp_path / "o"))
     assert r.code == 2
     assert "--no-ocr" in r.stderr and "spdf config reset ocr.enabled" in r.stderr
+
+
+# -- US5 (T044) -------------------------------------------------------------------------
+def test_invalid_entries_warn_and_the_search_goes_on(ocr_tree, run_spdf, write_config, tmp_path):
+    plain = run_spdf(*_base(ocr_tree, tmp_path / "a"), "-q")
+    write_config('[ocr]\ndpi = 5000\ncor = "azul"\n')
+    log = tmp_path / "logs" / "run.log"
+    r = run_spdf(*_base(ocr_tree, tmp_path / "b"), "-q", "--log", str(log))
+    assert r.code == plain.code == 0, r.stdout + r.stderr
+    warnings = [x for x in r.stderr.splitlines() if x.startswith("⚠")]
+    assert warnings == [
+        "⚠ Configuração: valor inválido para ocr.dpi (5000): aceito inteiro de 72 a 600. Usando 300.",
+        "⚠ Configuração: chave desconhecida 'ocr.cor' ignorada.",
+    ]
+    assert log.read_text(encoding="utf-8").count("config-warning") == 2
+
+
+def test_unreadable_file_warns_in_extract_and_check_ocr(ocr_tree, run_spdf, write_config, tmp_path):
+    write_config("[ocr")
+    r = run_spdf(*_base(ocr_tree, tmp_path / "o"))
+    assert r.code == 0 and "⚠ Configuração ignorada:" in r.stderr
+    r = run_spdf("check-ocr")
+    assert "⚠ Configuração ignorada:" in r.stderr and "de 1,0 GB" in r.stdout
+    r = run_spdf("clear-cache")
+    assert r.code == 0 and "Configuração" not in r.stdout + r.stderr

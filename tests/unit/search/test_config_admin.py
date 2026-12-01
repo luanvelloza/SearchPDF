@@ -193,3 +193,63 @@ def test_stored_ocr_keys_never_error_and_follow_precedence(write_config):
     assert not s.ocr and (s.dpi, s.rotate, s.min_chars) == (400, "cw", 30)
     s = effective_extract_settings(ExtractRequest(ocr=True, dpi=500, rotate="auto"))
     assert (s.dpi, s.rotate, s.min_chars) == (500, "auto", 30)
+
+
+# -- US5: problem files (T043) ----------------------------------------------------------
+def test_unreadable_file_is_never_overwritten(write_config):
+    from spdf.search.config_admin import ConfigFileError, reset_setting
+
+    path = write_config("[ocr")
+    for action in (lambda: update_setting("ocr.dpi", "400"), lambda: reset_setting("ocr.dpi")):
+        with pytest.raises(ConfigFileError, match="não pôde ser lida .*spdf config reset --all"):
+            action()
+    assert path.read_text(encoding="utf-8") == "[ocr"
+
+
+def test_reset_all_keeps_an_unreadable_file_as_a_new_copy(write_config, isolated_config):
+    from spdf.search.config_admin import reset_all
+
+    (isolated_config / "config.toml.bak").write_text("velho", encoding="utf-8")
+    write_config("[ocr")
+    out = reset_all()
+    assert out.backup == isolated_config / "config.toml.2.bak" and out.removed_backups == 0
+    assert (isolated_config / "config.toml.bak").read_text(encoding="utf-8") == "velho"
+    assert not (isolated_config / "config.toml").exists()
+
+
+def test_write_failure_becomes_a_file_error(monkeypatch):
+    from spdf.config import store
+    from spdf.search.config_admin import ConfigFileError
+
+    def boom(src, dst):
+        raise OSError(28, "disco cheio")
+
+    monkeypatch.setattr(store.os, "replace", boom)
+    with pytest.raises(ConfigFileError, match="Não foi possível gravar .*disco cheio. Nada foi alterado."):
+        update_setting("ocr.dpi", "400")
+
+
+def test_no_config_folder(monkeypatch):
+    from pathlib import Path
+
+    from spdf.search.config_admin import ConfigFileError, reset_all
+
+    monkeypatch.delenv("SPDF_CONFIG_DIR")
+    monkeypatch.delenv("APPDATA", raising=False)
+
+    def fail(cls):
+        raise RuntimeError("no home")
+
+    monkeypatch.setattr(Path, "home", classmethod(fail))
+    for action in (lambda: update_setting("ocr.dpi", "400"), reset_all):
+        with pytest.raises(ConfigFileError, match="APPDATA ausente"):
+            action()
+    s = effective_extract_settings(ExtractRequest())
+    assert s.dpi == 300 and [w.kind.value for w in s.warnings] == ["no_location"]
+
+
+def test_read_warnings_reach_extract_settings(write_config):
+    write_config('[ocr]\ndpi = 5000\ncor = "azul"\n')
+    s = effective_extract_settings(ExtractRequest())
+    assert s.dpi == 300
+    assert [w.key for w in s.warnings] == ["ocr.dpi", "ocr.cor"]

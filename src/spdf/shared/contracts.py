@@ -85,6 +85,7 @@ class ExtractOptions:
     ocr_engine_source: str = "default"  # cli | config | default: where ocr_engine came from
     ocr_cache_limit: int = 1 << 30  # cap of the OCR text cache in effect (ocr.cache_max)
     ocr_source: str | None = None  # "cli" (--ocr) or "config" (ocr.enabled) when ocr is on
+    config_warnings: tuple[str, ...] = ()  # problems reading config.toml, also logged
 
 
 @dataclass(frozen=True, slots=True)
