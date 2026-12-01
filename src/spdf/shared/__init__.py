@@ -19,22 +19,26 @@ from spdf.shared.contracts import (
 from spdf.shared.formatting import format_bytes, format_int
 from spdf.shared.guard import GuardViolation, InputGuard
 from spdf.shared.ocr import (
+    CACHE_LIMIT_BYTES,
     DEFAULT_ENGINE,
     ENTRY_POINT_GROUP,
     MAX_IMAGE_SIDE,
     OCR_API_VERSION,
     CacheStats,
     EngineStatus,
+    ROTATE_CHOICES,
     OcrEngine,
     PageImage,
 )
 from spdf.shared.paths import clean_user_path, is_within, resolve, strip_extended, to_extended
 
 __all__ = [
+    "CACHE_LIMIT_BYTES",
     "DEFAULT_ENGINE",
     "ENTRY_POINT_GROUP",
     "MAX_IMAGE_SIDE",
     "OCR_API_VERSION",
+    "ROTATE_CHOICES",
     "CacheStats",
     "EngineStatus",
     "ExportResult",

@@ -1,6 +1,15 @@
 """Pipes / orchestrator: assembles the pipeline of each subcommand."""
 
 from spdf.matching import build_matcher
+from spdf.search.config_admin import (
+    ConfigFileError,
+    ConfigUsageError,
+    ExtractRequest,
+    ExtractSettings,
+    SettingsListing,
+    SettingView,
+    UpdateOutcome,
+)
 from spdf.search.extract_pipeline import run_extract
 from spdf.search.ocr_admin import clear_ocr_cache, ocr_status, validate_ocr
 from spdf.shared import MatchMode
@@ -14,4 +23,17 @@ def validate_target(mode: MatchMode, target: str) -> None:
     build_matcher(mode, target)
 
 
-__all__ = ["clear_ocr_cache", "ocr_status", "run_extract", "validate_ocr", "validate_target"]
+__all__ = [
+    "ConfigFileError",
+    "ConfigUsageError",
+    "ExtractRequest",
+    "ExtractSettings",
+    "SettingView",
+    "SettingsListing",
+    "UpdateOutcome",
+    "clear_ocr_cache",
+    "ocr_status",
+    "run_extract",
+    "validate_ocr",
+    "validate_target",
+]

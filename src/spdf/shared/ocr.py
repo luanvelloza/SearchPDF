@@ -14,6 +14,8 @@ OCR_API_VERSION = 1
 DEFAULT_ENGINE = "windows"
 ENTRY_POINT_GROUP = "spdf.ocr_engines"
 MAX_IMAGE_SIDE = 10_000  # global cap on the longest side of any image sent to an engine
+CACHE_LIMIT_BYTES = 1 << 30  # default cap of the OCR text cache (1 GB; ocr.cache_max in 009)
+ROTATE_CHOICES = ("auto", "cw", "ccw", "180", "none")  # --ocr-rotate / ocr.rotate
 
 
 @dataclass(frozen=True, slots=True)

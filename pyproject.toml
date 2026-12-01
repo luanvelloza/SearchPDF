@@ -67,14 +67,15 @@ type = "layers"
 layers = [
     "spdf.cli",
     "spdf.search",
-    "spdf.discovery | spdf.extraction | spdf.matching | spdf.export | spdf.report",
+    "spdf.config | spdf.discovery | spdf.extraction | spdf.matching | spdf.export | spdf.report",
     "spdf.shared",
 ]
 
 [[tool.importlinter.contracts]]
-name = "Pipeline filters do not import each other"
+name = "Pipeline filters and config do not import each other"
 type = "independence"
 modules = [
+    "spdf.config",
     "spdf.discovery",
     "spdf.extraction",
     "spdf.matching",

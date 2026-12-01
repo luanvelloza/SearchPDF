@@ -16,6 +16,7 @@ from spdf import __version__
 from spdf.cli.aliases import AliasGroup
 from spdf.search import clear_ocr_cache, ocr_status, run_extract, validate_ocr, validate_target
 from spdf.shared import (
+    ROTATE_CHOICES,
     ExtractOptions,
     GuardViolation,
     InputGuard,
@@ -27,7 +28,6 @@ from spdf.shared import (
     resolve,
 )
 
-ROTATE_CHOICES = ("auto", "cw", "ccw", "180", "none")  # specs/002-ocr-cache/contracts/cli-ocr.md
 
 app = typer.Typer(
     cls=AliasGroup,

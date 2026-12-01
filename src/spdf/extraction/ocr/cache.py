@@ -13,10 +13,10 @@ import sqlite3
 import time
 from pathlib import Path
 
-from spdf.shared import CacheStats, PdfFile, to_extended
+from spdf.shared import CACHE_LIMIT_BYTES, CacheStats, PdfFile, to_extended
 
 DB_NAME = "ocr-cache.sqlite3"
-LIMIT_BYTES = 1 << 30
+LIMIT_BYTES = CACHE_LIMIT_BYTES  # moved to spdf.shared (009); name kept
 TARGET_RATIO = 0.90
 SCHEMA_VERSION = 2  # 2: added the "rotate" validity column (research R15)
 

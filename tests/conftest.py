@@ -126,6 +126,27 @@ def isolated_ocr_cache(tmp_path_factory, monkeypatch):
     return cache_dir
 
 
+@pytest.fixture(autouse=True)
+def isolated_config(tmp_path_factory, monkeypatch):
+    """Every test uses its own, empty configuration folder, never the user's real one
+    (specs/009-config, research R10). The run_spdf subprocess inherits it via os.environ."""
+    config_dir = tmp_path_factory.mktemp("config")
+    monkeypatch.setenv("SPDF_CONFIG_DIR", str(config_dir))
+    return config_dir
+
+
+@pytest.fixture
+def write_config(isolated_config):
+    """Write a hand-edited config.toml into the isolated configuration folder."""
+
+    def _write(text: str) -> Path:
+        path = isolated_config / "config.toml"
+        path.write_text(text, encoding="utf-8")
+        return path
+
+    return _write
+
+
 def windows_ocr_ready() -> bool:
     try:
         from spdf.extraction.ocr.engines.windows import WindowsOcrEngine

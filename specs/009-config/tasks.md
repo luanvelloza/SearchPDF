@@ -25,13 +25,13 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ## Phase 1: Setup
 
-- [ ] T001 Preparar a estrutura ([research R5](research.md#r5-lugar-na-arquitetura)):
+- [X] T001 Preparar a estrutura ([research R5](research.md#r5-lugar-na-arquitetura)):
   - criar o pacote vazio `src/spdf/config/__init__.py`;
   - em `pyproject.toml`, no contrato de camadas do import-linter, trocar a terceira camada para `"spdf.config | spdf.discovery | spdf.extraction | spdf.matching | spdf.export | spdf.report"`;
   - acrescentar `"spdf.config"` à lista do contrato de independência.
 
   Rodar `.venv\Scripts\lint-imports` e confirmar os 2 contratos mantidos.
-- [ ] T002 Em `tests/conftest.py`, criar a fixture `autouse` `isolated_config` ([research R10](research.md#r10-estratégia-de-testes)):
+- [X] T002 Em `tests/conftest.py`, criar a fixture `autouse` `isolated_config` ([research R10](research.md#r10-estratégia-de-testes)):
   - seguir o modelo da `isolated_ocr_cache`;
   - usar `monkeypatch.setenv("SPDF_CONFIG_DIR", <pasta temporária vazia>)`, que o `run_spdf` já repassa ao subprocesso via `os.environ`;
   - criar o helper `write_config(text: str) -> Path`, que grava `config.toml` nessa pasta, para os testes de arquivo editado à mão.
@@ -46,7 +46,7 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Testes
 
-- [ ] T003 [P] `tests/unit/config/test_values.py`: conversão, validação e exibição por tipo (`data-model.md: ConfigKey.kind`, `ConfigKey.choices`, `ConfigKey.minimum`, `ConfigKey.maximum`; tabelas do [research R6](research.md#r6-declaração-das-chaves-e-validação) e do [cli-config.md](contracts/cli-config.md#valores-aceitos-no-set)):
+- [X] T003 [P] `tests/unit/config/test_values.py`: conversão, validação e exibição por tipo (`data-model.md: ConfigKey.kind`, `ConfigKey.choices`, `ConfigKey.minimum`, `ConfigKey.maximum`; tabelas do [research R6](research.md#r6-declaração-das-chaves-e-validação) e do [cli-config.md](contracts/cli-config.md#valores-aceitos-no-set)):
   - `bool` aceita todas as palavras do contrato, sem diferenciar maiúsculas, e recusa `talvez`;
   - `int_range` recusa `300dpi` e valores fora da faixa;
   - `choice` recusa `diagonal`;
@@ -55,12 +55,12 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - `from_file` recusa tipo TOML errado (`dpi = "alto"`, `enabled = "sim"`).
 
   Toda recusa levanta `ConfigValueError` com a mensagem dos valores aceitos.
-- [ ] T004 [P] `tests/unit/config/test_toml_writer.py`:
+- [X] T004 [P] `tests/unit/config/test_toml_writer.py`:
   - ida e volta com `tomllib` para texto, inteiro e booleano em tabelas de um nível;
   - escape de `\`, `"` e caracteres de controle;
   - cabeçalho de comentário do [config-file.md](contracts/config-file.md#formato);
   - seções e chaves em ordem estável.
-- [ ] T005 [P] `tests/unit/config/test_store.py` (`data-model.md: ConfigFile.path`, `.exists`, `.readable`, `.values`, `.warnings`; `data-model.md: ConfigWarning.kind`, `.key`, `.raw`, `.message`):
+- [X] T005 [P] `tests/unit/config/test_store.py` (`data-model.md: ConfigFile.path`, `.exists`, `.readable`, `.values`, `.warnings`; `data-model.md: ConfigWarning.kind`, `.key`, `.raw`, `.message`):
   - `config_dir()`: usa `SPDF_CONFIG_DIR`, depois `APPDATA`, depois `~\AppData\Roaming`, sempre com `\spdf` ([R1](research.md#r1-local-do-arquivo));
   - leitura de arquivo ausente, vazio e válido;
   - leitura tolerante, conforme a tabela de regras do [config-file.md](contracts/config-file.md#regras): TOML inválido, bytes que não são UTF-8 e arquivo sem permissão de leitura dão `readable=False` e um aviso `unreadable`; seção ou chave desconhecida dá `unknown_key` e é ignorada; valor inválido dá `invalid_value` e fica no padrão; seção que não é tabela (`ocr = 5`) dá `invalid_value`; as demais chaves válidas valem; o valor citado no aviso é cortado em 40 caracteres;
@@ -70,8 +70,8 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - `ConfigFile.backups` lista as cópias existentes, e `delete_backups()` apaga todas e devolve quantas eram (`data-model.md: ConfigFile.backups`);
   - sem `APPDATA` e com `Path.home()` falhando (monkeypatch): `load_config()` devolve `path=None`, os padrões e um aviso `no_location`; `save()` levanta `OSError` (`data-model.md: ConfigFile.path`, `ConfigWarning.kind`);
   - medição do `load_config()` de um arquivo típico abaixo de 50 ms (SC-006).
-- [ ] T006 [P] `tests/unit/config/test_resolve.py`: prioridade `cli` → `config` → `default` (`data-model.md: EffectiveValue.value`, `EffectiveValue.source`), parametrizada com as 8 combinações de presença/ausência e com valor do arquivo inválido (SC-003).
-- [ ] T007 [P] `tests/unit/config/test_keys.py`:
+- [X] T006 [P] `tests/unit/config/test_resolve.py`: prioridade `cli` → `config` → `default` (`data-model.md: EffectiveValue.value`, `EffectiveValue.source`), parametrizada com as 8 combinações de presença/ausência e com valor do arquivo inválido (SC-003).
+- [X] T007 [P] `tests/unit/config/test_keys.py`:
   - os nomes das 6 chaves são únicos e seguem `seção.nome` (`data-model.md: ConfigKey.name`);
   - cada `default` passa na própria validação;
   - os padrões batem com as constantes existentes: `DEFAULT_ENGINE`, `CACHE_LIMIT_BYTES`, `ROTATE_CHOICES` e os padrões de `ExtractOptions` (ver a tabela [Chaves iniciais](data-model.md#chaves-iniciais));
@@ -79,20 +79,20 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Implementação
 
-- [ ] T008 [P] Criar `src/spdf/config/values.py`:
+- [X] T008 [P] Criar `src/spdf/config/values.py`:
   - o enum `ValueKind` (`data-model.md: ConfigKey.kind`) e a exceção `ConfigValueError(ValueError)`;
   - para cada tipo, as funções `parse(key, text)`, `from_file(key, raw)`, `to_file(key, value)` e `display(key, value)`, conforme a tabela do [R6](research.md#r6-declaração-das-chaves-e-validação);
   - a exibição de tamanho reutiliza `spdf.shared.format_bytes`.
 
   Faz passar T003.
-- [ ] T009 [P] Criar `src/spdf/config/toml_writer.py` com `dumps(sections: dict[str, dict[str, str | int | bool]]) -> str`, conforme o [R2](research.md#r2-ler-e-gravar-toml). Faz passar T004.
-- [ ] T010 Criar `src/spdf/config/keys.py`, que depende de T008:
+- [X] T009 [P] Criar `src/spdf/config/toml_writer.py` com `dumps(sections: dict[str, dict[str, str | int | bool]]) -> str`, conforme o [R2](research.md#r2-ler-e-gravar-toml). Faz passar T004.
+- [X] T010 Criar `src/spdf/config/keys.py`, que depende de T008:
   - o dataclass congelado `ConfigKey` (`data-model.md: ConfigKey.name`, `.kind`, `.default`, `.description`, `.cli_option`, `.choices`, `.minimum`, `.maximum`);
   - a tupla `KEYS` com as 6 chaves da tabela [Chaves iniciais](data-model.md#chaves-iniciais), com as descrições da listagem do [cli-config.md](contracts/cli-config.md#listagem);
   - `find_key(name) -> ConfigKey | None`.
 
   Os padrões são importados do `shared`. Antes, mover as constantes conforme o [data-model](data-model.md#chaves-iniciais) ("Constantes que mudam de lugar"): `CACHE_LIMIT_BYTES` e `ROTATE_CHOICES` em `src/spdf/shared/ocr.py`, exportados em `src/spdf/shared/__init__.py`; `src/spdf/extraction/ocr/cache.py` passa a ter `LIMIT_BYTES = CACHE_LIMIT_BYTES` e `src/spdf/cli/app.py` importa `ROTATE_CHOICES` do `shared`. Faz passar T007.
-- [ ] T011 Criar `src/spdf/config/store.py`, que depende de T008, T009 e T010:
+- [X] T011 Criar `src/spdf/config/store.py`, que depende de T008, T009 e T010:
   - `config_dir()` e `config_path()`;
   - o dataclass `ConfigFile` (`data-model.md: ConfigFile.path`, `ConfigFile.exists`, `ConfigFile.readable`, `ConfigFile.values`, `ConfigFile.warnings`, `ConfigFile.backups`);
   - o dataclass `ConfigWarning` (`data-model.md: ConfigWarning.kind`, `ConfigWarning.key`, `ConfigWarning.raw`, `ConfigWarning.message`), com o enum `WarningKind` incluindo `no_location`; o `raw` é cortado em 40 caracteres;
@@ -101,9 +101,9 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - `delete()`, `backup_unreadable() -> Path` e `delete_backups() -> int` ([R3](research.md#r3-gravação-atômica-concorrência-e-cópia-de-segurança)).
 
   As falhas de gravação levantam `OSError`, que o `search` traduz. Faz passar T005.
-- [ ] T012 Criar `src/spdf/config/resolve.py`: o enum `ValueSource` e `EffectiveValue` (`data-model.md: EffectiveValue.key`, `.value`, `.source`), com `resolve(key, cli_value, config_file)`. Faz passar T006.
-- [ ] T013 Exportar a API em `src/spdf/config/__init__.py`: `KEYS`, `ConfigKey`, `ValueKind`, `ConfigValueError`, `find_key`, `load_config`, `ConfigFile`, `ConfigWarning`, `WarningKind`, `config_path`, `resolve`, `EffectiveValue` e `ValueSource`. Rodar `lint-imports`.
-- [ ] T014 Criar o esqueleto de `src/spdf/search/config_admin.py` ([R12](research.md#r12-reuso-por-outra-interface)):
+- [X] T012 Criar `src/spdf/config/resolve.py`: o enum `ValueSource` e `EffectiveValue` (`data-model.md: EffectiveValue.key`, `.value`, `.source`), com `resolve(key, cli_value, config_file)`. Faz passar T006.
+- [X] T013 Exportar a API em `src/spdf/config/__init__.py`: `KEYS`, `ConfigKey`, `ValueKind`, `ConfigValueError`, `find_key`, `load_config`, `ConfigFile`, `ConfigWarning`, `WarningKind`, `config_path`, `resolve`, `EffectiveValue` e `ValueSource`. Rodar `lint-imports`.
+- [X] T014 Criar o esqueleto de `src/spdf/search/config_admin.py` ([R12](research.md#r12-reuso-por-outra-interface)):
   - as exceções `ConfigUsageError(ValueError)` e `ConfigFileError(ValueError)`;
   - os dataclasses congelados, campo a campo conforme a seção [Resultados e erros das regras](data-model.md#resultados-e-erros-das-regras-spdfsearchconfig_adminpy):
     - `SettingView` (`data-model.md: SettingView.key`, `SettingView.value`, `SettingView.display`, `SettingView.source`);
