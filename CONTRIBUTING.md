@@ -27,6 +27,25 @@ python -m venv .venv
 
 Dependências novas precisam ter licença compatível com MIT (MIT, BSD, Apache-2.0). GPL e AGPL não são aceitas.
 
+Os testes nunca usam a configuração nem o cache reais: as fixtures `isolated_config` e `isolated_ocr_cache` apontam `SPDF_CONFIG_DIR` e `SPDF_CACHE_DIR` para pastas temporárias.
+
+## Como acrescentar uma chave de configuração
+
+As preferências do `spdf config` são declaradas em [`src/spdf/config/keys.py`](src/spdf/config/keys.py) ([spec 009](specs/009-config/spec.md)). Listagem, `get`, `set`, `reset`, validação, avisos de arquivo inválido e a ordem de prioridade (linha de comando → `config.toml` → padrão) já funcionam para qualquer chave declarada.
+
+1. **Declare a chave** em `KEYS`, com nome `seção.nome` em inglês, tipo (`ValueKind`), padrão, descrição de uma linha e, se houver, a opção de linha de comando que a substitui numa execução. Exemplo da etapa 003:
+
+   ```python
+   ConfigKey("fuzzy.threshold", ValueKind.INT_RANGE, 85,
+             "Similaridade mínima da busca aproximada (0 a 100)", "--fuzzy-threshold",
+             minimum=0, maximum=100),
+   ```
+
+2. **Se houver opção de linha de comando**, leve o valor em vigor até o pipeline como o OCR faz: acrescente o campo ao `ExtractRequest`/`ExtractSettings` e resolva-o em `effective_extract_settings` ([`search/config_admin.py`](src/spdf/search/config_admin.py)) com `resolve(find_key(...), valor_digitado, config_file)`. O CLI só repassa o que foi digitado e preenche o `ExtractOptions`.
+3. **Testes esperados:** o valor padrão passa na própria validação (`tests/unit/config/test_keys.py`), valores fora da faixa são recusados, e a prioridade vale para a nova opção. O teste [`test_extensibility.py`](tests/unit/config/test_extensibility.py) mostra o mínimo com uma chave fictícia.
+
+As regras ficam no `search` (e não no `cli`) para que outra interface, como uma futura janela, use as mesmas funções.
+
 ## Mensagens de commit
 
 Usamos [Conventional Commits](https://www.conventionalcommits.org/), **inteiramente em inglês**:

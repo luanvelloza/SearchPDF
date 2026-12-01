@@ -339,14 +339,14 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 **Independent Test**: uma chave fictícia, declarada só por monkeypatch, funciona em listagem, `get`, `set`, `reset`, validação e prioridade.
 
-- [ ] T049 [P] [US6] Criar `tests/unit/config/test_extensibility.py`. Acrescentar por monkeypatch, em `spdf.config.keys.KEYS`, a chave fictícia `demo.level` (`int_range` de 1 a 9, padrão 5, `cli_option="--demo-level"`) e verificar:
+- [X] T049 [P] [US6] Criar `tests/unit/config/test_extensibility.py`. Acrescentar por monkeypatch, em `spdf.config.keys.KEYS`, a chave fictícia `demo.level` (`int_range` de 1 a 9, padrão 5, `cli_option="--demo-level"`) e verificar:
   - `list_settings()` a mostra;
   - `update_setting("demo.level", "7")` grava em `[demo]`;
   - `"10"` levanta `ConfigUsageError`;
   - `reset_setting` remove a chave;
   - `config.resolve` dá prioridade ao valor da "linha de comando";
   - nenhum outro módulo precisou mudar (o teste não toca em nada além de `KEYS`).
-- [ ] T050 [US6] Documentar "Como acrescentar uma chave de configuração" em `CONTRIBUTING.md`:
+- [X] T050 [US6] Documentar "Como acrescentar uma chave de configuração" em `CONTRIBUTING.md`:
   - declarar em `KEYS`;
   - se houver opção de linha de comando, levar o valor em vigor ao `ExtractOptions`, como o `effective_extract_settings` faz para o OCR;
   - testes esperados.
