@@ -36,6 +36,18 @@
   usam a configuração (`extract`, `check-ocr`, `config`). O `clear-cache` não a lê
   ([research R8](research.md)).
 
+### Session 2026-12-01 (ajustes do `/speckit-analyze`)
+
+- Q: As cópias `.bak` criadas pelo `reset --all` ficam para sempre no perfil? → A: Não. A
+  constituição (Princípio II) exige que arquivos auxiliares possam ser apagados por um comando. A
+  listagem mostra as cópias existentes, e um `reset --all` com o arquivo legível ou ausente apaga a
+  configuração **e** as cópias. Com o arquivo ilegível, ele guarda a nova cópia e avisa que o
+  próximo `reset --all` a apagará.
+- Q: Sem configuração, a mensagem "`<opção>` só pode ser usado junto com `--ocr`" muda? → A: Não.
+  Sem `ocr.enabled`, vale o texto da 0.3.0 (FR-003). Só os casos novos (`--no-ocr`) têm texto novo.
+- Q: E se não houver `%APPDATA%` nem pasta do usuário? → A: A configuração fica indisponível:
+  as buscas seguem com os padrões e um aviso; `set` e `reset` saem com código 1.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Escolher o motor de OCR uma vez só (Priority: P1)
@@ -197,7 +209,11 @@ explicado.
 5. **Given** um arquivo que não pode ser lido, **When** o usuário executa `spdf config reset
    --all`, **Then** o arquivo antigo é preservado com outro nome (`config.toml.bak`, sem
    sobrescrever um `.bak` existente) e todas as chaves voltam ao padrão; a mensagem informa onde
-   ficou a cópia.
+   ficou a cópia e que o próximo `spdf config reset --all` a apagará.
+6. **Given** cópias `.bak` de um `reset --all` anterior e um arquivo legível (ou nenhum arquivo),
+   **When** o usuário executa `spdf config reset --all`, **Then** a configuração e as cópias são
+   apagadas, e a mensagem informa quantas cópias foram removidas. A listagem do `spdf config`
+   mostra as cópias existentes enquanto elas estiverem lá.
 
 ---
 
@@ -248,7 +264,8 @@ de prioridade, sem nenhuma outra alteração.
 - **`--quiet`:** os avisos sobre a configuração continuam aparecendo (uma linha cada), porque
   afetam o resultado.
 - **Variável `%APPDATA%` ausente** (ambiente atípico): usa a pasta de perfil padrão do Windows
-  para dados de aplicativo do usuário; se nem isso existir, segue com os padrões e avisa.
+  para dados de aplicativo do usuário; se nem isso existir, segue com os padrões e avisa, e `set`
+  e `reset` saem com código 1.
 - **Pasta de entrada:** nenhuma operação de configuração lê ou grava qualquer coisa na pasta de
   entrada; a configuração não guarda caminhos de entrada nem termos buscados.
 
@@ -281,7 +298,8 @@ de prioridade, sem nenhuma outra alteração.
   inválido DEVE ser recusado com código 2, uma mensagem com o formato e os valores aceitos, e sem
   alterar o arquivo. Ao gravar, DEVE confirmar o novo valor e o caminho do arquivo.
 - **FR-009**: `spdf config reset <chave>` DEVE voltar a chave ao padrão; `spdf config reset
-  --all` DEVE voltar todas ao padrão, apagando o arquivo de configuração.
+  --all` DEVE voltar todas ao padrão, apagando o arquivo de configuração e as cópias de segurança
+  existentes (exceto no caso do FR-015).
 - **FR-010**: Chave desconhecida em `get`/`set`/`reset` DEVE ser recusada com código 2, sugerindo
   a chave mais parecida e listando as válidas.
 - **FR-011**: Códigos de saída do `spdf config`: `0` sucesso; `1` falha ao ler ou gravar o
@@ -301,7 +319,9 @@ de prioridade, sem nenhuma outra alteração.
   As demais chaves válidas DEVEM valer.
 - **FR-015**: Com o arquivo ilegível, `set` e `reset <chave>` DEVEM ser recusados (código 1) sem
   alterar o arquivo; `reset --all` DEVE preservar o arquivo antigo como cópia de segurança, sem
-  sobrescrever uma cópia já existente, e informar o caminho dela.
+  sobrescrever uma cópia já existente, e informar o caminho dela e que o próximo `reset --all` a
+  apagará. As cópias existentes DEVEM aparecer na listagem do `spdf config` (Princípio II: todo
+  arquivo auxiliar pode ser apagado por um comando do programa).
 - **FR-016**: Os avisos de configuração DEVEM aparecer também com `--quiet` e DEVEM ir para o log
   quando `--log` for usado.
 
@@ -336,7 +356,8 @@ de prioridade, sem nenhuma outra alteração.
   `ocr.enabled`. Informar `--ocr` e `--no-ocr` juntos DEVE ser erro de uso (código 2).
 - **FR-022c**: A regra da 002 "opções `--ocr-*` e `--no-cache` exigem `--ocr`" passa a ser
   "exigem o OCR ligado nessa execução", seja por `--ocr`, seja por `ocr.enabled`. Com `--no-ocr`,
-  essas opções continuam sendo erro de uso.
+  essas opções continuam sendo erro de uso. Com o OCR desligado e sem `ocr.enabled`, a mensagem
+  continua a da 0.3.0 (FR-003).
 - **FR-022d**: Quando o OCR estiver ligado pela configuração (e não por `--ocr`), o resumo DEVE
   dizer isso numa linha, mesmo com `--quiet`, citando `--no-ocr` para desligá-lo naquela execução.
   Se o motor não estiver disponível, a mensagem de recusa DEVE dizer que o OCR veio da configuração

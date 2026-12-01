@@ -67,12 +67,15 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - `save()` grava só as chaves diferentes do padrão e apaga o arquivo quando não sobra nenhuma (FR-004);
   - gravação atômica (SC-008): com `os.replace` falhando por monkeypatch, o arquivo anterior fica idêntico e o `.tmp` é removido;
   - `backup_unreadable()`: cria `config.toml.bak`, depois `config.toml.2.bak` e assim por diante, sem sobrescrever ([R3](research.md#r3-gravação-atômica-concorrência-e-cópia-de-segurança));
+  - `ConfigFile.backups` lista as cópias existentes, e `delete_backups()` apaga todas e devolve quantas eram (`data-model.md: ConfigFile.backups`);
+  - sem `APPDATA` e com `Path.home()` falhando (monkeypatch): `load_config()` devolve `path=None`, os padrões e um aviso `no_location`; `save()` levanta `OSError` (`data-model.md: ConfigFile.path`, `ConfigWarning.kind`);
   - medição do `load_config()` de um arquivo típico abaixo de 50 ms (SC-006).
 - [ ] T006 [P] `tests/unit/config/test_resolve.py`: prioridade `cli` → `config` → `default` (`data-model.md: EffectiveValue.value`, `EffectiveValue.source`), parametrizada com as 8 combinações de presença/ausência e com valor do arquivo inválido (SC-003).
 - [ ] T007 [P] `tests/unit/config/test_keys.py`:
   - os nomes das 6 chaves são únicos e seguem `seção.nome` (`data-model.md: ConfigKey.name`);
   - cada `default` passa na própria validação;
-  - os padrões batem com as constantes existentes: `DEFAULT_ENGINE`, `LIMIT_BYTES`, `ROTATE_CHOICES` e os padrões de `ExtractOptions` (ver a tabela [Chaves iniciais](data-model.md#chaves-iniciais)).
+  - os padrões batem com as constantes existentes: `DEFAULT_ENGINE`, `CACHE_LIMIT_BYTES`, `ROTATE_CHOICES` e os padrões de `ExtractOptions` (ver a tabela [Chaves iniciais](data-model.md#chaves-iniciais));
+  - os nomes antigos `spdf.extraction.ocr.cache.LIMIT_BYTES` e `spdf.cli.app.ROTATE_CHOICES` continuam existindo e são os mesmos objetos do `shared`.
 
 ### Implementação
 
@@ -88,20 +91,26 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - a tupla `KEYS` com as 6 chaves da tabela [Chaves iniciais](data-model.md#chaves-iniciais), com as descrições da listagem do [cli-config.md](contracts/cli-config.md#listagem);
   - `find_key(name) -> ConfigKey | None`.
 
-  Os padrões são importados das constantes existentes. Como o `config` não pode importar `extraction`, `LIMIT_BYTES` e `ROTATE_CHOICES` passam a morar em `spdf.shared` e são reexportados pelos módulos atuais (`extraction/ocr/cache.py` e `cli/app.py`). Faz passar T007.
+  Os padrões são importados do `shared`. Antes, mover as constantes conforme o [data-model](data-model.md#chaves-iniciais) ("Constantes que mudam de lugar"): `CACHE_LIMIT_BYTES` e `ROTATE_CHOICES` em `src/spdf/shared/ocr.py`, exportados em `src/spdf/shared/__init__.py`; `src/spdf/extraction/ocr/cache.py` passa a ter `LIMIT_BYTES = CACHE_LIMIT_BYTES` e `src/spdf/cli/app.py` importa `ROTATE_CHOICES` do `shared`. Faz passar T007.
 - [ ] T011 Criar `src/spdf/config/store.py`, que depende de T008, T009 e T010:
   - `config_dir()` e `config_path()`;
-  - os dataclasses `ConfigFile` e `ConfigWarning`, com o enum `WarningKind` (`data-model.md: ConfigFile.*`, `ConfigWarning.*`);
-  - `load_config() -> ConfigFile`, com a leitura tolerante;
-  - `save(values: dict)`: gravação atômica (temporário na mesma pasta + `fsync` + `os.replace`); cria a pasta se preciso; apaga o arquivo se não houver chaves;
-  - `delete()` e `backup_unreadable() -> Path`.
+  - o dataclass `ConfigFile` (`data-model.md: ConfigFile.path`, `ConfigFile.exists`, `ConfigFile.readable`, `ConfigFile.values`, `ConfigFile.warnings`, `ConfigFile.backups`);
+  - o dataclass `ConfigWarning` (`data-model.md: ConfigWarning.kind`, `ConfigWarning.key`, `ConfigWarning.raw`, `ConfigWarning.message`), com o enum `WarningKind` incluindo `no_location`; o `raw` é cortado em 40 caracteres;
+  - `load_config() -> ConfigFile`, com a leitura tolerante; sem pasta de configuração, `path=None` e aviso `no_location` ([R1](research.md#r1-local-do-arquivo));
+  - `save(values: dict)`: gravação atômica (temporário na mesma pasta + `fsync` + `os.replace`); cria a pasta se preciso; apaga o arquivo se não houver chaves; sem pasta de configuração, levanta `OSError`;
+  - `delete()`, `backup_unreadable() -> Path` e `delete_backups() -> int` ([R3](research.md#r3-gravação-atômica-concorrência-e-cópia-de-segurança)).
 
   As falhas de gravação levantam `OSError`, que o `search` traduz. Faz passar T005.
 - [ ] T012 Criar `src/spdf/config/resolve.py`: o enum `ValueSource` e `EffectiveValue` (`data-model.md: EffectiveValue.key`, `.value`, `.source`), com `resolve(key, cli_value, config_file)`. Faz passar T006.
 - [ ] T013 Exportar a API em `src/spdf/config/__init__.py`: `KEYS`, `ConfigKey`, `ValueKind`, `ConfigValueError`, `find_key`, `load_config`, `ConfigFile`, `ConfigWarning`, `WarningKind`, `config_path`, `resolve`, `EffectiveValue` e `ValueSource`. Rodar `lint-imports`.
 - [ ] T014 Criar o esqueleto de `src/spdf/search/config_admin.py` ([R12](research.md#r12-reuso-por-outra-interface)):
   - as exceções `ConfigUsageError(ValueError)` e `ConfigFileError(ValueError)`;
-  - os dataclasses `SettingView`, `SettingsListing`, `UpdateOutcome`, `ExtractRequest` e `ExtractSettings` (ver a seção [Resultados e erros das regras](data-model.md#resultados-e-erros-das-regras-spdfsearchconfig_adminpy));
+  - os dataclasses congelados, campo a campo conforme a seção [Resultados e erros das regras](data-model.md#resultados-e-erros-das-regras-spdfsearchconfig_adminpy):
+    - `SettingView` (`data-model.md: SettingView.key`, `SettingView.value`, `SettingView.display`, `SettingView.source`);
+    - `SettingsListing` (`data-model.md: SettingsListing.settings`, `SettingsListing.path`, `SettingsListing.file_exists`, `SettingsListing.warnings`, `SettingsListing.backups`);
+    - `UpdateOutcome` (`data-model.md: UpdateOutcome.key`, `UpdateOutcome.value`, `UpdateOutcome.display`, `UpdateOutcome.back_to_default`, `UpdateOutcome.path`, `UpdateOutcome.warnings`, `UpdateOutcome.backup`, `UpdateOutcome.removed_backups`);
+    - `ExtractRequest` (`data-model.md: ExtractRequest.ocr`, `ExtractRequest.no_ocr`, `ExtractRequest.engine`, `ExtractRequest.dpi`, `ExtractRequest.rotate`, `ExtractRequest.min_chars`, `ExtractRequest.ocr_force`, `ExtractRequest.no_cache`), com `None` significando "não informado";
+    - `ExtractSettings` (`data-model.md: ExtractSettings.ocr`, `ExtractSettings.ocr_source`, `ExtractSettings.engine`, `ExtractSettings.engine_source`, `ExtractSettings.dpi`, `ExtractSettings.rotate`, `ExtractSettings.min_chars`, `ExtractSettings.cache_limit`, `ExtractSettings.warnings`);
   - o helper interno `_key_or_usage_error(name)`: chave desconhecida vira `ConfigUsageError` com a sugestão do `difflib` e a lista das chaves (FR-010).
 
   Exportar em `src/spdf/search/__init__.py`. Nenhuma função imprime ou encerra o programa.
@@ -149,9 +158,9 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - `ocr_status(default_engine, limit)` repassa o motor padrão ao `engine_statuses`;
   - o `validate_ocr(options)` acrescenta à mensagem de recusa a orientação "escolhido na configuração (`ocr.engine`)..." quando `options.ocr_engine_source == "config"`, com o texto do [cli-ocr-config.md](contracts/cli-ocr-config.md).
 - [ ] T022 [US1] Em `src/spdf/search/config_admin.py`, implementar:
-  - `get_setting(name) -> SettingView`;
-  - `update_setting(name, raw) -> UpdateOutcome`: valida pelo tipo com `ConfigValueError` → `ConfigUsageError`; para `engine_name`, confere `installed_engine_names()` e o `check()`, que pode gerar aviso; relê o arquivo antes de gravar; `OSError` vira `ConfigFileError`;
-  - `effective_extract_settings(request) -> ExtractSettings`, por enquanto só com o motor, usando `config.resolve`.
+  - `get_setting(name) -> SettingView` (`data-model.md: SettingView.display`, `SettingView.source`);
+  - `update_setting(name, raw) -> UpdateOutcome`: valida pelo tipo com `ConfigValueError` → `ConfigUsageError`; para `engine_name`, confere `installed_engine_names()` e o `check()`, que pode gerar aviso em `UpdateOutcome.warnings`; gravar o padrão dá `UpdateOutcome.back_to_default` verdadeiro (`data-model.md: UpdateOutcome.value`, `UpdateOutcome.display`, `UpdateOutcome.back_to_default`, `UpdateOutcome.path`, `UpdateOutcome.warnings`); relê o arquivo antes de gravar; `OSError` vira `ConfigFileError`;
+  - `effective_extract_settings(request) -> ExtractSettings`, por enquanto só com o motor, usando `config.resolve` (`data-model.md: ExtractRequest.engine`, `ExtractSettings.engine`, `ExtractSettings.engine_source`).
 
   Faz passar T015 e T016.
 - [ ] T023 [US1] Criar `src/spdf/cli/config_cmd.py`:
@@ -183,17 +192,24 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - com uma chave gravada, ela aparece com `source=config`;
   - `reset_setting("ocr.engine")` remove a chave;
   - `reset_all()` apaga o arquivo;
+  - com cópias `config.toml.bak` e `config.toml.2.bak` na pasta, `list_settings().backups` as mostra e `reset_all()` as apaga, com `removed_backups == 2`;
   - `reset_setting` de chave desconhecida levanta `ConfigUsageError`.
 - [ ] T026 [P] [US2] Em `tests/integration/test_config_cli.py`:
   - `spdf config` sem arquivo mostra todas como `padrão` e "ainda não existe";
   - depois de um `set`, a linha aparece como `alterado`, com o caminho no rodapé (layout do [cli-config.md](contracts/cli-config.md#listagem));
   - `reset ocr.engine` e `reset --all` saem com 0 e imprimem as confirmações;
+  - com uma cópia `.bak` na pasta, `spdf config` mostra a linha "Cópias de segurança" e `reset --all` informa "1 cópia de segurança removida";
   - `reset` sem argumentos e `reset ocr.engine --all` saem com 2.
 
 ### Implementação
 
-- [ ] T027 [US2] Em `src/spdf/search/config_admin.py`, implementar `list_settings()`, `reset_setting(name)` e `reset_all()`, este último ainda sem o caso do arquivo ilegível. Faz passar T025.
-- [ ] T028 [US2] Em `src/spdf/cli/config_cmd.py`, implementar a listagem (callback sem subcomando) e `reset [<chave>] [--all]`, com as validações de uso. Faz passar T026.
+- [ ] T027 [US2] Em `src/spdf/search/config_admin.py`, implementar:
+  - `list_settings()` (`data-model.md: SettingsListing.settings`, `SettingsListing.path`, `SettingsListing.file_exists`, `SettingsListing.backups`);
+  - `reset_setting(name)`;
+  - `reset_all()`, ainda sem o caso do arquivo ilegível: apaga o arquivo e as cópias `.bak` existentes, devolvendo `UpdateOutcome.removed_backups` (`data-model.md: UpdateOutcome.key`, `UpdateOutcome.removed_backups`).
+
+  Faz passar T025.
+- [ ] T028 [US2] Em `src/spdf/cli/config_cmd.py`, implementar a listagem (callback sem subcomando), com a linha "Cópias de segurança" quando houver, e `reset [<chave>] [--all]`, com as validações de uso e a contagem de cópias removidas ([cli-config.md](contracts/cli-config.md)). Faz passar T026.
 
 **Checkpoint**: US1 + US2 = um `spdf config` completo para a chave do motor (C1, C2 e C14 sem arquivo ilegível).
 
@@ -213,16 +229,16 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - `effective_extract_settings` devolve `ExtractSettings.cache_limit` vindo da configuração (`data-model.md: ExtractSettings.cache_limit`);
   - `50MB` levanta `ConfigUsageError`.
 - [ ] T031 [P] [US3] Em `tests/integration/test_extract_config.py`:
-  - com `cache_max = "100MB"` escrito e um cache de mais de 100 MB (gerado com o helper existente de cache inflado, ou com entradas sintéticas), `spdf e ... --ocr` termina com o cache ≤ 100 MB;
+  - com `cache_max = "100MB"` escrito e um cache de mais de 100 MB, `spdf e ... --ocr` termina com o cache ≤ 100 MB. Não há helper pronto: gerar o cache na pasta do `SPDF_CACHE_DIR` com `OcrCache.put` e textos sintéticos grandes (ex.: 120 entradas de ~1 MB), seguindo o modelo do `enforce_limit` em `tests/unit/extraction/ocr/test_cache.py`;
   - `spdf check-ocr` mostra "de 100,0 MB".
 
 ### Implementação
 
-- [ ] T032 [US3] Em `src/spdf/extraction/ocr/cache.py`, implementar `stats(limit_bytes: int = LIMIT_BYTES)`. Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_cache_limit`, com padrão `1 << 30` (`data-model.md: ExtractOptions.ocr_cache_limit`). Faz passar T029.
+- [ ] T032 [US3] Em `src/spdf/extraction/ocr/cache.py`, implementar `stats(limit_bytes: int = LIMIT_BYTES)`, que preenche `CacheStats.limit_bytes` com o teto recebido (`data-model.md: CacheStats.limit_bytes`). Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_cache_limit`, com padrão `1 << 30` (`data-model.md: ExtractOptions.ocr_cache_limit`). Faz passar T029.
 - [ ] T033 [US3] Em `src/spdf/search/extract_pipeline.py`, fazer o `_enforce_cache_limit` usar `options.ocr_cache_limit`. Em `src/spdf/search/ocr_admin.py`, criar `ocr_cache_usage() -> int` e fazer o `ocr_status` repassar o teto ao `stats`.
 - [ ] T034 [US3] Em `src/spdf/search/config_admin.py`:
-  - o aviso de excesso no `update_setting` de `ocr.cache_max`;
-  - `cache_limit` no `effective_extract_settings`.
+  - o aviso de excesso no `update_setting` de `ocr.cache_max`, em `UpdateOutcome.warnings` (`data-model.md: UpdateOutcome.warnings`);
+  - `cache_limit` no `effective_extract_settings` (`data-model.md: ExtractSettings.cache_limit`).
 
   Em `src/spdf/cli/app.py`, repassar `ExtractOptions.ocr_cache_limit` e o teto ao `check-ocr`. Faz passar T030 e T031.
 
@@ -240,7 +256,7 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 - [ ] T035 [P] [US4] Em `tests/unit/search/test_config_admin.py`, o `effective_extract_settings`, parametrizado com as 5 linhas da tabela do [R4](research.md#r4-onde-a-prioridade-é-resolvida) (`data-model.md: ExtractRequest.ocr`, `.no_ocr`, `.ocr_force`, `.no_cache`; `ExtractSettings.ocr`, `.ocr_source`):
   - OCR ligado ou desligado e a origem (`cli`/`config`) em cada linha;
-  - `ConfigUsageError` com as mensagens do [cli-ocr-config.md](contracts/cli-ocr-config.md) para `--ocr --no-ocr`, `--ocr-*`/`--no-cache` com OCR desligado e `--ocr-*` com `--no-ocr`;
+  - `ConfigUsageError` com as mensagens do [cli-ocr-config.md](contracts/cli-ocr-config.md) para `--ocr --no-ocr`, `--ocr-*`/`--no-cache` com OCR desligado (texto idêntico ao da 0.3.0) e `--ocr-*` com `--no-ocr`;
   - chaves gravadas nunca disparam erro;
   - `dpi`, `rotate` e `min_chars` seguem a prioridade (`data-model.md: ExtractSettings.dpi`, `.rotate`, `.min_chars`).
 - [ ] T036 [P] [US4] Em `tests/unit/report/test_console_config.py`, verificar a linha `ℹ OCR ligado pela configuração ...` do contrato quando `RunReport.ocr_from_config` é verdadeiro, também com `Verbosity.QUIET`, e a ausência da linha quando é falso (`data-model.md: RunReport.ocr_from_config`).
@@ -258,14 +274,14 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 ### Implementação
 
 - [ ] T039 [US4] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_source` (`data-model.md: ExtractOptions.ocr_source`) e `RunReport.ocr_from_config` (`data-model.md: RunReport.ocr_from_config`). Em `src/spdf/search/extract_pipeline.py`, preencher `RunReport.ocr_from_config` a partir de `options.ocr_source == "config"`; o agregador em `src/spdf/report/console.py` também recebe o campo.
-- [ ] T040 [US4] Em `src/spdf/search/config_admin.py`, completar o `effective_extract_settings` com a tabela do R4, as chaves `dpi`, `rotate` e `min_chars` e as mensagens de uso. Em `src/spdf/search/ocr_admin.py`, acrescentar à recusa do `validate_ocr` a linha sobre `ocr.enabled` quando `options.ocr_source == "config"`. Faz passar T035.
+- [ ] T040 [US4] Em `src/spdf/search/config_admin.py`, completar o `effective_extract_settings` com a tabela do R4 (`data-model.md: ExtractRequest.ocr`, `ExtractRequest.no_ocr`, `ExtractRequest.dpi`, `ExtractRequest.rotate`, `ExtractRequest.min_chars`, `ExtractRequest.ocr_force`, `ExtractRequest.no_cache`; `ExtractSettings.ocr`, `ExtractSettings.ocr_source`, `ExtractSettings.dpi`, `ExtractSettings.rotate`, `ExtractSettings.min_chars`) e as mensagens de uso do [cli-ocr-config.md](contracts/cli-ocr-config.md). Com o OCR desligado e sem `ocr.enabled`, a mensagem é a da 0.3.0 (`<opção> só pode ser usado junto com --ocr.`). Em `src/spdf/search/ocr_admin.py`, acrescentar à recusa do `validate_ocr` a linha sobre `ocr.enabled` quando `options.ocr_source == "config"`. Faz passar T035.
 - [ ] T041 [US4] Em `src/spdf/report/console.py`, imprimir a linha `ℹ OCR ligado pela configuração ...` antes da linha do OCR, também em `QUIET`. Faz passar T036.
 - [ ] T042 [US4] Em `src/spdf/cli/app.py`:
   - criar a opção `--no-ocr`;
   - substituir o `_validate_ocr_flags` e as validações de faixa duplicadas pelo `effective_extract_settings`, cujo `ConfigUsageError` vira código 2;
   - preencher `ExtractOptions.ocr`, `.ocr_source`, `.ocr_dpi`, `.ocr_rotate` e `.ocr_min_chars` com os valores em vigor.
 
-  Faz passar T037 e T038 e mantém verdes os testes da 002 (`test_extract_ocr*.py`), ajustando só a mensagem "só pode ser usado junto com --ocr" para o novo texto do contrato.
+  Faz passar T037 e T038 e mantém verdes, **sem alteração**, os testes da 002 (`test_extract_ocr*.py`), inclusive a mensagem "só pode ser usado junto com --ocr" (FR-003).
 
 **Checkpoint**: C6 a C10 do quickstart.
 
@@ -281,7 +297,8 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 - [ ] T043 [P] [US5] Em `tests/unit/search/test_config_admin.py`:
   - com arquivo ilegível, `update_setting` e `reset_setting` levantam `ConfigFileError` sem alterar o arquivo (FR-015);
-  - `reset_all()` devolve `UpdateOutcome.backup` com o caminho `.bak` (`data-model.md: UpdateOutcome.backup`);
+  - com arquivo ilegível, `reset_all()` devolve `UpdateOutcome.backup` com o caminho `.bak` e `removed_backups == 0`, mantendo as cópias anteriores (`data-model.md: UpdateOutcome.backup`, `UpdateOutcome.removed_backups`);
+  - sem pasta de configuração (monkeypatch como no T005), `update_setting` e `reset_all` levantam `ConfigFileError`;
   - `OSError` na gravação vira `ConfigFileError`;
   - `ExtractSettings.warnings` traz os avisos da leitura (`data-model.md: ExtractSettings.warnings`).
 - [ ] T044 [P] [US5] Em `tests/integration/test_extract_config.py`:
@@ -292,15 +309,15 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 - [ ] T045 [P] [US5] Em `tests/integration/test_config_cli.py`:
   - com `[ocr`, `spdf config` lista os padrões com o aviso no fim;
   - `set ocr.dpi 400` sai com 1 e o arquivo fica idêntico;
-  - `reset --all` sai com 0, informa `config.toml.bak` e um segundo ciclo cria `config.toml.2.bak`;
+  - `reset --all` sai com 0, informa `config.toml.bak` e que o próximo `reset --all` apaga as cópias; um segundo ciclo com arquivo ilegível cria `config.toml.2.bak`; um `reset --all` final, sem arquivo, informa "2 cópias de segurança removidas" e a pasta fica vazia;
   - com a pasta de configuração sem permissão de escrita (pulado se não der para simular), `set` sai com 1.
 
 ### Implementação
 
 - [ ] T046 [US5] Em `src/spdf/search/config_admin.py`:
-  - recusa com `ConfigFileError` quando `ConfigFile.readable` é falso no `update_setting`/`reset_setting`;
-  - `reset_all()` com `backup_unreadable()`;
-  - repasse dos avisos em `SettingsListing.warnings` e `ExtractSettings.warnings`.
+  - recusa com `ConfigFileError` quando `ConfigFile.readable` é falso no `update_setting`/`reset_setting` (`data-model.md: ConfigFile.readable`), ou quando `ConfigFile.path` é `None` (`data-model.md: ConfigFile.path`);
+  - `reset_all()` com arquivo ilegível: `backup_unreadable()` sem apagar as cópias anteriores, preenchendo `UpdateOutcome.backup` (`data-model.md: UpdateOutcome.backup`);
+  - repasse dos avisos em `SettingsListing.warnings` e `ExtractSettings.warnings` (`data-model.md: SettingsListing.warnings`, `ExtractSettings.warnings`).
 
   Faz passar T043.
 - [ ] T047 [US5] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.config_warnings` (`data-model.md: ExtractOptions.config_warnings`). Em `src/spdf/search/extract_pipeline.py`, gravar cada aviso no log como `config-warning <mensagem>` logo depois de abrir o log.
@@ -308,7 +325,7 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - imprimir os avisos no stderr com `⚠ Configuração:`, antes de qualquer outra saída e também com `-q`;
   - no `spdf config`, só no fim da listagem;
   - repassar `config_warnings` ao `ExtractOptions`;
-  - no `reset --all`, imprimir o caminho da cópia.
+  - no `reset --all`, imprimir o caminho da cópia e a frase "O próximo spdf config reset --all apaga as cópias."
 
   Faz passar T044 e T045.
 
@@ -357,6 +374,7 @@ description: "Task list for feature 009 — permanent configuration (spdf config
   - entrada em `CHANGELOG.md` (Added: `spdf config`, chaves, `--no-ocr`; Changed: opções `--ocr-*` exigem o OCR ligado, `check-ocr` mostra o motor e o teto em vigor).
 - [ ] T056 Auditoria dos Princípios I e II:
   - busca em `src/spdf/config/` e `src/spdf/search/config_admin.py` por gravações (`open(` w/x/a, `os.replace`, `mkdir`, `remove`), confirmando que todas ficam dentro de `config_dir()`;
+  - confirmar que todo arquivo criado na pasta de configuração (`config.toml`, temporários e cópias `.bak`) é apagado por `spdf config reset --all` (Princípio II);
   - confirmar que o arquivo não guarda termos nem caminhos (FR-025).
 
   Registrar em `specs/009-config/checklists/validation.md`.

@@ -16,17 +16,17 @@ O teto do cache não tem opção de linha de comando: `ocr.cache_max` → 1 GB.
 
 ## Validação antes de começar (código 2, nada é criado)
 
-A regra da 002 "`<opção>` só pode ser usado junto com `--ocr`" muda para "**com o OCR ligado**" (FR-022c):
+A regra da 002 "`<opção>` só pode ser usado junto com `--ocr`" passa a valer "**com o OCR ligado**" (FR-022c). Sem `ocr.enabled`, a mensagem é a mesma da 0.3.0 (FR-003):
 
 | Condição | Mensagem (essência) |
 |---|---|
 | `--ocr` e `--no-ocr` juntos | `--ocr e --no-ocr não podem ser usados juntos.` |
-| `--ocr-*` ou `--no-cache` com OCR desligado (sem `--ocr` e sem `ocr.enabled`) | `<opção> só pode ser usado com o OCR ligado (--ocr).` |
+| `--ocr-*` ou `--no-cache` com OCR desligado (sem `--ocr` e sem `ocr.enabled`) | `<opção> só pode ser usado junto com --ocr.` (texto da 0.3.0, sem mudança) |
 | `--ocr-*` ou `--no-cache` com `--no-ocr` | `<opção> não pode ser usado com --no-ocr.` |
 | Motor da configuração indisponível (não instalado, não pronto ou incompatível) | Mensagem da 002 + `O motor foi escolhido na configuração (ocr.engine). Para mudar: spdf config set ocr.engine <nome>, ou use --ocr-engine nesta busca.` |
 | OCR ligado pela configuração e motor indisponível | A linha acima + `O OCR foi ligado pela configuração (ocr.enabled). Para buscar sem OCR: --no-ocr, ou spdf config reset ocr.enabled.` |
 
-Valores **gravados** nunca disparam "só pode ser usado com o OCR ligado".
+Valores **gravados** nunca disparam "só pode ser usado junto com `--ocr`".
 
 ## Saídas no console (acréscimos)
 

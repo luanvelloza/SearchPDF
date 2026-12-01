@@ -38,6 +38,8 @@ Comportamento derivado do `kind` (sem código por chave):
 
 Os padrões vêm das constantes que já existem (`DEFAULT_ENGINE`, `LIMIT_BYTES`, `ROTATE_CHOICES` e os padrões do `ExtractOptions`). Um teste garante que os dois lugares concordam.
 
+**Constantes que mudam de lugar:** como o `config` só pode importar `shared`, `LIMIT_BYTES` (hoje em `extraction/ocr/cache.py`) e `ROTATE_CHOICES` (hoje em `cli/app.py`) passam para `spdf/shared/ocr.py`, como `CACHE_LIMIT_BYTES` e `ROTATE_CHOICES`. Os módulos atuais continuam expondo os nomes antigos, importando-os do `shared`.
+
 ---
 
 ## ConfigFile (`spdf/config/store.py`)
@@ -46,21 +48,23 @@ O resultado de ler o arquivo uma vez.
 
 | Campo | Tipo | Regra |
 |---|---|---|
-| `path` | `Path` | `config_dir() / "config.toml"` ([R1](research.md#r1-local-do-arquivo)) |
+| `path` | `Path \| None` | `config_dir() / "config.toml"` ([R1](research.md#r1-local-do-arquivo)); `None` quando nem `APPDATA` nem a pasta do usuário existem |
 | `exists` | `bool` | O arquivo existe |
 | `readable` | `bool` | `False` se o TOML for inválido, não for UTF-8 ou não puder ser aberto |
 | `values` | `dict[str, value]` | Só as chaves **conhecidas e válidas** gravadas |
 | `warnings` | `tuple[ConfigWarning, ...]` | Na ordem em que aparecem no arquivo |
+| `backups` | `tuple[Path, ...]` | Cópias `config.toml.bak` e `config.toml.N.bak` existentes na pasta, em ordem ([R3](research.md#r3-gravação-atômica-concorrência-e-cópia-de-segurança)) |
 
 Estados:
 
 ```
 ausente ──set──▶ válido ◀──set/reset <chave>──▶ válido
    ▲               │
-   └──reset --all──┘   (apaga o arquivo)
+   └──reset --all──┘   (apaga o arquivo e as cópias .bak)
 
 ilegível ──set / reset <chave>──▶ recusado, código 1 (arquivo intacto)
-ilegível ──reset --all──▶ cópia config.toml[.N].bak + ausente
+ilegível ──reset --all──▶ cópia config.toml[.N].bak + ausente  (o próximo reset --all apaga as cópias)
+indisponível (sem pasta) ──set / reset──▶ recusado, código 1
 ```
 
 - **Arquivo vazio:** `exists=True`, `readable=True`, `values={}`, sem avisos.
@@ -72,7 +76,7 @@ ilegível ──reset --all──▶ cópia config.toml[.N].bak + ausente
 
 | Campo | Tipo | Regra |
 |---|---|---|
-| `kind` | `WarningKind` | `unreadable`, `unknown_key`, `invalid_value` |
+| `kind` | `WarningKind` | `unreadable`, `unknown_key`, `invalid_value`, `no_location` (sem pasta de configuração) |
 | `key` | `str \| None` | Nome completo (`ocr.dpi`) ou da seção desconhecida |
 | `raw` | `str \| None` | O valor encontrado, como texto (cortado em 40 caracteres) |
 | `message` | `str` | Uma linha em português, com o caminho do arquivo quando `unreadable` |
@@ -100,8 +104,8 @@ Usados por qualquer interface ([R12](research.md#r12-reuso-por-outra-interface))
 | Entidade | Campos | Uso |
 |---|---|---|
 | `SettingView` | `key: ConfigKey`, `value`, `display: str`, `source: ValueSource` | Uma linha de `list_settings()` |
-| `SettingsListing` | `settings: tuple[SettingView, ...]`, `path: Path`, `file_exists: bool`, `warnings: tuple[ConfigWarning, ...]` | Resultado de `list_settings()` |
-| `UpdateOutcome` | `key: ConfigKey \| None`, `value`, `display: str`, `back_to_default: bool`, `path: Path`, `warnings: tuple[str, ...]`, `backup: Path \| None` | Resultado de `update_setting`, `reset_setting` e `reset_all` (`key` é `None` e `backup` pode vir preenchido só no `reset_all`) |
+| `SettingsListing` | `settings: tuple[SettingView, ...]`, `path: Path \| None`, `file_exists: bool`, `warnings: tuple[ConfigWarning, ...]`, `backups: tuple[Path, ...]` | Resultado de `list_settings()`; `backups` vem de `ConfigFile.backups` |
+| `UpdateOutcome` | `key: ConfigKey \| None`, `value`, `display: str`, `back_to_default: bool`, `path: Path`, `warnings: tuple[str, ...]`, `backup: Path \| None`, `removed_backups: int` | Resultado de `update_setting`, `reset_setting` e `reset_all`. Só no `reset_all`: `key` é `None`; `backup` vem preenchido quando o arquivo era ilegível; `removed_backups` conta as cópias apagadas quando o arquivo era legível ou ausente (senão, 0) |
 | `ExtractRequest` | `ocr: bool`, `no_ocr: bool`, `engine`, `dpi`, `rotate`, `min_chars` (`None` = não informado), `ocr_force: bool`, `no_cache: bool` | O que o usuário pediu nesta execução |
 | `ExtractSettings` | `ocr: bool`, `ocr_source: str \| None`, `engine: str`, `engine_source: ValueSource`, `dpi`, `rotate`, `min_chars`, `cache_limit: int`, `warnings: tuple[ConfigWarning, ...]` | Resultado de `effective_extract_settings(request)`; o CLI monta o `ExtractOptions` com ele |
 | `ConfigUsageError` | `message: str` | Chave desconhecida, valor inválido, motor não instalado, combinação inválida de opções → código 2 no CLI |

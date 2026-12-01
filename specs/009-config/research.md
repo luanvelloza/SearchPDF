@@ -10,6 +10,7 @@ Sondagens executadas em 2026-12-01 no `.venv` do projeto (Windows 11, Python 3.1
 
 **Decisão:** `%APPDATA%\spdf\config.toml`.
 - Se `APPDATA` não existir, usa `~\AppData\Roaming\spdf`.
+- Se nem a pasta do usuário puder ser determinada (`Path.home()` falha), a configuração fica **indisponível**: a leitura devolve os padrões com um aviso `no_location`, e `set`/`reset` levantam `ConfigFileError` (código 1).
 - A variável `SPDF_CONFIG_DIR` troca a pasta, **só para testes e diagnóstico**. Ela segue o modelo do `SPDF_CACHE_DIR` da 002.
 - `SPDF_CONFIG_DIR` não é uma camada de prioridade de valores: a spec exclui variáveis de ambiente como fonte de valores, e esta só muda **onde** fica o arquivo.
 
@@ -52,6 +53,8 @@ Sondagens executadas em 2026-12-01 no `.venv` do projeto (Windows 11, Python 3.1
 - **Gravação:** num arquivo temporário na mesma pasta (`config.toml.<pid>.tmp`), seguido de `flush` + `os.fsync` e de `os.replace` para `config.toml`. Se algo falhar, o temporário é apagado e o arquivo anterior fica intacto.
 - **Concorrência:** cada `set`/`reset` relê o arquivo, aplica a mudança e grava. Duas gravações simultâneas resultam na última vencendo (spec), nunca num arquivo misturado, porque o `os.replace` é atômico no mesmo volume.
 - **Cópia do `reset --all` com arquivo ilegível:** `os.replace` para `config.toml.bak`; se esse nome existir, usa `config.toml.2.bak`, `config.toml.3.bak` e assim por diante. Nunca sobrescreve.
+- **Limpeza das cópias (Princípio II):** um `reset --all` com o arquivo legível ou ausente apaga o arquivo **e** todas as cópias (`config.toml.bak` e `config.toml.N.bak`). Com o arquivo ilegível, ele só cria a nova cópia e avisa que o próximo `reset --all` a apagará. A listagem do `spdf config` mostra as cópias existentes, para que nenhuma fique esquecida.
+  - Assim, todo arquivo que o `spdf` cria na pasta de configuração pode ser apagado por um comando do próprio programa, como pede a constituição.
 
 **Justificativa:** é o padrão já usado no projeto para nunca deixar um arquivo pela metade, e não exige trava.
 
@@ -177,7 +180,8 @@ Os tipos são reaproveitados:
   - leitura com arquivo ausente, vazio, ilegível, não UTF-8, com chave ou seção desconhecida, com tipo errado e com seção que não é tabela (SC-002);
   - prioridade em todas as combinações (SC-003, parametrizado);
   - gravação atômica com `os.replace` falhando por monkeypatch (SC-008);
-  - nomes da cópia de segurança.
+  - nomes da cópia de segurança e limpeza das cópias pelo `reset --all`;
+  - pasta de configuração indisponível (`Path.home()` falhando por monkeypatch).
 - **Chave fictícia (SC-005):** declarada por monkeypatch na tupla `KEYS`. O teste verifica listagem, `get`, `set`, `reset`, recusa de valor inválido e prioridade.
 - **Integração (`tests/integration/test_config_cli.py`, `test_extract_config.py`):**
   - `spdf config` de ponta a ponta;

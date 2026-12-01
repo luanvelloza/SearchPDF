@@ -55,7 +55,7 @@ Constituição **2.2.1**.
 | Princípio / Restrição | Como o plano atende | Pré | Pós |
 |---|---|---|---|
 | **I. Entrada somente leitura** | A configuração só é gravada pelo `spdf config`, que não recebe pasta de entrada; o `extract` só **lê** o arquivo. O arquivo fica no perfil e não guarda caminhos nem termos (FR-025). A fixture de integridade continua em todos os testes com entrada | ✅ | ✅ |
-| **II. 100% local** | O arquivo é local, sem dados pessoais. `%APPDATA%` pode acompanhar um perfil móvel corporativo; o que viaja são só preferências, e o texto do OCR continua em `%LOCALAPPDATA%`. Pode ser apagado por comando (`spdf config reset --all`) | ✅ | ✅ |
+| **II. 100% local** | O arquivo é local, sem dados pessoais. `%APPDATA%` pode acompanhar um perfil móvel corporativo; o que viaja são só preferências, e o texto do OCR continua em `%LOCALAPPDATA%`. Pode ser apagado por comando: `spdf config reset --all` apaga o arquivo e as cópias `.bak`, que aparecem na listagem (ajuste do `/speckit-analyze`) | ✅ | ✅ |
 | **III. Nada em silêncio** | Arquivo ilegível, chave desconhecida e valor inválido geram aviso, também com `--quiet` e no log. O resumo diz quando o OCR foi ligado pela configuração. Um motor gravado e indisponível é **recusado**, nunca trocado em silêncio ([R7](research.md#r7-ocrengine-motor-não-instalado)) | ✅ | ✅ |
 | **IV. Núcleo enxuto, OCR opcional** | O padrão do programa continua **OCR desligado**. `ocr.enabled = sim` é uma ativação explícita do usuário (como digitar `--ocr`), visível no resumo e desfeita com `--no-ocr` ou `reset`. Nenhuma dependência nova | ✅ | ✅ |
 | **V. Windows em primeiro lugar** | Local padrão do Windows para preferências (`%APPDATA%`), com alternativa se a variável faltar; caminhos via `pathlib` | ✅ | ✅ |
@@ -100,6 +100,7 @@ src/spdf/
 │   ├── store.py                    #   local do arquivo, leitura tolerante + avisos, gravação atômica, cópia .bak
 │   ├── toml_writer.py              #   gravador TOML mínimo (tabelas de um nível)
 │   └── resolve.py                  #   EffectiveValue, prioridade cli → arquivo → padrão
+├── shared/ocr.py                   # + CACHE_LIMIT_BYTES e ROTATE_CHOICES, movidos para cá (o config só importa shared)
 ├── shared/contracts.py             # ExtractOptions: ocr_source, ocr_engine_source, ocr_cache_limit,
 │                                   #   config_warnings; RunReport: ocr_from_config
 ├── extraction/ocr/
