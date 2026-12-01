@@ -9,6 +9,9 @@ from spdf.search.config_admin import (
     SettingsListing,
     SettingView,
     UpdateOutcome,
+    effective_extract_settings,
+    get_setting,
+    update_setting,
 )
 from spdf.search.extract_pipeline import run_extract
 from spdf.search.ocr_admin import clear_ocr_cache, ocr_status, validate_ocr
@@ -32,8 +35,11 @@ __all__ = [
     "SettingsListing",
     "UpdateOutcome",
     "clear_ocr_cache",
+    "effective_extract_settings",
+    "get_setting",
     "ocr_status",
     "run_extract",
+    "update_setting",
     "validate_ocr",
     "validate_target",
 ]

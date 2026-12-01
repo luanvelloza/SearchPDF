@@ -127,23 +127,23 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Testes
 
-- [ ] T015 [P] [US1] Em `tests/unit/search/test_config_admin.py`, testar o `update_setting`:
+- [X] T015 [P] [US1] Em `tests/unit/search/test_config_admin.py`, testar o `update_setting`:
   - `update_setting("ocr.engine", "rapidocr")` grava e devolve `UpdateOutcome` (`data-model.md: UpdateOutcome.value`, `.display`, `.path`);
   - motor não instalado (`xyz`) levanta `ConfigUsageError` com "Disponíveis: ...";
   - motor instalado mas não pronto (motor falso com `check()` falhando, por monkeypatch no registro) é gravado, com o aviso em `UpdateOutcome.warnings`;
   - gravar o padrão (`windows`) devolve `back_to_default=True` e remove a chave (FR-004);
   - chave desconhecida `ocr.engin` levanta `ConfigUsageError` sugerindo `ocr.engine`.
-- [ ] T016 [P] [US1] No mesmo arquivo, testar o `effective_extract_settings`, só para o motor (`data-model.md: ExtractRequest.engine`, `ExtractSettings.engine`, `ExtractSettings.engine_source`):
+- [X] T016 [P] [US1] No mesmo arquivo, testar o `effective_extract_settings`, só para o motor (`data-model.md: ExtractRequest.engine`, `ExtractSettings.engine`, `ExtractSettings.engine_source`):
   - sem nada, `windows`/`default`;
   - com a chave gravada, `rapidocr`/`config`;
   - com `ExtractRequest.engine="windows"`, `windows`/`cli`;
   - com `ocr.engine` gravado e `ExtractRequest.ocr=False`, sem erro (FR-017).
-- [ ] T017 [P] [US1] `tests/integration/test_config_cli.py`, parte do motor:
+- [X] T017 [P] [US1] `tests/integration/test_config_cli.py`, parte do motor:
   - `spdf config set ocr.engine rapidocr` sai com 0 e imprime a confirmação com o caminho;
   - `spdf config get ocr.engine` imprime só `rapidocr`;
   - `set ocr.engine xyz` e `set ocr.engin x` saem com 2, com as mensagens do [cli-config.md](contracts/cli-config.md#mensagens-e-códigos);
   - `spdf c` continua sendo "No such command" (FR-012).
-- [ ] T018 [P] [US1] `tests/integration/test_extract_config.py`, com `ocr_tree` e o motor real (pulado se não estiver pronto):
+- [X] T018 [P] [US1] `tests/integration/test_extract_config.py`, com `ocr_tree` e o motor real (pulado se não estiver pronto):
   - com `ocr.engine` gravado (`windows`, ou `rapidocr` se estiver pronto), `spdf e ... --ocr` mostra esse motor no resumo;
   - `--ocr-engine` vence a chave;
   - sem `--ocr`, nenhum OCR e nenhum erro (US1, cenário 4);
@@ -152,24 +152,24 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Implementação
 
-- [ ] T019 [US1] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_engine_source`, com padrão `"default"` (`data-model.md: ExtractOptions.ocr_engine_source`).
-- [ ] T020 [US1] Em `src/spdf/extraction/ocr/registry.py`, fazer `engine_statuses(default: str = DEFAULT_ENGINE)` marcar `is_default` pelo motor recebido e ordená-lo primeiro; acrescentar `installed_engine_names()`. Exportar em `src/spdf/extraction/__init__.py`.
-- [ ] T021 [US1] Em `src/spdf/search/ocr_admin.py`:
+- [X] T019 [US1] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_engine_source`, com padrão `"default"` (`data-model.md: ExtractOptions.ocr_engine_source`).
+- [X] T020 [US1] Em `src/spdf/extraction/ocr/registry.py`, fazer `engine_statuses(default: str = DEFAULT_ENGINE)` marcar `is_default` pelo motor recebido e ordená-lo primeiro; acrescentar `installed_engine_names()`. Exportar em `src/spdf/extraction/__init__.py`.
+- [X] T021 [US1] Em `src/spdf/search/ocr_admin.py`:
   - `ocr_status(default_engine, limit)` repassa o motor padrão ao `engine_statuses`;
   - o `validate_ocr(options)` acrescenta à mensagem de recusa a orientação "escolhido na configuração (`ocr.engine`)..." quando `options.ocr_engine_source == "config"`, com o texto do [cli-ocr-config.md](contracts/cli-ocr-config.md).
-- [ ] T022 [US1] Em `src/spdf/search/config_admin.py`, implementar:
+- [X] T022 [US1] Em `src/spdf/search/config_admin.py`, implementar:
   - `get_setting(name) -> SettingView` (`data-model.md: SettingView.display`, `SettingView.source`);
   - `update_setting(name, raw) -> UpdateOutcome`: valida pelo tipo com `ConfigValueError` → `ConfigUsageError`; para `engine_name`, confere `installed_engine_names()` e o `check()`, que pode gerar aviso em `UpdateOutcome.warnings`; gravar o padrão dá `UpdateOutcome.back_to_default` verdadeiro (`data-model.md: UpdateOutcome.value`, `UpdateOutcome.display`, `UpdateOutcome.back_to_default`, `UpdateOutcome.path`, `UpdateOutcome.warnings`); relê o arquivo antes de gravar; `OSError` vira `ConfigFileError`;
   - `effective_extract_settings(request) -> ExtractSettings`, por enquanto só com o motor, usando `config.resolve` (`data-model.md: ExtractRequest.engine`, `ExtractSettings.engine`, `ExtractSettings.engine_source`).
 
   Faz passar T015 e T016.
-- [ ] T023 [US1] Criar `src/spdf/cli/config_cmd.py`:
+- [X] T023 [US1] Criar `src/spdf/cli/config_cmd.py`:
   - o `typer.Typer` do subcomando `config`, com `invoke_without_command=True`;
   - `get <chave>` e `set <chave> <valor>`, que chamam o `search` e imprimem conforme o [cli-config.md](contracts/cli-config.md);
   - `ConfigUsageError` → stderr e código 2; `ConfigFileError` → stderr e código 1; avisos `⚠` no stderr.
 
   Registrar em `src/spdf/cli/app.py` com `app.add_typer(config_app, name="config")`, sem atalho.
-- [ ] T024 [US1] Em `src/spdf/cli/app.py`:
+- [X] T024 [US1] Em `src/spdf/cli/app.py`:
   - o `extract` monta um `ExtractRequest` e obtém o motor em vigor com `effective_extract_settings`, preenchendo `ExtractOptions.ocr_engine` e `.ocr_engine_source`;
   - o `check-ocr` obtém o motor em vigor e chama `ocr_status(default_engine, limit)`, mostrando `(padrão, da configuração)` quando a origem for `config`.
 

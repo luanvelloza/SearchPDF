@@ -14,7 +14,16 @@ import typer
 
 from spdf import __version__
 from spdf.cli.aliases import AliasGroup
-from spdf.search import clear_ocr_cache, ocr_status, run_extract, validate_ocr, validate_target
+from spdf.cli.config_cmd import config_app, warn
+from spdf.search import (
+    ExtractRequest,
+    clear_ocr_cache,
+    effective_extract_settings,
+    ocr_status,
+    run_extract,
+    validate_ocr,
+    validate_target,
+)
 from spdf.shared import (
     ROTATE_CHOICES,
     ExtractOptions,
@@ -36,6 +45,7 @@ app = typer.Typer(
     add_completion=False,
     context_settings={"help_option_names": ["-h", "--help"]},
 )
+app.add_typer(config_app, name="config")  # no one-letter alias (FR-012 of 009)
 
 
 def _print_version(value: bool) -> None:
@@ -223,6 +233,7 @@ def extract(
     if workers is not None and workers < 1:
         _usage_error("--workers deve ser 1 ou mais.")
     verbosity = Verbosity.QUIET if quiet else Verbosity.VERBOSE if verbose else Verbosity.NORMAL
+    settings = effective_extract_settings(ExtractRequest(ocr=ocr, engine=ocr_engine))
 
     options = ExtractOptions(
         target=term,
@@ -241,7 +252,8 @@ def extract(
         verbosity=verbosity,
         log_file=log_path,
         ocr=ocr,
-        ocr_engine=ocr_engine,
+        ocr_engine=settings.engine,
+        ocr_engine_source=settings.engine_source.value,
         ocr_force=ocr_force,
         ocr_min_chars=50 if ocr_min_chars is None else ocr_min_chars,
         ocr_dpi=300 if ocr_dpi is None else ocr_dpi,
@@ -263,14 +275,19 @@ def extract(
 @app.command("check-ocr")
 def check_ocr() -> None:
     """Mostra os motores de OCR instalados, se estão prontos e o uso do texto guardado."""
-    statuses, stats = ocr_status()
+    settings = effective_extract_settings(ExtractRequest())
+    statuses, stats = ocr_status(settings.engine, settings.cache_limit)
+    from_config = settings.engine_source.value == "config"
+    default_label = "   (padrão, da configuração)" if from_config else "   (padrão)"
     typer.echo("Motores de OCR:")
     if not statuses:
         typer.echo("  nenhum motor instalado. Instale com: pip install spdf[windows-ocr]")
+    if not any(s.is_default for s in statuses):  # engine from config.toml that is not installed
+        typer.echo(f"  ✖ {settings.engine:<10} não está instalado{default_label}")
     for status in statuses:
         mark = "✔" if status.ready else "✖"
         state = "pronto" if status.ready else status.reason
-        default = "   (padrão)" if status.is_default else ""
+        default = default_label if status.is_default else ""
         typer.echo(f"  {mark} {status.name:<10} {state}{default}")
     typer.echo(
         f"Texto guardado: {format_bytes(stats.size_bytes)} de {format_bytes(stats.limit_bytes)} · "

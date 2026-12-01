@@ -178,7 +178,8 @@ class OcrCache:
             self._compact()
         return removed
 
-    def stats(self) -> CacheStats:
+    def stats(self, limit_bytes: int = LIMIT_BYTES) -> CacheStats:
+        """Usage of the cache; limit_bytes is the cap in effect (ocr.cache_max, 009)."""
         pages = 0
         if self._files():
             try:
@@ -186,7 +187,7 @@ class OcrCache:
             except sqlite3.Error:
                 pages = 0
         return CacheStats(path=self.path, size_bytes=self.file_size(), pages=pages,
-                          limit_bytes=LIMIT_BYTES)
+                          limit_bytes=limit_bytes)
 
     def clear(self) -> int:
         """Delete the cache files; return the space they occupied (as `check-ocr` reports it)."""

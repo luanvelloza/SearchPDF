@@ -12,13 +12,22 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from spdf.config import (
+    ConfigFile,
     ConfigKey,
+    ConfigValueError,
     ConfigWarning,
+    ValueKind,
     ValueSource,
     all_keys,
+    display,
     find_key,
+    load_config,
+    parse,
+    resolve,
+    save,
 )
 from spdf.config.values import Value
+from spdf.search.ocr_admin import engine_problem, installed_engine_names
 
 
 class ConfigUsageError(ValueError):
@@ -104,6 +113,100 @@ def _key_or_usage_error(name: str) -> ConfigKey:
     raise ConfigUsageError(f"Chave desconhecida: {name}.{hint} Chaves: {', '.join(names)}.")
 
 
+def _view(key: ConfigKey, config_file: ConfigFile) -> SettingView:
+    effective = resolve(key, None, config_file)
+    return SettingView(key, effective.value, display(key, effective.value), effective.source)
+
+
+def get_setting(name: str) -> SettingView:
+    """The value in effect for `spdf config get` (file -> default)."""
+    key = _key_or_usage_error(name)
+    return _view(key, load_config())
+
+
+def _writable_config() -> tuple[ConfigFile, Path]:
+    """Read the file before changing it; refuse when it has no folder or cannot be read."""
+    config_file = load_config()
+    if config_file.path is None:
+        raise ConfigFileError(
+            "Não há pasta para a configuração (APPDATA ausente); nada foi gravado.")
+    if not config_file.readable:
+        raise ConfigFileError(
+            f"A configuração em {config_file.path} não pôde ser lida "
+            f"({config_file.unreadable_reason}); nada foi alterado. Corrija o arquivo ou use: "
+            "spdf config reset --all"
+        )
+    return config_file, config_file.path
+
+
+def _save(values: dict[str, Value], path: Path) -> None:
+    try:
+        save(values)
+    except OSError as exc:
+        reason = exc.strerror or str(exc)
+        raise ConfigFileError(f"Não foi possível gravar {path}: {reason}. Nada foi alterado.") from exc
+
+
+def _check_engine(value: str) -> list[str]:
+    """`set ocr.engine`: the engine must be installed; not ready is only a warning (R7)."""
+    names = installed_engine_names()
+    if value not in names:
+        raise ConfigUsageError(
+            f"Motor de OCR desconhecido: {value}. Disponíveis: {', '.join(names) or 'nenhum'}.")
+    problem = engine_problem(value)
+    return [problem] if problem else []
+
+
+def update_setting(name: str, raw: str) -> UpdateOutcome:
+    """`spdf config set`: validate, check against the system, write atomically."""
+    key = _key_or_usage_error(name)
+    try:
+        value = parse(key, raw)
+    except ConfigValueError as exc:
+        raise ConfigUsageError(str(exc)) from exc
+    config_file, path = _writable_config()
+    back_to_default = value == key.default
+    warnings = [w.message for w in config_file.warnings]
+    if key.kind is ValueKind.ENGINE_NAME and not back_to_default:
+        warnings += _check_engine(str(value))
+    warnings += _extra_warnings(key, value)
+    values = dict(config_file.values)
+    if back_to_default:
+        values.pop(key.name, None)
+    else:
+        values[key.name] = value
+    _save(values, path)
+    return UpdateOutcome(key, value, display(key, value), back_to_default, path, tuple(warnings))
+
+
+def _extra_warnings(key: ConfigKey, value: Value) -> list[str]:
+    """Hook for warnings that depend on other parts of the program (see US3)."""
+    return []
+
+
+# -- extract ------------------------------------------------------------------------------
+def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
+    """Values in effect for one extract run: command line > config.toml > default (FR-002)."""
+    config_file = load_config()
+
+    def value(name: str, cli_value: Value | None = None):
+        return resolve(find_key(name), cli_value, config_file)
+
+    engine = value("ocr.engine", request.engine)
+    ocr, ocr_source = request.ocr, ("cli" if request.ocr else None)
+    return ExtractSettings(
+        ocr=ocr,
+        ocr_source=ocr_source,
+        engine=str(engine.value),
+        engine_source=engine.source,
+        dpi=int(value("ocr.dpi", request.dpi).value),
+        rotate=str(value("ocr.rotate", request.rotate).value),
+        min_chars=int(value("ocr.min_chars", request.min_chars).value),
+        cache_limit=int(value("ocr.cache_max").value),
+        warnings=config_file.warnings,
+    )
+
+
 __all__ = [
     "ConfigFileError",
     "ConfigUsageError",
@@ -112,4 +215,7 @@ __all__ = [
     "SettingView",
     "SettingsListing",
     "UpdateOutcome",
+    "effective_extract_settings",
+    "get_setting",
+    "update_setting",
 ]

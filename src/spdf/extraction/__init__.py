@@ -5,6 +5,7 @@ from spdf.extraction.ocr import (
     default_cache_dir,
     discover_engines,
     engine_statuses,
+    installed_engine_names,
     load_engine,
 )
 from spdf.extraction.ocr.context import OcrContext, OcrSettings
@@ -22,6 +23,7 @@ __all__ = [
     "classify_failure",
     "discover_engines",
     "engine_statuses",
+    "installed_engine_names",
     "iter_page_texts",
     "load_engine",
 ]

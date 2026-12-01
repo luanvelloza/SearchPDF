@@ -16,9 +16,14 @@ def discover_engines() -> dict[str, EntryPoint]:
     return {ep.name: ep for ep in entry_points(group=ENTRY_POINT_GROUP)}
 
 
-def _ordered(names) -> list[str]:
+def _ordered(names, default: str = DEFAULT_ENGINE) -> list[str]:
     """Default engine first, then alphabetical."""
-    return sorted(names, key=lambda n: (n != DEFAULT_ENGINE, n))
+    return sorted(names, key=lambda n: (n != default, n))
+
+
+def installed_engine_names() -> list[str]:
+    """Names of the installed engines, default first (ready or not)."""
+    return _ordered(discover_engines())
 
 
 def load_engine(name: str) -> OcrEngine:
@@ -40,11 +45,11 @@ def load_engine(name: str) -> OcrEngine:
     return engine
 
 
-def engine_statuses() -> list[EngineStatus]:
-    """Status of every installed engine, default first (`spdf check-ocr`)."""
+def engine_statuses(default: str = DEFAULT_ENGINE) -> list[EngineStatus]:
+    """Status of every installed engine, the engine in effect first (`spdf check-ocr`)."""
     statuses: list[EngineStatus] = []
-    for name in _ordered(discover_engines()):
-        is_default = name == DEFAULT_ENGINE
+    for name in _ordered(discover_engines(), default):
+        is_default = name == default
         try:
             engine = load_engine(name)
         except ValueError as exc:

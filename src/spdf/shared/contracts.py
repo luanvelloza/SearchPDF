@@ -81,6 +81,8 @@ class ExtractOptions:
     ocr_force: bool = False
     use_cache: bool = True
     ocr_rotate: str = "auto"  # auto | cw | ccw | 180 | none (how the content is rotated)
+    # Feature 009 (configuration). All defaults keep the 0.3.0 behavior.
+    ocr_engine_source: str = "default"  # cli | config | default: where ocr_engine came from
 
 
 @dataclass(frozen=True, slots=True)

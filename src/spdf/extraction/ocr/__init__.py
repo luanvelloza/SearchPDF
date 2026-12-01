@@ -2,6 +2,18 @@
 the per-file OCR context and the text cache."""
 
 from spdf.extraction.ocr.cache import OcrCache, default_cache_dir
-from spdf.extraction.ocr.registry import discover_engines, engine_statuses, load_engine
+from spdf.extraction.ocr.registry import (
+    discover_engines,
+    engine_statuses,
+    installed_engine_names,
+    load_engine,
+)
 
-__all__ = ["OcrCache", "default_cache_dir", "discover_engines", "engine_statuses", "load_engine"]
+__all__ = [
+    "OcrCache",
+    "default_cache_dir",
+    "discover_engines",
+    "engine_statuses",
+    "installed_engine_names",
+    "load_engine",
+]
