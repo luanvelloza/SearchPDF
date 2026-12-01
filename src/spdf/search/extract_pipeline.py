@@ -173,6 +173,7 @@ def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
 
     ocr, workers = _ocr_settings(options, guard)
     acc.ocr_engine = ocr.engine_name if ocr else None
+    acc.ocr_from_config = ocr is not None and options.ocr_source == "config"
     exporter = None if options.dry_run else Exporter(options, guard)
     results: list[FileResult] = []
     processed: set = set()

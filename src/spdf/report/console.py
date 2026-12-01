@@ -47,6 +47,7 @@ class RunAccumulator:
         self.cloud_bytes = 0
         self.interrupted = False
         self.ocr_engine: str | None = None
+        self.ocr_from_config = False
         self._verified = 0
         self._pages = 0
         self._without_text = 0
@@ -99,6 +100,7 @@ class RunAccumulator:
             pages_ocr_cached=self._pages_ocr_cached,
             ocr_failures=tuple(ocr_failures),
             ocr_engine=self.ocr_engine,
+            ocr_from_config=self.ocr_from_config,
         )
 
 
@@ -187,6 +189,8 @@ class ConsoleUI:
                 f"({format_bytes(report.cloud_bytes)})"
             )
         if report.ocr_engine is not None:
+            if report.ocr_from_config:
+                say("ℹ OCR ligado pela configuração (ocr.enabled). Para desligar nesta busca: --no-ocr")
             say(
                 f"✔ {format_int(report.pages_ocr)} páginas passaram pelo OCR ({report.ocr_engine}) · "
                 f"{format_int(report.pages_ocr_cached)} reaproveitadas do cache"

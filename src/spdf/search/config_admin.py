@@ -239,15 +239,64 @@ def _extra_warnings(key: ConfigKey, value: Value) -> list[str]:
 
 
 # -- extract ------------------------------------------------------------------------------
+def _given_ocr_options(request: ExtractRequest) -> list[str]:
+    """OCR options typed in this run, in the order of the 0.3.0 checks."""
+    given = {
+        "--ocr-engine": request.engine is not None,
+        "--ocr-force": request.ocr_force,
+        "--ocr-min-chars": request.min_chars is not None,
+        "--ocr-dpi": request.dpi is not None,
+        "--no-cache": request.no_cache,
+        "--ocr-rotate": request.rotate is not None,
+    }
+    return [option for option, present in given.items() if present]
+
+
+def _ocr_on(request: ExtractRequest, enabled: bool) -> tuple[bool, str | None]:
+    """Research R4 table: is OCR on in this run, and who turned it on?
+
+    Stored keys never count as options typed without OCR (FR-022, FR-022c).
+    """
+    if request.ocr and request.no_ocr:
+        raise ConfigUsageError("--ocr e --no-ocr não podem ser usados juntos.")
+    given = _given_ocr_options(request)
+    if request.no_ocr:
+        if given:
+            raise ConfigUsageError(f"{given[0]} não pode ser usado com --no-ocr.")
+        return False, None
+    if request.ocr:
+        return True, "cli"
+    if enabled:
+        return True, "config"
+    if given:  # same text as 0.3.0 (FR-003)
+        raise ConfigUsageError(f"{given[0]} só pode ser usado junto com --ocr.")
+    return False, None
+
+
+def _check_cli_ranges(request: ExtractRequest) -> None:
+    """Ranges of the typed OCR options, with the 0.3.0 messages."""
+    rotate = find_key("ocr.rotate")
+    if request.rotate is not None and request.rotate not in rotate.choices:
+        raise ConfigUsageError(f"--ocr-rotate aceita: {', '.join(rotate.choices)}.")
+    if request.min_chars is not None and request.min_chars < 0:
+        raise ConfigUsageError("--ocr-min-chars fora da faixa permitida (0 ou mais).")
+    if request.dpi is not None and not 72 <= request.dpi <= 600:
+        raise ConfigUsageError("--ocr-dpi fora da faixa permitida (72 a 600).")
+
+
 def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
-    """Values in effect for one extract run: command line > config.toml > default (FR-002)."""
+    """Values in effect for one extract run: command line > config.toml > default (FR-002).
+
+    Raises ConfigUsageError for invalid combinations or out-of-range options (exit 2).
+    """
     config_file = load_config()
 
     def value(name: str, cli_value: Value | None = None):
         return resolve(find_key(name), cli_value, config_file)
 
+    ocr, ocr_source = _ocr_on(request, bool(value("ocr.enabled").value))
+    _check_cli_ranges(request)
     engine = value("ocr.engine", request.engine)
-    ocr, ocr_source = request.ocr, ("cli" if request.ocr else None)
     return ExtractSettings(
         ocr=ocr,
         ocr_source=ocr_source,

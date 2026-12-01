@@ -72,3 +72,43 @@ def test_cache_limit_from_config_is_enforced(ocr_tree, run_spdf, write_config, i
     assert sum(p.stat().st_size for p in cache_files if not p.name.endswith("-shm")) <= 100 * 1024 ** 2
     r = run_spdf("check-ocr")
     assert "de 100,0 MB" in r.stdout
+
+
+# -- US4 (T037) -------------------------------------------------------------------------
+@needs_windows_ocr
+def test_ocr_always_on_from_config(ocr_tree, run_spdf, write_config, tmp_path):
+    write_config('[ocr]\nenabled = true\nrotate = "none"\n')
+    r = run_spdf(*_base(ocr_tree, tmp_path / "a"), "-q")
+    assert r.code == 0, r.stdout + r.stderr
+    assert "ℹ OCR ligado pela configuração (ocr.enabled)" in r.stdout
+    assert "via OCR" in r.stdout
+    r = run_spdf(*_base(ocr_tree, tmp_path / "b"), "--ocr-dpi", "200")  # allowed: OCR is on
+    assert r.code == 0, r.stdout + r.stderr
+
+
+def test_no_ocr_gives_the_result_without_ocr(ocr_tree, run_spdf, write_config, tmp_path):
+    plain = run_spdf(*_base(ocr_tree, tmp_path / "a"))
+    write_config("[ocr]\nenabled = true\n")
+    r = run_spdf(*_base(ocr_tree, tmp_path / "b"), "--no-ocr")
+    assert r.code == plain.code == 0, r.stdout + r.stderr
+    assert "passaram pelo OCR" not in r.stdout and "OCR ligado pela configuração" not in r.stdout
+    pick = lambda out: [x for x in out.splitlines() if "páginas encontradas" in x]  # noqa: E731
+    assert pick(r.stdout) == pick(plain.stdout)
+
+
+def test_on_off_usage_errors(ocr_tree, run_spdf, write_config, tmp_path):
+    out = tmp_path / "o"
+    r = run_spdf(*_base(ocr_tree, out), "--ocr", "--no-ocr")
+    assert r.code == 2 and "--ocr e --no-ocr não podem ser usados juntos." in r.stderr
+    r = run_spdf(*_base(ocr_tree, out), "--no-ocr", "--ocr-dpi", "400")
+    assert r.code == 2 and "--ocr-dpi não pode ser usado com --no-ocr." in r.stderr
+    write_config('[ocr]\nrotate = "cw"\ndpi = 400\n')  # stored keys, OCR off: no error
+    r = run_spdf(*_base(ocr_tree, out))
+    assert r.code == 0 and "passaram pelo OCR" not in r.stdout
+
+
+def test_ocr_from_config_with_missing_engine(ocr_tree, run_spdf, write_config, tmp_path):
+    write_config('[ocr]\nenabled = true\nengine = "naoexiste"\n')
+    r = run_spdf(*_base(ocr_tree, tmp_path / "o"))
+    assert r.code == 2
+    assert "--no-ocr" in r.stderr and "spdf config reset ocr.enabled" in r.stderr

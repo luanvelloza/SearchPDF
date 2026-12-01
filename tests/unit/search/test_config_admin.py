@@ -146,3 +146,50 @@ def test_cache_limit_in_effect_and_range(write_config):
     assert update_setting("ocr.cache_max", "200MB").warnings == ()  # empty cache: no warning
     with pytest.raises(ConfigUsageError, match="de 100 MB a 100 GB"):
         update_setting("ocr.cache_max", "50MB")
+
+
+# -- US4: OCR on/off and the OCR keys (T035) --------------------------------------------
+@pytest.mark.parametrize("request_kw,enabled,ocr,source", [
+    ({"ocr": True}, False, True, "cli"),
+    ({"ocr": True}, True, True, "cli"),
+    ({"no_ocr": True}, True, False, None),
+    ({}, True, True, "config"),
+    ({}, False, False, None),
+])
+def test_ocr_on_off_table(write_config, request_kw, enabled, ocr, source):
+    if enabled:
+        write_config("[ocr]\nenabled = true\n")
+    s = effective_extract_settings(ExtractRequest(**request_kw))
+    assert (s.ocr, s.ocr_source) == (ocr, source)
+
+
+@pytest.mark.parametrize("request_kw,enabled,message", [
+    ({"ocr": True, "no_ocr": True}, False, "--ocr e --no-ocr não podem ser usados juntos."),
+    ({"dpi": 400}, False, "--ocr-dpi só pode ser usado junto com --ocr."),
+    ({"no_cache": True}, False, "--no-cache só pode ser usado junto com --ocr."),
+    ({"engine": "rapidocr", "ocr_force": True}, False, "--ocr-engine só pode ser usado junto com --ocr."),
+    ({"no_ocr": True, "dpi": 400}, True, "--ocr-dpi não pode ser usado com --no-ocr."),
+    ({"ocr": True, "rotate": "x"}, False, "--ocr-rotate aceita: auto, cw, ccw, 180, none."),
+    ({"ocr": True, "dpi": 1000}, False, "--ocr-dpi fora da faixa permitida (72 a 600)."),
+    ({"ocr": True, "min_chars": -1}, False, "--ocr-min-chars fora da faixa permitida (0 ou mais)."),
+])
+def test_usage_errors(write_config, request_kw, enabled, message):
+    if enabled:
+        write_config("[ocr]\nenabled = true\n")
+    with pytest.raises(ConfigUsageError) as info:
+        effective_extract_settings(ExtractRequest(**request_kw))
+    assert str(info.value) == message
+
+
+def test_ocr_options_allowed_when_enabled_by_config(write_config):
+    write_config("[ocr]\nenabled = true\n")
+    s = effective_extract_settings(ExtractRequest(dpi=400, no_cache=True))
+    assert s.ocr and s.dpi == 400
+
+
+def test_stored_ocr_keys_never_error_and_follow_precedence(write_config):
+    write_config('[ocr]\ndpi = 400\nrotate = "cw"\nmin_chars = 30\n')
+    s = effective_extract_settings(ExtractRequest())
+    assert not s.ocr and (s.dpi, s.rotate, s.min_chars) == (400, "cw", 30)
+    s = effective_extract_settings(ExtractRequest(ocr=True, dpi=500, rotate="auto"))
+    assert (s.dpi, s.rotate, s.min_chars) == (500, "auto", 30)

@@ -34,7 +34,7 @@ def _with_config_hints(message: str, options: ExtractOptions) -> str:
     lines = [message]
     if options.ocr_engine_source == "config":
         lines.append(ENGINE_FROM_CONFIG_HINT)
-    if getattr(options, "ocr_source", None) == "config":
+    if options.ocr_source == "config":
         lines.append(OCR_FROM_CONFIG_HINT)
     return "\n".join(lines)
 

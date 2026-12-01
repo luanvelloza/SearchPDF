@@ -254,29 +254,29 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Testes
 
-- [ ] T035 [P] [US4] Em `tests/unit/search/test_config_admin.py`, o `effective_extract_settings`, parametrizado com as 5 linhas da tabela do [R4](research.md#r4-onde-a-prioridade-é-resolvida) (`data-model.md: ExtractRequest.ocr`, `.no_ocr`, `.ocr_force`, `.no_cache`; `ExtractSettings.ocr`, `.ocr_source`):
+- [X] T035 [P] [US4] Em `tests/unit/search/test_config_admin.py`, o `effective_extract_settings`, parametrizado com as 5 linhas da tabela do [R4](research.md#r4-onde-a-prioridade-é-resolvida) (`data-model.md: ExtractRequest.ocr`, `.no_ocr`, `.ocr_force`, `.no_cache`; `ExtractSettings.ocr`, `.ocr_source`):
   - OCR ligado ou desligado e a origem (`cli`/`config`) em cada linha;
   - `ConfigUsageError` com as mensagens do [cli-ocr-config.md](contracts/cli-ocr-config.md) para `--ocr --no-ocr`, `--ocr-*`/`--no-cache` com OCR desligado (texto idêntico ao da 0.3.0) e `--ocr-*` com `--no-ocr`;
   - chaves gravadas nunca disparam erro;
   - `dpi`, `rotate` e `min_chars` seguem a prioridade (`data-model.md: ExtractSettings.dpi`, `.rotate`, `.min_chars`).
-- [ ] T036 [P] [US4] Em `tests/unit/report/test_console_config.py`, verificar a linha `ℹ OCR ligado pela configuração ...` do contrato quando `RunReport.ocr_from_config` é verdadeiro, também com `Verbosity.QUIET`, e a ausência da linha quando é falso (`data-model.md: RunReport.ocr_from_config`).
-- [ ] T037 [P] [US4] Em `tests/integration/test_extract_config.py`, com `ocr_tree` e o motor real (pulado se não estiver pronto):
+- [X] T036 [P] [US4] Em `tests/unit/report/test_console_config.py`, verificar a linha `ℹ OCR ligado pela configuração ...` do contrato quando `RunReport.ocr_from_config` é verdadeiro, também com `Verbosity.QUIET`, e a ausência da linha quando é falso (`data-model.md: RunReport.ocr_from_config`).
+- [X] T037 [P] [US4] Em `tests/integration/test_extract_config.py`, com `ocr_tree` e o motor real (pulado se não estiver pronto):
   - com `enabled = true` e `rotate = "cw"`, `spdf e ... -q` encontra as páginas escaneadas e mostra a linha da configuração;
   - `--no-ocr` não faz OCR e produz o mesmo resultado da 0.3.0 sem `--ocr` (SC-009);
   - `--ocr --no-ocr` e `--no-ocr --ocr-dpi 400` saem com 2;
   - com `enabled = true`, `--ocr-dpi 400` sem `--ocr` é aceito;
   - com `rotate = "cw"` e `dpi = 400` gravados e sem `--ocr`, nenhum OCR e nenhum erro;
   - com `enabled = true` e `engine = "naoexiste"`, a busca sai com 2 e a mensagem sugere `--no-ocr` e `spdf config reset ocr.enabled`.
-- [ ] T038 [P] [US4] Em `tests/integration/test_config_cli.py`:
+- [X] T038 [P] [US4] Em `tests/integration/test_config_cli.py`:
   - `set ocr.enabled sim` e `get ocr.enabled` (`sim`);
   - `set ocr.dpi 1000` e `set ocr.rotate diagonal` saem com 2, com faixa e valores aceitos.
 
 ### Implementação
 
-- [ ] T039 [US4] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_source` (`data-model.md: ExtractOptions.ocr_source`) e `RunReport.ocr_from_config` (`data-model.md: RunReport.ocr_from_config`). Em `src/spdf/search/extract_pipeline.py`, preencher `RunReport.ocr_from_config` a partir de `options.ocr_source == "config"`; o agregador em `src/spdf/report/console.py` também recebe o campo.
-- [ ] T040 [US4] Em `src/spdf/search/config_admin.py`, completar o `effective_extract_settings` com a tabela do R4 (`data-model.md: ExtractRequest.ocr`, `ExtractRequest.no_ocr`, `ExtractRequest.dpi`, `ExtractRequest.rotate`, `ExtractRequest.min_chars`, `ExtractRequest.ocr_force`, `ExtractRequest.no_cache`; `ExtractSettings.ocr`, `ExtractSettings.ocr_source`, `ExtractSettings.dpi`, `ExtractSettings.rotate`, `ExtractSettings.min_chars`) e as mensagens de uso do [cli-ocr-config.md](contracts/cli-ocr-config.md). Com o OCR desligado e sem `ocr.enabled`, a mensagem é a da 0.3.0 (`<opção> só pode ser usado junto com --ocr.`). Em `src/spdf/search/ocr_admin.py`, acrescentar à recusa do `validate_ocr` a linha sobre `ocr.enabled` quando `options.ocr_source == "config"`. Faz passar T035.
-- [ ] T041 [US4] Em `src/spdf/report/console.py`, imprimir a linha `ℹ OCR ligado pela configuração ...` antes da linha do OCR, também em `QUIET`. Faz passar T036.
-- [ ] T042 [US4] Em `src/spdf/cli/app.py`:
+- [X] T039 [US4] Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_source` (`data-model.md: ExtractOptions.ocr_source`) e `RunReport.ocr_from_config` (`data-model.md: RunReport.ocr_from_config`). Em `src/spdf/search/extract_pipeline.py`, preencher `RunReport.ocr_from_config` a partir de `options.ocr_source == "config"`; o agregador em `src/spdf/report/console.py` também recebe o campo.
+- [X] T040 [US4] Em `src/spdf/search/config_admin.py`, completar o `effective_extract_settings` com a tabela do R4 (`data-model.md: ExtractRequest.ocr`, `ExtractRequest.no_ocr`, `ExtractRequest.dpi`, `ExtractRequest.rotate`, `ExtractRequest.min_chars`, `ExtractRequest.ocr_force`, `ExtractRequest.no_cache`; `ExtractSettings.ocr`, `ExtractSettings.ocr_source`, `ExtractSettings.dpi`, `ExtractSettings.rotate`, `ExtractSettings.min_chars`) e as mensagens de uso do [cli-ocr-config.md](contracts/cli-ocr-config.md). Com o OCR desligado e sem `ocr.enabled`, a mensagem é a da 0.3.0 (`<opção> só pode ser usado junto com --ocr.`). Em `src/spdf/search/ocr_admin.py`, acrescentar à recusa do `validate_ocr` a linha sobre `ocr.enabled` quando `options.ocr_source == "config"`. Faz passar T035.
+- [X] T041 [US4] Em `src/spdf/report/console.py`, imprimir a linha `ℹ OCR ligado pela configuração ...` antes da linha do OCR, também em `QUIET`. Faz passar T036.
+- [X] T042 [US4] Em `src/spdf/cli/app.py`:
   - criar a opção `--no-ocr`;
   - substituir o `_validate_ocr_flags` e as validações de faixa duplicadas pelo `effective_extract_settings`, cujo `ConfigUsageError` vira código 2;
   - preencher `ExtractOptions.ocr`, `.ocr_source`, `.ocr_dpi`, `.ocr_rotate` e `.ocr_min_chars` com os valores em vigor.

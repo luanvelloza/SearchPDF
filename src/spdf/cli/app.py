@@ -16,6 +16,7 @@ from spdf import __version__
 from spdf.cli.aliases import AliasGroup
 from spdf.cli.config_cmd import config_app, warn
 from spdf.search import (
+    ConfigUsageError,
     ExtractRequest,
     clear_ocr_cache,
     effective_extract_settings,
@@ -25,7 +26,7 @@ from spdf.search import (
     validate_target,
 )
 from spdf.shared import (
-    ROTATE_CHOICES,
+    ROTATE_CHOICES,  # noqa: F401 - old name kept (moved to spdf.shared in 009)
     ExtractOptions,
     GuardViolation,
     InputGuard,
@@ -85,15 +86,6 @@ def _validated_target(values: list[str] | None) -> str:
     if not target.strip():
         _usage_error("O termo não pode ser vazio.")
     return target
-
-
-def _validate_ocr_flags(ocr: bool, used: dict[str, bool]) -> None:
-    """OCR options only make sense together with --ocr (contracts/cli-ocr.md)."""
-    if ocr:
-        return
-    for option, present in used.items():
-        if present:
-            _usage_error(f"{option} só pode ser usado junto com --ocr.")
 
 
 def _validated_input(raw: str | None) -> Path:
@@ -167,6 +159,11 @@ def extract(
     ocr: Annotated[
         bool, typer.Option("--ocr", help="Lê também páginas escaneadas (OCR).")
     ] = False,
+    no_ocr: Annotated[
+        bool,
+        typer.Option("--no-ocr", help="Desliga o OCR nesta busca, mesmo com ocr.enabled na "
+                                      "configuração."),
+    ] = False,
     ocr_engine: Annotated[
         str | None,
         typer.Option("--ocr-engine", help="Motor de OCR (padrão: windows). Ver: spdf check-ocr."),
@@ -198,20 +195,14 @@ def extract(
 ) -> None:
     """Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e."""
     term = _validated_target(target)
-    _validate_ocr_flags(ocr, {
-        "--ocr-engine": ocr_engine is not None,
-        "--ocr-force": ocr_force,
-        "--ocr-min-chars": ocr_min_chars is not None,
-        "--ocr-dpi": ocr_dpi is not None,
-        "--no-cache": no_cache,
-        "--ocr-rotate": ocr_rotate is not None,
-    })
-    if ocr_rotate is not None and ocr_rotate not in ROTATE_CHOICES:
-        _usage_error(f"--ocr-rotate aceita: {', '.join(ROTATE_CHOICES)}.")
-    if ocr_min_chars is not None and ocr_min_chars < 0:
-        _usage_error("--ocr-min-chars fora da faixa permitida (0 ou mais).")
-    if ocr_dpi is not None and not 72 <= ocr_dpi <= 600:
-        _usage_error("--ocr-dpi fora da faixa permitida (72 a 600).")
+    request = ExtractRequest(
+        ocr=ocr, no_ocr=no_ocr, engine=ocr_engine, dpi=ocr_dpi, rotate=ocr_rotate,
+        min_chars=ocr_min_chars, ocr_force=ocr_force, no_cache=no_cache,
+    )
+    try:  # command line > config.toml > default; OCR on/off rules (specs/009-config)
+        settings = effective_extract_settings(request)
+    except ConfigUsageError as exc:
+        _usage_error(str(exc))
     if exact and regex:
         _usage_error("--exact e --regex não podem ser usados juntos.")
     if quiet and verbose:
@@ -233,7 +224,6 @@ def extract(
     if workers is not None and workers < 1:
         _usage_error("--workers deve ser 1 ou mais.")
     verbosity = Verbosity.QUIET if quiet else Verbosity.VERBOSE if verbose else Verbosity.NORMAL
-    settings = effective_extract_settings(ExtractRequest(ocr=ocr, engine=ocr_engine))
 
     options = ExtractOptions(
         target=term,
@@ -251,17 +241,18 @@ def extract(
         workers=workers or os.cpu_count() or 1,
         verbosity=verbosity,
         log_file=log_path,
-        ocr=ocr,
+        ocr=settings.ocr,
         ocr_engine=settings.engine,
         ocr_engine_source=settings.engine_source.value,
+        ocr_source=settings.ocr_source,
         ocr_cache_limit=settings.cache_limit,
         ocr_force=ocr_force,
-        ocr_min_chars=50 if ocr_min_chars is None else ocr_min_chars,
-        ocr_dpi=300 if ocr_dpi is None else ocr_dpi,
+        ocr_min_chars=settings.min_chars,
+        ocr_dpi=settings.dpi,
         use_cache=not no_cache,
-        ocr_rotate=ocr_rotate or "auto",
+        ocr_rotate=settings.rotate,
     )
-    if ocr:
+    if settings.ocr:
         try:
             validate_ocr(options)
         except ValueError as exc:

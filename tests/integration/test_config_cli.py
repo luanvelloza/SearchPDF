@@ -64,3 +64,13 @@ def test_reset_usage_errors(run_spdf):
     for args in (("reset",), ("reset", "ocr.engine", "--all")):
         r = run_spdf("config", *args)
         assert r.code == 2 and "Informe uma chave ou --all." in r.stderr
+
+
+# -- US4 (T038) -------------------------------------------------------------------------
+def test_enabled_and_ocr_keys(run_spdf):
+    assert run_spdf("config", "set", "ocr.enabled", "sim").code == 0
+    assert run_spdf("config", "get", "ocr.enabled").stdout.strip() == "sim"
+    r = run_spdf("config", "set", "ocr.dpi", "1000")
+    assert r.code == 2 and "inteiro de 72 a 600" in r.stderr
+    r = run_spdf("config", "set", "ocr.rotate", "diagonal")
+    assert r.code == 2 and "auto, cw, ccw, 180 ou none" in r.stderr

@@ -84,6 +84,7 @@ class ExtractOptions:
     # Feature 009 (configuration). All defaults keep the 0.3.0 behavior.
     ocr_engine_source: str = "default"  # cli | config | default: where ocr_engine came from
     ocr_cache_limit: int = 1 << 30  # cap of the OCR text cache in effect (ocr.cache_max)
+    ocr_source: str | None = None  # "cli" (--ocr) or "config" (ocr.enabled) when ocr is on
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +176,7 @@ class RunReport:
     pages_ocr_cached: int = 0
     ocr_failures: tuple[OcrPageFailure, ...] = ()
     ocr_engine: str | None = None
+    ocr_from_config: bool = False  # OCR turned on by ocr.enabled (009)
 
     def exit_code(self) -> int:
         """Exit code per FR-029 (usage errors, code 2, are handled by the CLI)."""
