@@ -14,9 +14,9 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
 | 007 | Modo pesquisa (`spdf find`) | ⏳ Planejada | — |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
-| 009 | Configuração permanente (`spdf config`) | ⏳ Planejada (próxima, antes da 003) | — |
+| 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 
-**Próximas, nesta ordem:** 009 → 003. A 005 (instalação) fica para depois.
+**Próxima:** 003 (busca aproximada), que registra o `fuzzy.threshold` na configuração. A 005 (instalação) fica para depois.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -96,6 +96,11 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 ---
 
 ## 009 — Configuração permanente (`spdf config`)
+
+**Entregue na 0.4.0** ([spec](../specs/009-config/spec.md), [ADR 0012](adr/0012-configuracao-permanente.md)):
+- `spdf config` para listar, `get`, `set`, `reset` e `reset --all`; arquivo `%APPDATA%\spdf\config.toml`.
+- Chaves `ocr.enabled` (OCR sempre ligado, desligado por padrão), `ocr.engine`, `ocr.dpi`, `ocr.rotate`, `ocr.min_chars` e `ocr.cache_max`; `--no-ocr` desliga o OCR numa busca.
+- As regras ficam em `search/config_admin.py`, para que uma futura interface de janela use as mesmas funções.
 
 **Origem:** adiada na 002 ([spec](../specs/002-ocr-cache/spec.md)): a escolha do motor de OCR é só por execução e o teto do cache é fixo em 1 GB.
 

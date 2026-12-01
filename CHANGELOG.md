@@ -6,6 +6,27 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-01
+
+Funcionalidade 009, configuração permanente ([spec](specs/009-config/spec.md), [ADR 0012](docs/adr/0012-configuracao-permanente.md)).
+
+### Added
+- `spdf config`: lista as preferências (valor, `padrão` ou `alterado`, descrição e caminho do arquivo); `get <chave>`, `set <chave> <valor>`, `reset <chave>` e `reset --all`. Sem atalho de uma letra.
+- Preferências em `%APPDATA%\spdf\config.toml` (só preferências, sem dados pessoais), gravadas de forma atômica:
+  - `ocr.enabled`: OCR sempre ligado (o padrão do programa continua desligado);
+  - `ocr.engine`: motor padrão (precisa estar instalado);
+  - `ocr.dpi`, `ocr.rotate` e `ocr.min_chars`: padrões das opções `--ocr-*`;
+  - `ocr.cache_max`: teto do texto guardado pelo OCR, de 100 MB a 100 GB (padrão 1 GB).
+- Prioridade: opção digitada → `config.toml` → padrão do programa.
+- `--no-ocr`: desliga o OCR numa busca, mesmo com `ocr.enabled`.
+- Com o OCR ligado pela configuração, o resumo mostra `ℹ OCR ligado pela configuração`, também com `--quiet`.
+- Arquivo de configuração ilegível, chave desconhecida ou valor inválido nunca impedem uma busca: geram um aviso (no console, também com `--quiet`, e no `--log`) e o programa usa os padrões. O `set` não sobrescreve um arquivo ilegível; o `reset --all` o guarda como `config.toml.bak`, e o `reset --all` seguinte apaga as cópias.
+
+### Changed
+- As opções `--ocr-*` e `--no-cache` passam a exigir o OCR **ligado** (por `--ocr` ou por `ocr.enabled`). Sem configuração, a mensagem de erro é a mesma da 0.3.0.
+- `spdf check-ocr` marca o motor em vigor como padrão (`(padrão, da configuração)` quando vem do arquivo) e mostra o teto em vigor.
+- Um motor gravado na configuração que não está disponível recusa a busca com OCR e explica como mudar; o `spdf` nunca troca de motor sozinho.
+
 ## [0.3.0] - 2026-11-26
 
 Funcionalidade 002, OCR opcional com motores plugáveis e cache ([spec](specs/002-ocr-cache/spec.md)).

@@ -25,6 +25,7 @@ spdf <subcomando> [opções]
 | `extract` | `e` | Procura o termo e gera PDFs só com as páginas encontradas | 001 (atalho desde 0.2.0) |
 | `check-ocr` | — | Lista os motores de OCR, se estão prontos e o uso do texto guardado | 002 (0.3.0) |
 | `clear-cache` | — | Apaga o texto guardado pelo OCR | 002 (0.3.0) |
+| `config` | — | Mostra e altera as preferências guardadas (motor de OCR, OCR sempre ligado...) | 009 (0.4.0) |
 | `index` | `i` *(reservado)* | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
 | `find` | `f` *(reservado)* | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 |
 
@@ -133,6 +134,7 @@ pip install spdf[rapidocr]      # alternativa para escaneados difíceis, ~287 MB
 | Opção | Padrão | Descrição |
 |---|---|---|
 | `--ocr` | **desligado** | Lê também as páginas escaneadas: OCR **só nas páginas que precisam** (critério abaixo) |
+| `--no-ocr` | desligado | Desliga o OCR nesta busca, mesmo com `ocr.enabled` na configuração (desde 0.4.0). Não pode ser usado com `--ocr` |
 | `--ocr-engine NOME` | `windows` | Motor de OCR: `windows` ou `rapidocr` (ou um de terceiros). Ver `spdf check-ocr` |
 | `--ocr-force` | desligado | OCR também em páginas que são ≥ 80% imagem, mesmo com texto (texto ruim do scanner) |
 | `--ocr-min-chars N` | `50` | Abaixo desse número de caracteres, a página passa pelo OCR |
@@ -140,7 +142,9 @@ pip install spdf[rapidocr]      # alternativa para escaneados difíceis, ~287 MB
 | `--ocr-rotate MODO` | `auto` | Como o conteúdo está girado na página: `auto`, `cw` (horário), `ccw` (anti-horário), `180` ou `none` |
 | `--no-cache` | desligado | Refaz o OCR sem reaproveitar o texto guardado (e atualiza o que está guardado) |
 
-Todas as opções `--ocr-*` e `--no-cache` exigem `--ocr`; sem ele, saem com código 2.
+Todas as opções `--ocr-*` e `--no-cache` exigem o **OCR ligado** nesta busca, por `--ocr` ou por `ocr.enabled` na configuração; sem ele (ou com `--no-ocr`), saem com código 2.
+
+**Padrões guardados (desde 0.4.0):** o motor, a resolução, a orientação, o mínimo de caracteres e até "OCR sempre ligado" podem ser gravados com [`spdf config`](#spdf-config-desde-040). A opção digitada sempre vence o que está gravado. Quando o OCR foi ligado pela configuração, o resumo mostra `ℹ OCR ligado pela configuração (ocr.enabled). Para desligar nesta busca: --no-ocr`, também com `-q`.
 
 **Quando uma página passa pelo OCR:**
 1. a página **não tem texto**; ou
@@ -156,7 +160,7 @@ A página entra se o termo estiver no texto original **ou** no do OCR. O relató
 **Texto guardado (cache):**
 - **O que é:** o texto lido pelo OCR, guardado em `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`, no perfil local, fora da entrada e não sincronizado.
 - **Reaproveitamento:** a segunda busca não refaz o OCR. Um PDF alterado tem o OCR refeito, e o texto novo substitui o antigo.
-- **Teto:** 1 GB, com descarte automático do que foi usado há mais tempo.
+- **Teto:** 1 GB, com descarte automático do que foi usado há mais tempo. Pode ser mudado com `spdf config set ocr.cache_max 500MB` (de 100 MB a 100 GB).
 - ⚠️ **Contém texto de documentos (dados pessoais) e não é cifrado.** Veja o uso com `spdf check-ocr` e apague com `spdf clear-cache`.
 
 Sem `--ocr`, o resumo informa quantas páginas não tinham texto e sugere `--ocr`.
@@ -287,6 +291,54 @@ spdf find -t "Maria Jose" -i "D:\RH"
 
 Cria e atualiza um índice local do texto dos PDFs para buscas instantâneas. Ver [ADR 0005](adr/0005-sem-indice-no-mvp.md).
 
+## `spdf config` (desde 0.4.0)
+
+Guarda preferências para não precisar digitá-las em toda busca. Ver [spec 009](../specs/009-config/spec.md) e [ADR 0012](adr/0012-configuracao-permanente.md).
+
+```
+PS> spdf config set ocr.enabled sim
+✔ ocr.enabled = sim
+Gravado em C:\Users\<você>\AppData\Roaming\spdf\config.toml
+
+PS> spdf config
+Chave           Valor     Origem     Descrição
+ocr.enabled     sim       alterado   Ligar o OCR em toda busca (desligue numa busca com --no-ocr)
+ocr.engine      windows   padrão     Motor de OCR usado quando o OCR está ligado
+ocr.dpi         300       padrão     Resolução usada no OCR (72 a 600)
+ocr.rotate      cw        alterado   Orientação do conteúdo: auto, cw, ccw, 180 ou none
+ocr.min_chars   50        padrão     Abaixo desse nº de caracteres, a página passa pelo OCR
+ocr.cache_max   1,0 GB    padrão     Teto do texto guardado pelo OCR (100 MB a 100 GB)
+
+Arquivo: C:\Users\<você>\AppData\Roaming\spdf\config.toml
+A linha de comando sempre vence a configuração. Voltar ao padrão: spdf config reset <chave>
+```
+
+| Forma | O que faz |
+|---|---|
+| `spdf config` | Lista as chaves com valor, origem (`padrão` ou `alterado`) e descrição; mostra o arquivo e as cópias de segurança, se houver |
+| `spdf config get <chave>` | Mostra só o valor em vigor (útil em scripts) |
+| `spdf config set <chave> <valor>` | Valida e grava. Gravar o valor padrão equivale a voltar ao padrão |
+| `spdf config reset <chave>` | Volta a chave ao padrão |
+| `spdf config reset --all` | Volta tudo ao padrão: apaga o arquivo e as cópias de segurança |
+
+| Chave | Valores | Padrão | Opção que vence numa busca |
+|---|---|---|---|
+| `ocr.enabled` | `sim` / `não` | `não` | `--ocr` / `--no-ocr` |
+| `ocr.engine` | motor instalado (`windows`, `rapidocr`...) | `windows` | `--ocr-engine` |
+| `ocr.dpi` | 72 a 600 | `300` | `--ocr-dpi` |
+| `ocr.rotate` | `auto`, `cw`, `ccw`, `180`, `none` | `auto` | `--ocr-rotate` |
+| `ocr.min_chars` | 0 ou mais | `50` | `--ocr-min-chars` |
+| `ocr.cache_max` | `500MB`, `1.5GB`... (100 MB a 100 GB; 1 GB = 1.024 MB) | `1GB` | — |
+
+**Regras:**
+- **Prioridade:** opção digitada → `config.toml` → padrão do programa. As chaves gravadas não ligam o OCR sozinhas (exceto `ocr.enabled`) e nunca dão erro numa busca sem OCR.
+- **Local:** `%APPDATA%\spdf\config.toml`. Só preferências, sem dados pessoais, termos ou caminhos. O texto do OCR continua em `%LOCALAPPDATA%`.
+- **Editar à mão:** é permitido. Comentários escritos à mão se perdem no próximo `set` ou `reset`, porque o `spdf` reescreve o arquivo inteiro.
+- **Arquivo com problema nunca trava a busca:** arquivo ilegível, chave desconhecida ou valor inválido geram um aviso `⚠ Configuração...` no `extract`, no `check-ocr` e no `config`, também com `-q` e no `--log`, e o programa usa os padrões. Um motor gravado que não está instalado recusa a busca com OCR e explica como mudar.
+- **Arquivo ilegível:** o `set` e o `reset <chave>` recusam (código 1) para não perder o que você escreveu. O `reset --all` guarda o arquivo como `config.toml.bak` (ou `.2.bak`...), e o `reset --all` seguinte apaga as cópias.
+- **Códigos de saída:** `0` ok; `1` arquivo ilegível ou falha ao gravar; `2` chave desconhecida, valor inválido ou argumentos errados.
+- **Sem atalho de uma letra.**
+
 ## `spdf check-ocr` e `spdf clear-cache` (desde 0.3.0)
 
 ```
@@ -303,4 +355,5 @@ PS> spdf clear-cache
 ```
 
 - `check-ocr` sai com código `0` se o motor padrão estiver pronto, e `1` caso contrário.
+- Desde 0.4.0, o "padrão" é o motor em vigor: com `ocr.engine` gravado, ele aparece como `(padrão, da configuração)`. O teto mostrado é o de `ocr.cache_max`.
 - Nenhum dos dois tem atalho de uma letra.

@@ -357,28 +357,28 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T051 [P] Criar `docs/adr/0012-configuracao-permanente.md`, com o TOML em `%APPDATA%`, a prioridade, o pacote `config` abaixo do `search`, as regras em `search/config_admin.py` para reuso pela futura interface de janela e o gravador TOML próprio. Pôr na lista de `docs/adr/README.md`.
-- [ ] T052 [P] Atualizar `docs/ARQUITETURA.md`:
+- [X] T051 [P] Criar `docs/adr/0012-configuracao-permanente.md`, com o TOML em `%APPDATA%`, a prioridade, o pacote `config` abaixo do `search`, as regras em `search/config_admin.py` para reuso pela futura interface de janela e o gravador TOML próprio. Pôr na lista de `docs/adr/README.md`.
+- [X] T052 [P] Atualizar `docs/ARQUITETURA.md`:
   - §4 (diagrama e regras com o `config` na camada dos filtros);
   - §9 (estrutura de pastas);
   - §10 (stack: `tomllib`);
   - local do arquivo de configuração ao lado do cache.
-- [ ] T053 [P] Atualizar `docs/CLI.md` (FR-026):
+- [X] T053 [P] Atualizar `docs/CLI.md` (FR-026):
   - nova seção `spdf config`, a partir do [cli-config.md](contracts/cli-config.md) e do [config-file.md](contracts/config-file.md);
   - `--no-ocr` e a regra "exige o OCR ligado" na tabela de OCR;
   - `check-ocr` com `(padrão, da configuração)` e o teto em vigor;
   - nota de prioridade.
-- [ ] T054 [P] Atualizar `README.md`, com um exemplo curto de `spdf config set ocr.enabled sim` e `--no-ocr`, e `docs/ROADMAP.md`, marcando a 009 como ✅ Implementada (v0.4.0), com link para a spec, e mantendo "Próximas: 003".
-- [ ] T055 Versão `0.4.0`:
+- [X] T054 [P] Atualizar `README.md`, com um exemplo curto de `spdf config set ocr.enabled sim` e `--no-ocr`, e `docs/ROADMAP.md`, marcando a 009 como ✅ Implementada (v0.4.0), com link para a spec, e mantendo "Próximas: 003".
+- [X] T055 Versão `0.4.0`:
   - `__version__` em `src/spdf/__init__.py`;
   - entrada em `CHANGELOG.md` (Added: `spdf config`, chaves, `--no-ocr`; Changed: opções `--ocr-*` exigem o OCR ligado, `check-ocr` mostra o motor e o teto em vigor).
-- [ ] T056 Auditoria dos Princípios I e II:
+- [X] T056 Auditoria dos Princípios I e II:
   - busca em `src/spdf/config/` e `src/spdf/search/config_admin.py` por gravações (`open(` w/x/a, `os.replace`, `mkdir`, `remove`), confirmando que todas ficam dentro de `config_dir()`;
   - confirmar que todo arquivo criado na pasta de configuração (`config.toml`, temporários e cópias `.bak`) é apagado por `spdf config reset --all` (Princípio II);
   - confirmar que o arquivo não guarda termos nem caminhos (FR-025).
 
   Registrar em `specs/009-config/checklists/validation.md`.
-- [ ] T057 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s` (sem regressão em relação à 0.3.0), e executar os cenários C1 a C15 do [quickstart.md](quickstart.md). Registrar o resultado de cada um em `specs/009-config/checklists/validation.md`.
+- [X] T057 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s` (sem regressão em relação à 0.3.0), e executar os cenários C1 a C15 do [quickstart.md](quickstart.md). Registrar o resultado de cada um em `specs/009-config/checklists/validation.md`.
 
 ---
 

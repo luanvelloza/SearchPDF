@@ -1,3 +1,3 @@
 """spdf: search PDFs recursively for a term and extract the matching pages."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

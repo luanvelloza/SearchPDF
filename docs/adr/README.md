@@ -15,5 +15,6 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0009](0009-licenca-mit-e-pypdfium2.md) | Licença MIT; pypdfium2 no lugar do PyMuPDF | Aceito |
 | [0010](0010-apelidos-de-subcomandos.md) | Apelidos explícitos de uma letra para subcomandos | Aceito |
 | [0011](0011-ocr-plugins-windows-padrao.md) | OCR por plugins (microkernel na extração); OCR do Windows padrão | Aceito |
+| [0012](0012-configuracao-permanente.md) | Configuração permanente em TOML (`%APPDATA%`), com as regras no `search` | Aceito |
 
 Modelo para novos ADRs: copie qualquer um deles e mantenha as seções.

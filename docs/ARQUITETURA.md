@@ -53,8 +53,9 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 | `matching` | Testador | Normalização, exato, regex, fuzzy (003) | `PageText` + modo e termo → `Match`es |
 | `export` | Consumidor | Monta os PDFs novos, nomes, nunca sobrescreve | `Match`es → `ExportResult`s |
 | `report` | Consumidor | Resumo no console e `relatorio.csv` | resultados → `RunReport` |
-| `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza | — |
-| `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída | — |
+| `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza. Contém também as **regras de configuração** (`search/config_admin.py`): prioridade, OCR ligado ou não, validações do `spdf config` | — |
+| `config` | Serviço (fora do pipeline) | Chaves declaradas, conversão e validação de valores, leitura tolerante e gravação atômica do `config.toml` (009, [ADR 0012](adr/0012-configuracao-permanente.md)) | `config.toml` → valores e avisos |
+| `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída. Só apresentação: as regras ficam no `search`, para que outra interface (ex.: uma futura janela) use as mesmas funções | — |
 | `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), formatação e a trava da entrada (`InputGuard`) | — |
 
 Cada módulo é um pacote Python com uma **API pública** (o que o `__init__.py` exporta). Todo o resto é interno e não pode ser importado de fora.
@@ -71,6 +72,8 @@ flowchart TD
     search --> matching
     search --> export
     search --> report
+    search --> config
+    config --> shared
     discovery --> shared
     extraction --> shared
     matching --> shared
@@ -86,15 +89,15 @@ Versão em texto (o preview padrão do VS Code não renderiza Mermaid sem extens
                 cli
                  │
                search  (orquestrador / pipes)
-     ┌─────┬─────┼──────┬────────┐
-discovery extraction matching export report   ← filtros: NÃO se importam entre si
-     └─────┴─────┼──────┴────────┘
+     ┌─────┬─────┼──────┬────────┬────────┐
+discovery extraction matching export report  config   ← NÃO se importam entre si
+     └─────┴─────┼──────┴────────┴────────┘
                shared  (contratos + InputGuard)
 ```
 
 **Regras** (verificadas por teste, ver §8):
-1. Filtros (`discovery`, `extraction`, `matching`, `export`, `report`) **não importam uns aos outros**.
-2. Só o `search` conhece todos os filtros.
+1. Filtros (`discovery`, `extraction`, `matching`, `export`, `report`) e o `config` **não importam uns aos outros**. Os filtros não sabem que a configuração existe: recebem valores prontos no `ExtractOptions`.
+2. Só o `search` conhece todos os filtros e o `config`.
 3. Só o `cli` conhece o `search`. Nenhum filtro importa `cli` ou `search`.
 4. `shared` não importa nenhum outro módulo do projeto.
 
@@ -182,8 +185,9 @@ searchPdf/
 ├── src/
 │   └── spdf/
 │       ├── __main__.py
-│       ├── cli/
-│       ├── search/
+│       ├── cli/             (config_cmd.py: subcomando config, só apresentação)
+│       ├── search/          (config_admin.py: regras de configuração para qualquer interface)
+│       ├── config/          (keys, values, store, resolve, toml_writer)
 │       ├── discovery/
 │       ├── extraction/
 │       │   └── ocr/         (microkernel: registry, render, context, cache; engines/windows, engines/rapidocr)
@@ -212,7 +216,8 @@ searchPdf/
 | Ler texto e montar PDFs | pypdfium2 | PDFium (motor do Chrome); lê texto, copia páginas para documento novo e renderiza para OCR. Licença compatível com MIT ([ADR 0009](adr/0009-licenca-mit-e-pypdfium2.md)). Não é thread-safe: paralelismo só por processos |
 | Busca aproximada (003) | RapidFuzz | Implementado em C++ |
 | OCR (002) | OCR do Windows (padrão) e RapidOCR (alternativa), como plugins opcionais | Extras `spdf[windows-ocr]` (~2 MB) e `spdf[rapidocr]` (~287 MB); Tesseract descartado ([ADR 0011](adr/0011-ocr-plugins-windows-padrao.md)) |
-| Cache de OCR | SQLite (biblioteca padrão) | Modo WAL, teto de 1 GiB, `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` |
+| Cache de OCR | SQLite (biblioteca padrão) | Modo WAL, teto de 1 GiB (configurável em `ocr.cache_max`), `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` |
+| Configuração (009) | `tomllib` (biblioteca padrão) + gravador TOML próprio | `%APPDATA%\spdf\config.toml`, sem dados pessoais; separado do cache, que tem dados pessoais ([ADR 0012](adr/0012-configuracao-permanente.md)) |
 | Testes | pytest | |
 | Regras de arquitetura | import-linter | |
 

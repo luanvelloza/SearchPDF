@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.3.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.4.0-blue)
 
 ---
 
@@ -138,12 +138,25 @@ Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pod
 | `-q, --quiet` / `-v, --verbose` | Menos ou mais detalhes no console |
 | `--log ARQUIVO` | Log completo num arquivo |
 | `--ocr` | Lê também páginas escaneadas (OCR só onde precisa) |
+| `--no-ocr` | Desliga o OCR nesta busca, mesmo se a configuração o deixa sempre ligado |
 | `--ocr-engine NOME` | `windows` (padrão) ou `rapidocr` |
 | `--ocr-force` | OCR também em páginas ≥ 80% imagem com texto ruim do scanner |
 | `--ocr-rotate MODO` | Orientação do conteúdo: `auto` (padrão, detecta sozinho), `cw`, `ccw`, `180` ou `none` |
 | `--no-cache` | Refaz o OCR sem reaproveitar o texto guardado |
 
 Utilitários: `spdf check-ocr` (motores e uso do texto guardado) e `spdf clear-cache` (apaga o texto guardado, que contém dados pessoais).
+
+**Preferências guardadas.** Para não repetir as mesmas opções em toda busca, grave-as uma vez:
+
+```powershell
+spdf config set ocr.enabled sim     # OCR sempre ligado (numa busca: --no-ocr desliga)
+spdf config set ocr.rotate cw       # folhas em pé com o formulário deitado
+spdf config set ocr.engine rapidocr # outro motor como padrão
+spdf config                         # mostra tudo, com o que é padrão e o que foi alterado
+spdf config reset --all             # volta tudo ao padrão
+```
+
+A opção digitada na busca sempre vence o que está gravado. As preferências ficam em `%APPDATA%\spdf\config.toml`, sem dados pessoais.
 
 A referência completa, com todas as regras e exemplos, está em [docs/CLI.md](docs/CLI.md).
 
@@ -199,6 +212,7 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 001: Extrair páginas por termo | ✅ v0.1.0 |
 | 008: Atalho `spdf e` (e letras reservadas para os próximos comandos) | ✅ v0.2.0 |
 | 002: OCR opcional para páginas escaneadas (plugins, cache de 1 GB) | ✅ v0.3.0 |
+| 009: Preferências guardadas (`spdf config`), inclusive OCR sempre ligado | ✅ v0.4.0 |
 | 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ⏳ Planejada |
 | 005: Instalação simplificada | ⏳ Planejada |
 | 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ⏳ Planejada |
