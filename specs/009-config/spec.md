@@ -26,6 +26,16 @@
   sempre é uma escolha explícita do usuário pela configuração, que pode ser desfeita numa execução
   com `--no-ocr`. `--workers`, pasta de saída padrão e `--ocr-force` ficam fora desta etapa.
 
+### Session 2026-12-01 (ajustes do `/speckit-plan`)
+
+- Q: Um `ocr.engine` gravado que não está instalado deve cair no padrão com aviso (US5, cenário 3)
+  ou recusar a busca (US1, cenário 6, FR-019)? → A: Recusar a busca com OCR, com instrução: não há
+  troca automática de motor (decisão da 002). Só um nome mal formado é tratado como valor inválido.
+  O exemplo da US5, cenário 3, passou a ser `ocr.dpi = 5000` ([research R7](research.md)).
+- Q: O aviso de arquivo com problema aparece em "qualquer subcomando"? → A: Nos subcomandos que
+  usam a configuração (`extract`, `check-ocr`, `config`). O `clear-cache` não a lê
+  ([research R8](research.md)).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Escolher o motor de OCR uma vez só (Priority: P1)
@@ -171,13 +181,13 @@ explicado.
 **Acceptance Scenarios**:
 
 1. **Given** um arquivo de configuração que não pode ser lido (conteúdo inválido), **When** o
-   usuário executa qualquer subcomando, **Then** aparece um aviso de uma linha dizendo que a
+   usuário executa um subcomando que usa a configuração (`extract`, `check-ocr`, `config`), **Then** aparece um aviso de uma linha dizendo que a
    configuração foi ignorada, com o caminho do arquivo, e o subcomando segue com os padrões do
    programa e com o mesmo código de saída que teria sem o arquivo.
 2. **Given** um arquivo com uma chave desconhecida e uma conhecida válida, **When** o usuário
    executa uma busca, **Then** a chave conhecida vale, a desconhecida é ignorada e aparece um
    aviso citando o nome dela.
-3. **Given** um arquivo com uma chave conhecida com valor inválido (ex.: motor inexistente
+3. **Given** um arquivo com uma chave conhecida com valor inválido (ex.: `ocr.dpi = 5000`
    escrito à mão), **When** o usuário executa uma busca, **Then** essa chave usa o padrão e
    aparece um aviso citando a chave, o valor e o motivo; as demais chaves válidas valem.
 4. **Given** um arquivo que não pode ser lido, **When** o usuário executa `spdf config set` ou
@@ -282,7 +292,8 @@ de prioridade, sem nenhuma outra alteração.
 
 **Arquivo com problema**
 
-- **FR-013**: Se o arquivo não puder ser lido como TOML, todo subcomando DEVE seguir com os
+- **FR-013**: Se o arquivo não puder ser lido como TOML, todo subcomando que usa a configuração
+  (`extract`, `check-ocr`, `config`) DEVE seguir com os
   padrões do programa e mostrar um aviso de uma linha com o caminho do arquivo; o código de saída
   DEVE ser o mesmo que seria sem o arquivo.
 - **FR-014**: Uma chave desconhecida no arquivo DEVE ser ignorada com aviso citando o nome; uma
@@ -302,7 +313,8 @@ de prioridade, sem nenhuma outra alteração.
   `--ocr-*` usada sem `--ocr`.
 - **FR-018**: O `spdf check-ocr` DEVE marcar como "(padrão)" o motor em vigor (configuração ou
   padrão do programa), e seu código de saída DEVE refletir se esse motor está pronto.
-- **FR-019**: Se o motor vindo da configuração não estiver disponível numa busca com `--ocr`, a
+- **FR-019**: Se o motor vindo da configuração não estiver disponível numa busca com OCR (inclusive
+  um nome bem formado gravado à mão que não corresponde a nenhum motor instalado), a
   execução DEVE ser recusada como na 002 (sem troca automática de motor), e a mensagem DEVE dizer
   que a escolha veio da configuração e como alterá-la.
 - **FR-020**: Chave `ocr.cache_max` — teto do espaço do texto guardado do OCR. Padrão 1 GB.
