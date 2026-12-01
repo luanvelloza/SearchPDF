@@ -11,10 +11,10 @@
 Guardar preferências do usuário em `%APPDATA%\spdf\config.toml` e administrá-las pelo novo subcomando `spdf config` (listar, `get`, `set`, `reset`, `reset --all`).
 
 - **Chaves iniciais:** `ocr.enabled` (padrão **desligado**), `ocr.engine`, `ocr.dpi`, `ocr.rotate`, `ocr.min_chars` e `ocr.cache_max`.
-- **Prioridade:** linha de comando → arquivo → padrão do programa. Ela é resolvida no CLI, que entrega ao pipeline um `ExtractOptions` com valores prontos, então os filtros não mudam.
+- **Prioridade:** linha de comando → arquivo → padrão do programa. As regras (prioridade, OCR ligado ou não, validações do `set`) ficam no `search`, em `search/config_admin.py`. O CLI só traduz argumentos e imprime, e a futura interface de janela poderá chamar as mesmas funções. O pipeline recebe um `ExtractOptions` com valores prontos, então os filtros não mudam.
 - **Nova opção `--no-ocr`:** desliga o OCR numa execução. A regra da 002 "opções `--ocr-*` exigem `--ocr`" passa a ser "exigem o OCR ligado".
 - **Arquivo com problema:** nunca trava. Gera aviso e usa os padrões. A gravação é atômica e o `reset --all` guarda uma cópia do arquivo ilegível.
-- **Código:** novo pacote `spdf.config`, ao lado do `search`. As chaves são declaradas numa tupla, de modo que a 003 acrescenta a sua com uma entrada.
+- **Código:** novo pacote `spdf.config` (chaves, valores, arquivo), abaixo do `search` e independente dos filtros. As chaves são declaradas numa tupla, de modo que a 003 acrescenta a sua com uma entrada.
 - **Sem dependências novas:** a leitura usa o `tomllib` e a gravação usa um gravador próprio mínimo.
 - **Versão:** `0.4.0`.
 
@@ -59,7 +59,7 @@ Constituição **2.2.1**.
 | **III. Nada em silêncio** | Arquivo ilegível, chave desconhecida e valor inválido geram aviso, também com `--quiet` e no log. O resumo diz quando o OCR foi ligado pela configuração. Um motor gravado e indisponível é **recusado**, nunca trocado em silêncio ([R7](research.md#r7-ocrengine-motor-não-instalado)) | ✅ | ✅ |
 | **IV. Núcleo enxuto, OCR opcional** | O padrão do programa continua **OCR desligado**. `ocr.enabled = sim` é uma ativação explícita do usuário (como digitar `--ocr`), visível no resumo e desfeita com `--no-ocr` ou `reset`. Nenhuma dependência nova | ✅ | ✅ |
 | **V. Windows em primeiro lugar** | Local padrão do Windows para preferências (`%APPDATA%`), com alternativa se a variável faltar; caminhos via `pathlib` | ✅ | ✅ |
-| **VI. Verificado por teste** | O import-linter ganha o `config` na camada do `search` (independentes). O teste de dependências do núcleo continua valendo. Há testes de prioridade, de arquivo inválido e de gravação atômica | ✅ | ✅ |
+| **VI. Verificado por teste** | O import-linter ganha o `config` na camada dos filtros (independente deles, abaixo do `search`). O teste de dependências do núcleo continua valendo. Há testes de prioridade, de arquivo inválido e de gravação atômica | ✅ | ✅ |
 | **VII. Simplicidade incremental** | Tupla de chaves declarativa, sem plugins nem biblioteca de esquema. Só as chaves pedidas; `--workers`, saída padrão e `--ocr-force` ficam fora | ✅ | ✅ |
 | **Licença MIT** | Nenhuma dependência nova | ✅ | ✅ |
 | **Estilo arquitetural / ADR** | Um pacote novo fora do pipeline (o `config` é um serviço do CLI, não um filtro). Registrado no ADR 0012 e na ARQUITETURA §4 e §9; está nas tarefas | ✅ | ✅ |
@@ -89,11 +89,11 @@ specs/009-config/
 ### Source Code (repository root)
 
 ```text
-pyproject.toml                      # import-linter: camada "spdf.search | spdf.config"
+pyproject.toml                      # import-linter: spdf.config na camada dos filtros e no contrato de independência
 
 src/spdf/
 ├── __init__.py                     # __version__ = "0.4.0"
-├── config/                         # NOVO: serviço de configuração (importa só shared + stdlib)
+├── config/                         # NOVO: chaves, valores e arquivo (importa só shared + stdlib)
 │   ├── __init__.py                 #   API: KEYS, load_config, resolve, set_value, reset_value, reset_all, config_path
 │   ├── keys.py                     #   ConfigKey, ValueKind, KEYS (as 6 chaves iniciais)
 │   ├── values.py                   #   parse/validação/exibição por tipo (bool, int_range, choice, size, engine_name)
@@ -106,17 +106,19 @@ src/spdf/
 │   ├── cache.py                    # stats(limit) com o teto recebido
 │   └── registry.py                 # engine_statuses(default) marca o motor em vigor
 ├── search/
-│   ├── ocr_admin.py                # ocr_status(default_engine, limit); installed_engines(); ocr_cache_usage();
-│   │                               #   mensagem de recusa citando a configuração
+│   ├── ocr_admin.py                # ocr_status(default_engine, limit); mensagem de recusa citando a configuração
+│   ├── config_admin.py             # NOVO: regras de configuração para qualquer interface (CLI hoje, janela depois):
+│   │                               #   list_settings, update_setting, reset_setting, reset_all, effective_extract_settings
 │   └── extract_pipeline.py         # teto em vigor no enforce_limit; config_warnings no log; ocr_from_config
 ├── report/console.py               # linha "OCR ligado pela configuração"
 └── cli/
-    ├── app.py                      # --no-ocr; prioridade via config.resolve; avisos no stderr; check-ocr
-    └── config_cmd.py               # NOVO: subcomando config (listar, get, set, reset)
+    ├── app.py                      # --no-ocr; pede os valores em vigor ao search; avisos no stderr; check-ocr
+    └── config_cmd.py               # NOVO: subcomando config (só argumentos, impressão e códigos de saída)
 
 tests/
 ├── conftest.py                     # fixture autouse SPDF_CONFIG_DIR isolado
 ├── unit/config/                    # values, toml_writer, store (leitura tolerante, atômica, .bak), resolve, chave fictícia
+├── unit/search/test_config_admin.py  # regras do set/reset e do OCR ligado, chamando as funções diretamente
 ├── integration/test_config_cli.py  # spdf config de ponta a ponta
 ├── integration/test_extract_config.py  # extract/check-ocr com configuração, --no-ocr
 └── architecture/                   # contratos do import-linter atualizados
@@ -126,7 +128,7 @@ docs/ROADMAP.md, README.md, CHANGELOG.md
 ```
 
 **Structure Decision**:
-- **`spdf.config` como serviço do CLI:** fica na mesma camada do `search` e é independente dele ([R5](research.md#r5-lugar-na-arquitetura)). Importa só `shared`, e o futuro `find` (007) pode reaproveitá-lo.
-- **Validação contra os motores instalados:** é a única que precisa do sistema e fica no CLI, que consulta o `search`. Assim o `config` não conhece os filtros.
+- **`spdf.config` abaixo do `search`:** guarda chaves, valores e o arquivo, e importa só `shared`. Fica no contrato de independência junto com os filtros, que não o conhecem ([R5](research.md#r5-lugar-na-arquitetura)).
+- **Regras no `search` (`config_admin.py`):** prioridade, decisão de OCR ligado, validação contra os motores instalados e aviso do teto do cache. É o mesmo padrão do `ocr_admin.py` da 002. As funções devolvem resultados e avisos ou levantam erros com mensagem; não imprimem nem encerram o programa. Assim a futura interface de janela (mesma máquina, convivendo com o CLI) reaproveita tudo ([R12](research.md#r12-reuso-por-outra-interface)).
+- **CLI só como apresentação:** `cli/config_cmd.py` traduz argumentos, imprime `✔`/`⚠`/`✖` e escolhe o código de saída; o `app.py` faz o mesmo para o `extract` e o `check-ocr`.
 - **Filtros sem mudança de regra:** só recebem dois parâmetros que antes eram constantes, o teto e o motor padrão.
-- **Comando no CLI:** o subcomando vai para `cli/config_cmd.py`, para não inchar o `app.py`.

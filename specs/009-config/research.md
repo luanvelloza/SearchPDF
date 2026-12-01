@@ -59,8 +59,8 @@ Sondagens executadas em 2026-12-01 no `.venv` do projeto (Windows 11, Python 3.1
 
 ## R4. Onde a prioridade é resolvida
 
-**Decisão:** o **CLI** resolve a prioridade (linha de comando → arquivo → padrão) e monta o `ExtractOptions` já com os valores em vigor.
-- Os filtros e o `search` recebem só valores prontos, como hoje.
+**Decisão:** o **`search`** resolve a prioridade (linha de comando → arquivo → padrão), em `search/config_admin.py` ([R12](#r12-reuso-por-outra-interface)). O CLI informa só o que o usuário digitou nesta execução e recebe os valores em vigor para montar o `ExtractOptions`.
+- Os filtros recebem só valores prontos, como hoje.
 - **`check-ocr`:** o motor padrão e o teto em vigor passam como argumentos para `ocr_status()`.
 - **Origem de cada valor:** o resultado guarda de onde ele veio (`cli`, `config`, `default`), para as mensagens que citam a configuração (FR-019, FR-022d).
 
@@ -77,27 +77,30 @@ Sondagens executadas em 2026-12-01 no `.venv` do projeto (Windows 11, Python 3.1
 Chaves gravadas (`ocr.engine`, `ocr.dpi`...) **nunca** contam como opções informadas.
 
 **Justificativa:**
-- Mantém os filtros sem saber que a configuração existe. A configuração é um assunto de interface.
+- Mantém os filtros sem saber que a configuração existe.
 - Mantém o `run_extract(options)` determinístico e fácil de testar.
+- Qualquer interface (CLI ou janela) obtém a mesma decisão chamando a mesma função.
 
 **Alternativas:** cada filtro ler a configuração, rejeitada: espalha a regra de prioridade e quebra a independência dos filtros.
 
 ## R5. Lugar na arquitetura
 
-**Decisão:** novo pacote `spdf.config`, na mesma camada do `search` e independente dele.
-- No import-linter, os níveis passam a ser `cli` > `search | config` > filtros > `shared`.
-- **Imports permitidos:** `config` importa só `shared` e a biblioteca padrão; o `cli` importa os dois.
-- **Validação que precisa do sistema:** a checagem de que o motor está instalado, ao gravar `ocr.engine`, é feita pelo CLI usando uma função do `search` (`installed_engines()`). Assim o `config` não depende dos filtros.
+**Decisão:** novo pacote `spdf.config` (chaves, valores, leitura e gravação do arquivo), **abaixo do `search`**, na camada dos filtros.
+- No import-linter, os níveis passam a ser `cli` > `search` > `config | filtros` > `shared`, e o `config` entra no contrato de independência: filtros não importam `config` e vice-versa.
+- **Imports permitidos:** `config` importa só `shared` e a biblioteca padrão. O `search` importa o `config`. O `cli` continua conhecendo só o `search` e o `shared`, como manda a ARQUITETURA §4.
+- **Validação que precisa do sistema:** a checagem de que o motor está instalado, ao gravar `ocr.engine`, fica no `search` (`config_admin.py`), que já conhece o registro de motores. Assim o `config` não depende dos filtros.
 
 **Justificativa:**
 - É uma mudança estrutural mínima e verificável por teste (Princípio VI).
-- O `config` fica reutilizável pelo futuro `find` (007), que também precisa da prioridade.
+- Preserva a regra "só o `cli` conhece o `search`" sem exceção.
+- O `config` fica reutilizável pelo futuro `find` (007) e pela interface de janela ([R12](#r12-reuso-por-outra-interface)).
 
 **Registro:** a decisão vai para o ADR 0012 (configuração permanente) e para a ARQUITETURA §4 e §9.
 
 **Alternativas:**
 - Pôr tudo em `shared`: rejeitado, porque o `shared` é para contratos, não para entrada e saída de arquivos.
-- Pôr dentro do `cli`: rejeitado, porque o 007 também vai precisar dele.
+- Pôr dentro do `cli`: rejeitado, porque o 007 e a interface de janela também vão precisar dele.
+- `config` na camada do `search` (versão anterior deste plano): rejeitada, porque obrigava o CLI a orquestrar as regras do `set` e da prioridade, que a janela teria de duplicar.
 
 ## R6. Declaração das chaves e validação
 
@@ -159,7 +162,7 @@ Os tipos são reaproveitados:
 **Decisão:**
 - **Teto em vigor na busca:** vai no `ExtractOptions.ocr_cache_limit` (bytes); o `_enforce_cache_limit` o repassa ao `OcrCache.enforce_limit(limit)`, que já recebe o teto como parâmetro.
 - **`check-ocr`:** o `OcrCache.stats(limit)` passa a receber o teto em vigor.
-- **Aviso ao reduzir o teto:** no `config set ocr.cache_max`, o CLI consulta o uso atual (`search.ocr_cache_usage()`). Se o uso passar do novo teto, avisa que o excesso será descartado na próxima busca com OCR, ou na hora com `spdf clear-cache`.
+- **Aviso ao reduzir o teto:** no `update_setting("ocr.cache_max", ...)`, o `search` consulta o uso atual do cache. Se o uso passar do novo teto, avisa que o excesso será descartado na próxima busca com OCR, ou na hora com `spdf clear-cache`.
 - **O `set` não apaga nada do cache:** a configuração só guarda a preferência.
 
 **Justificativa:** a regra de descarte da 002 fica igual; só o número muda.
@@ -192,3 +195,23 @@ Os tipos são reaproveitados:
 - importar o `spdf.cli.app` hoje: ~290 ms.
 
 **Conclusão:** a configuração acrescenta menos de 1% ao início de qualquer subcomando. A SC-006 (< 50 ms) é atendida com folga, sem cache nem leitura preguiçosa.
+
+## R12. Reuso por outra interface
+
+**Contexto:** o usuário planeja uma interface de janela para o `spdf`, na mesma máquina e convivendo com a linha de comando (não a substitui; não é web nem acesso pela rede).
+
+**Decisão:**
+- **As regras de configuração ficam no `search`**, em `search/config_admin.py`, com funções que não imprimem nem encerram o programa:
+  - `list_settings()`: chaves com valor, origem e descrição, mais os avisos de leitura;
+  - `update_setting(key, raw)`, `reset_setting(key)` e `reset_all()`: devolvem um resultado (valor gravado e avisos) ou levantam `ConfigUsageError` (código 2 no CLI) ou `ConfigFileError` (código 1 no CLI), com a mensagem pronta;
+  - `effective_extract_settings(request)`: recebe o que foi pedido nesta execução (`--ocr`, `--no-ocr`, `--ocr-*`) e devolve os valores em vigor com a origem de cada um, ou um erro de uso. Contém a tabela da R4.
+- **O CLI vira só apresentação:** traduz argumentos, imprime e escolhe o código de saída. Uma janela faria o mesmo com caixas de diálogo.
+- **O formato continua TOML:** a janela não lê o arquivo diretamente, só pelas funções acima. Para duas interfaces abertas ao mesmo tempo, valem a gravação atômica e o "reler antes de gravar" (R3).
+- **Dados de uma futura janela:** o estado com dados pessoais (histórico de termos, resultados recentes) não vai para o `config.toml`, porque `%APPDATA%` pode ser sincronizado. Fica no `%LOCALAPPDATA%`. Isso está fora desta etapa.
+
+**Justificativa:**
+- É o padrão já usado pelo `ocr_admin.py` da 002 (`validate_ocr`, `ocr_status`).
+- As regras passam a ser testadas chamando funções, sem simular o terminal.
+- Mover depois custaria reescrever código já testado.
+
+**Alternativas:** deixar as regras no CLI e extraí-las quando a janela existir, rejeitada pelo custo de mover código testado e pelo risco de duas cópias divergentes.

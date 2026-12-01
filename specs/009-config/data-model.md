@@ -93,6 +93,24 @@ O valor de uma chave numa execução, após a prioridade (FR-002).
 
 ---
 
+## Resultados e erros das regras (`spdf/search/config_admin.py`)
+
+Usados por qualquer interface ([R12](research.md#r12-reuso-por-outra-interface)). Nenhuma função imprime ou encerra o programa.
+
+| Entidade | Campos | Uso |
+|---|---|---|
+| `SettingView` | `key: ConfigKey`, `value`, `display: str`, `source: ValueSource` | Uma linha de `list_settings()` |
+| `SettingsListing` | `settings: tuple[SettingView, ...]`, `path: Path`, `file_exists: bool`, `warnings: tuple[ConfigWarning, ...]` | Resultado de `list_settings()` |
+| `UpdateOutcome` | `key: ConfigKey \| None`, `value`, `display: str`, `back_to_default: bool`, `path: Path`, `warnings: tuple[str, ...]`, `backup: Path \| None` | Resultado de `update_setting`, `reset_setting` e `reset_all` (`key` é `None` e `backup` pode vir preenchido só no `reset_all`) |
+| `ExtractRequest` | `ocr: bool`, `no_ocr: bool`, `engine`, `dpi`, `rotate`, `min_chars` (`None` = não informado), `ocr_force: bool`, `no_cache: bool` | O que o usuário pediu nesta execução |
+| `ExtractSettings` | `ocr: bool`, `ocr_source: str \| None`, `engine: str`, `engine_source: ValueSource`, `dpi`, `rotate`, `min_chars`, `cache_limit: int`, `warnings: tuple[ConfigWarning, ...]` | Resultado de `effective_extract_settings(request)`; o CLI monta o `ExtractOptions` com ele |
+| `ConfigUsageError` | `message: str` | Chave desconhecida, valor inválido, motor não instalado, combinação inválida de opções → código 2 no CLI |
+| `ConfigFileError` | `message: str` | Arquivo ilegível no `set`/`reset <chave>`, falha ao gravar → código 1 no CLI |
+
+`ConfigUsageError` e `ConfigFileError` são subclasses de `ValueError`, como os erros que o `search` já devolve ao CLI.
+
+---
+
 ## Campos novos em contratos existentes (`spdf/shared/contracts.py`)
 
 Todos têm padrão que reproduz a 0.3.0 (FR-003).
