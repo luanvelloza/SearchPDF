@@ -30,7 +30,8 @@ from spdf.config import (
     save,
 )
 from spdf.config.values import Value
-from spdf.search.ocr_admin import engine_problem, installed_engine_names
+from spdf.search.ocr_admin import engine_problem, installed_engine_names, ocr_cache_usage
+from spdf.shared import format_bytes
 
 
 class ConfigUsageError(ValueError):
@@ -228,7 +229,12 @@ def reset_all() -> UpdateOutcome:
 
 
 def _extra_warnings(key: ConfigKey, value: Value) -> list[str]:
-    """Hook for warnings that depend on other parts of the program (see US3)."""
+    """Warnings that depend on the rest of the program: a cache cap below the current usage."""
+    if key.name == "ocr.cache_max":
+        usage = ocr_cache_usage()
+        if usage > int(value):
+            return [f"O texto guardado ocupa {format_bytes(usage)}; o excesso será descartado na "
+                    "próxima busca com OCR (ou agora: spdf clear-cache)."]
     return []
 
 

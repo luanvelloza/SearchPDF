@@ -254,6 +254,7 @@ def extract(
         ocr=ocr,
         ocr_engine=settings.engine,
         ocr_engine_source=settings.engine_source.value,
+        ocr_cache_limit=settings.cache_limit,
         ocr_force=ocr_force,
         ocr_min_chars=50 if ocr_min_chars is None else ocr_min_chars,
         ocr_dpi=300 if ocr_dpi is None else ocr_dpi,

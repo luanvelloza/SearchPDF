@@ -116,13 +116,13 @@ def _ocr_settings(options: ExtractOptions, guard: InputGuard) -> tuple[OcrSettin
     return settings, workers
 
 
-def _enforce_cache_limit(ocr: OcrSettings | None) -> None:
-    """Keep the OCR cache under its cap (FR-017a), also after an interruption."""
+def _enforce_cache_limit(ocr: OcrSettings | None, limit: int) -> None:
+    """Keep the OCR cache under the cap in effect (FR-017a of 002, FR-021 of 009)."""
     if ocr is None or ocr.cache_dir is None:
         return
     cache = OcrCache(Path(ocr.cache_dir))
     try:
-        removed = cache.enforce_limit()
+        removed = cache.enforce_limit(limit)
         if removed:
             log.info("ocr-cache evicted=%d size=%d", removed, cache.file_size())
     finally:
@@ -188,7 +188,7 @@ def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
         acc.interrupted = True
     finally:
         ui.finish()
-    _enforce_cache_limit(ocr)
+    _enforce_cache_limit(ocr, options.ocr_cache_limit)
 
     if acc.interrupted:
         for pdf_file in to_process:

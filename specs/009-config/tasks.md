@@ -223,20 +223,20 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Testes
 
-- [ ] T029 [P] [US3] Em `tests/unit/extraction/ocr/test_cache.py`, verificar que `stats(limit)` preenche `limit_bytes` com o teto recebido (`data-model.md: CacheStats.limit_bytes`).
-- [ ] T030 [P] [US3] Em `tests/unit/search/test_config_admin.py`:
+- [X] T029 [P] [US3] Em `tests/unit/extraction/ocr/test_cache.py`, verificar que `stats(limit)` preenche `limit_bytes` com o teto recebido (`data-model.md: CacheStats.limit_bytes`).
+- [X] T030 [P] [US3] Em `tests/unit/search/test_config_admin.py`:
   - `update_setting("ocr.cache_max", "100MB")` com o uso do cache acima desse valor (cache temporário preenchido) devolve o aviso de excesso do [cli-config.md](contracts/cli-config.md#mensagens-e-códigos);
   - `effective_extract_settings` devolve `ExtractSettings.cache_limit` vindo da configuração (`data-model.md: ExtractSettings.cache_limit`);
   - `50MB` levanta `ConfigUsageError`.
-- [ ] T031 [P] [US3] Em `tests/integration/test_extract_config.py`:
+- [X] T031 [P] [US3] Em `tests/integration/test_extract_config.py`:
   - com `cache_max = "100MB"` escrito e um cache de mais de 100 MB, `spdf e ... --ocr` termina com o cache ≤ 100 MB. Não há helper pronto: gerar o cache na pasta do `SPDF_CACHE_DIR` com `OcrCache.put` e textos sintéticos grandes (ex.: 120 entradas de ~1 MB), seguindo o modelo do `enforce_limit` em `tests/unit/extraction/ocr/test_cache.py`;
   - `spdf check-ocr` mostra "de 100,0 MB".
 
 ### Implementação
 
-- [ ] T032 [US3] Em `src/spdf/extraction/ocr/cache.py`, implementar `stats(limit_bytes: int = LIMIT_BYTES)`, que preenche `CacheStats.limit_bytes` com o teto recebido (`data-model.md: CacheStats.limit_bytes`). Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_cache_limit`, com padrão `1 << 30` (`data-model.md: ExtractOptions.ocr_cache_limit`). Faz passar T029.
-- [ ] T033 [US3] Em `src/spdf/search/extract_pipeline.py`, fazer o `_enforce_cache_limit` usar `options.ocr_cache_limit`. Em `src/spdf/search/ocr_admin.py`, criar `ocr_cache_usage() -> int` e fazer o `ocr_status` repassar o teto ao `stats`.
-- [ ] T034 [US3] Em `src/spdf/search/config_admin.py`:
+- [X] T032 [US3] Em `src/spdf/extraction/ocr/cache.py`, implementar `stats(limit_bytes: int = LIMIT_BYTES)`, que preenche `CacheStats.limit_bytes` com o teto recebido (`data-model.md: CacheStats.limit_bytes`). Em `src/spdf/shared/contracts.py`, acrescentar `ExtractOptions.ocr_cache_limit`, com padrão `1 << 30` (`data-model.md: ExtractOptions.ocr_cache_limit`). Faz passar T029.
+- [X] T033 [US3] Em `src/spdf/search/extract_pipeline.py`, fazer o `_enforce_cache_limit` usar `options.ocr_cache_limit`. Em `src/spdf/search/ocr_admin.py`, criar `ocr_cache_usage() -> int` e fazer o `ocr_status` repassar o teto ao `stats`.
+- [X] T034 [US3] Em `src/spdf/search/config_admin.py`:
   - o aviso de excesso no `update_setting` de `ocr.cache_max`, em `UpdateOutcome.warnings` (`data-model.md: UpdateOutcome.warnings`);
   - `cache_limit` no `effective_extract_settings` (`data-model.md: ExtractSettings.cache_limit`).
 

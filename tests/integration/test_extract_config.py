@@ -56,3 +56,19 @@ def test_check_ocr_with_missing_engine_from_config(run_spdf, write_config):
     assert r.code == 1
     line = next(x for x in r.stdout.splitlines() if " naoexiste " in x)
     assert "✖" in line and "(padrão, da configuração)" in line
+
+
+# -- US3 (T031) -------------------------------------------------------------------------
+@needs_windows_ocr
+def test_cache_limit_from_config_is_enforced(ocr_tree, run_spdf, write_config, isolated_ocr_cache,
+                                             tmp_path):
+    from tests.unit.search.test_config_admin import _fill_cache
+
+    _fill_cache(isolated_ocr_cache, tmp_path, 120)
+    write_config('[ocr]\ncache_max = "100MB"\n')
+    r = run_spdf(*_base(ocr_tree, tmp_path / "o"), "--ocr")
+    assert r.code == 0, r.stdout + r.stderr
+    cache_files = [p for p in isolated_ocr_cache.iterdir() if p.name.startswith("ocr-cache")]
+    assert sum(p.stat().st_size for p in cache_files if not p.name.endswith("-shm")) <= 100 * 1024 ** 2
+    r = run_spdf("check-ocr")
+    assert "de 100,0 MB" in r.stdout

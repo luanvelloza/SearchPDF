@@ -129,3 +129,10 @@ def test_cache_failure_never_fails_the_file(tmp_path: Path):
     ctx = OcrContext(pdf, FakeEngine(), OcrSettings(engine_name="fake"), cache=BrokenCache())
     texts = list(iter_page_texts(pdf, ocr=ctx))
     assert sum(1 for t in texts if t.source.name == "OCR") == 2 and not ctx.failures
+
+
+def test_stats_reports_the_limit_in_effect(tmp_path: Path):
+    """009 US3: CacheStats.limit_bytes follows ocr.cache_max."""
+    cache = OcrCache(tmp_path / "c")
+    assert cache.stats().limit_bytes == 1 << 30
+    assert cache.stats(100 * 1024 ** 2).limit_bytes == 100 * 1024 ** 2

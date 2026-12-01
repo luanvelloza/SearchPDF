@@ -112,3 +112,37 @@ def test_reset_all_deletes_backups(isolated_config):
     assert [p.name for p in list_settings().backups] == ["config.toml.bak", "config.toml.2.bak"]
     assert reset_all().removed_backups == 2
     assert list(isolated_config.iterdir()) == []
+
+
+# -- US3: cache limit (T030) ------------------------------------------------------------
+def _fill_cache(cache_dir, tmp_path, megabytes):
+    from pathlib import PurePath
+
+    from spdf.extraction.ocr.cache import OcrCache
+    from spdf.shared import PdfFile
+    from tests.pdf_factory import filler, make_text_pdf
+
+    pdf_path = tmp_path / "grande.pdf"
+    make_text_pdf(pdf_path, [filler(1)])
+    pdf = PdfFile(pdf_path, PurePath("grande.pdf"), pdf_path.stat().st_size)
+    cache = OcrCache(cache_dir)
+    for page in range(1, megabytes + 1):
+        cache.put(pdf, page, "windows", 300, "x" * (1024 ** 2))
+    cache.close()
+
+
+def test_cache_limit_below_usage_warns(isolated_ocr_cache, tmp_path):
+    _fill_cache(isolated_ocr_cache, tmp_path, 110)
+    out = update_setting("ocr.cache_max", "100MB")
+    assert any("o excesso será descartado na próxima busca com OCR (ou agora: spdf clear-cache)" in w
+               for w in out.warnings)
+    assert out.warnings[0].startswith("O texto guardado ocupa ")
+
+
+def test_cache_limit_in_effect_and_range(write_config):
+    assert effective_extract_settings(ExtractRequest()).cache_limit == 1 << 30
+    write_config('[ocr]\ncache_max = "500MB"\n')
+    assert effective_extract_settings(ExtractRequest()).cache_limit == 500 * 1024 ** 2
+    assert update_setting("ocr.cache_max", "200MB").warnings == ()  # empty cache: no warning
+    with pytest.raises(ConfigUsageError, match="de 100 MB a 100 GB"):
+        update_setting("ocr.cache_max", "50MB")
