@@ -72,3 +72,43 @@ def test_effective_engine_precedence(engines, write_config):
     assert (s.engine, s.engine_source) == ("windows", ValueSource.CLI)
     s = effective_extract_settings(ExtractRequest(ocr=False))  # a stored engine never errors
     assert s.ocr is False and s.engine == "rapidocr"
+
+
+# -- US2: list and reset (T025) ---------------------------------------------------------
+def test_list_settings_without_file(isolated_config):
+    from spdf.search.config_admin import list_settings
+
+    listing = list_settings()
+    assert not listing.file_exists and listing.path == isolated_config / "config.toml"
+    assert {v.source for v in listing.settings} == {ValueSource.DEFAULT}
+    assert [v.key.name for v in listing.settings][:2] == ["ocr.enabled", "ocr.engine"]
+    assert listing.backups == () and listing.warnings == ()
+
+
+def test_list_reset_and_reset_all(engines, isolated_config):
+    from spdf.search.config_admin import list_settings, reset_all, reset_setting
+
+    update_setting("ocr.engine", "rapidocr")
+    update_setting("ocr.dpi", "400")
+    listing = list_settings()
+    assert listing.file_exists
+    sources = {v.key.name: v.source for v in listing.settings}
+    assert sources["ocr.engine"] is ValueSource.CONFIG and sources["ocr.rotate"] is ValueSource.DEFAULT
+    out = reset_setting("ocr.engine")
+    assert out.back_to_default and out.display == "windows"
+    assert load_config().values == {"ocr.dpi": 400}
+    out = reset_all()
+    assert out.key is None and out.removed_backups == 0 and out.backup is None
+    assert not (isolated_config / "config.toml").exists()
+    with pytest.raises(ConfigUsageError, match="Chave desconhecida"):
+        reset_setting("ocr.engin")
+
+
+def test_reset_all_deletes_backups(isolated_config):
+    from spdf.search.config_admin import list_settings, reset_all
+
+    (isolated_config / "config.toml.bak").write_text("[ocr", encoding="utf-8")
+    (isolated_config / "config.toml.2.bak").write_text("[ocr", encoding="utf-8")
+    assert [p.name for p in list_settings().backups] == ["config.toml.bak", "config.toml.2.bak"]
+    assert reset_all().removed_backups == 2
+    assert list(isolated_config.iterdir()) == []

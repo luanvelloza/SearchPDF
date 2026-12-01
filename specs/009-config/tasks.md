@@ -187,14 +187,14 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Testes
 
-- [ ] T025 [P] [US2] Em `tests/unit/search/test_config_admin.py`:
+- [X] T025 [P] [US2] Em `tests/unit/search/test_config_admin.py`:
   - `list_settings()` sem arquivo: todas com `source=default` e `file_exists=False` (`data-model.md: SettingsListing.settings`, `.path`, `.file_exists`);
   - com uma chave gravada, ela aparece com `source=config`;
   - `reset_setting("ocr.engine")` remove a chave;
   - `reset_all()` apaga o arquivo;
   - com cópias `config.toml.bak` e `config.toml.2.bak` na pasta, `list_settings().backups` as mostra e `reset_all()` as apaga, com `removed_backups == 2`;
   - `reset_setting` de chave desconhecida levanta `ConfigUsageError`.
-- [ ] T026 [P] [US2] Em `tests/integration/test_config_cli.py`:
+- [X] T026 [P] [US2] Em `tests/integration/test_config_cli.py`:
   - `spdf config` sem arquivo mostra todas como `padrão` e "ainda não existe";
   - depois de um `set`, a linha aparece como `alterado`, com o caminho no rodapé (layout do [cli-config.md](contracts/cli-config.md#listagem));
   - `reset ocr.engine` e `reset --all` saem com 0 e imprimem as confirmações;
@@ -203,13 +203,13 @@ description: "Task list for feature 009 — permanent configuration (spdf config
 
 ### Implementação
 
-- [ ] T027 [US2] Em `src/spdf/search/config_admin.py`, implementar:
+- [X] T027 [US2] Em `src/spdf/search/config_admin.py`, implementar:
   - `list_settings()` (`data-model.md: SettingsListing.settings`, `SettingsListing.path`, `SettingsListing.file_exists`, `SettingsListing.backups`);
   - `reset_setting(name)`;
   - `reset_all()`, ainda sem o caso do arquivo ilegível: apaga o arquivo e as cópias `.bak` existentes, devolvendo `UpdateOutcome.removed_backups` (`data-model.md: UpdateOutcome.key`, `UpdateOutcome.removed_backups`).
 
   Faz passar T025.
-- [ ] T028 [US2] Em `src/spdf/cli/config_cmd.py`, implementar a listagem (callback sem subcomando), com a linha "Cópias de segurança" quando houver, e `reset [<chave>] [--all]`, com as validações de uso e a contagem de cópias removidas ([cli-config.md](contracts/cli-config.md)). Faz passar T026.
+- [X] T028 [US2] Em `src/spdf/cli/config_cmd.py`, implementar a listagem (callback sem subcomando), com a linha "Cópias de segurança" quando houver, e `reset [<chave>] [--all]`, com as validações de uso e a contagem de cópias removidas ([cli-config.md](contracts/cli-config.md)). Faz passar T026.
 
 **Checkpoint**: US1 + US2 = um `spdf config` completo para a chave do motor (C1, C2 e C14 sem arquivo ilegível).
 

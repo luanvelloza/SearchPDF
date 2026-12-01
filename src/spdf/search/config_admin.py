@@ -19,6 +19,9 @@ from spdf.config import (
     ValueKind,
     ValueSource,
     all_keys,
+    backup_unreadable,
+    delete,
+    delete_backups,
     display,
     find_key,
     load_config,
@@ -179,6 +182,51 @@ def update_setting(name: str, raw: str) -> UpdateOutcome:
     return UpdateOutcome(key, value, display(key, value), back_to_default, path, tuple(warnings))
 
 
+def list_settings() -> SettingsListing:
+    """`spdf config`: every key with its value, origin and description."""
+    config_file = load_config()
+    return SettingsListing(
+        settings=tuple(_view(key, config_file) for key in all_keys()),
+        path=config_file.path,
+        file_exists=config_file.exists,
+        warnings=config_file.warnings,
+        backups=config_file.backups,
+    )
+
+
+def reset_setting(name: str) -> UpdateOutcome:
+    """`spdf config reset <chave>`: back to the program default."""
+    key = _key_or_usage_error(name)
+    config_file, path = _writable_config()
+    values = dict(config_file.values)
+    values.pop(key.name, None)
+    _save(values, path)
+    return UpdateOutcome(key, key.default, display(key, key.default), True, path,
+                         tuple(w.message for w in config_file.warnings))
+
+
+def reset_all() -> UpdateOutcome:
+    """`spdf config reset --all`: delete the file and the .bak copies (constitution II).
+
+    An unreadable file is kept as a new .bak copy instead (FR-015); the next reset --all
+    deletes the copies.
+    """
+    config_file = load_config()
+    if config_file.path is None:
+        raise ConfigFileError(
+            "Não há pasta para a configuração (APPDATA ausente); nada foi gravado.")
+    path = config_file.path
+    try:
+        if config_file.exists and not config_file.readable:
+            return UpdateOutcome(None, None, "", True, path, backup=backup_unreadable())
+        delete()
+        removed = delete_backups()
+    except OSError as exc:
+        reason = exc.strerror or str(exc)
+        raise ConfigFileError(f"Não foi possível apagar {path}: {reason}.") from exc
+    return UpdateOutcome(None, None, "", True, path, removed_backups=removed)
+
+
 def _extra_warnings(key: ConfigKey, value: Value) -> list[str]:
     """Hook for warnings that depend on other parts of the program (see US3)."""
     return []
@@ -217,5 +265,8 @@ __all__ = [
     "UpdateOutcome",
     "effective_extract_settings",
     "get_setting",
+    "list_settings",
+    "reset_all",
+    "reset_setting",
     "update_setting",
 ]

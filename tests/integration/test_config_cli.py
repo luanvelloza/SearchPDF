@@ -22,3 +22,45 @@ def test_set_refusals_exit_2(run_spdf, isolated_config):
 def test_config_has_no_one_letter_alias(run_spdf):
     r = run_spdf("c")
     assert r.code == 2 and "No such command" in r.stderr
+
+
+# -- US2 (T026) -------------------------------------------------------------------------
+def test_listing_without_file(run_spdf, isolated_config):
+    r = run_spdf("config")
+    assert r.code == 0, r.stdout + r.stderr
+    lines = r.stdout.splitlines()
+    assert lines[0].split() == ["Chave", "Valor", "Origem", "Descrição"]
+    engine = next(x for x in lines if x.startswith("ocr.engine"))
+    assert engine.split()[:3] == ["ocr.engine", "windows", "padrão"]
+    assert "ainda não existe" in r.stdout and str(isolated_config / "config.toml") in r.stdout
+    assert "A linha de comando sempre vence a configuração" in r.stdout
+
+
+def test_listing_after_set_and_resets(run_spdf, isolated_config):
+    assert run_spdf("config", "set", "ocr.cache_max", "2GB").code == 0
+    r = run_spdf("config")
+    line = next(x for x in r.stdout.splitlines() if x.startswith("ocr.cache_max"))
+    assert line.split()[:4] == ["ocr.cache_max", "2,0", "GB", "alterado"]
+    assert f"Arquivo: {isolated_config / 'config.toml'}" in r.stdout
+    assert "ainda não existe" not in r.stdout
+    r = run_spdf("config", "reset", "ocr.cache_max")
+    assert r.code == 0 and "✔ ocr.cache_max voltou ao padrão (1,0 GB)." in r.stdout
+    assert run_spdf("config", "set", "ocr.dpi", "400").code == 0
+    r = run_spdf("config", "reset", "--all")
+    assert r.code == 0 and "✔ Configuração apagada; tudo voltou ao padrão." in r.stdout
+    assert not (isolated_config / "config.toml").exists()
+
+
+def test_backups_are_listed_and_removed(run_spdf, isolated_config):
+    (isolated_config / "config.toml.bak").write_text("[ocr", encoding="utf-8")
+    r = run_spdf("config")
+    assert "Cópias de segurança: config.toml.bak (apague com: spdf config reset --all)" in r.stdout
+    r = run_spdf("config", "reset", "--all")
+    assert r.code == 0 and "1 cópia de segurança removida." in r.stdout
+    assert list(isolated_config.iterdir()) == []
+
+
+def test_reset_usage_errors(run_spdf):
+    for args in (("reset",), ("reset", "ocr.engine", "--all")):
+        r = run_spdf("config", *args)
+        assert r.code == 2 and "Informe uma chave ou --all." in r.stderr
