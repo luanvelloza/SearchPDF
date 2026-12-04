@@ -12,11 +12,12 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 005 | Instalação | ⏳ Planejada | — |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
-| 007 | Modo pesquisa (`spdf find`) | ⏳ Planejada | — |
+| 007 | Modo pesquisa (`spdf find`) | 🚧 Em andamento (branch `feat/007-find`) | — |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
+| 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ⏳ Planejada (**próxima depois da 007**) | — |
 
-**Próxima:** a definir entre a 007 (`spdf find`) e a 005 (instalação).
+**Próximas, nesta ordem:** 007 (`spdf find`) → 010 (`extract --from-csv`). A 005 (instalação) fica para depois.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -115,3 +116,19 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 **Entrada para o `/speckit-specify`:**
 > Adicionar configuração permanente ao `spdf`. As preferências ficam num arquivo TOML no perfil do usuário (`%APPDATA%\spdf\config.toml`), nunca na entrada. Novo subcomando `spdf config` para listar a configuração em vigor (indicando o que é padrão e o que foi alterado), ler e alterar uma chave e voltar uma chave ou tudo ao padrão. Chaves iniciais: motor de OCR padrão (`windows`/`rapidocr`) e teto do cache de OCR (padrão 1 GB). A ordem de prioridade é: opção na linha de comando, depois a configuração, depois o padrão do programa. Valores inválidos são recusados com mensagem clara ao alterar; um arquivo corrompido ou com chave desconhecida gera aviso e o programa segue com os padrões, sem travar. Novas etapas devem poder registrar suas próprias chaves sem mudar o mecanismo.
+
+---
+
+## 010 — Extrair a partir da lista do `find` (`spdf extract --from-csv`)
+
+**Origem:** decidida em 2026-12-04, na conversa da 007. O `find` gera um CSV com uma linha por página encontrada. A ideia é poder **revisar a lista** (por exemplo, apagar no Excel as linhas de aproximados que não são a pessoa certa) e depois **extrair só essas páginas**, sem vasculhar as pastas de novo. Ficou para uma etapa própria para a 007 sair menor, mas a 007 já define o formato do CSV pensando nesta.
+
+**Escopo:** `spdf extract --from-csv <lista.csv> -o <saída>` lê o CSV do `find` (ou um editado à mão) e gera os PDFs só com as páginas listadas, com as mesmas regras de nomes, pasta `aproximados\` e relatório do `extract`.
+
+**Pontos já levantados:**
+- **PDF alterado depois do `find`:** reconferir o termo nas páginas listadas (é rápido) e avisar se não estiver mais lá, em vez de extrair às cegas (Princípio III).
+- **Linhas inválidas** (arquivo inexistente, página fora do PDF, coluna faltando): pular com aviso e contar no resumo, como os arquivos não verificados.
+- **Entrada somente leitura:** os caminhos do CSV são os PDFs de origem; a saída continua não podendo ficar dentro da pasta deles.
+
+**Entrada para o `/speckit-specify`:**
+> Adicionar `spdf extract --from-csv ARQUIVO`, que lê a lista gerada pelo `spdf find --csv` (colunas `termo`, `arquivo`, `pagina` e as opcionais `tipo`, `similaridade`, `via_ocr`), possivelmente editada à mão, e gera os PDFs só com as páginas listadas, sem varrer pastas. Antes de extrair, reconfere o termo em cada página listada e avisa as que não conferem mais; linhas inválidas são puladas e contadas no resumo. Mantém as regras do `extract`: nomes, subpasta `aproximados\`, relatório, nunca sobrescrever, saída fora das pastas de origem e os mesmos códigos de saída.
