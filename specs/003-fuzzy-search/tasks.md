@@ -196,14 +196,14 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ### Testes
 
-- [ ] T025 [P] [US4] Em `tests/unit/search/test_config_admin.py`, o `effective_extract_settings` parametrizado com as linhas da tabela do R8:
+- [X] T025 [P] [US4] Em `tests/unit/search/test_config_admin.py`, o `effective_extract_settings` parametrizado com as linhas da tabela do R8:
   - ligado ou desligado e a origem (`cli`/`config`);
   - `ExtractSettings.fuzzy_skipped` = `exact`/`regex` quando a busca veio da configuração;
   - `ConfigUsageError` com as mensagens do [cli-fuzzy.md](contracts/cli-fuzzy.md#validação-antes-de-começar-código-2-nada-é-criado);
   - `fuzzy.threshold` gravado nunca dispara erro;
   - `--fuzzy-threshold` vence a chave.
-- [ ] T026 [P] [US4] Em `tests/unit/report/test_fuzzy_report.py`, as linhas `ℹ Busca aproximada ligada pela configuração...` e `ℹ Busca aproximada desligada nesta busca: não combina com --exact`, também em `QUIET`.
-- [ ] T027 [P] [US4] Em `tests/integration/test_extract_fuzzy.py` e `tests/integration/test_config_cli.py`:
+- [X] T026 [P] [US4] Em `tests/unit/report/test_fuzzy_report.py`, as linhas `ℹ Busca aproximada ligada pela configuração...` e `ℹ Busca aproximada desligada nesta busca: não combina com --exact`, também em `QUIET`.
+- [X] T027 [P] [US4] Em `tests/integration/test_extract_fuzzy.py` e `tests/integration/test_config_cli.py`:
   - `--fuzzy --fuzzy-threshold 99` só traz as aproximadas de 100%;
   - `fuzzy.enabled` com `-q` mostra a linha da configuração;
   - `--no-fuzzy` não traz aproximados;
@@ -213,15 +213,15 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ### Implementação
 
-- [ ] T028 [US4] Em `src/spdf/search/config_admin.py`, completar a tabela do R8 no `effective_extract_settings`:
+- [X] T028 [US4] Em `src/spdf/search/config_admin.py`, completar a tabela do R8 no `effective_extract_settings`:
   - `ExtractRequest.no_fuzzy` e `ExtractRequest.fuzzy_threshold` (`data-model.md: ExtractRequest.no_fuzzy`, `ExtractRequest.fuzzy_threshold`);
   - `fuzzy.enabled` e `fuzzy.threshold` pelo `resolve`;
   - `ExtractSettings.fuzzy_source` e `ExtractSettings.fuzzy_skipped` (`data-model.md: ExtractSettings.fuzzy_source`, `ExtractSettings.fuzzy_skipped`);
   - mensagens de uso e faixa 0–100.
 
   Faz passar T025.
-- [ ] T029 [US4] Em `src/spdf/cli/app.py`, criar `--no-fuzzy` e `--fuzzy-threshold` e preencher `ExtractOptions.fuzzy_source` e `ExtractOptions.fuzzy_skipped` (`data-model.md: ExtractOptions.fuzzy_source`, `ExtractOptions.fuzzy_skipped`).
-- [ ] T030 [US4] Em `src/spdf/search/extract_pipeline.py`, preencher `RunReport.fuzzy_from_config` e `RunReport.fuzzy_skipped` (`data-model.md: RunReport.fuzzy_from_config`, `RunReport.fuzzy_skipped`). Em `src/spdf/report/console.py`, as linhas informativas do contrato. Faz passar T026 e T027.
+- [X] T029 [US4] Em `src/spdf/cli/app.py`, criar `--no-fuzzy` e `--fuzzy-threshold` e preencher `ExtractOptions.fuzzy_source` e `ExtractOptions.fuzzy_skipped` (`data-model.md: ExtractOptions.fuzzy_source`, `ExtractOptions.fuzzy_skipped`).
+- [X] T030 [US4] Em `src/spdf/search/extract_pipeline.py`, preencher `RunReport.fuzzy_from_config` e `RunReport.fuzzy_skipped` (`data-model.md: RunReport.fuzzy_from_config`, `RunReport.fuzzy_skipped`). Em `src/spdf/report/console.py`, as linhas informativas do contrato. Faz passar T026 e T027.
 
 ---
 

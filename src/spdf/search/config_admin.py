@@ -295,14 +295,30 @@ def _check_cli_ranges(request: ExtractRequest) -> None:
         raise ConfigUsageError("--ocr-dpi fora da faixa permitida (72 a 600).")
 
 
-def _fuzzy_on(request: ExtractRequest) -> tuple[bool, str | None]:
-    """Is the fuzzy search on in this run, and who turned it on? (research R8)"""
+def _fuzzy_on(request: ExtractRequest, enabled: bool) -> tuple[bool, str | None, str | None]:
+    """Research R8 (003) table: is the fuzzy search on in this run, who turned it on, and
+    which typed option turned off the one from config.toml. Stored keys never count as
+    options typed without the fuzzy search."""
+    if request.fuzzy and request.no_fuzzy:
+        raise ConfigUsageError("--fuzzy e --no-fuzzy não podem ser usados juntos.")
+    mode = "exact" if request.exact else "regex" if request.regex else None
     if request.fuzzy:
-        for option, given in (("--exact", request.exact), ("--regex", request.regex)):
-            if given:
-                raise ConfigUsageError(f"--fuzzy e {option} não podem ser usados juntos.")
-        return True, "cli"
-    return False, None
+        if mode:
+            raise ConfigUsageError(f"--fuzzy e --{mode} não podem ser usados juntos.")
+        return True, "cli", None
+    if request.no_fuzzy:
+        if request.fuzzy_threshold is not None:
+            raise ConfigUsageError("--fuzzy-threshold não pode ser usado com --no-fuzzy.")
+        return False, None, None
+    if enabled and mode:  # the typed option wins; the summary explains (FR-017)
+        if request.fuzzy_threshold is not None:
+            raise ConfigUsageError("--fuzzy-threshold só pode ser usado junto com --fuzzy.")
+        return False, None, mode
+    if enabled:
+        return True, "config", None
+    if request.fuzzy_threshold is not None:
+        raise ConfigUsageError("--fuzzy-threshold só pode ser usado junto com --fuzzy.")
+    return False, None, None
 
 
 def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
@@ -318,7 +334,9 @@ def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
     ocr, ocr_source = _ocr_on(request, bool(value("ocr.enabled").value))
     _check_cli_ranges(request)
     engine = value("ocr.engine", request.engine)
-    fuzzy, fuzzy_source = _fuzzy_on(request)
+    fuzzy, fuzzy_source, fuzzy_skipped = _fuzzy_on(request, bool(value("fuzzy.enabled").value))
+    if request.fuzzy_threshold is not None and not 0 <= request.fuzzy_threshold <= 100:
+        raise ConfigUsageError("--fuzzy-threshold fora da faixa permitida (0 a 100).")
     return ExtractSettings(
         ocr=ocr,
         ocr_source=ocr_source,
@@ -332,6 +350,7 @@ def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
         fuzzy=fuzzy,
         fuzzy_source=fuzzy_source,
         fuzzy_threshold=int(value("fuzzy.threshold", request.fuzzy_threshold).value),
+        fuzzy_skipped=fuzzy_skipped,
     )
 
 

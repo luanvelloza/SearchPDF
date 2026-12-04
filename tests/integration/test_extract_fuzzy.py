@@ -106,3 +106,44 @@ def test_double_space_is_still_exact_without_fuzzy(tmp_path, run_spdf):
     make_text_pdf(root / "a.pdf", [["Funcionário: Maria  José", "da   Silva"]])
     r = run_spdf("e", "-t", FUZZY_TERM, "-i", str(root), "-o", str(tmp_path / "o"))
     assert r.code == 0 and "1 páginas encontradas" in r.stdout
+
+
+# -- US4 (T027) -------------------------------------------------------------------------
+def _run(run_spdf, tree, out, *extra):
+    return run_spdf("e", "-t", FUZZY_TERM, "-i", str(tree.root), "-o", str(out), *extra)
+
+
+def test_threshold_99_keeps_only_100_percent(fuzzy_tree, run_spdf, tmp_path):
+    r = _run(run_spdf, fuzzy_tree, tmp_path / "o", "--fuzzy", "--fuzzy-threshold", "99")
+    assert r.code == 0, r.stdout + r.stderr
+    [run] = run_dirs(tmp_path / "o")
+    approx = [row for row in _rows(run) if row["tipo"] == "aproximado"]
+    assert approx and all(row["similaridade"] == "100%" for row in approx)
+
+
+def test_fuzzy_enabled_by_config_no_fuzzy_and_exact(fuzzy_tree, run_spdf, write_config, tmp_path):
+    write_config("[fuzzy]\nenabled = true\n")
+    r = _run(run_spdf, fuzzy_tree, tmp_path / "a", "-q")
+    assert "ℹ Busca aproximada ligada pela configuração (fuzzy.enabled)" in r.stdout
+    [run] = run_dirs(tmp_path / "a")
+    assert (run / "aproximados").exists()
+    r = _run(run_spdf, fuzzy_tree, tmp_path / "b", "--no-fuzzy")
+    [run] = run_dirs(tmp_path / "b")
+    assert not (run / "aproximados").exists() and "aproximada" not in r.stdout
+    r = _run(run_spdf, fuzzy_tree, tmp_path / "c", "--exact")
+    assert "ℹ Busca aproximada desligada nesta busca: não combina com --exact" in r.stdout
+
+
+def test_fuzzy_usage_errors_exit_2(fuzzy_tree, run_spdf, tmp_path):
+    out = tmp_path / "o"
+    for extra, message in (
+        (("--fuzzy", "--no-fuzzy"), "--fuzzy e --no-fuzzy não podem ser usados juntos."),
+        (("--fuzzy-threshold", "90"), "--fuzzy-threshold só pode ser usado junto com --fuzzy."),
+        (("--no-fuzzy", "--fuzzy-threshold", "90"),
+         "--fuzzy-threshold não pode ser usado com --no-fuzzy."),
+        (("--fuzzy", "--fuzzy-threshold", "150"),
+         "--fuzzy-threshold fora da faixa permitida (0 a 100)."),
+    ):
+        r = _run(run_spdf, fuzzy_tree, out, *extra)
+        assert r.code == 2 and message in r.stderr, (extra, r.stderr)
+    assert not run_dirs(out)

@@ -51,6 +51,7 @@ class RunAccumulator:
         self.ocr_from_config = False
         self.fuzzy = False
         self.fuzzy_skipped: str | None = None
+        self.fuzzy_from_config = False
         self._verified = 0
         self._pages = 0
         self._without_text = 0
@@ -106,6 +107,7 @@ class RunAccumulator:
             ocr_from_config=self.ocr_from_config,
             fuzzy=self.fuzzy,
             fuzzy_skipped=self.fuzzy_skipped,
+            fuzzy_from_config=self.fuzzy_from_config,
         )
 
 
@@ -216,6 +218,11 @@ class ConsoleUI:
                 f"✔ {format_int(report.pages_ocr)} páginas passaram pelo OCR ({report.ocr_engine}) · "
                 f"{format_int(report.pages_ocr_cached)} reaproveitadas do cache"
             )
+        if report.fuzzy_from_config:
+            say("ℹ Busca aproximada ligada pela configuração (fuzzy.enabled). "
+                "Para desligar nesta busca: --no-fuzzy")
+        if report.fuzzy_skipped in ("exact", "regex"):
+            say(f"ℹ Busca aproximada desligada nesta busca: não combina com --{report.fuzzy_skipped}")
         if report.fuzzy_skipped == "short_term":
             say("ℹ Busca aproximada não se aplica a termos com menos de 3 letras")
         if report.fuzzy:

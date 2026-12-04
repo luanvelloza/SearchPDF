@@ -191,6 +191,7 @@ def _run(options: ExtractOptions, guard: InputGuard, fuzzy_skipped: str | None =
     acc.ocr_engine = ocr.engine_name if ocr else None
     acc.ocr_from_config = ocr is not None and options.ocr_source == "config"
     acc.fuzzy = options.fuzzy
+    acc.fuzzy_from_config = options.fuzzy and options.fuzzy_source == "config"
     acc.fuzzy_skipped = fuzzy_skipped
     exporter = None if options.dry_run else Exporter(options, guard)
     results: list[FileResult] = []

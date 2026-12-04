@@ -77,3 +77,18 @@ def test_summary_without_fuzzy_is_unchanged(tmp_path):
     lines = _summary(_report(tmp_path, tmp_path / "run", fuzzy=False))
     assert any(x.startswith("✔ 3 páginas encontradas em 2 PDFs") for x in lines)
     assert not any("exatas" in x or "aproximadas" in x for x in lines)
+
+
+# -- US4 (T026) -------------------------------------------------------------------------
+@pytest.mark.parametrize("verbosity", [Verbosity.NORMAL, Verbosity.QUIET])
+def test_line_when_fuzzy_came_from_config(tmp_path, verbosity):
+    lines = _summary(_report(tmp_path, tmp_path / "run", fuzzy_from_config=True), verbosity)
+    assert ("ℹ Busca aproximada ligada pela configuração (fuzzy.enabled). "
+            "Para desligar nesta busca: --no-fuzzy") in lines
+
+
+@pytest.mark.parametrize("option", ["exact", "regex"])
+def test_line_when_config_fuzzy_was_turned_off_by_the_option(tmp_path, option):
+    lines = _summary(_report(tmp_path, tmp_path / "run", fuzzy=False, fuzzy_skipped=option),
+                     Verbosity.QUIET)
+    assert f"ℹ Busca aproximada desligada nesta busca: não combina com --{option}" in lines

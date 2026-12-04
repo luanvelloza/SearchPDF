@@ -101,3 +101,11 @@ def test_write_failure_exits_1(run_spdf, monkeypatch, tmp_path):
     monkeypatch.setenv("SPDF_CONFIG_DIR", str(blocker / "spdf"))  # a folder below a file
     r = run_spdf("config", "set", "ocr.dpi", "400")
     assert r.code == 1 and "Não foi possível gravar" in r.stderr
+
+
+# -- 003 US4 (T027) ---------------------------------------------------------------------
+def test_fuzzy_keys(run_spdf):
+    assert run_spdf("config", "set", "fuzzy.enabled", "sim").code == 0
+    assert run_spdf("config", "get", "fuzzy.threshold").stdout.strip() == "85"
+    r = run_spdf("config", "set", "fuzzy.threshold", "150")
+    assert r.code == 2 and "inteiro de 0 a 100" in r.stderr

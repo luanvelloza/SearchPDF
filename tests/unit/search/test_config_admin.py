@@ -253,3 +253,47 @@ def test_read_warnings_reach_extract_settings(write_config):
     s = effective_extract_settings(ExtractRequest())
     assert s.dpi == 300
     assert [w.key for w in s.warnings] == ["ocr.dpi", "ocr.cor"]
+
+
+# -- 003 US4: fuzzy on/off, threshold and config (T025) ---------------------------------
+@pytest.mark.parametrize("request_kw,enabled,fuzzy,source,skipped", [
+    ({"fuzzy": True}, False, True, "cli", None),
+    ({"fuzzy": True}, True, True, "cli", None),
+    ({"no_fuzzy": True}, True, False, None, None),
+    ({}, True, True, "config", None),
+    ({"exact": True}, True, False, None, "exact"),
+    ({"regex": True}, True, False, None, "regex"),
+    ({}, False, False, None, None),
+])
+def test_fuzzy_on_off_table(write_config, request_kw, enabled, fuzzy, source, skipped):
+    if enabled:
+        write_config("[fuzzy]\nenabled = true\n")
+    s = effective_extract_settings(ExtractRequest(**request_kw))
+    assert (s.fuzzy, s.fuzzy_source, s.fuzzy_skipped) == (fuzzy, source, skipped)
+
+
+@pytest.mark.parametrize("request_kw,enabled,message", [
+    ({"fuzzy": True, "no_fuzzy": True}, False, "--fuzzy e --no-fuzzy não podem ser usados juntos."),
+    ({"fuzzy": True, "exact": True}, False, "--fuzzy e --exact não podem ser usados juntos."),
+    ({"fuzzy": True, "regex": True}, True, "--fuzzy e --regex não podem ser usados juntos."),
+    ({"fuzzy_threshold": 90}, False, "--fuzzy-threshold só pode ser usado junto com --fuzzy."),
+    ({"no_fuzzy": True, "fuzzy_threshold": 90}, True,
+     "--fuzzy-threshold não pode ser usado com --no-fuzzy."),
+    ({"fuzzy": True, "fuzzy_threshold": 150}, False,
+     "--fuzzy-threshold fora da faixa permitida (0 a 100)."),
+])
+def test_fuzzy_usage_errors(write_config, request_kw, enabled, message):
+    if enabled:
+        write_config("[fuzzy]\nenabled = true\n")
+    with pytest.raises(ConfigUsageError) as info:
+        effective_extract_settings(ExtractRequest(**request_kw))
+    assert str(info.value) == message
+
+
+def test_fuzzy_threshold_precedence_and_stored_value_never_errors(write_config):
+    write_config("[fuzzy]\nthreshold = 90\n")
+    s = effective_extract_settings(ExtractRequest())
+    assert not s.fuzzy and s.fuzzy_threshold == 90
+    assert effective_extract_settings(ExtractRequest(fuzzy=True)).fuzzy_threshold == 90
+    assert effective_extract_settings(
+        ExtractRequest(fuzzy=True, fuzzy_threshold=80)).fuzzy_threshold == 80
