@@ -20,7 +20,7 @@ import math
 from spdf.matching.normalize import NormalizedText, normalize, normalized_words
 from spdf.shared import Match, MatchKind
 
-CONNECTORS: frozenset[str] = frozenset()  # name connectors are optional from US3 on
+CONNECTORS = frozenset({"de", "da", "do", "das", "dos", "e"})  # optional (FR-003b)
 MIN_LETTERS = 3
 MAX_ATTEMPTS = 5
 SNIPPET_MAX = 120

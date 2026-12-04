@@ -85,3 +85,24 @@ def test_short_term_shows_a_notice(fuzzy_tree, run_spdf, tmp_path):
     r = run_spdf("e", "-t", "jo", "-i", str(fuzzy_tree.root), "-o", str(tmp_path / "o"),
                  "--fuzzy", "-q")
     assert "ℹ Busca aproximada não se aplica a termos com menos de 3 letras" in r.stdout
+
+
+# -- US3 (T023) -------------------------------------------------------------------------
+def test_spaces_and_connectors_are_approximate_at_100(fuzzy_tree, run_spdf, tmp_path):
+    r = run_spdf("e", "-t", FUZZY_TERM, "-i", str(fuzzy_tree.root), "-o", str(tmp_path / "o"),
+                 "--fuzzy")
+    [run] = run_dirs(tmp_path / "o")
+    rows = _rows(run)
+    assert _pages(rows, "aproximado") == FUZZY_APPROX
+    for row in rows:
+        if "espacos" in row["arquivo_origem"] or "conectivo" in row["arquivo_origem"]:
+            assert (row["tipo"], row["similaridade"]) == ("aproximado", "100%")
+
+
+def test_double_space_is_still_exact_without_fuzzy(tmp_path, run_spdf):
+    from tests.pdf_factory import make_text_pdf
+
+    root = tmp_path / "RH"
+    make_text_pdf(root / "a.pdf", [["Funcionário: Maria  José", "da   Silva"]])
+    r = run_spdf("e", "-t", FUZZY_TERM, "-i", str(root), "-o", str(tmp_path / "o"))
+    assert r.code == 0 and "1 páginas encontradas" in r.stdout

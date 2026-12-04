@@ -176,15 +176,15 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ### Testes
 
-- [ ] T022 [P] [US3] Em `tests/unit/matching/test_fuzzy.py`:
+- [X] T022 [P] [US3] Em `tests/unit/matching/test_fuzzy.py`:
   - "MariaJose da Silva", "Ma ria Jose da Silva", "Maria José Silva" e "Maria José de Silva" → aproximados com `similarity == 100`;
   - termo só de conectivos (`"de da"`) não tem busca aproximada;
   - conectivos não contam na tolerância por palavra.
-- [ ] T023 [P] [US3] Em `tests/integration/test_extract_fuzzy.py`: as três páginas de espaço/conectivo em `aproximados\`, com `100%` no relatório; sem `--fuzzy`, "Maria  José" continua exato (regressão da 001).
+- [X] T023 [P] [US3] Em `tests/integration/test_extract_fuzzy.py`: as três páginas de espaço/conectivo em `aproximados\`, com `100%` no relatório; sem `--fuzzy`, "Maria  José" continua exato (regressão da 001).
 
 ### Implementação
 
-- [ ] T024 [US3] Em `src/spdf/matching/fuzzy.py`, tornar opcionais os conectivos de `CONNECTORS` (`data-model.md: FuzzyMatcher.CONNECTORS`): removidos das formas compactas do termo e da página, fora da validação por palavra, e termo só de conectivos sem busca aproximada (FR-003b). Faz passar T022 e T023.
+- [X] T024 [US3] Em `src/spdf/matching/fuzzy.py`, tornar opcionais os conectivos de `CONNECTORS` (`data-model.md: FuzzyMatcher.CONNECTORS`): removidos das formas compactas do termo e da página, fora da validação por palavra, e termo só de conectivos sem busca aproximada (FR-003b). Faz passar T022 e T023.
 
 ---
 

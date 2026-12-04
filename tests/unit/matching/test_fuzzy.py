@@ -129,3 +129,35 @@ def test_fuzzy_applicable_and_skip_reason():
                          ("123.456.789-09", None), ("4471", None)):
         assert not fuzzy_applicable(term)
         assert fuzzy_skip_reason(term) == reason
+
+
+# -- US3: spaces and connectors (T022) --------------------------------------------------
+@pytest.mark.parametrize("text", [
+    "Funcionário: MariaJose da Silva", "Funcionário: Ma ria Jose da Silva",
+    "Funcionário: Maria José Silva", "Funcionário: Maria José de Silva",
+    "Funcionário: MARIA JOSE DO SILVA",
+])
+def test_spacing_or_connector_only_differences_are_approximate_at_100(text):
+    m = fz(TERM, text)
+    assert m is not None and m.kind is MatchKind.APPROXIMATE and m.similarity == 100
+
+
+def test_connectors_do_not_count_in_the_word_tolerance():
+    assert fz("ana paula dos santos", "ANA PAULA SANTOS LIMA") is not None
+    assert fz("francisco de oliveira", "Francisco Olivera") is not None  # 1 letter + no "de"
+
+
+def test_connector_only_term_has_no_fuzzy():
+    from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
+
+    assert not fuzzy_applicable("de da")
+    assert fuzzy_skip_reason("de da") is None
+    assert fz("de da", "de da do") is None
+
+
+def test_sc001_variants_without_connector():
+    found = 0
+    for name in NAMES:
+        variant = " ".join(w for w in name.split() if w not in CONNECTORS)
+        found += fz(name, f"Funcionário: {variant.upper()}") is not None
+    assert found == len(NAMES)
