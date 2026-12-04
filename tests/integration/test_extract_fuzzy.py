@@ -147,3 +147,12 @@ def test_fuzzy_usage_errors_exit_2(fuzzy_tree, run_spdf, tmp_path):
         r = _run(run_spdf, fuzzy_tree, out, *extra)
         assert r.code == 2 and message in r.stderr, (extra, r.stderr)
     assert not run_dirs(out)
+
+
+# -- US5 (T032) -------------------------------------------------------------------------
+def test_dry_run_with_fuzzy(fuzzy_tree, run_spdf, tmp_path):
+    out = tmp_path / "o"
+    r = _run(run_spdf, fuzzy_tree, out, "--fuzzy", "--dry-run")
+    assert r.code == 0, r.stdout + r.stderr
+    assert "aprox. 100%)" in r.stdout and "(aprox." in r.stdout
+    assert not out.exists()

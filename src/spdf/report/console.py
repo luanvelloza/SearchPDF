@@ -178,11 +178,14 @@ class ConsoleUI:
             return
         pages: dict = {}
         for pdf_file, match in report.matches:
-            pages.setdefault(pdf_file.relative_path, []).append(match.page_number)
+            label = str(match.page_number)
+            if match.kind is MatchKind.APPROXIMATE:  # 003: approximate pages marked
+                label += f" (aprox. {match.similarity}%)"
+            pages.setdefault(pdf_file.relative_path, []).append(label)
         self._say("Onde o termo aparece (simulação: nenhum arquivo foi gravado):")
-        for rel, nums in pages.items():
-            label = "página" if len(nums) == 1 else "páginas"
-            self._say(f"  {rel} → {label} {', '.join(map(str, nums))}")
+        for rel, labels in pages.items():
+            word = "página" if len(labels) == 1 else "páginas"
+            self._say(f"  {rel} → {word} {', '.join(labels)}")
 
     def _fuzzy_lines(self, report: RunReport) -> None:
         """With fuzzy search: exact and approximate counted apart (003, cli-fuzzy.md)."""

@@ -92,3 +92,14 @@ def test_line_when_config_fuzzy_was_turned_off_by_the_option(tmp_path, option):
     lines = _summary(_report(tmp_path, tmp_path / "run", fuzzy=False, fuzzy_skipped=option),
                      Verbosity.QUIET)
     assert f"ℹ Busca aproximada desligada nesta busca: não combina com --{option}" in lines
+
+
+# -- US5 (T031) -------------------------------------------------------------------------
+def test_dry_run_marks_approximate_pages(tmp_path):
+    ui = ConsoleUI(Verbosity.NORMAL)
+    buf = io.StringIO()
+    ui.out = Console(file=buf, highlight=False, soft_wrap=True, width=200)
+    ui.dry_run_table(_report(tmp_path, tmp_path / "run"))
+    lines = buf.getvalue().splitlines()
+    assert "  folha.pdf → página 1" in lines
+    assert "  ponto.pdf → páginas 3 (aprox. 86%), 5 (aprox. 100%)" in lines

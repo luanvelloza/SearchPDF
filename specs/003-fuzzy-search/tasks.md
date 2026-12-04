@@ -231,9 +231,9 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 **Independent Test**: `--dry-run --fuzzy` mostra `(aprox. N%)` e não cria nada.
 
-- [ ] T031 [P] [US5] Em `tests/unit/report/test_fuzzy_report.py`, a tabela do `dry_run_table` com `páginas 3, 5 (aprox. 89%)`, conforme o [contrato](contracts/cli-fuzzy.md#--dry-run).
-- [ ] T032 [P] [US5] Em `tests/integration/test_extract_fuzzy.py`, `--dry-run --fuzzy` mostra a marcação e não cria a pasta de saída.
-- [ ] T033 [US5] Em `src/spdf/report/console.py`, marcar no `dry_run_table` as páginas com `Match.kind` = `MatchKind.APPROXIMATE` usando `Match.similarity` (`data-model.md: Match.kind`, `Match.similarity`). Faz passar T031 e T032.
+- [X] T031 [P] [US5] Em `tests/unit/report/test_fuzzy_report.py`, a tabela do `dry_run_table` com `páginas 3, 5 (aprox. 89%)`, conforme o [contrato](contracts/cli-fuzzy.md#--dry-run).
+- [X] T032 [P] [US5] Em `tests/integration/test_extract_fuzzy.py`, `--dry-run --fuzzy` mostra a marcação e não cria a pasta de saída.
+- [X] T033 [US5] Em `src/spdf/report/console.py`, marcar no `dry_run_table` as páginas com `Match.kind` = `MatchKind.APPROXIMATE` usando `Match.similarity` (`data-model.md: Match.kind`, `Match.similarity`). Faz passar T031 e T032.
 
 ---
 
