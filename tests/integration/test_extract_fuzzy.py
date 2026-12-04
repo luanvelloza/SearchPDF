@@ -63,3 +63,25 @@ def test_fuzzy_does_not_combine_with_exact_or_regex(fuzzy_tree, run_spdf, tmp_pa
                      "--fuzzy", option)
         assert r.code == 2 and f"--fuzzy e {option} não podem ser usados juntos." in r.stderr
     assert not run_dirs(tmp_path / "o")
+
+
+# -- US2 (T019) -------------------------------------------------------------------------
+def test_cpf_with_fuzzy_is_exact_only_and_silent(fuzzy_tree, run_spdf, write_config, tmp_path):
+    for i, extra in enumerate((["--fuzzy"], [])):
+        if not extra:
+            write_config("[fuzzy]\nenabled = true\n")
+        out = tmp_path / f"o{i}"
+        r = run_spdf("e", "-t", "123.456.789-09", "-i", str(fuzzy_tree.root), "-o", str(out),
+                     *extra)
+        assert r.code == 0, r.stdout + r.stderr
+        [run] = run_dirs(out)
+        assert not (run / "aproximados").exists()
+        assert sorted(_pages(_rows(run), "exato")) == ["2025/03-Marco/folha.pdf",
+                                                       "2025/10-Outubro/cpf.pdf"]
+        assert "não se aplica" not in r.stdout
+
+
+def test_short_term_shows_a_notice(fuzzy_tree, run_spdf, tmp_path):
+    r = run_spdf("e", "-t", "jo", "-i", str(fuzzy_tree.root), "-o", str(tmp_path / "o"),
+                 "--fuzzy", "-q")
+    assert "ℹ Busca aproximada não se aplica a termos com menos de 3 letras" in r.stdout

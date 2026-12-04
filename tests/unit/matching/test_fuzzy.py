@@ -112,3 +112,20 @@ def test_sc001_a_different_surname_is_never_found():
         last = name.split()[-1]
         other = name.rsplit(" ", 1)[0] + " " + OTHER_SURNAMES[last]
         assert fz(name, f"Funcionário: {other.upper()}") is None, other
+
+
+# -- US2: numbers and short terms (T018) ------------------------------------------------
+def test_ids_with_letters_and_cpfs_must_be_equal():
+    assert fz("matricula a1234", "Matrícula A1234") is not None
+    assert fz("matricula a1234", "Matrícula A1235") is None
+    assert fz("maria jose 123.456.789-09", "MARlA JOSE 123.456.789-08") is None
+
+
+def test_fuzzy_applicable_and_skip_reason():
+    from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
+
+    assert fuzzy_applicable(TERM)
+    for term, reason in (("jo", "short_term"), ("a1", "short_term"),
+                         ("123.456.789-09", None), ("4471", None)):
+        assert not fuzzy_applicable(term)
+        assert fuzzy_skip_reason(term) == reason

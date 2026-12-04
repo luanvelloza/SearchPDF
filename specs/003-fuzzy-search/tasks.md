@@ -150,21 +150,21 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ### Testes
 
-- [ ] T018 [P] [US2] Em `tests/unit/matching/test_fuzzy.py`:
+- [X] T018 [P] [US2] Em `tests/unit/matching/test_fuzzy.py`:
   - "A1234" recusa "A1235";
   - CPF com um dígito diferente é recusado;
   - `fuzzy_applicable` falso para `"jo"`, `"123.456.789-09"` e termos com menos de 3 letras;
   - `fuzzy_skip_reason` devolve `"short_term"` para `"jo"` e `None` para `"123.456.789-09"`.
-- [ ] T019 [P] [US2] Em `tests/integration/test_extract_fuzzy.py`:
+- [X] T019 [P] [US2] Em `tests/integration/test_extract_fuzzy.py`:
   - CPF com `--fuzzy` dá o mesmo resultado sem `--fuzzy`, sem `aproximados\` e sem a linha "não se aplica" (também com `fuzzy.enabled`);
   - `-t "jo" --fuzzy` mostra `ℹ Busca aproximada não se aplica a termos com menos de 3 letras`, também com `-q`.
 
 ### Implementação
 
-- [ ] T020 [US2] Em `src/spdf/matching/fuzzy.py`, `fuzzy_applicable(target)` e `fuzzy_skip_reason(target)` com `MIN_LETTERS` (`data-model.md: FuzzyMatcher.MIN_LETTERS`), exportadas em `src/spdf/matching/__init__.py`. A tolerância 0 para dígitos já veio da T011.
+- [X] T020 [US2] Em `src/spdf/matching/fuzzy.py`, `fuzzy_applicable(target)` e `fuzzy_skip_reason(target)` com `MIN_LETTERS` (`data-model.md: FuzzyMatcher.MIN_LETTERS`), exportadas em `src/spdf/matching/__init__.py`. A tolerância 0 para dígitos já veio da T011.
 
   Faz passar T018.
-- [ ] T021 [US2] Em `src/spdf/search/extract_pipeline.py`, quando `ExtractOptions.fuzzy` e `fuzzy_applicable` é falso, rodar sem busca aproximada e preencher `RunReport.fuzzy_skipped` com o `fuzzy_skip_reason` (`"short_term"` ou `None`), qualquer que seja a origem da busca aproximada (`data-model.md: RunReport.fuzzy_skipped`). Em `src/spdf/report/console.py`, a linha informativa do contrato só para `"short_term"`. Faz passar T019.
+- [X] T021 [US2] Em `src/spdf/search/extract_pipeline.py`, quando `ExtractOptions.fuzzy` e `fuzzy_applicable` é falso, rodar sem busca aproximada e preencher `RunReport.fuzzy_skipped` com o `fuzzy_skip_reason` (`"short_term"` ou `None`), qualquer que seja a origem da busca aproximada (`data-model.md: RunReport.fuzzy_skipped`). Em `src/spdf/report/console.py`, a linha informativa do contrato só para `"short_term"`. Faz passar T019.
 
 ---
 

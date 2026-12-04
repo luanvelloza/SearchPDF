@@ -142,9 +142,36 @@ class FuzzyMatcher:
         return True
 
 
+def _letters(target: str) -> int:
+    return sum(ch.isalpha() for _, _, token in _tokens(normalize(target)) for ch in token)
+
+
+def fuzzy_applicable(target: str) -> bool:
+    """False for terms with fewer than MIN_LETTERS letters (FR-007): only exact search."""
+    return _letters(target) >= MIN_LETTERS
+
+
+def fuzzy_skip_reason(target: str) -> str | None:
+    """Why the fuzzy search does not apply: "short_term" for short terms with letters
+    (shown to the user); None when it applies or when the term has no letters at all
+    (CPF, IDs: numbers are always exact, so no notice)."""
+    letters = _letters(target)
+    if letters >= MIN_LETTERS or letters == 0:
+        return None
+    return "short_term"
+
+
 def build_fuzzy_matcher(target: str, threshold: int) -> FuzzyMatcher:
     """A FuzzyMatcher for ``target`` with the similarity threshold in effect (0-100)."""
     return FuzzyMatcher(target, threshold)
 
 
-__all__ = ["CONNECTORS", "MAX_ATTEMPTS", "MIN_LETTERS", "FuzzyMatcher", "build_fuzzy_matcher"]
+__all__ = [
+    "CONNECTORS",
+    "MAX_ATTEMPTS",
+    "MIN_LETTERS",
+    "FuzzyMatcher",
+    "build_fuzzy_matcher",
+    "fuzzy_applicable",
+    "fuzzy_skip_reason",
+]

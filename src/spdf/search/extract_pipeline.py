@@ -5,6 +5,7 @@ discovery -> [worker processes: extraction + matching] -> export + report
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import os
 import time
@@ -16,6 +17,7 @@ from pathlib import Path
 from spdf.discovery import discover
 from spdf.export import Exporter
 from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
+from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
 from spdf.report import REPORT_NAME, ConsoleUI, RunAccumulator, write_csv
 from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.worker import init_worker, process_file
@@ -130,21 +132,32 @@ def _enforce_cache_limit(ocr: OcrSettings | None, limit: int) -> None:
         cache.close()
 
 
+def _with_fuzzy_rules(options: ExtractOptions) -> tuple[ExtractOptions, str | None]:
+    """Turn the fuzzy search off for terms it does not apply to (FR-007), whatever turned it
+    on; the reason (or None for number-only terms) goes to the summary."""
+    skipped = options.fuzzy_skipped
+    if options.fuzzy and not fuzzy_applicable(options.target):
+        skipped = fuzzy_skip_reason(options.target)
+        options = dataclasses.replace(options, fuzzy=False)
+    return options, skipped
+
+
 def run_extract(options: ExtractOptions) -> RunReport:
     """Run the extract pipeline. Options must already be validated by the CLI."""
+    options, fuzzy_skipped = _with_fuzzy_rules(options)
     guard = InputGuard(options.input_dir)
     handler = _open_log(options, guard)
     for warning in options.config_warnings:  # FR-016 of 009
         log.warning("config-warning %s", warning)
     try:
-        return _run(options, guard)
+        return _run(options, guard, fuzzy_skipped)
     finally:
         if handler is not None:
             log.removeHandler(handler)
             handler.close()
 
 
-def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
+def _run(options: ExtractOptions, guard: InputGuard, fuzzy_skipped: str | None = None) -> RunReport:
     started = time.monotonic()
     ui = ConsoleUI(options.verbosity)
     acc = RunAccumulator()
@@ -178,6 +191,7 @@ def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
     acc.ocr_engine = ocr.engine_name if ocr else None
     acc.ocr_from_config = ocr is not None and options.ocr_source == "config"
     acc.fuzzy = options.fuzzy
+    acc.fuzzy_skipped = fuzzy_skipped
     exporter = None if options.dry_run else Exporter(options, guard)
     results: list[FileResult] = []
     processed: set = set()
