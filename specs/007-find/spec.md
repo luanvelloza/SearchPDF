@@ -32,6 +32,17 @@
   a extrair só a primeira página; no console, a tabela continua mostrando a primeira página
   encontrada, como informação.
 
+### Session 2026-12-04 (`/speckit-clarify`)
+
+- Q: Os resultados aparecem à medida que são encontrados ou só no final? → A: Os dois: durante a
+  busca, uma contagem ao vivo ("37 páginas em 12 PDFs até agora"); ao terminar, a tabela única
+  ordenada. Se a busca for interrompida (Ctrl+C), a tabela e o CSV trazem tudo o que já foi
+  encontrado, para aproveitar o trabalho feito (FR-006a).
+- Q: No modo "só arquivos" com a busca aproximada ligada, a leitura de um PDF para na primeira
+  página encontrada de qualquer tipo ou só na primeira exata? → A: Na primeira página encontrada,
+  exata ou aproximada (o modo continua rápido); o PDF aparece com o tipo dessa página. Para saber
+  onde estão todas as páginas, existe o modo completo (FR-019).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Ver onde o funcionário aparece, sem gerar nada (Priority: P1)
@@ -161,10 +172,12 @@ lê menos páginas que a busca completa no mesmo conjunto.
   sem caracteres de controle de cor.
 - **Arquivos só na nuvem do OneDrive**: mesmo comportamento do `extract` (baixados por padrão,
   com aviso; `--skip-cloud` pula e lista como não verificados).
-- **Interrupção (Ctrl+C)**: mostra o que já foi encontrado, lista os arquivos não processados
-  como "execução interrompida" e grava o CSV com o que houver, se pedido; código 3.
+- **Interrupção (Ctrl+C)**: mostra a tabela com tudo o que já foi encontrado, lista os arquivos
+  não processados como "execução interrompida" e grava o CSV com o que houver, se pedido; código 3.
+  Assim o usuário aproveita o resultado parcial de uma busca longa (FR-006a).
 - **Mesmo PDF exato e aproximado**: páginas diferentes do mesmo PDF podem aparecer uma como
-  exata e outra como aproximada; uma página que é exata nunca aparece como aproximada (003).
+  exata e outra como aproximada; uma página que é exata nunca aparece como aproximada (003). Com
+  `--files-only`, vale o tipo da primeira página encontrada (FR-019).
 - **CSV com caracteres especiais** (ponto e vírgula, aspas no trecho ou no caminho): campos
   escapados corretamente; o CSV abre no Excel sem colunas deslocadas.
 - **Pasta do CSV não existe**: é criada, como a pasta de saída do `extract`.
@@ -199,6 +212,11 @@ lê menos páginas que a busca completa no mesmo conjunto.
 - **FR-006**: O resultado DEVE ser uma tabela com **uma linha por página encontrada**, com as
   colunas **Arquivo** (caminho completo do PDF) e **Página**, ordenada por caminho e página. O
   termo buscado aparece no título da tabela.
+- **FR-006a**: Durante a busca, o progresso DEVE mostrar uma contagem ao vivo do que já foi
+  encontrado (páginas e PDFs). Ao terminar, a tabela é mostrada de uma vez, ordenada. Se a busca
+  for interrompida (Ctrl+C), a tabela DEVE mostrar todas as páginas encontradas até ali, o CSV
+  (se pedido) DEVE ser gravado com elas, e os arquivos ainda não processados aparecem como
+  "execução interrompida" no resumo e no CSV (código 3).
 - **FR-007**: Com a busca aproximada ligada, a tabela DEVE ter também as colunas **Tipo**
   (`exato`/`aproximado`) e **Similaridade** (porcentagem), e as linhas aproximadas DEVEM ser
   destacadas visualmente; sem ela, essas colunas não aparecem.
@@ -236,9 +254,10 @@ lê menos páginas que a busca completa no mesmo conjunto.
 - **FR-018**: Com `--files-only`, o sistema DEVE listar uma linha por PDF que contém o termo, com
   a página da primeira ocorrência, e DEVE parar de ler cada PDF na primeira página encontrada
   (sem ler nem passar pelo OCR as páginas seguintes). O resumo conta PDFs.
-- **FR-019**: Com a busca aproximada ligada e `--files-only`, a leitura de um PDF para na
-  primeira página **exata**; se não houver exata, a linha traz a melhor aproximada encontrada,
-  identificada como tal.
+- **FR-019**: Com a busca aproximada ligada e `--files-only`, a leitura de um PDF DEVE parar na
+  primeira página encontrada, **exata ou aproximada** (dentro da página, vale a regra da 003: a
+  exata vence a aproximada). A linha traz o tipo e a similaridade dessa página; um PDF com uma
+  aproximada antes de uma exata aparece como aproximado.
 - **FR-020**: Com `--files-only --csv`, o CSV DEVE ter uma linha por PDF com a coluna `pagina`
   **vazia** (as demais colunas preenchidas, `situacao=ok`), para não ser confundido com uma lista
   de páginas pela etapa 010. No console, a tabela mostra a página da primeira ocorrência.
