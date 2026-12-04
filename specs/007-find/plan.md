@@ -105,6 +105,8 @@ src/spdf/
 │   └── worker.py                   # por página (iter_page_groups); first_only
 ├── report/
 │   ├── console.py                  # find_table, find_summary, contagem ao vivo no progresso
+│   ├── csv_common.py               # NOVO: dialeto dos CSVs do spdf + lista de não verificados (R6a)
+│   ├── csv_report.py               # usa csv_common (relatorio.csv inalterado)
 │   └── find_csv.py                 # NOVO: write_find_csv
 └── cli/
     ├── options.py                  # NOVO: aliases Annotated das opções comuns
@@ -123,6 +125,6 @@ docs/CLI.md, docs/ARQUITETURA.md, README.md, CHANGELOG.md, docs/ROADMAP.md
 
 **Structure Decision**:
 - **Pipeline próprio no `search`:** o `find` é um pipeline do orquestrador, como o `extract`. Ele reaproveita as mesmas funções, agora em `pipeline_common.py` ([R1](research.md#r1-pipeline-próprio-reaproveitando-os-filtros)).
-- **Saída no `report`:** a tabela e o CSV ficam no consumidor `report`. O `candidates()` desce para o `shared`, porque o `report` e o `export` são filtros independentes e os dois precisam da regra " (2)".
-- **"Parar na primeira":** é implementado no worker, sobre o novo agrupamento por página da extração ([R3](research.md#r3-só-arquivos-sem-ler-a-página-seguinte)). O comparador não muda.
+- **Saída no `report`:** a tabela e o CSV ficam no consumidor `report`. Os dois CSVs compartilham só o dialeto e a regra dos não verificados (`csv_common.py`); cada um monta as suas colunas, porque são contratos diferentes ([R6a](research.md#r6a-o-que-o-csv-do-find-compartilha-com-o-relatoriocsv)). O `candidates()` desce para o `shared`, porque o `report` e o `export` são filtros independentes e os dois precisam da regra " (2)".
+- **"Parar na primeira":** é implementado no worker, sobre o novo agrupamento por página da extração ([R3](research.md#r3-só-arquivos-sem-ler-a-página-seguinte)). O comparador não muda. A frase da ARQUITETURA §6 que atribuía isso ao `matching` é corrigida: quem controla a leitura é o "cano" entre a extração e a comparação.
 - **Linha de comando sem duplicação:** as opções comuns vivem em `cli/options.py`, e o `extract` passa a usá-las sem mudar de comportamento ([R7](research.md#r7-linha-de-comando-sem-duplicar-o-extract)).

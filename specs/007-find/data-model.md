@@ -54,5 +54,7 @@ Uma linha da lista, igual no CSV e na tabela ([contracts/lista-csv.md](contracts
 | `search/find_pipeline.py` | `run_find(options) -> RunReport` | Descoberta → worker → acumulador → tabela, resumo e CSV |
 | `shared/paths.py` | `candidates(path)` | Movido de `export/naming.py` (que o reexporta) |
 | `shared/guard.py` | `validate_file_target(path, what)` | Generaliza a regra do `--log` para o `--csv`; o `validate_log_file` continua existindo |
-| `report/find_csv.py` | `write_find_csv(report, path, term, files_only)` | Criação exclusiva (`"x"`); o laço de nomes " (2)" fica no pipeline |
+| `report/csv_common.py` | `open_spdf_csv(path)`, `unverified_items(report)` | Dialeto comum (UTF-8 com BOM, `;`, `\r\n`, `"x"`) e a lista ordenada de não verificados; usados pelos dois gravadores ([R6a](research.md#r6a-o-que-o-csv-do-find-compartilha-com-o-relatoriocsv)) |
+| `report/csv_report.py` | `write_csv` | Passa a usar `csv_common`; o `relatorio.csv` não muda (os testes da 001 a 003 garantem) |
+| `report/find_csv.py` | `write_find_csv(report, path, term, files_only)` | Usa `csv_common`; o laço de nomes " (2)" fica no pipeline |
 | `report/console.py` | `find_table(report, term)`, `find_summary(report)`, contagem ao vivo no progresso | [R4](research.md#r4-tabela-no-console), [R5](research.md#r5-contagem-ao-vivo-e-interrupção) |

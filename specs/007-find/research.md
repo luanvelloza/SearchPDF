@@ -100,6 +100,23 @@ Só muda o **consumidor final**: no lugar de exportar PDFs e gravar o `relatorio
 
 **Contrato:** o formato é estável para a etapa 010. Colunas novas só podem entrar no fim (FR-017).
 
+## R6a. O que o CSV do `find` compartilha com o `relatorio.csv`
+
+**Decisão (meio-termo, combinado com o usuário em 2026-12-04):** novo `report/csv_common.py`, dentro do mesmo filtro, com só duas peças:
+- **`open_spdf_csv(path)`:** o **dialeto** de todo CSV do spdf, ou seja, UTF-8 com BOM, `;`, `\r\n` e criação exclusiva (`"x"`). É convenção do projeto ("abre certo no Excel em português"), não contrato de um arquivo.
+- **`unverified_items(report)`:** a **regra** de quais itens não foram verificados e em que ordem. Ela devolve, ordenados por caminho e página, os arquivos com falha mais as páginas com falha de OCR, cada um com `(caminho relativo, página ou None, "não verificado: <motivo>")`. É o Princípio III: os dois arquivos precisam listar exatamente as mesmas falhas.
+
+**Cada gravador continua montando as suas colunas:** o `write_csv` (relatório do `extract`) e o `write_find_csv` (lista do `find`) usam as duas peças, mas cada um decide a ordem e o conteúdo das colunas.
+
+**Justificativa:**
+- Os dois arquivos são **contratos diferentes**, que evoluem por motivos diferentes (o relatório para quem confere uma extração; a lista para o usuário e para a 010). Um auxiliar que montasse as linhas acoplaria os dois.
+- Compartilhar só o dialeto e a regra das falhas evita que uma correção num arquivo seja esquecida no outro, sem acoplar os formatos.
+- Os testes de cada arquivo conferem o cabeçalho e as linhas exatas, então uma mudança no auxiliar que quebre um contrato aparece na hora.
+
+**Alternativas:**
+- Um gravador genérico com as colunas por parâmetro: acopla os contratos.
+- Nenhuma extração (~15 linhas repetidas): defensável até a terceira repetição, mas arrisca as listas de falhas divergirem, e a 010 deve trazer a terceira em breve.
+
 ## R7. Linha de comando sem duplicar o `extract`
 
 **Decisão:**
