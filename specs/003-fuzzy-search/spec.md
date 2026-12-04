@@ -22,13 +22,23 @@
 - Q: Onde ficam os resultados aproximados? → A: Na subpasta `aproximados\`, **dentro** da pasta da
   execução (`spdf_<termo>_<data-hora>\aproximados\`), criada só se houver resultado aproximado.
   O `relatorio.csv` continua único, na pasta da execução.
-- Propostas registradas como padrão nesta spec, **a confirmar no `/speckit-clarify`**: página
-  encontrada das duas formas conta como exata; com `--per-page`, os aproximados também vão para
-  `aproximados\`; com `--dry-run`, a tabela marca as aproximadas com a porcentagem; a subpasta se
-  chama `aproximados`.
 - Q: Uma diferença só de espaço ("MariaJose", "Ma ria Jose") conta como exata ou aproximada? → A:
   Aproximada, com 100% de similaridade (vai para `aproximados\`). Tudo que não é o texto como
   buscado passa por revisão (ADR 0007); o 100% mostra que a única diferença foi o espaço.
+
+### Session 2026-12-03 (`/speckit-clarify`)
+
+- Q: Você confirma as quatro propostas (página exata e aproximada conta só como exata; com
+  `--per-page` os aproximados vão para `aproximados\`; no `--dry-run` as aproximadas são marcadas
+  com a porcentagem; a subpasta se chama `aproximados`)? → A: Sim, as quatro, como estão (FR-006,
+  FR-011, FR-014, FR-009).
+- Q: Basta o nome inteiro atingir o limiar, ou cada palavra também precisa ser parecida? → A: Os
+  dois: o nome inteiro atinge o limiar **e** cada palavra com letras tem poucas letras
+  diferentes, proporcionais ao tamanho (até 1 em palavras de até 5 letras, até 2 nas maiores).
+  Barra sobrenomes diferentes ("Silva" / "Souza") e aceita erros típicos de OCR (FR-003a).
+- Q: Os conectivos de nomes ("de", "da", "do", "das", "dos", "e") têm tratamento especial? → A: Na
+  busca aproximada, são opcionais: podem faltar, sobrar ou estar trocados sem reprovar o trecho;
+  as demais palavras seguem a tolerância por palavra. A busca exata não muda (FR-003b).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -170,6 +180,10 @@ porcentagem; nada é gravado.
 - **Termo de uma letra ou muito curto** (ex.: `"jo"`): palavras curtas toleram pouca diferença; um
   termo com menos de 3 letras no total não recebe tolerância (só exatos), para não trazer quase
   toda página como aproximada. O resumo avisa que a busca aproximada não se aplicou ao termo.
+- **Conectivo ausente ou trocado** ("Maria José Silva", "Maria José de Silva" buscando
+  "maria jose da silva"): com `--fuzzy`, aparece como aproximado; sem `--fuzzy`, não aparece.
+- **Sobrenome diferente** ("Maria José da Silva" / "Maria José da Souza"): não aparece, mesmo que
+  o nome inteiro fique perto do limiar, porque "Silva" / "Souza" excede a tolerância por palavra.
 - **Nomes parecidos de pessoas diferentes** ("José" / "Josué", "Mario" / "Maria"): podem aparecer
   como aproximados acima do limiar. É o risco aceito pelo ADR 0007, mitigado pela separação em
   `aproximados\` e pela recomendação de revisão.
@@ -207,6 +221,18 @@ porcentagem; nada é gravado.
 - **FR-003**: A comparação aproximada DEVE partir da mesma normalização da busca tolerante da 001
   (sem diferença de maiúsculas, acentos e espaços repetidos) e tolerar troca, falta, sobra e
   inversão de letras.
+- **FR-003a**: Além do limiar sobre o nome inteiro, cada palavra com letras do termo DEVE
+  corresponder a uma palavra do trecho com no máximo 1 letra diferente (troca, falta ou sobra), se
+  tiver até 5 letras, ou no máximo 2, se tiver mais; uma inversão de duas letras vizinhas conta
+  como 1 diferença. Um trecho em que alguma palavra exceda essa tolerância NÃO é aceito (ex.:
+  "Silva" / "Souza"). Para isso, as palavras são comparadas depois de alinhar os espaços quebrados
+  pelo OCR (FR-005).
+- **FR-003b**: Na busca aproximada, os conectivos "de", "da", "do", "das", "dos" e "e" DEVEM ser
+  opcionais, no termo e no trecho: podem faltar, sobrar ou estar trocados entre si ("Maria José
+  Silva", "Maria José de Silva" para o termo "maria jose da silva") sem reprovar o trecho, e não
+  contam na tolerância por palavra (FR-003a). Um trecho que só difere do termo nos conectivos é
+  classificado como aproximado. Na busca exata (sem `--fuzzy`), os conectivos continuam
+  obrigatórios, como desde a 001. Um termo formado só por conectivos não recebe tolerância.
 - **FR-004**: Toda palavra do termo que contenha pelo menos um dígito DEVE ter correspondência
   exata (após a normalização) no trecho; caso contrário, o trecho não é aceito, qualquer que seja
   a similaridade das demais palavras.
@@ -298,7 +324,8 @@ porcentagem; nada é gravado.
 
 - A similaridade é uma porcentagem de 0 a 100 calculada sobre o termo normalizado e o trecho
   candidato; o método exato fica para o plano, que deve justificar a escolha com medições.
-- O limiar vale para o termo inteiro (a parte com letras), não palavra a palavra.
+- O limiar vale para o termo inteiro (a parte com letras); a tolerância por palavra (FR-003a) é um
+  limite adicional, fixo, que não depende do limiar.
 - "Palavra com dígito" é qualquer sequência sem espaço que contenha pelo menos um dígito; a
   pontuação dentro dela (pontos e traço do CPF) faz parte da comparação exata após a normalização.
 - A faixa 0–100 do roadmap é mantida; limiares baixos trazem muitos falsos positivos, o que fica

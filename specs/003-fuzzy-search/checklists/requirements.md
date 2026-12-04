@@ -35,5 +35,5 @@
   colunas do relatório aparecem na spec por serem contrato visível ao usuário, não detalhe interno.
 - US3 cenário 3 resolvido em 2026-12-03: diferença só de espaço é aproximada, com 100% (opção A).
 - Todos os itens passam.
-- As propostas registradas em Clarifications (exata vence aproximada, `--per-page`, `--dry-run`,
-  nome da subpasta) devem ser confirmadas no `/speckit-clarify`.
+- `/speckit-clarify` (2026-12-03): as quatro propostas foram confirmadas; acrescentadas a tolerância
+  por palavra (FR-003a) e os conectivos opcionais na busca aproximada (FR-003b).
