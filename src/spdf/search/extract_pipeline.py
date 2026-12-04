@@ -66,7 +66,8 @@ def _run_files(files: list[PdfFile], options: ExtractOptions, workers: int,
                ocr: OcrSettings | None) -> Iterator[FileResult]:
     """Process files in parallel (one PDF per task), yielding results as they finish."""
     workers = max(1, min(workers, len(files)))
-    args = (options.mode, options.target, ocr)
+    args = (options.mode, options.target, ocr,
+            options.fuzzy_threshold if options.fuzzy else None)
     if workers == 1:
         for pdf_file in files:
             yield process_file(pdf_file, *args)
@@ -176,6 +177,7 @@ def _run(options: ExtractOptions, guard: InputGuard) -> RunReport:
     ocr, workers = _ocr_settings(options, guard)
     acc.ocr_engine = ocr.engine_name if ocr else None
     acc.ocr_from_config = ocr is not None and options.ocr_source == "config"
+    acc.fuzzy = options.fuzzy
     exporter = None if options.dry_run else Exporter(options, guard)
     results: list[FileResult] = []
     processed: set = set()

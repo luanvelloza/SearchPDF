@@ -8,29 +8,32 @@ from pathlib import Path, PurePath
 from spdf.shared import FailureReason, RunReport, source_sort_key, to_extended
 
 REPORT_NAME = "relatorio.csv"
-COLUMNS = ["arquivo_origem", "pagina", "trecho_encontrado", "arquivo_gerado", "situacao", "via_ocr"]
+COLUMNS = ["arquivo_origem", "pagina", "trecho_encontrado", "arquivo_gerado", "situacao", "via_ocr",
+           "tipo", "similaridade"]
 
 
 def write_csv(report: RunReport, run_dir: Path, input_dir: Path) -> Path:
     """Write the report into ``run_dir``. UTF-8 with BOM and ';' so Excel (pt-BR) opens it.
 
-    The 5 columns of 0.1/0.2 keep their position; ``via_ocr`` is appended at the end.
+    The 5 columns of 0.1/0.2 keep their position; ``via_ocr`` (002), then ``tipo`` and
+    ``similaridade`` (003) are appended at the end. ``arquivo_gerado`` is relative to the run
+    folder, so approximate pages show the ``aproximados`` subfolder.
     """
     generated: dict[tuple[PurePath, int], str] = {}
     for export in report.exports:
         for page in export.pages:
-            generated[(export.source, page)] = export.output_path.name
+            generated[(export.source, page)] = str(export.output_path.relative_to(run_dir))
 
     not_verified: list[tuple[tuple, list]] = []
     for failure in report.failures:
         key = (source_sort_key(failure.relative_path), 0)
         row = [str(input_dir / failure.relative_path), "", "", "",
-               f"não verificado: {failure.reason.label}", ""]
+               f"não verificado: {failure.reason.label}", "", "", ""]
         not_verified.append((key, row))
     for failure in report.ocr_failures:
         key = (source_sort_key(failure.relative_path), failure.page_number)
         row = [str(input_dir / failure.relative_path), failure.page_number, "", "",
-               f"não verificado: {FailureReason.OCR_ERROR.label}", ""]
+               f"não verificado: {FailureReason.OCR_ERROR.label}", "", "", ""]
         not_verified.append((key, row))
     not_verified.sort(key=lambda item: item[0])
 
@@ -46,6 +49,8 @@ def write_csv(report: RunReport, run_dir: Path, input_dir: Path) -> Path:
                 generated.get((pdf_file.relative_path, match.page_number), ""),
                 "ok",
                 "sim" if match.via_ocr else "não",
+                match.kind.value,
+                f"{match.similarity}%",
             ])
         for _, row in not_verified:
             writer.writerow(row)

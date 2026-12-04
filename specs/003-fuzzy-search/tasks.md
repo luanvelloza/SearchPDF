@@ -74,7 +74,7 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ### Testes
 
-- [ ] T006 [P] [US1] `tests/unit/matching/test_fuzzy.py`, com os casos de letras da tabela do [R2](research.md#r2-algoritmo), parametrizados:
+- [X] T006 [P] [US1] `tests/unit/matching/test_fuzzy.py`, com os casos de letras da tabela do [R2](research.md#r2-algoritmo), parametrizados:
   - MARlA JOSE DA SlLVA, Mraia, "luiz carlos" / Luis Carlos → aproximados, com a similaridade esperada;
   - Souza → fora;
   - "jose" / Josefa → fora;
@@ -84,12 +84,12 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
   - `kind=APPROXIMATE` em todo resultado;
   - palavras com dígito exigem igualdade desde já: "maria jose 4471" aceita "MARlA JOSE 4471" e recusa "MARIA JOSE 4472" (FR-004);
   - **SC-001:** um conjunto gerado de ~20 nomes com variações típicas de OCR (troca de 1 ou 2 letras, letras vizinhas invertidas, espaço inserido ou removido, conectivo ausente), que precisa ter ≥ 90% de acerto com o limiar 85. O conjunto também tem sobrenomes trocados, que precisam ficar 100% de fora.
-- [ ] T007 [P] [US1] `tests/unit/search/test_worker_fuzzy.py`, chamando `process_file` com PDFs gerados pelo `tests/pdf_factory.py`:
+- [X] T007 [P] [US1] `tests/unit/search/test_worker_fuzzy.py`, chamando `process_file` com PDFs gerados pelo `tests/pdf_factory.py`:
   - exato na camada vence aproximado;
   - exato no texto do OCR (motor falso) vence aproximado na camada;
   - entre aproximados da camada e do OCR, fica o de maior similaridade, com o `via_ocr` correto;
   - sem limiar (`None`), nenhum aproximado.
-- [ ] T008 [P] [US1] `tests/unit/export/test_writer_fuzzy.py`:
+- [X] T008 [P] [US1] `tests/unit/export/test_writer_fuzzy.py`:
   - exatas na pasta da execução e aproximadas em `aproximados\`;
   - a subpasta só é criada quando há aproximada;
   - um mesmo PDF de origem gera os dois arquivos, com o mesmo nome;
@@ -97,12 +97,12 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
   - com `--per-page`, os PDFs de uma página vão para a pasta do tipo;
   - `ExportResult.approximate` correto;
   - toda gravação passa pelo `InputGuard`.
-- [ ] T009 [P] [US1] `tests/unit/report/test_fuzzy_report.py`:
+- [X] T009 [P] [US1] `tests/unit/report/test_fuzzy_report.py`:
   - CSV com `tipo` e `similaridade` no fim, nas linhas `ok` e vazias nas de não verificado; `exato`/`100%` sem `--fuzzy`; `arquivo_gerado` com `aproximados\` nas aproximadas ([relatorio-csv-fuzzy.md](contracts/relatorio-csv-fuzzy.md));
   - resumo com `páginas exatas` e `⚠ N páginas aproximadas em M PDFs, revisar em aproximados\` (também em `QUIET`);
   - `✖ Nenhuma página exata` quando só há aproximadas;
   - sem a busca aproximada, as linhas da 0.4.0 inalteradas.
-- [ ] T010 [P] [US1] `tests/integration/test_extract_fuzzy.py` com `fuzzy_tree`:
+- [X] T010 [P] [US1] `tests/integration/test_extract_fuzzy.py` com `fuzzy_tree`:
   - cenários 1 a 5 da US1;
   - código de saída 0 com só aproximadas;
   - sem `--fuzzy`, resultado e relatório iguais aos da 0.4.0, mais as colunas `exato`/`100%`;
@@ -110,7 +110,7 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ### Implementação
 
-- [ ] T011 [US1] Criar `src/spdf/matching/fuzzy.py` com o `FuzzyMatcher`, passos 1 a 6 do [R2](research.md#r2-algoritmo), **ainda tratando conectivos como palavras comuns** (a US3 os torna opcionais), mas **já com a regra de dígitos**: tolerância 0 para palavras com dígito (FR-004), para que a primeira entrega nunca aceite um número aproximado:
+- [X] T011 [US1] Criar `src/spdf/matching/fuzzy.py` com o `FuzzyMatcher`, passos 1 a 6 do [R2](research.md#r2-algoritmo), **ainda tratando conectivos como palavras comuns** (a US3 os torna opcionais), mas **já com a regra de dígitos**: tolerância 0 para palavras com dígito (FR-004), para que a primeira entrega nunca aceite um número aproximado:
   - formas compactas sem espaços;
   - `partial_ratio_alignment` com `score_cutoff`;
   - extensão às bordas das palavras e `ratio`;
@@ -118,25 +118,25 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
   - até `MAX_ATTEMPTS` candidatos por página (`data-model.md: FuzzyMatcher.MAX_ATTEMPTS`), com a tolerância por palavra da tabela (`data-model.md: FuzzyMatcher.tolerância por palavra`).
 
   O `rapidfuzz` é importado dentro do construtor. Devolve `Match` com `Match.kind` = `MatchKind.APPROXIMATE` e `Match.similarity` (`data-model.md: Match.kind`, `Match.similarity`). Exportar `build_fuzzy_matcher(target, threshold)` em `src/spdf/matching/__init__.py`. Faz passar T006.
-- [ ] T012 [US1] Em `src/spdf/search/worker.py`, `process_file` ganha `fuzzy_threshold: int | None`. Por página: exato na camada → exato no OCR → aproximado na camada → aproximado no OCR, ficando o de maior `Match.similarity` ([R9](research.md#r9-contratos-entre-os-módulos)). O texto normalizado é calculado uma vez e reaproveitado (T004). Em `src/spdf/search/extract_pipeline.py`, repassar `ExtractOptions.fuzzy_threshold` quando `ExtractOptions.fuzzy` (`data-model.md: ExtractOptions.fuzzy`, `ExtractOptions.fuzzy_threshold`) e preencher `RunReport.fuzzy` (`data-model.md: RunReport.fuzzy`) pelo `RunAccumulator`. Faz passar T007.
-- [ ] T013 [US1] Em `src/spdf/export/writer.py`, dividir as páginas de cada `FileResult` por `Match.kind`:
+- [X] T012 [US1] Em `src/spdf/search/worker.py`, `process_file` ganha `fuzzy_threshold: int | None`. Por página: exato na camada → exato no OCR → aproximado na camada → aproximado no OCR, ficando o de maior `Match.similarity` ([R9](research.md#r9-contratos-entre-os-módulos)). O texto normalizado é calculado uma vez e reaproveitado (T004). Em `src/spdf/search/extract_pipeline.py`, repassar `ExtractOptions.fuzzy_threshold` quando `ExtractOptions.fuzzy` (`data-model.md: ExtractOptions.fuzzy`, `ExtractOptions.fuzzy_threshold`) e preencher `RunReport.fuzzy` (`data-model.md: RunReport.fuzzy`) pelo `RunAccumulator`. Faz passar T007.
+- [X] T013 [US1] Em `src/spdf/export/writer.py`, dividir as páginas de cada `FileResult` por `Match.kind`:
   - exatas na pasta da execução;
   - aproximadas em `<pasta da execução>\aproximados\`, criada sob demanda com `check_write_target`, usando a mesma `candidates()` ([R6](research.md#r6-saída-pasta-aproximados-e-nomes));
   - preencher `ExportResult.approximate` (`data-model.md: ExportResult.approximate`);
   - para cada arquivo, as exatas antes das aproximadas.
 
   Faz passar T008.
-- [ ] T014 [US1] Em `src/spdf/report/csv_report.py`, acrescentar `tipo` e `similaridade` ao fim de `COLUMNS` e preencher a partir de `Match.kind` e `Match.similarity` (`data-model.md: Match.kind`, `Match.similarity`). O `arquivo_gerado` passa a ser o caminho relativo à pasta da execução (com `aproximados\` quando `ExportResult.approximate`).
-- [ ] T015 [US1] Em `src/spdf/report/console.py`:
+- [X] T014 [US1] Em `src/spdf/report/csv_report.py`, acrescentar `tipo` e `similaridade` ao fim de `COLUMNS` e preencher a partir de `Match.kind` e `Match.similarity` (`data-model.md: Match.kind`, `Match.similarity`). O `arquivo_gerado` passa a ser o caminho relativo à pasta da execução (com `aproximados\` quando `ExportResult.approximate`).
+- [X] T015 [US1] Em `src/spdf/report/console.py`:
   - `RunAccumulator` repassa `RunReport.fuzzy`;
   - `summary` mostra, com `RunReport.fuzzy`, a linha `páginas exatas` (ou `✖ Nenhuma página exata`) e a de aproximadas com revisão, conforme o [cli-fuzzy.md](contracts/cli-fuzzy.md#resumo-no-console-acréscimos); sem ela, as linhas da 0.4.0.
 
   Faz passar T009.
-- [ ] T016 [US1] Em `src/spdf/search/config_admin.py`:
+- [X] T016 [US1] Em `src/spdf/search/config_admin.py`:
   - `ExtractRequest` ganha `fuzzy`, `exact` e `regex` (`data-model.md: ExtractRequest.fuzzy`, `ExtractRequest.exact`, `ExtractRequest.regex`);
   - `ExtractSettings` ganha `fuzzy`, `fuzzy_source` e `fuzzy_threshold` (`data-model.md: ExtractSettings.fuzzy`, `ExtractSettings.fuzzy_source`, `ExtractSettings.fuzzy_threshold`);
   - por ora, só `--fuzzy` digitado liga a busca, e `--fuzzy` com `--exact` ou `--regex` gera `ConfigUsageError` com as mensagens do contrato.
-- [ ] T017 [US1] Em `src/spdf/cli/app.py`, criar `--fuzzy`, levar `exact` e `regex` ao `ExtractRequest` e preencher `ExtractOptions.fuzzy`, `ExtractOptions.fuzzy_threshold` e `ExtractOptions.fuzzy_source` com o `ExtractSettings`. Faz passar T010.
+- [X] T017 [US1] Em `src/spdf/cli/app.py`, criar `--fuzzy`, levar `exact` e `regex` ao `ExtractRequest` e preencher `ExtractOptions.fuzzy`, `ExtractOptions.fuzzy_threshold` e `ExtractOptions.fuzzy_source` com o `ExtractSettings`. Faz passar T010.
 
 **Checkpoint**: US1 utilizável sozinha (cenários F1 a F4 do [quickstart](quickstart.md), menos os casos de conectivo e espaço).
 

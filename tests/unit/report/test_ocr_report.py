@@ -35,10 +35,11 @@ def _summary(report: RunReport) -> str:
 def test_csv_has_via_ocr_column_and_ocr_failure_rows(tmp_path: Path):
     run = tmp_path / "run"; run.mkdir()
     lines = write_csv(_report(tmp_path, run), run, tmp_path).read_bytes().decode("utf-8-sig").split("\r\n")
-    assert lines[0] == "arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr"
-    assert lines[1].endswith(";1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não")
-    assert lines[2].endswith(";2;MARIA JOSE;ponto-maria-jose.pdf;ok;sim")
-    assert lines[3] == f"{tmp_path / 'ponto.pdf'};3;;;não verificado: falha no OCR;"
+    assert lines[0] == ("arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;"
+                        "tipo;similaridade")
+    assert lines[1].endswith(";1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%")
+    assert lines[2].endswith(";2;MARIA JOSE;ponto-maria-jose.pdf;ok;sim;exato;100%")
+    assert lines[3] == f"{tmp_path / 'ponto.pdf'};3;;;não verificado: falha no OCR;;;"
 
 
 def test_summary_with_ocr(tmp_path: Path):

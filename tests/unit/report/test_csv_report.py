@@ -40,12 +40,13 @@ def test_format_and_rows(tmp_path: Path):
     assert b"\r\n" in raw and b"\n\n" not in raw
     lines = raw.decode("utf-8-sig").split("\r\n")
     # 002 appended the via_ocr column at the end; the first 5 columns are unchanged.
-    assert lines[0] == "arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr"
-    assert lines[1] == f"{root / '2025/03/folha.pdf'};1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não"
-    assert lines[2] == f'{root / "2025/03/folha.pdf"};4;"MARIA; ""JOSÉ""";folha-maria-jose.pdf;ok;não'
-    assert lines[3] == f"{root / '2025/04/folha.pdf'};2;Maria José;folha-maria-jose (2).pdf;ok;não"
-    assert lines[4] == f"{root / '2023/senha.pdf'};;;;não verificado: protegido por senha;"
-    assert lines[5] == f"{root / '2023/z.pdf'};;;;não verificado: execução interrompida;"
+    assert lines[0] == ("arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;"
+                        "tipo;similaridade")
+    assert lines[1] == f"{root / '2025/03/folha.pdf'};1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%"
+    assert lines[2] == f'{root / "2025/03/folha.pdf"};4;"MARIA; ""JOSÉ""";folha-maria-jose.pdf;ok;não;exato;100%'
+    assert lines[3] == f"{root / '2025/04/folha.pdf'};2;Maria José;folha-maria-jose (2).pdf;ok;não;exato;100%"
+    assert lines[4] == f"{root / '2023/senha.pdf'};;;;não verificado: protegido por senha;;;"
+    assert lines[5] == f"{root / '2023/z.pdf'};;;;não verificado: execução interrompida;;;"
     assert lines[6] == ""
 
 

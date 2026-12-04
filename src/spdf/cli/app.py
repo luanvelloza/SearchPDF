@@ -134,6 +134,11 @@ def extract(
     regex: Annotated[
         bool, typer.Option("--regex", help="Trata o termo como expressão regular.")
     ] = False,
+    fuzzy: Annotated[
+        bool,
+        typer.Option("--fuzzy", help="Busca aproximada: aceita erros de OCR; os resultados vão "
+                                     "para a subpasta aproximados, para revisão."),
+    ] = False,
     per_page: Annotated[
         bool, typer.Option("--per-page", help="Gera um PDF por página encontrada.")
     ] = False,
@@ -198,6 +203,7 @@ def extract(
     request = ExtractRequest(
         ocr=ocr, no_ocr=no_ocr, engine=ocr_engine, dpi=ocr_dpi, rotate=ocr_rotate,
         min_chars=ocr_min_chars, ocr_force=ocr_force, no_cache=no_cache,
+        fuzzy=fuzzy, exact=exact, regex=regex,
     )
     try:  # command line > config.toml > default; OCR on/off rules (specs/009-config)
         settings = effective_extract_settings(request)
@@ -253,6 +259,10 @@ def extract(
         use_cache=not no_cache,
         ocr_rotate=settings.rotate,
         config_warnings=tuple(w.message for w in settings.warnings),
+        fuzzy=settings.fuzzy,
+        fuzzy_threshold=settings.fuzzy_threshold,
+        fuzzy_source=settings.fuzzy_source,
+        fuzzy_skipped=settings.fuzzy_skipped,
     )
     if settings.ocr:
         try:

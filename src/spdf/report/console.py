@@ -14,6 +14,7 @@ from spdf.shared import (
     FileFailure,
     FileResult,
     Match,
+    MatchKind,
     OcrPageFailure,
     PdfFile,
     RunReport,
@@ -48,6 +49,7 @@ class RunAccumulator:
         self.interrupted = False
         self.ocr_engine: str | None = None
         self.ocr_from_config = False
+        self.fuzzy = False
         self._verified = 0
         self._pages = 0
         self._without_text = 0
@@ -101,6 +103,7 @@ class RunAccumulator:
             ocr_failures=tuple(ocr_failures),
             ocr_engine=self.ocr_engine,
             ocr_from_config=self.ocr_from_config,
+            fuzzy=self.fuzzy,
         )
 
 
@@ -177,6 +180,22 @@ class ConsoleUI:
             label = "página" if len(nums) == 1 else "páginas"
             self._say(f"  {rel} → {label} {', '.join(map(str, nums))}")
 
+    def _fuzzy_lines(self, report: RunReport) -> None:
+        """With fuzzy search: exact and approximate counted apart (003, cli-fuzzy.md)."""
+        exact = [(f, m) for f, m in report.matches if m.kind is MatchKind.EXACT]
+        approx = [(f, m) for f, m in report.matches if m.kind is MatchKind.APPROXIMATE]
+        if exact:
+            via_ocr = sum(1 for _, m in exact if m.via_ocr)
+            suffix = f" ({format_int(via_ocr)} via OCR)" if via_ocr else ""
+            files = len({f.relative_path for f, _ in exact})
+            self._say(f"✔ {format_int(len(exact))} páginas exatas em {format_int(files)} PDFs{suffix}")
+        else:
+            self._say("✖ Nenhuma página exata")
+        if approx:
+            files = len({f.relative_path for f, _ in approx})
+            self._say(f"⚠ {format_int(len(approx))} páginas aproximadas em {format_int(files)} PDFs, "
+                      "revisar em aproximados\\")
+
     def summary(self, report: RunReport, *, skip_cloud: bool, dry_run: bool) -> None:
         say = self._say
         say(
@@ -195,7 +214,9 @@ class ConsoleUI:
                 f"✔ {format_int(report.pages_ocr)} páginas passaram pelo OCR ({report.ocr_engine}) · "
                 f"{format_int(report.pages_ocr_cached)} reaproveitadas do cache"
             )
-        if report.matches:
+        if report.fuzzy:
+            self._fuzzy_lines(report)
+        elif report.matches:
             files_with_matches = len({fm[0].relative_path for fm in report.matches})
             via_ocr = sum(1 for _, m in report.matches if m.via_ocr)
             suffix = f" ({format_int(via_ocr)} via OCR)" if via_ocr else ""

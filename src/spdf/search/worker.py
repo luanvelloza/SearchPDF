@@ -16,7 +16,8 @@ from spdf.extraction import (
     iter_page_texts,
     load_engine,
 )
-from spdf.matching import Matcher, build_matcher
+from spdf.matching import FuzzyMatcher, Matcher, build_fuzzy_matcher, build_matcher
+from spdf.matching.normalize import NormalizedText
 from spdf.shared import FileResult, Match, MatchMode, OcrEngine, PageText, PdfFile, TextSource
 
 
@@ -28,6 +29,11 @@ def init_worker() -> None:
 @lru_cache(maxsize=4)
 def _matcher(mode: MatchMode, target: str) -> Matcher:
     return build_matcher(mode, target)
+
+
+@lru_cache(maxsize=4)
+def _fuzzy(target: str, threshold: int) -> FuzzyMatcher:
+    return build_fuzzy_matcher(target, threshold)
 
 
 @lru_cache(maxsize=2)
@@ -56,27 +62,42 @@ def _cache(settings: OcrSettings) -> OcrCache | None:
     return _caches[settings.cache_dir]
 
 
-def _match_page(matcher: Matcher, texts: list[PageText]) -> Match | None:
-    """Layer text first; then OCR text, flagged via_ocr."""
-    layer, ocr_texts = texts[0], texts[1:]
-    if layer.text.strip():
-        match = matcher.match_page(layer)
+def _match_page(matcher: Matcher, texts: list[PageText],
+                fuzzy: FuzzyMatcher | None = None) -> Match | None:
+    """Exact before approximate (003 FR-006): exact in the layer, exact in the OCR text,
+    then the best approximate of the two. Matches from the OCR text are flagged via_ocr."""
+    layer = texts[0]
+    candidates = [(text, text is not layer) for text in texts
+                  if text is not layer or layer.text.strip()]
+    normalized: dict[int, NormalizedText] = {}
+    for i, (text, via_ocr) in enumerate(candidates):
+        if fuzzy is not None and hasattr(matcher, "match_normalized"):
+            normalized[i] = NormalizedText.of(text.text)  # normalized once, shared (R3)
+            match = matcher.match_normalized(text.page_number, normalized[i])
+        else:
+            match = matcher.match_page(text)
         if match is not None:
-            return match
-    for text in ocr_texts:
-        match = matcher.match_page(text)
-        if match is not None:
-            return dataclasses.replace(match, via_ocr=True)
-    return None
+            return dataclasses.replace(match, via_ocr=True) if via_ocr else match
+    if fuzzy is None:
+        return None
+    best: Match | None = None
+    for i, (text, via_ocr) in enumerate(candidates):
+        page = normalized.get(i) or NormalizedText.of(text.text)
+        match = fuzzy.match(text.page_number, page)
+        if match is not None and (best is None or match.similarity > best.similarity):
+            best = dataclasses.replace(match, via_ocr=via_ocr)
+    return best
 
 
 def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
-                 ocr: OcrSettings | None = None) -> FileResult:
+                 ocr: OcrSettings | None = None,
+                 fuzzy_threshold: int | None = None) -> FileResult:
     """Extract (and OCR, when enabled) and compare every page of one PDF.
 
     Never raises for a bad file: failures become FileFailure / OcrPageFailure.
     """
     matcher = _matcher(mode, target)
+    fuzzy = _fuzzy(target, fuzzy_threshold) if fuzzy_threshold is not None else None
     context = None
     if ocr is not None:
         context = OcrContext(pdf_file, _engine(ocr.engine_name), ocr, cache=_cache(ocr),
@@ -92,7 +113,7 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
         total += 1
         if not group[0].text.strip():
             without_text += 1
-        match = _match_page(matcher, group)
+        match = _match_page(matcher, group, fuzzy)
         if match is not None:
             matches.append(match)
         group.clear()

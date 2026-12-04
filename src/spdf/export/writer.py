@@ -16,9 +16,13 @@ from spdf.shared import (
     FileFailure,
     FileResult,
     InputGuard,
+    MatchKind,
     source_sort_key,
     to_extended,
 )
+
+
+APPROX_DIR = "aproximados"  # subfolder of the run folder for approximate pages (003)
 
 
 class Exporter:
@@ -29,6 +33,7 @@ class Exporter:
         self._guard = guard
         self._term = sanitize_term(options.target, options.mode)
         self.run_dir: Path | None = None
+        self._approx_dir: Path | None = None
         self.failures: list[FileFailure] = []
 
     def export_all(self, results: Iterable[FileResult]) -> list[ExportResult]:
@@ -54,23 +59,38 @@ class Exporter:
         if not result.matches:
             return []
         run_dir = self._ensure_run_dir()
-        pages = [m.page_number for m in result.matches]
-        groups = [[p] for p in pages] if self._options.per_page else [pages]
+        exact = [m.page_number for m in result.matches if m.kind is MatchKind.EXACT]
+        approx = [m.page_number for m in result.matches if m.kind is MatchKind.APPROXIMATE]
         exported: list[ExportResult] = []
         with open(to_extended(result.file.path), "rb") as fh:
             src = pdfium.PdfDocument(fh)
             try:
-                for group in groups:
-                    name = output_file_name(
-                        result.file.relative_path,
-                        self._term,
-                        page=group[0] if self._options.per_page else None,
-                    )
-                    path = self._write(src, group, run_dir / name)
-                    exported.append(ExportResult(result.file.relative_path, tuple(group), path))
+                for pages, approximate in ((exact, False), (approx, True)):
+                    if not pages:
+                        continue
+                    folder = self._ensure_approx_dir() if approximate else run_dir
+                    groups = [[p] for p in pages] if self._options.per_page else [pages]
+                    for group in groups:
+                        name = output_file_name(
+                            result.file.relative_path,
+                            self._term,
+                            page=group[0] if self._options.per_page else None,
+                        )
+                        path = self._write(src, group, folder / name)
+                        exported.append(ExportResult(result.file.relative_path, tuple(group), path,
+                                                     approximate))
             finally:
                 src.close()
         return exported
+
+    def _ensure_approx_dir(self) -> Path:
+        """``<run folder>/aproximados``, created on the first approximate page (FR-010)."""
+        if self._approx_dir is None:
+            path = self._ensure_run_dir() / APPROX_DIR
+            self._guard.check_write_target(path)
+            os.makedirs(to_extended(path), exist_ok=True)
+            self._approx_dir = path
+        return self._approx_dir
 
     def _ensure_run_dir(self) -> Path:
         if self.run_dir is not None:

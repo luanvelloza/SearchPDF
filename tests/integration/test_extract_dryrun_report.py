@@ -39,6 +39,8 @@ def test_report_has_one_row_per_page_and_failures(sample_tree, run_spdf, tmp_pat
         "arquivo_gerado": "folha-maria-jose (2).pdf",
         "situacao": "ok",
         "via_ocr": "não",
+        "tipo": "exato",          # 003: columns appended at the end
+        "similaridade": "100%",
     }]
     failed = {Path(r["arquivo_origem"]).name: r["situacao"] for r in rows if r["situacao"] != "ok"}
     assert failed == {

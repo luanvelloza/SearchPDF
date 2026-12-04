@@ -89,6 +89,12 @@ class ExtractRequest:
     min_chars: int | None = None
     ocr_force: bool = False
     no_cache: bool = False
+    # 003 (fuzzy search)
+    fuzzy: bool = False
+    no_fuzzy: bool = False
+    fuzzy_threshold: int | None = None
+    exact: bool = False
+    regex: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -104,6 +110,11 @@ class ExtractSettings:
     min_chars: int
     cache_limit: int
     warnings: tuple[ConfigWarning, ...]
+    # 003 (fuzzy search)
+    fuzzy: bool = False
+    fuzzy_source: str | None = None
+    fuzzy_threshold: int = 85
+    fuzzy_skipped: str | None = None
 
 
 def _key_or_usage_error(name: str) -> ConfigKey:
@@ -284,6 +295,16 @@ def _check_cli_ranges(request: ExtractRequest) -> None:
         raise ConfigUsageError("--ocr-dpi fora da faixa permitida (72 a 600).")
 
 
+def _fuzzy_on(request: ExtractRequest) -> tuple[bool, str | None]:
+    """Is the fuzzy search on in this run, and who turned it on? (research R8)"""
+    if request.fuzzy:
+        for option, given in (("--exact", request.exact), ("--regex", request.regex)):
+            if given:
+                raise ConfigUsageError(f"--fuzzy e {option} não podem ser usados juntos.")
+        return True, "cli"
+    return False, None
+
+
 def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
     """Values in effect for one extract run: command line > config.toml > default (FR-002).
 
@@ -297,6 +318,7 @@ def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
     ocr, ocr_source = _ocr_on(request, bool(value("ocr.enabled").value))
     _check_cli_ranges(request)
     engine = value("ocr.engine", request.engine)
+    fuzzy, fuzzy_source = _fuzzy_on(request)
     return ExtractSettings(
         ocr=ocr,
         ocr_source=ocr_source,
@@ -307,6 +329,9 @@ def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
         min_chars=int(value("ocr.min_chars", request.min_chars).value),
         cache_limit=int(value("ocr.cache_max").value),
         warnings=config_file.warnings,
+        fuzzy=fuzzy,
+        fuzzy_source=fuzzy_source,
+        fuzzy_threshold=int(value("fuzzy.threshold", request.fuzzy_threshold).value),
     )
 
 
