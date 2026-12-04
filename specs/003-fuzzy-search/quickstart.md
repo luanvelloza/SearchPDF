@@ -10,11 +10,11 @@
 .venv\Scripts\lint-imports
 $env:SPDF_CONFIG_DIR = "C:\spdf-teste\config"
 $env:SPDF_CACHE_DIR  = "C:\spdf-teste\cache"
-.venv\Scripts\python scripts\make_sample.py C:\spdf-teste\RH3   # passa a incluir nomes "mal lidos"
+.venv\Scripts\python scripts\make_sample.py C:\spdf-teste\RH3 --fuzzy   # + RH3\busca-aproximada
 cd C:\spdf-teste
 ```
 
-A massa ganha, entre outros: "MARlA JOSE DA SlLVA", "Maria José Silva", "MariaJose da Silva", "MARIA JOSE DA SOUZA" (outra pessoa), "Maria Josefa da Silva" e o mesmo PDF com uma página exata e outra aproximada.
+Para os cenários F2 a F8 e F10 a F12, use `-i .\RH3\busca-aproximada`. A massa ganha, entre outros: "MARlA JOSE DA SlLVA", "Maria José Silva", "MariaJose da Silva", "MARIA JOSE DA SOUZA" (outra pessoa), "Maria Josefa da Silva" e o mesmo PDF com uma página exata e outra aproximada.
 
 ## Cenários
 

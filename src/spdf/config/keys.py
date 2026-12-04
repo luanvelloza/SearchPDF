@@ -50,6 +50,13 @@ KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("ocr.cache_max", ValueKind.SIZE, CACHE_LIMIT_BYTES,
               "Teto do texto guardado pelo OCR (100 MB a 100 GB)",
               minimum=100 * MB, maximum=100 * GB),
+    # Feature 003 (fuzzy search)
+    ConfigKey("fuzzy.enabled", ValueKind.BOOL, False,
+              "Ligar a busca aproximada em toda busca (desligue numa busca com --no-fuzzy)",
+              "--fuzzy"),
+    ConfigKey("fuzzy.threshold", ValueKind.INT_RANGE, 85,
+              "Similaridade mínima da busca aproximada (0 a 100)", "--fuzzy-threshold",
+              minimum=0, maximum=100),
 )
 
 

@@ -89,6 +89,61 @@ def _clean_spec() -> dict[str, object]:
     }
 
 
+FUZZY_TERM = "maria jose da silva"
+
+
+def _page(*lines: str) -> list[str]:
+    return ["RECIBO DE PAGAMENTO", *lines, "Verba 01  Salário base   R$ 3.100,00"]
+
+
+def _fuzzy_spec() -> dict[str, object]:
+    """Text PDFs for 003 (fuzzy search). Expected pages are the EXACT ones for FUZZY_TERM;
+    the approximate ones are in FUZZY_APPROX."""
+    return {
+        "2025/03-Marco/folha.pdf": (
+            [_page("Funcionário: MARIA JOSÉ DA SILVA", "CPF 123.456.789-09"), filler(2),
+             _page("Funcionário: MARlA JOSE DA SlLVA")], [1]),
+        "2025/04-Abril/Ponto/ponto.pdf": ([_page("Funcionário: Mraia Jose da Silva")], []),
+        "2025/05-Maio/Ponto/ponto.pdf": ([_page("Funcionário: MARlA JOSE DA SlLVA")], []),
+        "2025/06-Junho/conectivo.pdf": (
+            [_page("Funcionário: Maria José Silva"), _page("Funcionário: Maria José de Silva")], []),
+        "2025/07-Julho/espacos.pdf": (
+            [_page("Funcionário: MariaJose da Silva"), _page("Funcionário: Ma ria Jose da Silva")],
+            []),
+        "2025/08-Agosto/outras.pdf": (
+            [_page("Funcionário: MARIA JOSE DA SOUZA"), _page("Funcionário: Maria Josefa Lima")],
+            []),
+        "2025/09-Setembro/isca.pdf": (
+            [_page("Dependente: MARIA JOSEFA DA SILVA", "Funcionário: MARlA JOSE DA SlLVA")], []),
+        "2025/10-Outubro/cpf.pdf": ([_page("CPF 123.456.789-09"), _page("CPF 123.456.789-08")], []),
+        "2025/11-Novembro/matricula.pdf": (
+            [_page("Funcionário: MARlA JOSE 4471"), _page("Funcionário: MARIA JOSE 4472")], []),
+    }
+
+
+# Pages found only approximately for FUZZY_TERM with the default threshold (85).
+FUZZY_APPROX = {
+    "2025/03-Marco/folha.pdf": [3],
+    "2025/04-Abril/Ponto/ponto.pdf": [1],
+    "2025/05-Maio/Ponto/ponto.pdf": [1],
+    "2025/06-Junho/conectivo.pdf": [1, 2],
+    "2025/07-Julho/espacos.pdf": [1, 2],
+    "2025/09-Setembro/isca.pdf": [1],
+}
+
+
+@pytest.fixture
+def fuzzy_tree(tmp_path: Path):
+    """Text PDFs with misread names, connectors, broken spaces, decoys, CPFs and IDs (003).
+
+    Integrity of the input is checked on teardown.
+    """
+    tree = _build(tmp_path, _fuzzy_spec())
+    before = snapshot(tree.root)
+    yield tree
+    assert snapshot(tree.root) == before, "a pasta de entrada foi alterada (Princípio I)"
+
+
 @pytest.fixture
 def sample_tree(tmp_path: Path):
     """RH-like tree with matches, a line-broken name, repeated names, a blank PDF,

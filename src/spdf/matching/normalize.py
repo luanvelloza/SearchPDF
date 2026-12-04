@@ -2,7 +2,11 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
+from dataclasses import dataclass
+
+_WORD = re.compile(r"\S+")
 
 
 def normalize_with_map(text: str) -> tuple[str, list[int]]:
@@ -36,3 +40,22 @@ def normalize_with_map(text: str) -> tuple[str, list[int]]:
 def normalize(term: str) -> str:
     """Normalized form of a search term (no leading/trailing space)."""
     return normalize_with_map(term)[0].strip()
+
+
+@dataclass(frozen=True, slots=True)
+class NormalizedText:
+    """A page normalized once and shared by the exact and the fuzzy search (003, research R3)."""
+
+    text: str          # original text
+    norm: str          # normalized text (lowercase, no accents, single spaces)
+    index: list[int]   # position in ``text`` of each character of ``norm``
+
+    @classmethod
+    def of(cls, text: str) -> NormalizedText:
+        norm, index = normalize_with_map(text)
+        return cls(text, norm, index)
+
+
+def normalized_words(norm: str) -> list[tuple[int, int, str]]:
+    """Words of a normalized text as ``(start, end, word)`` positions in ``norm``."""
+    return [(m.start(), m.end(), m.group()) for m in _WORD.finditer(norm)]

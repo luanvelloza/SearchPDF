@@ -25,8 +25,8 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ## Phase 1: Setup
 
-- [ ] T001 Acrescentar `rapidfuzz>=3.14` às `dependencies` de `pyproject.toml` ([research R1](research.md#r1-biblioteca-de-similaridade)) e reinstalar com `.venv\Scripts\python -m pip install -e ".[dev]"`. Em `tests/architecture/test_core_dependencies.py`, acrescentar `"rapidfuzz"` a `CORE_DEPENDENCIES`. Rodar a suíte inteira (deve continuar verde).
-- [ ] T002 [P] Criar a massa da busca aproximada:
+- [X] T001 Acrescentar `rapidfuzz>=3.14` às `dependencies` de `pyproject.toml` ([research R1](research.md#r1-biblioteca-de-similaridade)) e reinstalar com `.venv\Scripts\python -m pip install -e ".[dev]"`. Em `tests/architecture/test_core_dependencies.py`, acrescentar `"rapidfuzz"` a `CORE_DEPENDENCIES`. Rodar a suíte inteira (deve continuar verde).
+- [X] T002 [P] Criar a massa da busca aproximada:
   - em `tests/conftest.py`, a função `_fuzzy_spec()` e a fixture `fuzzy_tree`, com verificação de integridade na teardown, como a `sample_tree`. A massa tem PDFs **com texto** contendo:
     - "MARlA JOSE DA SlLVA";
     - "Mraia Jose da Silva";
@@ -47,7 +47,7 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 **⚠️ CRITICAL**: Nenhuma história começa antes desta fase.
 
-- [ ] T003 Estender `src/spdf/shared/contracts.py` conforme o [data-model.md](data-model.md) e exportar em `src/spdf/shared/__init__.py`:
+- [X] T003 Estender `src/spdf/shared/contracts.py` conforme o [data-model.md](data-model.md) e exportar em `src/spdf/shared/__init__.py`:
   - o enum `MatchKind` com `EXACT = "exato"` e `APPROXIMATE = "aproximado"` (`data-model.md: MatchKind`);
   - `Match.kind`, com padrão `MatchKind.EXACT`, e `Match.similarity`, com padrão `100` (`data-model.md: Match.kind`, `Match.similarity`);
   - `ExportResult.approximate`, com padrão `False` (`data-model.md: ExportResult.approximate`);
@@ -55,12 +55,12 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
   - `RunReport.fuzzy`, `RunReport.fuzzy_from_config` e `RunReport.fuzzy_skipped` (`data-model.md: RunReport.fuzzy`, `RunReport.fuzzy_from_config`, `RunReport.fuzzy_skipped`).
 
   Todos os padrões reproduzem a 0.4.0. Rodar a suíte inteira.
-- [ ] T004 Em `src/spdf/matching/normalize.py`, criar:
+- [X] T004 Em `src/spdf/matching/normalize.py`, criar:
   - o dataclass congelado `NormalizedText` (`text`, `norm`, `index`), com o texto original, o normalizado e o mapa de índices já devolvido por `normalize_with_map`;
   - a função `normalized_words(norm) -> list[tuple[int, int, str]]`, com as palavras e suas posições.
 
   O `NormalizedMatcher` (em `src/spdf/matching/matchers.py`) passa a aceitar um `NormalizedText` já pronto (`match_normalized`), sem mudar o resultado de `match_page` ([R3](research.md#r3-onde-o-texto-normalizado-é-calculado)). Testes em `tests/unit/matching/test_normalize.py` para `normalized_words`.
-- [ ] T005 Em `src/spdf/config/keys.py`, declarar as chaves da tabela [Chaves de configuração novas](data-model.md#chaves-de-configuração-novas-configkeyspy): `fuzzy.enabled` (`data-model.md: ConfigKey fuzzy.enabled` — `bool`, padrão `false`, `cli_option` `--fuzzy`) e `fuzzy.threshold` (`data-model.md: ConfigKey fuzzy.threshold` — `int_range` de 0 a 100, padrão 85, `cli_option` `--fuzzy-threshold`), com as descrições indicadas. Em `tests/unit/config/test_keys.py`, atualizar a lista esperada de nomes (8 chaves) e comparar os padrões com `ExtractOptions.fuzzy` e `ExtractOptions.fuzzy_threshold`.
+- [X] T005 Em `src/spdf/config/keys.py`, declarar as chaves da tabela [Chaves de configuração novas](data-model.md#chaves-de-configuração-novas-configkeyspy): `fuzzy.enabled` (`data-model.md: ConfigKey fuzzy.enabled` — `bool`, padrão `false`, `cli_option` `--fuzzy`) e `fuzzy.threshold` (`data-model.md: ConfigKey fuzzy.threshold` — `int_range` de 0 a 100, padrão 85, `cli_option` `--fuzzy-threshold`), com as descrições indicadas. Em `tests/unit/config/test_keys.py`, atualizar a lista esperada de nomes (8 chaves) e comparar os padrões com `ExtractOptions.fuzzy` e `ExtractOptions.fuzzy_threshold`.
 
 **Checkpoint**: `pytest` e `lint-imports` verdes; `spdf config` lista as 8 chaves; nenhum comportamento de busca mudou.
 

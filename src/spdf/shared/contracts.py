@@ -20,6 +20,13 @@ class MatchMode(enum.Enum):
     REGEX = "regex"
 
 
+class MatchKind(enum.Enum):
+    """Exact or approximate match (003); the value is the report's "tipo" column."""
+
+    EXACT = "exato"
+    APPROXIMATE = "aproximado"
+
+
 class Verbosity(enum.Enum):
     """Console verbosity (ExtractOptions.verbosity)."""
 
@@ -86,6 +93,11 @@ class ExtractOptions:
     ocr_cache_limit: int = 1 << 30  # cap of the OCR text cache in effect (ocr.cache_max)
     ocr_source: str | None = None  # "cli" (--ocr) or "config" (ocr.enabled) when ocr is on
     config_warnings: tuple[str, ...] = ()  # problems reading config.toml, also logged
+    # Feature 003 (fuzzy search). All defaults keep the 0.4.0 behavior.
+    fuzzy: bool = False
+    fuzzy_threshold: int = 85  # 0-100, only used with fuzzy
+    fuzzy_source: str | None = None  # "cli" (--fuzzy) or "config" (fuzzy.enabled) when fuzzy
+    fuzzy_skipped: str | None = None  # "exact" | "regex": config fuzzy turned off by the option
 
 
 @dataclass(frozen=True, slots=True)
@@ -114,6 +126,8 @@ class Match:
     page_number: int
     snippet: str
     via_ocr: bool = False
+    kind: MatchKind = MatchKind.EXACT  # APPROXIMATE only when no text of the page matched exactly
+    similarity: int = 100  # 0-100; 100 for exact matches
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +169,7 @@ class ExportResult:
     source: PurePath
     pages: tuple[int, ...]
     output_path: Path
+    approximate: bool = False  # written to the "aproximados" subfolder (003)
 
 
 @dataclass(frozen=True, slots=True)
@@ -178,6 +193,9 @@ class RunReport:
     ocr_failures: tuple[OcrPageFailure, ...] = ()
     ocr_engine: str | None = None
     ocr_from_config: bool = False  # OCR turned on by ocr.enabled (009)
+    fuzzy: bool = False  # fuzzy search ran in this run (003)
+    fuzzy_from_config: bool = False  # turned on by fuzzy.enabled
+    fuzzy_skipped: str | None = None  # "exact" | "regex" | "short_term": informative summary line
 
     def exit_code(self) -> int:
         """Exit code per FR-029 (usage errors, code 2, are handled by the CLI)."""

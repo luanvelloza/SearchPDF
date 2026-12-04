@@ -14,7 +14,7 @@ from spdf.shared import CACHE_LIMIT_BYTES, DEFAULT_ENGINE, ROTATE_CHOICES, Extra
 def test_names_are_unique_and_sectioned():
     names = [k.name for k in all_keys()]
     assert names == ["ocr.enabled", "ocr.engine", "ocr.dpi", "ocr.rotate", "ocr.min_chars",
-                     "ocr.cache_max"]
+                     "ocr.cache_max", "fuzzy.enabled", "fuzzy.threshold"]
     assert len(set(names)) == len(names)
     assert all(re.fullmatch(r"[a-z]+\.[a-z_]+", n) for n in names)
     assert find_key("ocr.engin") is None
@@ -34,6 +34,8 @@ def test_defaults_match_existing_constants():
     assert find_key("ocr.rotate").choices == ROTATE_CHOICES
     assert find_key("ocr.min_chars").default == defaults["ocr_min_chars"]
     assert find_key("ocr.cache_max").default == CACHE_LIMIT_BYTES
+    assert find_key("fuzzy.enabled").default is defaults["fuzzy"] is False
+    assert find_key("fuzzy.threshold").default == defaults["fuzzy_threshold"] == 85
 
 
 def test_old_constant_names_still_exist():

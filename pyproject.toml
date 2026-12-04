@@ -13,6 +13,7 @@ dependencies = [
     "pypdfium2>=5.15",
     "typer>=0.29",
     "rich>=15",
+    "rapidfuzz>=3.14",  # fuzzy search (specs/003-fuzzy-search, research R1)
 ]
 
 [project.optional-dependencies]

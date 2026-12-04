@@ -10,7 +10,7 @@ import sys
 from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "spdf"
-CORE_DEPENDENCIES = {"pypdfium2", "typer", "rich"}  # [project] dependencies in pyproject.toml
+CORE_DEPENDENCIES = {"pypdfium2", "typer", "rich", "rapidfuzz"}  # [project] dependencies in pyproject.toml
 
 
 def _module_level_imports(path: Path):

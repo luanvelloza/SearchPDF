@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from typing import Protocol
 
-from spdf.matching.normalize import normalize, normalize_with_map
+from spdf.matching.normalize import NormalizedText, normalize
 from spdf.shared import Match, MatchMode, PageText
 
 SNIPPET_MAX = 120
@@ -29,13 +29,16 @@ class NormalizedMatcher:
             raise ValueError("O termo não pode ser vazio")
 
     def match_page(self, page: PageText) -> Match | None:
-        haystack, index = normalize_with_map(page.text)
-        pos = haystack.find(self._needle)
+        return self.match_normalized(page.page_number, NormalizedText.of(page.text))
+
+    def match_normalized(self, page_number: int, page: NormalizedText) -> Match | None:
+        """Same as match_page, for a page already normalized (shared with the fuzzy search)."""
+        pos = page.norm.find(self._needle)
         if pos < 0:
             return None
-        start = index[pos]
-        end = index[pos + len(self._needle) - 1] + 1
-        return Match(page_number=page.page_number, snippet=_snippet(page.text[start:end]))
+        start = page.index[pos]
+        end = page.index[pos + len(self._needle) - 1] + 1
+        return Match(page_number=page_number, snippet=_snippet(page.text[start:end]))
 
 
 class ExactMatcher:
