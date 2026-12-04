@@ -33,7 +33,7 @@ Os testes nunca usam a configuração nem o cache reais: as fixtures `isolated_c
 
 As preferências do `spdf config` são declaradas em [`src/spdf/config/keys.py`](src/spdf/config/keys.py) ([spec 009](specs/009-config/spec.md)). Listagem, `get`, `set`, `reset`, validação, avisos de arquivo inválido e a ordem de prioridade (linha de comando → `config.toml` → padrão) já funcionam para qualquer chave declarada.
 
-1. **Declare a chave** em `KEYS`, com nome `seção.nome` em inglês, tipo (`ValueKind`), padrão, descrição de uma linha e, se houver, a opção de linha de comando que a substitui numa execução. Exemplo da etapa 003:
+1. **Declare a chave** em `KEYS`, com nome `seção.nome` em inglês, tipo (`ValueKind`), padrão, descrição de uma linha e, se houver, a opção de linha de comando que a substitui numa execução. Exemplo real, da etapa 003:
 
    ```python
    ConfigKey("fuzzy.threshold", ValueKind.INT_RANGE, 85,

@@ -6,6 +6,27 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-03
+
+Funcionalidade 003, busca aproximada ([spec](specs/003-fuzzy-search/spec.md), [ADR 0013](docs/adr/0013-algoritmo-da-busca-aproximada.md)).
+
+### Added
+- `--fuzzy`: encontra o termo com erros típicos de OCR (`MARlA JOSE`, `Mraia Jose`, `Luis` por `Luiz`), espaços quebrados (`Ma ria`, `MariaJose`) e conectivo ausente ou trocado (`Maria José Silva`).
+  - **Exato primeiro:** uma página com o termo exato nunca vira aproximada.
+  - **Cada palavra conta:** no máximo 1 letra diferente até 5 letras, 2 acima; "Souza" não passa por "Silva".
+  - **Números sempre exatos** (CPF, matrícula, `A1234`).
+- Páginas aproximadas vão para a subpasta **`aproximados\`** da pasta da execução, com a mesma regra de nomes; um mesmo PDF pode gerar um arquivo de exatas e outro de aproximadas.
+- Colunas `tipo` (`exato`/`aproximado`) e `similaridade` no fim do `relatorio.csv` (as 6 anteriores não mudam).
+- Resumo com `páginas exatas` e `⚠ N páginas aproximadas em M PDFs, revisar em aproximados\`; `--dry-run` marca `(aprox. N%)`.
+- `--fuzzy-threshold N` (0–100, padrão 85) e `--no-fuzzy`.
+- Chaves de configuração `fuzzy.enabled` (busca aproximada sempre ligada, desligada por padrão) e `fuzzy.threshold`.
+- `scripts/fuzzy_approval.py`: teste de aprovação com o mesmo lote e gabarito do OCR, imprimindo só métricas (limiares 80, 85 e 90 e possíveis falsos positivos).
+- `scripts/make_sample.py --fuzzy`: massa de teste com nomes "mal lidos", iscas, CPFs e matrículas.
+
+### Changed
+- Nova dependência obrigatória: `rapidfuzz` (MIT, sem dependências, ~6 MB), carregada só com a busca aproximada ligada. Sem `--fuzzy`, nada fica mais lento.
+- `spdf config` passa a listar 8 chaves.
+
 ## [0.4.0] - 2026-12-01
 
 Funcionalidade 009, configuração permanente ([spec](specs/009-config/spec.md), [ADR 0012](docs/adr/0012-configuracao-permanente.md)).

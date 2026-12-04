@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.4.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.5.0-blue)
 
 ---
 
@@ -130,6 +130,8 @@ Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pod
 | `--include` / `--exclude PADRÃO` | Filtra pelo caminho, ex.: `--include "*2025*" --exclude "*backup*"` (pode repetir) |
 | `--exact` | Busca literal (respeita maiúsculas, acentos e espaços) |
 | `--regex` | Termo como expressão regular, ex.: `-t "\d{3}\.\d{3}\.\d{3}-\d{2}" --regex` |
+| `--fuzzy` | Busca aproximada: aceita erros de OCR (`MARlA`, `Mraia`, `Ma ria`); os resultados vão para a subpasta `aproximados\`, para revisão. Números sempre exatos |
+| `--no-fuzzy` / `--fuzzy-threshold N` | Desliga a busca aproximada nesta busca / similaridade mínima (padrão 85) |
 | `--per-page` | Um PDF por página encontrada |
 | `--dry-run` | Só mostra onde encontrou; não grava nada |
 | `--no-report` | Não gera o `relatorio.csv` |
@@ -182,7 +184,7 @@ Isso dá **cerca de 3 minutos para 1 milhão de páginas** em disco local. Na pr
 
 ## Limitações atuais
 
-- **OCR depende da qualidade do escaneamento.** Erros de leitura (como `Luis` em vez de `Luiz`) fazem a página não ser encontrada; a busca aproximada é a próxima etapa do roadmap.
+- **OCR depende da qualidade do escaneamento.** Erros de leitura (como `Luis` em vez de `Luiz`) só são encontrados com `--fuzzy`, e vão para `aproximados\` para revisão. Nomes parecidos de pessoas diferentes (`Mario` / `Maria`) também podem aparecer lá.
 - **Texto guardado pelo OCR** fica sem cifragem no perfil local do usuário. Apague com `spdf clear-cache` quando quiser.
 - **Um termo por execução.**
 - **Feito e testado para Windows.**
@@ -213,7 +215,7 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 008: Atalho `spdf e` (e letras reservadas para os próximos comandos) | ✅ v0.2.0 |
 | 002: OCR opcional para páginas escaneadas (plugins, cache de 1 GB) | ✅ v0.3.0 |
 | 009: Preferências guardadas (`spdf config`), inclusive OCR sempre ligado | ✅ v0.4.0 |
-| 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ⏳ Planejada |
+| 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ✅ v0.5.0 |
 | 005: Instalação simplificada | ⏳ Planejada |
 | 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ⏳ Planejada |
 

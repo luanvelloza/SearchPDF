@@ -78,7 +78,7 @@ spdf extract -t "Maria Jose" -i "D:\RH" --dry-run
 # Incluindo páginas escaneadas (etapa 002)
 spdf extract -t "Maria Jose" -i "D:\RH" --ocr
 
-# Tolerando erros de digitação/OCR (etapa 003)
+# Tolerando erros de OCR (desde 0.5.0): aproximados vão para aproximados\
 spdf extract -t "Maria Jose" -i "D:\RH" --ocr --fuzzy
 ```
 
@@ -113,14 +113,18 @@ spdf extract -t "Maria Jose" -i "D:\RH" --ocr --fuzzy
 | *(nenhuma)* | — | Busca **tolerante**: ignora maiúsculas e minúsculas, acentos, espaços repetidos e quebras de linha. `"maria jose"` encontra `"MARIA  JOSÉ"` | 001 |
 | `--exact` | desligado | Busca literal: respeita maiúsculas, acentos e espaços | 001 |
 | `--regex` | desligado | Trata o termo como expressão regular. Ex.: `-t "\d{3}\.\d{3}\.\d{3}-\d{2}" --regex`. Não combina com `--exact` | 001 |
-| `--fuzzy` | desligado | Liga a busca **aproximada**: aceita pequenas diferenças (`"Mraia Jose"` encontra `"Maria José"`) | 003 |
-| `--fuzzy-threshold N` | `85` | Semelhança mínima (0–100) para aceitar um resultado aproximado. Só vale com `--fuzzy` | 003 |
+| `--fuzzy` | desligado | Liga a busca **aproximada**: aceita erros de OCR (`"MARlA JOSE"`, `"Mraia Jose"`, `"Ma ria"`) e conectivo ausente (`"Maria José Silva"`). Não combina com `--exact` nem `--regex` | 003 (0.5.0) |
+| `--no-fuzzy` | desligado | Desliga a busca aproximada nesta busca, mesmo com `fuzzy.enabled` na configuração | 003 (0.5.0) |
+| `--fuzzy-threshold N` | `85` | Similaridade mínima (0–100) para aceitar um resultado aproximado. Exige a busca aproximada ligada | 003 (0.5.0) |
 
-**Regras da busca aproximada (`--fuzzy`, etapa 003):**
-- A tolerância vale só para **palavras com letras**. **Números são sempre exatos**: um dígito diferente no CPF é outra pessoa.
-- Diferenças de espaço causadas pelo OCR (`"Ma ria"`, `"MariaJose"`) são toleradas.
-- Resultados aproximados vão para uma **subpasta separada** (`aproximados\`) e aparecem no relatório com o trecho encontrado e a porcentagem, para revisão manual.
-- ⚠️ Nomes parecidos de pessoas diferentes (`José` / `Josué`) podem aparecer. **Sempre revise os aproximados.**
+**Regras da busca aproximada (`--fuzzy`, desde 0.5.0):**
+- **Exato primeiro:** uma página que tem o termo exatamente nunca vira aproximada.
+- **Cada palavra conta:** além da similaridade do nome inteiro, cada palavra pode ter no máximo **1 letra diferente** (até 5 letras) ou **2** (palavras maiores). Assim, "Maria José da **Souza**" não aparece numa busca por "maria jose da silva".
+- **Números são sempre exatos:** toda palavra com dígito (CPF, matrícula, `A1234`) precisa ser igual. Termos só com números dão o mesmo resultado sem `--fuzzy`.
+- **Espaços e conectivos:** espaços quebrados pelo OCR (`"Ma ria"`, `"MariaJose"`) e conectivos ausentes ou trocados (`de`, `da`, `do`, `das`, `dos`, `e`) são tolerados. Essas páginas aparecem como aproximadas com **100%**, porque a única diferença é essa.
+- **Termos curtos** (menos de 3 letras, ex.: `"jo"`) não recebem tolerância; o resumo avisa.
+- Resultados aproximados vão para a **subpasta `aproximados\`** da pasta da execução e aparecem no relatório com `tipo=aproximado`, o trecho lido e a porcentagem, para revisão. Ver [ADR 0007](adr/0007-busca-aproximada-separada.md) e [ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md).
+- ⚠️ Nomes parecidos de pessoas diferentes (`José` / `Josué`, `Mario` / `Maria`) podem aparecer. **Sempre revise os aproximados.**
 
 ### OCR: páginas escaneadas (desde 0.3.0)
 
@@ -238,23 +242,25 @@ C:\Processos\spdf_Maria-Jose_2026-11-24_0930\
 ├── folha_lote2-Maria-Jose (2).pdf       ← outro folha_lote2.pdf, de abril
 ├── ponto_marco-Maria-Jose.pdf           ← página 12 (exata, via OCR)
 └── aproximados\
-    └── ponto_abril-Maria-Jose.pdf       ← página 30 (89%), revisar!
+    ├── ponto_abril-Maria-Jose.pdf       ← página 30 (89%), revisar!
+    └── vt_maio-Maria-Jose.pdf           ← página 4 ("Maria José Silva", 100%)
 ```
 
 Se um mesmo PDF de origem tiver páginas exatas e aproximadas, as exatas vão para a pasta principal e as aproximadas para `aproximados\`.
 
 `relatorio.csv` (uma linha por página encontrada ou arquivo não verificado):
 
-| arquivo_origem | pagina | tipo | trecho_encontrado | similaridade | via_ocr | arquivo_gerado | situacao |
+| arquivo_origem | pagina | trecho_encontrado | arquivo_gerado | situacao | via_ocr | tipo | similaridade |
 |---|---|---|---|---|---|---|---|
-| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 47 | exato | MARIA JOSÉ | 100% | não | `folha_lote2-Maria-Jose.pdf` | ok |
-| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 82 | exato | MARIA JOSÉ | 100% | não | `folha_lote2-Maria-Jose.pdf` | ok |
-| `D:\RH\2025\04-Abril\Folha de Pagamento\folha_lote2.pdf` | 51 | exato | MARIA JOSÉ | 100% | não | `folha_lote2-Maria-Jose (2).pdf` | ok |
-| `D:\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf` | 12 | exato | Maria Jose | 100% | sim | `ponto_marco-Maria-Jose.pdf` | ok |
-| `D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf` | 30 | aproximado | Mraia Jose | 89% | sim | `aproximados\ponto_abril-Maria-Jose.pdf` | ok |
-| `D:\RH\2024\12-Dezembro\Folha\folha_dez.pdf` | | | | | | | não verificado: protegido por senha |
+| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 47 | MARIA JOSÉ | `folha_lote2-Maria-Jose.pdf` | ok | não | exato | 100% |
+| `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 82 | MARIA JOSÉ | `folha_lote2-Maria-Jose.pdf` | ok | não | exato | 100% |
+| `D:\RH\2025\04-Abril\Folha de Pagamento\folha_lote2.pdf` | 51 | MARIA JOSÉ | `folha_lote2-Maria-Jose (2).pdf` | ok | não | exato | 100% |
+| `D:\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf` | 12 | Maria Jose | `ponto_marco-Maria-Jose.pdf` | ok | sim | exato | 100% |
+| `D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf` | 30 | Mraia Jose | `aproximados\ponto_abril-Maria-Jose.pdf` | ok | sim | aproximado | 89% |
+| `D:\RH\2025\05-Maio\Vale Transporte\vt_maio.pdf` | 4 | Maria José Silva | `aproximados\vt_maio-Maria-Jose.pdf` | ok | não | aproximado | 100% |
+| `D:\RH\2024\12-Dezembro\Folha\folha_dez.pdf` | | | | não verificado: protegido por senha | | | |
 
-Na 001 o relatório tem só as colunas `arquivo_origem`, `pagina`, `trecho_encontrado`, `arquivo_gerado` e `situacao`. As colunas `tipo`, `similaridade` e `via_ocr` chegam com as etapas 002 e 003.
+As colunas chegaram em etapas e sempre **no fim**, para não quebrar planilhas antigas: as 5 primeiras na 001, `via_ocr` na 002 e `tipo` e `similaridade` na 003. Sem `--fuzzy`, toda linha encontrada tem `exato` e `100%`.
 
 Resumo no console:
 
@@ -269,9 +275,10 @@ Resumo ao final:
 ```
 ✔ 10.482 PDFs verificados · 1.048.200 páginas (3.120 via OCR)
 ✔ 37 PDFs baixados do OneDrive (2,3 GB)
-✔ 3 páginas exatas em 2 PDFs
-⚠ 1 página aproximada em 1 PDF, revisar em aproximados\
-⚠ 2 PDFs com erro (ver relatorio.csv)
+✔ 4 páginas exatas em 3 PDFs (1 via OCR)
+⚠ 2 páginas aproximadas em 2 PDFs, revisar em aproximados\
+⚠ 1 PDFs não verificados:
+    2024\12-Dezembro\Folha\folha_dez.pdf — protegido por senha
 → Resultado em: C:\Processos\spdf_Maria-Jose_2026-11-24_0930
 ```
 
@@ -329,6 +336,8 @@ A linha de comando sempre vence a configuração. Voltar ao padrão: spdf config
 | `ocr.rotate` | `auto`, `cw`, `ccw`, `180`, `none` | `auto` | `--ocr-rotate` |
 | `ocr.min_chars` | 0 ou mais | `50` | `--ocr-min-chars` |
 | `ocr.cache_max` | `500MB`, `1.5GB`... (100 MB a 100 GB; 1 GB = 1.024 MB) | `1GB` | — |
+| `fuzzy.enabled` | `sim` / `não` | `não` | `--fuzzy` / `--no-fuzzy` |
+| `fuzzy.threshold` | 0 a 100 | `85` | `--fuzzy-threshold` |
 
 **Regras:**
 - **Prioridade:** opção digitada → `config.toml` → padrão do programa. As chaves gravadas não ligam o OCR sozinhas (exceto `ocr.enabled`) e nunca dão erro numa busca sem OCR.

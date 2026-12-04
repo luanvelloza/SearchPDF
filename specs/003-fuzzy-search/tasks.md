@@ -239,23 +239,23 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T034 [P] Criar `scripts/fuzzy_approval.py` conforme o [R10](research.md#r10-teste-de-aprovação-com-páginas-reais-sc-006):
+- [X] T034 [P] Criar `scripts/fuzzy_approval.py` conforme o [R10](research.md#r10-teste-de-aprovação-com-páginas-reais-sc-006):
   - mesma pasta e mesmo gabarito do `ocr_approval.py`;
   - conta exatos, aproximados (limiares 80, 85 e 90), não encontrados e falsos positivos;
   - só números.
 
   Criar `tests/test_fuzzy_approval_privacy.py`, no modelo do `tests/test_ocr_approval_privacy.py`: a saída não contém nomes nem trechos.
-- [ ] T035 [P] Em `tests/benchmark/test_throughput.py`, acrescentar a medição com `--fuzzy` (SC-005) e manter a referência sem ele (SC-004).
-- [ ] T036 [P] Criar `docs/adr/0013-algoritmo-da-busca-aproximada.md`, com a RapidFuzz como dependência obrigatória, as formas compactas, a validação por palavra, os conectivos opcionais e as 5 tentativas, complementando o ADR 0007. Pôr na lista de `docs/adr/README.md`.
-- [ ] T037 [P] Atualizar a documentação (FR-020):
+- [X] T035 [P] Em `tests/benchmark/test_throughput.py`, acrescentar a medição com `--fuzzy` (SC-005) e manter a referência sem ele (SC-004).
+- [X] T036 [P] Criar `docs/adr/0013-algoritmo-da-busca-aproximada.md`, com a RapidFuzz como dependência obrigatória, as formas compactas, a validação por palavra, os conectivos opcionais e as 5 tentativas, complementando o ADR 0007. Pôr na lista de `docs/adr/README.md`.
+- [X] T037 [P] Atualizar a documentação (FR-020):
   - `docs/CLI.md`: opções, regras, exemplo de resultado e relatório na ordem real, chaves `fuzzy.*` na seção `spdf config`;
   - `docs/ARQUITETURA.md`: `matching/fuzzy.py`, campos novos de `Match`, stack com a versão da RapidFuzz;
   - `README.md`: opções, exemplo e roadmap;
   - `docs/ROADMAP.md`: 003 implementada (v0.5.0);
   - `CONTRIBUTING.md`: o exemplo `fuzzy.threshold` passa a apontar para a chave real.
-- [ ] T038 Versão `0.5.0` em `src/spdf/__init__.py` e entrada em `CHANGELOG.md` (Added: `--fuzzy`, `--no-fuzzy`, `--fuzzy-threshold`, chaves, subpasta, colunas; Changed: dependência `rapidfuzz`).
-- [ ] T039 Auditoria dos Princípios I e III: toda gravação do `Exporter` na subpasta passa pelo `InputGuard`, e nenhuma aproximada chega à pasta principal (busca nos testes e no código). Registrar em `specs/003-fuzzy-search/checklists/validation.md`.
-- [ ] T040 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s`, e executar os cenários F1 a F14 do [quickstart.md](quickstart.md). Registrar em `specs/003-fuzzy-search/checklists/validation.md`, com o teste de aprovação real (SC-006) marcado como **pendente, a cargo do usuário**.
+- [X] T038 Versão `0.5.0` em `src/spdf/__init__.py` e entrada em `CHANGELOG.md` (Added: `--fuzzy`, `--no-fuzzy`, `--fuzzy-threshold`, chaves, subpasta, colunas; Changed: dependência `rapidfuzz`).
+- [X] T039 Auditoria dos Princípios I e III: toda gravação do `Exporter` na subpasta passa pelo `InputGuard`, e nenhuma aproximada chega à pasta principal (busca nos testes e no código). Registrar em `specs/003-fuzzy-search/checklists/validation.md`.
+- [X] T040 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s`, e executar os cenários F1 a F14 do [quickstart.md](quickstart.md). Registrar em `specs/003-fuzzy-search/checklists/validation.md`, com o teste de aprovação real (SC-006) marcado como **pendente, a cargo do usuário**.
 
 ---
 

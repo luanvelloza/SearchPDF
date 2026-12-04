@@ -53,6 +53,38 @@ def test_pages_per_second(tmp_path: Path):
           + ("" if ratio >= 0.95 else "  ⚠ abaixo de 95% (verificar)"))
 
 
+@pytest.mark.benchmark
+def test_pages_per_second_with_fuzzy(tmp_path: Path):
+    """003: SC-005 (1 million pages in <= 30 min with --fuzzy) and the cost of --fuzzy over the
+    same run without it (SC-004 is the 0.2.0 reference above, since no-fuzzy runs never load
+    rapidfuzz)."""
+    base = make_text_pdf(
+        tmp_path / "RH" / "folha_000.pdf",
+        [maria(i) if i % 250 == 0 else filler(i) + ["linha extra de conteúdo " * 4] * 25
+         for i in range(1, PAGES + 1)],
+    )
+    workers = os.cpu_count() or 1
+    for i in range(1, workers):
+        shutil.copy(base, base.with_name(f"folha_{i:03d}.pdf"))
+    rates = {}
+    for fuzzy in (False, True):
+        options = ExtractOptions(
+            target="maria jose da silva", input_dir=tmp_path / "RH", output_dir=tmp_path / "s",
+            started_at=datetime.now(), workers=workers, verbosity=Verbosity.QUIET, dry_run=True,
+            fuzzy=fuzzy,
+        )
+        t0 = time.perf_counter()
+        report = run_extract(options)
+        rates[fuzzy] = report.pages_verified / (time.perf_counter() - t0)
+        assert len(report.matches) == workers * (PAGES // 250)  # exact pages only
+    print()
+    print(f"sem --fuzzy: {rates[False]:,.0f} páginas/s · com --fuzzy: {rates[True]:,.0f} páginas/s "
+          f"({rates[True] / rates[False]:.0%})")
+    minutes = 1_000_000 / rates[True] / 60
+    print(f"Projeção com --fuzzy para 1.000.000 de páginas: {minutes:.1f} min (SC-005: ≤ 30 min)")
+    assert minutes <= 30
+
+
 class _PeakMemory:
     """Samples the RSS of this process and its children (SC-004)."""
 

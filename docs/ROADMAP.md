@@ -8,7 +8,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 |---|---|---|---|
 | 001 | Extrair páginas por termo (MVP) | ✅ Implementada (v0.1.0; OneDrive validado manualmente, Q8) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 002 | OCR plugável + cache | ✅ Implementada (v0.3.0) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
-| 003 | Busca aproximada | ⏳ Planejada | — |
+| 003 | Busca aproximada | ✅ Implementada (v0.5.0; teste de aprovação real pendente) | [specs/003-fuzzy-search](../specs/003-fuzzy-search/spec.md) |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 005 | Instalação | ⏳ Planejada | — |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
@@ -16,7 +16,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 
-**Próxima:** 003 (busca aproximada), que registra o `fuzzy.threshold` na configuração. A 005 (instalação) fica para depois.
+**Próxima:** a definir entre a 007 (`spdf find`) e a 005 (instalação).
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -55,7 +55,13 @@ Melhorias sem número ainda:
 
 ## 003 — Busca aproximada
 
-**Escopo:** `--fuzzy` tolera erros de digitação e de OCR em palavras com letras; números sempre exatos; tolera espaços quebrados pelo OCR. Resultados aproximados vão para `aproximados\` e aparecem no relatório com o trecho e a porcentagem.
+**Entregue na 0.5.0** ([spec](../specs/003-fuzzy-search/spec.md), [ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md)):
+- `--fuzzy`, `--no-fuzzy`, `--fuzzy-threshold` e as chaves `fuzzy.enabled` e `fuzzy.threshold`.
+- Exato antes de aproximado; cada palavra com no máximo 1 ou 2 letras diferentes; números sempre exatos; espaços e conectivos tolerados (100%, mas aproximados).
+- Subpasta `aproximados\`, colunas `tipo` e `similaridade` no fim do relatório e linha de revisão no resumo.
+- Teste de aprovação com páginas reais: `scripts/fuzzy_approval.py` (pendente, a cargo do usuário).
+
+**Escopo original:** `--fuzzy` tolera erros de digitação e de OCR em palavras com letras; números sempre exatos; tolera espaços quebrados pelo OCR. Resultados aproximados vão para `aproximados\` e aparecem no relatório com o trecho e a porcentagem.
 
 **Opções:** `--fuzzy`, `--fuzzy-threshold` (padrão 85). Colunas `tipo` e `similaridade` no relatório.
 

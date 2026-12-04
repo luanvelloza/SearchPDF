@@ -50,7 +50,7 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 |---|---|---|---|
 | `discovery` | Produtor | Varre pastas: recursão, include/exclude, links, arquivos só na nuvem | opções de origem (`ExtractOptions`) → `PdfFile`s |
 | `extraction` | Transformador | Texto de cada página; com OCR, o microkernel `extraction/ocr` (registro de motores, renderização, `OcrContext`, cache SQLite) | `PdfFile` → `PageText`s (camada e, quando preciso, OCR) |
-| `matching` | Testador | Normalização, exato, regex, fuzzy (003) | `PageText` + modo e termo → `Match`es |
+| `matching` | Testador | Normalização (uma vez por página, `NormalizedText`), exato, regex e busca aproximada (`matching/fuzzy.py`, 003, [ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md)). O worker roda exato antes de aproximado | `PageText` + modo e termo → `Match`es |
 | `export` | Consumidor | Monta os PDFs novos, nomes, nunca sobrescreve | `Match`es → `ExportResult`s |
 | `report` | Consumidor | Resumo no console e `relatorio.csv` | resultados → `RunReport` |
 | `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza. Contém também as **regras de configuração** (`search/config_admin.py`): prioridade, OCR ligado ou não, validações do `spdf config` | — |
@@ -214,7 +214,7 @@ searchPdf/
 | CLI | Typer | Subcomandos e `--help` automáticos |
 | Saída no console | Rich | Progresso, tabelas, resumo |
 | Ler texto e montar PDFs | pypdfium2 | PDFium (motor do Chrome); lê texto, copia páginas para documento novo e renderiza para OCR. Licença compatível com MIT ([ADR 0009](adr/0009-licenca-mit-e-pypdfium2.md)). Não é thread-safe: paralelismo só por processos |
-| Busca aproximada (003) | RapidFuzz | Implementado em C++ |
+| Busca aproximada (003) | RapidFuzz ≥ 3.14 (MIT) | Implementado em C++; dependência obrigatória, importada só com `--fuzzy` ([ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md)) |
 | OCR (002) | OCR do Windows (padrão) e RapidOCR (alternativa), como plugins opcionais | Extras `spdf[windows-ocr]` (~2 MB) e `spdf[rapidocr]` (~287 MB); Tesseract descartado ([ADR 0011](adr/0011-ocr-plugins-windows-padrao.md)) |
 | Cache de OCR | SQLite (biblioteca padrão) | Modo WAL, teto de 1 GiB (configurável em `ocr.cache_max`), `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` |
 | Configuração (009) | `tomllib` (biblioteca padrão) + gravador TOML próprio | `%APPDATA%\spdf\config.toml`, sem dados pessoais; separado do cache, que tem dados pessoais ([ADR 0012](adr/0012-configuracao-permanente.md)) |
