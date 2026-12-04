@@ -58,6 +58,8 @@ Linhas informativas, mostradas também com `--quiet`, quando for o caso:
 ℹ Busca aproximada não se aplica a termos com menos de 3 letras
 ```
 
+A última linha aparece para termos curtos com letras (ex.: `"jo"`). Para termos só com números (CPF, matrícula), não há linha: números são sempre exatos.
+
 Sem exatas e com aproximadas, a linha de exatas é `✖ Nenhuma página exata`, seguida da linha de aproximadas. O código de saída é 0 (encontrou).
 
 ## `--dry-run`

@@ -124,7 +124,7 @@ Sondagens executadas em 2026-12-03 num ambiente virtual descartável (Windows 11
 - `⚠ N páginas aproximadas em M PDFs, revisar em aproximados\` quando houver aproximadas.
 - `ℹ Busca aproximada ligada pela configuração (fuzzy.enabled). Para desligar nesta busca: --no-fuzzy`, quando for o caso.
 - `ℹ Busca aproximada desligada nesta busca: não combina com --exact` (ou `--regex`), quando ela veio da configuração (FR-017).
-- `ℹ Busca aproximada não se aplica a termos com menos de 3 letras`, quando for o caso (FR-007).
+- `ℹ Busca aproximada não se aplica a termos com menos de 3 letras`, quando o termo tem letras mas menos de 3 (FR-007). Termo só com números: sem linha, porque números são sempre exatos e um aviso a cada busca por CPF com `fuzzy.enabled` seria ruído.
 
 **`--dry-run`:** as páginas aproximadas aparecem como `p. 5 (aprox. 89%)`.
 

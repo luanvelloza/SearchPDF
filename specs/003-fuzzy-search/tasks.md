@@ -60,7 +60,7 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
   - a função `normalized_words(norm) -> list[tuple[int, int, str]]`, com as palavras e suas posições.
 
   O `NormalizedMatcher` (em `src/spdf/matching/matchers.py`) passa a aceitar um `NormalizedText` já pronto (`match_normalized`), sem mudar o resultado de `match_page` ([R3](research.md#r3-onde-o-texto-normalizado-é-calculado)). Testes em `tests/unit/matching/test_normalize.py` para `normalized_words`.
-- [ ] T005 Em `src/spdf/config/keys.py`, declarar as chaves `fuzzy.enabled` e `fuzzy.threshold` conforme a tabela [Chaves de configuração novas](data-model.md#chaves-de-configuração-novas-configkeyspy), com as descrições indicadas. Em `tests/unit/config/test_keys.py`, atualizar a lista esperada de nomes (8 chaves) e comparar os padrões com `ExtractOptions.fuzzy` e `ExtractOptions.fuzzy_threshold`.
+- [ ] T005 Em `src/spdf/config/keys.py`, declarar as chaves da tabela [Chaves de configuração novas](data-model.md#chaves-de-configuração-novas-configkeyspy): `fuzzy.enabled` (`data-model.md: ConfigKey fuzzy.enabled` — `bool`, padrão `false`, `cli_option` `--fuzzy`) e `fuzzy.threshold` (`data-model.md: ConfigKey fuzzy.threshold` — `int_range` de 0 a 100, padrão 85, `cli_option` `--fuzzy-threshold`), com as descrições indicadas. Em `tests/unit/config/test_keys.py`, atualizar a lista esperada de nomes (8 chaves) e comparar os padrões com `ExtractOptions.fuzzy` e `ExtractOptions.fuzzy_threshold`.
 
 **Checkpoint**: `pytest` e `lint-imports` verdes; `spdf config` lista as 8 chaves; nenhum comportamento de busca mudou.
 
@@ -81,7 +81,9 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
   - a isca na mesma página é superada pela nova tentativa ([R4](research.md#r4-iscas-na-mesma-página));
   - limiar exatamente igual à similaridade (aceita) e um ponto acima (recusa);
   - o `snippet` é o trecho **original** (com acentos e maiúsculas);
-  - `kind=APPROXIMATE` em todo resultado.
+  - `kind=APPROXIMATE` em todo resultado;
+  - palavras com dígito exigem igualdade desde já: "maria jose 4471" aceita "MARlA JOSE 4471" e recusa "MARIA JOSE 4472" (FR-004);
+  - **SC-001:** um conjunto gerado de ~20 nomes com variações típicas de OCR (troca de 1 ou 2 letras, letras vizinhas invertidas, espaço inserido ou removido, conectivo ausente), que precisa ter ≥ 90% de acerto com o limiar 85. O conjunto também tem sobrenomes trocados, que precisam ficar 100% de fora.
 - [ ] T007 [P] [US1] `tests/unit/search/test_worker_fuzzy.py`, chamando `process_file` com PDFs gerados pelo `tests/pdf_factory.py`:
   - exato na camada vence aproximado;
   - exato no texto do OCR (motor falso) vence aproximado na camada;
@@ -108,7 +110,7 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ### Implementação
 
-- [ ] T011 [US1] Criar `src/spdf/matching/fuzzy.py` com o `FuzzyMatcher`, passos 1 a 6 do [R2](research.md#r2-algoritmo), **ainda tratando conectivos como palavras comuns** (a US3 os torna opcionais) e **sem a regra de dígitos** (US2):
+- [ ] T011 [US1] Criar `src/spdf/matching/fuzzy.py` com o `FuzzyMatcher`, passos 1 a 6 do [R2](research.md#r2-algoritmo), **ainda tratando conectivos como palavras comuns** (a US3 os torna opcionais), mas **já com a regra de dígitos**: tolerância 0 para palavras com dígito (FR-004), para que a primeira entrega nunca aceite um número aproximado:
   - formas compactas sem espaços;
   - `partial_ratio_alignment` com `score_cutoff`;
   - extensão às bordas das palavras e `ratio`;
@@ -142,29 +144,27 @@ description: "Task list for feature 003 — fuzzy search (--fuzzy)"
 
 ## Phase 4: User Story 2 — Números nunca são aproximados (Priority: P1)
 
-**Goal**: palavras com dígito exigem igualdade; termos só numéricos ou muito curtos não recebem tolerância, e o resumo avisa.
+**Goal**: confirmar a regra de dígitos em todos os formatos (CPF, matrícula com letras); termos só numéricos ou muito curtos não recebem tolerância. Termos curtos com letras geram aviso; termos só com números, nenhum.
 
-**Independent Test**: `-t "123.456.789-09" --fuzzy` só encontra o CPF igual, sem `aproximados\`; `-t "jo" --fuzzy` mostra a linha "não se aplica".
+**Independent Test**: `-t "123.456.789-09" --fuzzy` só encontra o CPF igual, sem `aproximados\` e sem linha "não se aplica"; `-t "jo" --fuzzy` mostra a linha.
 
 ### Testes
 
 - [ ] T018 [P] [US2] Em `tests/unit/matching/test_fuzzy.py`:
-  - "maria jose 4471" aceita "MARlA JOSE 4471" e recusa "MARIA JOSE 4472";
   - "A1234" recusa "A1235";
   - CPF com um dígito diferente é recusado;
-  - `fuzzy_applicable` falso para `"jo"`, `"123.456.789-09"` e termos com menos de 3 letras.
+  - `fuzzy_applicable` falso para `"jo"`, `"123.456.789-09"` e termos com menos de 3 letras;
+  - `fuzzy_skip_reason` devolve `"short_term"` para `"jo"` e `None` para `"123.456.789-09"`.
 - [ ] T019 [P] [US2] Em `tests/integration/test_extract_fuzzy.py`:
-  - CPF com `--fuzzy` dá o mesmo resultado sem `--fuzzy`, sem `aproximados\`;
+  - CPF com `--fuzzy` dá o mesmo resultado sem `--fuzzy`, sem `aproximados\` e sem a linha "não se aplica" (também com `fuzzy.enabled`);
   - `-t "jo" --fuzzy` mostra `ℹ Busca aproximada não se aplica a termos com menos de 3 letras`, também com `-q`.
 
 ### Implementação
 
-- [ ] T020 [US2] Em `src/spdf/matching/fuzzy.py`:
-  - tolerância 0 para palavras com dígito (`data-model.md: FuzzyMatcher.tolerância por palavra`);
-  - `fuzzy_applicable(target)` com `MIN_LETTERS` (`data-model.md: FuzzyMatcher.MIN_LETTERS`), exportada em `src/spdf/matching/__init__.py`.
+- [ ] T020 [US2] Em `src/spdf/matching/fuzzy.py`, `fuzzy_applicable(target)` e `fuzzy_skip_reason(target)` com `MIN_LETTERS` (`data-model.md: FuzzyMatcher.MIN_LETTERS`), exportadas em `src/spdf/matching/__init__.py`. A tolerância 0 para dígitos já veio da T011.
 
   Faz passar T018.
-- [ ] T021 [US2] Em `src/spdf/search/extract_pipeline.py`, quando `ExtractOptions.fuzzy` e `fuzzy_applicable` é falso, rodar sem busca aproximada e preencher `RunReport.fuzzy_skipped = "short_term"` (`data-model.md: RunReport.fuzzy_skipped`). Em `src/spdf/report/console.py`, a linha informativa do contrato. Faz passar T019.
+- [ ] T021 [US2] Em `src/spdf/search/extract_pipeline.py`, quando `ExtractOptions.fuzzy` e `fuzzy_applicable` é falso, rodar sem busca aproximada e preencher `RunReport.fuzzy_skipped` com o `fuzzy_skip_reason` (`"short_term"` ou `None`), qualquer que seja a origem da busca aproximada (`data-model.md: RunReport.fuzzy_skipped`). Em `src/spdf/report/console.py`, a linha informativa do contrato só para `"short_term"`. Faz passar T019.
 
 ---
 

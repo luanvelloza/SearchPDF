@@ -36,6 +36,9 @@
   dois: o nome inteiro atinge o limiar **e** cada palavra com letras tem poucas letras
   diferentes, proporcionais ao tamanho (até 1 em palavras de até 5 letras, até 2 nas maiores).
   Barra sobrenomes diferentes ("Silva" / "Souza") e aceita erros típicos de OCR (FR-003a).
+- `/speckit-analyze` (2026-12-03): termo só com números não mostra linha de "não se aplica"
+  (evita um aviso a cada busca por CPF com `fuzzy.enabled`); a regra de dígitos entra já na
+  primeira entrega (US1).
 - Q: Os conectivos de nomes ("de", "da", "do", "das", "dos", "e") têm tratamento especial? → A: Na
   busca aproximada, são opcionais: podem faltar, sobrar ou estar trocados sem reprovar o trecho;
   as demais palavras seguem a tolerância por palavra. A busca exata não muda (FR-003b).
@@ -176,7 +179,9 @@ porcentagem; nada é gravado.
 ### Edge Cases
 
 - **Termo só com números** (CPF, matrícula) com `--fuzzy`: o resultado é idêntico ao sem
-  `--fuzzy` (só exatos); nenhuma pasta `aproximados\` é criada.
+  `--fuzzy` (só exatos); nenhuma pasta `aproximados\` é criada e **nenhuma linha** é mostrada
+  no resumo, porque números são sempre exatos (regra já documentada). Assim, quem deixa
+  `fuzzy.enabled` ligado não vê um aviso a cada busca por CPF.
 - **Termo de uma letra ou muito curto** (ex.: `"jo"`): palavras curtas toleram pouca diferença; um
   termo com menos de 3 letras no total não recebe tolerância (só exatos), para não trazer quase
   toda página como aproximada. O resumo avisa que a busca aproximada não se aplicou ao termo.
@@ -241,8 +246,9 @@ porcentagem; nada é gravado.
   espaçamento DEVE ser classificado como aproximado, com 100% de similaridade.
 - **FR-006**: Uma página encontrada como exata DEVE contar só como exata, mesmo que também tenha
   trechos aproximados.
-- **FR-007**: Termos com menos de 3 letras no total NÃO DEVEM receber tolerância; o resumo DEVE
-  informar que a busca aproximada não se aplicou.
+- **FR-007**: Termos com menos de 3 letras no total NÃO DEVEM receber tolerância. Se o termo tiver
+  alguma letra (ex.: `"jo"`), o resumo DEVE informar que a busca aproximada não se aplicou; se for
+  só números e pontuação (CPF, matrícula), nenhuma linha é mostrada.
 - **FR-008**: A busca aproximada DEVE valer tanto para o texto da camada quanto para o texto do OCR
   (002).
 

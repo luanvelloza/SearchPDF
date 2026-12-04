@@ -32,7 +32,7 @@ O `snippet` (já existente) é o trecho **original** da página que corresponde 
 | `fuzzy` | `bool` | `False` | A busca aproximada está ligada nesta execução |
 | `fuzzy_threshold` | `int` | `85` | 0–100 ([R8](research.md#r8-opções-e-configuração)); só tem efeito com `fuzzy` |
 | `fuzzy_source` | `str \| None` | `None` | `"cli"` ou `"config"` quando `fuzzy` (linha do resumo, FR-019) |
-| `fuzzy_skipped` | `str \| None` | `None` | Por que a busca aproximada pedida pela configuração não se aplicou: `"exact"`, `"regex"` (FR-017) ou `"short_term"` (FR-007) |
+| `fuzzy_skipped` | `str \| None` | `None` | Por que a busca aproximada **ligada pela configuração** foi desligada pela opção digitada: `"exact"` ou `"regex"` (FR-017). Decidido pelo `config_admin` |
 
 ## RunReport (campos novos)
 
@@ -40,9 +40,21 @@ O `snippet` (já existente) é o trecho **original** da página que corresponde 
 |---|---|---|---|
 | `fuzzy` | `bool` | `False` | A busca aproximada rodou nesta execução (muda o texto da linha de encontrados) |
 | `fuzzy_from_config` | `bool` | `False` | Veio de `fuzzy.enabled` |
-| `fuzzy_skipped` | `str \| None` | `None` | Repassado do `ExtractOptions` para a linha informativa |
+| `fuzzy_skipped` | `str \| None` | `None` | Motivo da linha informativa: `"exact"` ou `"regex"` (repassados do `ExtractOptions`), ou `"short_term"`, decidido pelo pipeline quando o termo tem letras mas menos de 3 (FR-007), qualquer que seja a origem da busca aproximada (`--fuzzy` ou `fuzzy.enabled`). Termo só com números: `None`, sem linha |
 
 As contagens de aproximadas (páginas e PDFs) são **derivadas** de `matches`. Não há campo duplicado.
+
+---
+
+## NormalizedText (`matching/normalize.py`)
+
+Texto de uma página normalizado uma vez e reaproveitado pela busca exata e pela aproximada ([R3](research.md#r3-onde-o-texto-normalizado-é-calculado)).
+
+| Campo | Tipo | Regra |
+|---|---|---|
+| `text` | `str` | Texto original da página |
+| `norm` | `str` | Forma normalizada (001) |
+| `index` | `list[int]` | Posição no `text` de cada caractere de `norm` |
 
 ---
 
@@ -51,14 +63,15 @@ As contagens de aproximadas (páginas e PDFs) são **derivadas** de `matches`. N
 | Elemento | Regra |
 |---|---|
 | `CONNECTORS` | `{"de", "da", "do", "das", "dos", "e"}` (FR-003b) |
-| `MIN_LETTERS` | `3`: abaixo disso, `fuzzy_applicable(termo)` é falso (FR-007) |
+| `MIN_LETTERS` | `3`: abaixo disso, `fuzzy_applicable(termo)` é falso (FR-007). `fuzzy_skip_reason(termo)` devolve `"short_term"` se o termo tem alguma letra, ou `None` se é só números e pontuação |
 | `MAX_ATTEMPTS` | `5` candidatos por página ([R4](research.md#r4-iscas-na-mesma-página)) |
 | Tolerância por palavra | 0 se a palavra tem dígito (FR-004); 1 até 5 letras; 2 acima (FR-003a); inversão de vizinhas = 1 |
 | `match(page_text, normalized) -> Match \| None` | Devolve um `Match` com `kind=APPROXIMATE`, `similarity` e `snippet` original, ou `None` |
 
 Funções públicas do filtro `matching` (`matching/__init__.py`):
 - `build_fuzzy_matcher(target, threshold)`;
-- `fuzzy_applicable(target) -> bool`.
+- `fuzzy_applicable(target) -> bool`;
+- `fuzzy_skip_reason(target) -> str | None`.
 
 ---
 
