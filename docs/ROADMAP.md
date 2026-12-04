@@ -21,7 +21,8 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
 - incluir a página seguinte quando um funcionário ocupa duas páginas;
-- `--merge`: um único PDF com todas as páginas encontradas e marcadores indicando a origem de cada uma.
+- `--merge`: um único PDF com todas as páginas encontradas e marcadores indicando a origem de cada uma;
+- guia de exemplos (`docs/EXEMPLOS.md`): comandos básicos do dia a dia num só lugar (`extract`, `config`, `check-ocr`, `clear-cache`), organizados por situação ("deixar o OCR sempre ligado", "fixar a orientação", "trocar o motor"...). O `--help` lista os comandos, mas não mostra as chaves do `spdf config` nem os valores aceitos.
 
 ---
 
