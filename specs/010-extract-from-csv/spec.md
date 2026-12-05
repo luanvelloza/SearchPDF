@@ -39,6 +39,10 @@
   lista, ou uma opção digitada que contradiz a coluna, são recusados antes de começar (código 2).
 - Q: O que fazer com a página que não confere mais? → A: Pular, avisar no resumo e no relatório
   e terminar com código 3. Nunca extrair às cegas (Princípio III).
+- Q: E se o usuário acrescentar à mão uma linha com o termo de outra pessoa? → A: A execução
+  inteira é recusada antes de começar (código 2), mostrando os termos e quantas linhas tem cada
+  um; nada é extraído. Pular só as linhas diferentes foi descartado, porque as páginas da outra
+  pessoa ficariam esquecidas num aviso do resumo (FR-011).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -261,7 +265,8 @@ busca o termo em todas as páginas desses 2 PDFs (e só neles) e extrai as encon
 - **FR-010**: Páginas repetidas na lista DEVEM entrar uma única vez; o resumo informa quantas
   linhas repetidas havia.
 - **FR-011**: Todas as linhas `ok` DEVEM ter o mesmo termo (comparado como na busca tolerante);
-  caso contrário, a execução DEVE ser recusada antes de começar (código 2), mostrando os termos.
+  caso contrário, a execução DEVE ser recusada antes de começar (código 2), mostrando cada termo
+  com a quantidade de linhas e sugerindo separar as linhas em listas diferentes.
 
 **Reconferência**
 
