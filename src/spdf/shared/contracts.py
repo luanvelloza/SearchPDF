@@ -236,10 +236,11 @@ class RunReport:
     fuzzy_skipped: str | None = None  # "exact" | "regex" | "short_term": informative summary line
     files_only: bool = False  # find --files-only (007): the summary counts PDFs
     csv_path: Path | None = None  # find --csv: the path really written (with " (2)" if needed)
+    csv_error: str | None = None  # find --csv: why the list could not be written
 
     def exit_code(self) -> int:
         """Exit code per FR-029 (usage errors, code 2, are handled by the CLI)."""
-        if self.failures or self.ocr_failures or self.interrupted:
+        if self.failures or self.ocr_failures or self.interrupted or self.csv_error:
             return 3
         if self.matches:
             return 0

@@ -21,8 +21,10 @@ from spdf.search import (
     ConfigUsageError,
     ExtractRequest,
     ExtractSettings,
+    blocking_file,
     clear_ocr_cache,
     effective_extract_settings,
+    list_file,
     ocr_status,
     run_extract,
     run_find,
@@ -42,6 +44,7 @@ from spdf.shared import (
     format_int,
     resolve,
     same_path,
+    typed_as_folder,
 )
 
 
@@ -92,6 +95,14 @@ def _validated_target(values: list[str] | None) -> str:
     if not target.strip():
         _usage_error("O termo não pode ser vazio.")
     return target
+
+
+def _check_parent(path: Path, what: str) -> None:
+    """Usage error if the folder of a file to write cannot exist (a file is in the way)."""
+    blocker = blocking_file(path)
+    if blocker is not None:
+        _usage_error(f"{what} não pode ser gravado em {path}: {blocker} é um arquivo, "
+                     "não uma pasta.")
 
 
 def _validated_input(raw: str | None) -> Path:
@@ -151,6 +162,10 @@ def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, e
         log_path = guard.validate_log_file(clean_user_path(log_file)) if log_file else None
     except GuardViolation as exc:
         _usage_error(str(exc))
+    if log_path is not None:
+        if log_path.is_dir() or typed_as_folder(log_file):
+            _usage_error(f"--log precisa ser um arquivo, não uma pasta: {log_path}")
+        _check_parent(log_path, "O arquivo de log")
     if workers is not None and workers < 1:
         _usage_error("--workers deve ser 1 ou mais.")
     verbosity = Verbosity.QUIET if quiet else Verbosity.VERBOSE if verbose else Verbosity.NORMAL
@@ -293,8 +308,9 @@ def find(
     ocr_rotate: opt.OcrRotate = None,
     csv_file: Annotated[
         str | None,
-        typer.Option("--csv", help="Grava a lista (termo, arquivo, página) neste arquivo CSV, "
-                                   "fora da entrada; nunca sobrescreve: cria \"lista (2).csv\"."),
+        typer.Option("--csv", help="Grava a lista (termo, arquivo, página) neste arquivo CSV ou "
+                                   "nesta pasta (nome automático: lista-<termo>.csv), fora da "
+                                   "entrada; nunca sobrescreve: cria \"lista (2).csv\"."),
     ] = None,
     files_only: Annotated[
         bool,
@@ -303,7 +319,9 @@ def find(
 ) -> None:
     r"""Lista onde o termo aparece (arquivo e página), sem gerar PDFs. Atalho: spdf f.
 
-    Exemplo: spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv
+    Exemplos:
+      spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv
+      spdf find -t "maria jose" -i D:\RH --csv D:\Listas    (cria lista-maria-jose.csv)
     """
     prepared = _prepare(
         target=target, input_dir=input_dir, no_recursive=no_recursive, include=include,
@@ -315,11 +333,13 @@ def find(
     )
     csv_path = None
     if csv_file is not None:
+        csv_path = list_file(resolve(clean_user_path(csv_file)), prepared.term, prepared.mode,
+                             as_folder=typed_as_folder(csv_file))
         try:
-            csv_path = prepared.guard.validate_file_target(clean_user_path(csv_file),
-                                                           "O arquivo da lista")
+            csv_path = prepared.guard.validate_file_target(csv_path, "O arquivo da lista")
         except GuardViolation as exc:
             _usage_error(str(exc))
+        _check_parent(csv_path, "O arquivo da lista")
         if prepared.log_path is not None and same_path(csv_path, prepared.log_path):
             _usage_error("--csv e --log não podem ser o mesmo arquivo.")
     options = FindOptions(**prepared.fields, csv_path=csv_path, files_only=files_only)

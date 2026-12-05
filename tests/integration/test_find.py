@@ -141,6 +141,50 @@ def test_csv_after_interruption(clean_tree, monkeypatch, tmp_path):
     assert any(line.endswith("não verificado: execução interrompida") for line in lines)
 
 
+
+def test_csv_accepts_a_folder(clean_tree, run_spdf, tmp_path):
+    """An existing folder, or a path typed with a final separator, gets lista-<termo>.csv."""
+    folder = tmp_path / "Listas"
+    folder.mkdir()
+    for _ in range(2):
+        r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--csv", str(folder))
+        assert r.code == 0, r.stdout + r.stderr
+    assert sorted(p.name for p in folder.iterdir()) == ["lista-maria-jose (2).csv",
+                                                         "lista-maria-jose.csv"]
+    assert f"→ Lista gravada em: {folder / 'lista-maria-jose (2).csv'}" in r.stdout
+    new = tmp_path / "nova"
+    r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--csv", f"{new}\\")
+    assert r.code == 0 and (new / "lista-maria-jose.csv").exists()
+
+
+def test_csv_and_log_paths_are_checked_before_searching(clean_tree, run_spdf, tmp_path):
+    a_file = tmp_path / "x.txt"
+    a_file.write_text("x")
+    r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--csv",
+                 str(a_file / "lista.csv"))
+    assert r.code == 2 and "é um arquivo, não uma pasta" in r.stderr and r.stdout == ""
+    r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--log", str(tmp_path))
+    assert r.code == 2 and "--log precisa ser um arquivo, não uma pasta" in r.stderr
+    r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--csv",
+                 str(clean_tree.root))  # the input itself: lista-... would be inside it
+    assert r.code == 2 and "O arquivo da lista" in r.stderr
+
+
+def test_a_failed_list_write_keeps_the_result(clean_tree, monkeypatch, tmp_path, capsys):
+    import spdf.search.find_pipeline as find_pipeline
+
+    def no_permission(*args):
+        raise PermissionError(13, "Permission denied")
+
+    monkeypatch.setattr(find_pipeline, "write_find_csv", no_permission)
+    report = run_find(FindOptions(target="maria jose", input_dir=clean_tree.root, workers=1,
+                                  verbosity=Verbosity.NORMAL, csv_path=tmp_path / "l.csv"))
+    out = capsys.readouterr().out
+    assert report.csv_path is None and report.csv_error and report.exit_code() == 3
+    assert len(_page_cells(out)) == 3
+    assert "✖ A lista não foi gravada" in out and "sem permissão" in out
+
+
 # -- US3 (T021) -------------------------------------------------------------------------
 def test_fuzzy_in_find(fuzzy_tree, run_spdf, write_config, tmp_path):
     from tests.conftest import FUZZY_APPROX, FUZZY_TERM

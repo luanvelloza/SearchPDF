@@ -103,6 +103,13 @@ português; rodar de novo cria `lista (2).csv`.
    como no `relatorio.csv` do `extract`.
 6. **Given** nenhuma página encontrada e nenhuma falha, **When** o usuário executa com `--csv`,
    **Then** o CSV é gravado só com o cabeçalho, e o código de saída é 1.
+7. **Given** `--csv D:\Listas` (pasta existente, ou caminho digitado com `\` no fim), **When** o
+   usuário executa com o termo "maria jose", **Then** a lista é gravada em
+   `D:\Listas\lista-maria-jose.csv` (depois `lista-maria-jose (2).csv`...). *(Acrescentado
+   depois do teste local de 2026-12-05: passar uma pasta derrubava o programa depois da busca.)*
+8. **Given** a lista não pode ser gravada depois da busca (sem permissão, disco cheio),
+   **When** a execução termina, **Then** a tabela é mostrada mesmo assim, o resumo diz por que a
+   lista não foi gravada e o código de saída é 3 (Princípio III).
 
 ---
 
@@ -182,6 +189,10 @@ lê menos páginas que a busca completa no mesmo conjunto.
   escapados corretamente; o CSV abre no Excel sem colunas deslocadas.
 - **Pasta do CSV não existe**: é criada, como a pasta de saída do `extract`.
 - **`--csv` e `--log` iguais ou dentro da entrada**: recusados antes de começar.
+- **`--csv` com um arquivo no lugar de uma pasta do caminho**, ou **`--log` apontando para uma
+  pasta**: recusados antes de começar (código 2), para não perder a busca.
+- **Falha ao gravar a lista depois da busca**: a tabela continua aparecendo; o resumo diz o
+  motivo e o código é 3.
 - **Pasta de entrada**: nada é criado ou alterado nela (Princípio I); o `find` só lê.
 
 ## Requirements *(mandatory)*
@@ -234,7 +245,8 @@ lê menos páginas que a busca completa no mesmo conjunto.
 **CSV**
 
 - **FR-013**: Com `--csv ARQUIVO`, o sistema DEVE gravar a lista no arquivo informado (destino
-  obrigatório), em UTF-8 com BOM e separador `;` (como o `relatorio.csv`), com o cabeçalho
+  obrigatório; se for uma pasta, a lista ganha o nome `lista-<termo>.csv` dentro dela, com a
+  mesma regra de termo dos nomes de PDF), em UTF-8 com BOM e separador `;` (como o `relatorio.csv`), com o cabeçalho
   `termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao` e uma linha por página encontrada.
   As colunas existem **sempre**, para o formato não variar conforme as opções: sem busca
   aproximada, `tipo=exato` e `similaridade=100%`.

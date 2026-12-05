@@ -1,6 +1,13 @@
 from pathlib import Path
 
-from spdf.shared.paths import clean_user_path, is_within, resolve, strip_extended, to_extended
+from spdf.shared.paths import (
+    clean_user_path,
+    is_within,
+    resolve,
+    strip_extended,
+    to_extended,
+    typed_as_folder,
+)
 
 
 def test_trailing_quote_from_windows_is_removed():
@@ -62,3 +69,10 @@ def test_candidates_lives_in_shared_and_is_reexported(tmp_path: Path):
     assert naming.candidates is shared.candidates
     names = [p.name for p in islice(shared.candidates(tmp_path / "lista.csv"), 3)]
     assert names == ["lista.csv", "lista (2).csv", "lista (3).csv"]
+
+
+def test_typed_as_folder():
+    assert typed_as_folder("D:\\Listas\\") and typed_as_folder("D:/Listas/")
+    assert typed_as_folder('D:\\Listas"')  # "D:\Listas\" typed with quotes on Windows
+    assert not typed_as_folder("D:\\Listas") and not typed_as_folder("lista.csv")
+    assert not typed_as_folder('"D:\\Caso 1\\lista.csv"')

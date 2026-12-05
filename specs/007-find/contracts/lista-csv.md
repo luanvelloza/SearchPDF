@@ -51,8 +51,10 @@ maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;;aproximado;89%;si
 ## Destino
 
 - **Caminho:** o informado em `--csv`. A pasta é criada se não existir.
+- **Pasta em vez de arquivo:** se `--csv` for uma pasta existente, ou terminar em `\`, a lista é criada dentro dela como `lista-<termo>.csv` (o termo segue a regra dos nomes de PDF: `lista-maria-jose.csv`; com `--regex`, `lista-regex.csv`).
 - **Pasta de entrada:** o arquivo nunca fica dentro dela; isso é recusado antes de começar.
 - **Nome ocupado:** o arquivo **nunca é sobrescrito**. Usa-se `lista (2).csv`, `lista (3).csv`..., e o resumo mostra o caminho realmente gravado.
+- **Falha ao gravar:** a busca não se perde; a tabela aparece, o resumo diz o motivo e o código é 3.
 - **Sem resultados e sem falhas:** o arquivo é gravado só com o cabeçalho.
 
 ## Para a etapa 010

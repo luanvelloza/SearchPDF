@@ -40,6 +40,7 @@ from spdf.shared.paths import (
     same_path,
     strip_extended,
     to_extended,
+    typed_as_folder,
 )
 
 __all__ = [
@@ -80,4 +81,5 @@ __all__ = [
     "source_sort_key",
     "strip_extended",
     "to_extended",
+    "typed_as_folder",
 ]

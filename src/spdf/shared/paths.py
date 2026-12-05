@@ -24,6 +24,15 @@ def clean_user_path(raw: str) -> str:
     return cleaned
 
 
+def typed_as_folder(raw: str) -> bool:
+    """True if the user typed a path ending in a separator (``D:\\Listas\\``).
+
+    Also when quoted: on Windows, ``"D:\\Listas\\"`` reaches the program as ``D:\\Listas"``.
+    """
+    text = raw.strip()
+    return text.endswith(("\\", "/")) or (text.endswith('"') and not text.startswith('"'))
+
+
 def strip_extended(path: str | os.PathLike[str]) -> str:
     """Remove a ``\\\\?\\`` prefix, if present."""
     text = os.fspath(path)

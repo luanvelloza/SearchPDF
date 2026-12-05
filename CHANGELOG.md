@@ -18,6 +18,8 @@ Funcionalidade 007, modo só pesquisa ([spec](specs/007-find/spec.md)).
   - **Ctrl+C:** a tabela e a lista trazem tudo o que já foi encontrado.
   - **Muitos resultados:** acima de 200 linhas, o resumo sugere `--csv`.
 - `--csv ARQUIVO`: grava a lista (`termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao`, UTF-8 com `;`).
+  - **Arquivo ou pasta:** `--csv D:\Listas` cria `D:\Listas\lista-maria-jose.csv`.
+  - **Caminho conferido antes da busca;** se a gravação falhar no fim, a tabela aparece mesmo assim e o resumo diz o motivo (código 3).
   - **Fora da entrada:** o arquivo não pode ficar dentro da pasta de entrada.
   - **Nunca sobrescreve:** cria `lista (2).csv` e o resumo mostra o nome usado.
   - **Contrato estável** para a etapa 010 (`spdf extract --from-csv`).

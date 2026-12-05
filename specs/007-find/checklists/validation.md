@@ -62,6 +62,15 @@ O CLI recusa `--csv` dentro da entrada (`validate_file_target`) e `--csv` igual 
 - **`same_path` novo em `shared`**, para a regra "`--csv` e `--log` não podem ser o mesmo arquivo".
 - **Dois testes antigos** (`test_interrupt.py` e `test_extract_ocr_cache.py`) passaram a substituir funções em `spdf.search.pipeline_common`, onde o código mora agora. O comportamento testado é o mesmo.
 
+## Correção depois do teste local (2026-12-05)
+
+No teste local, `--csv` com uma **pasta** (`--csv D:\Listas`) fazia a busca inteira e quebrava na gravação (`PermissionError`), sem mostrar a tabela. Corrigido:
+- **Pasta aceita:** pasta existente, ou caminho digitado com `\` no fim, recebe `lista-<termo>.csv` (mesma regra de termo dos PDFs), com `(2)`, `(3)`... como antes.
+- **Conferência antes da busca (código 2):** um arquivo no lugar de uma pasta do caminho do `--csv` ou do `--log`, e `--log` apontando para uma pasta.
+- **Falha na gravação depois da busca:** a tabela aparece, o resumo traz `✖ A lista não foi gravada (...)` e o código é 3.
+
+Testes: `test_list_file.py` (unidade), `test_typed_as_folder` e três testes de integração em `test_find.py` (pasta existente e com `\` no fim, conferência antes da busca, falha de gravação).
+
 ## Observação de uso (para depois)
 
 Caminhos absolutos longos quebram em várias linhas na tabela quando a janela é estreita. Uma opção futura é mostrar o caminho relativo à entrada, mantendo o link com o caminho completo. Não muda o contrato do CSV.

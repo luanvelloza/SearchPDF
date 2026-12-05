@@ -18,7 +18,7 @@ spdf f    -t TERMO [-i ENTRADA] [opções]      # atalho, idêntico
 | OCR | `--ocr`, `--no-ocr`, `--ocr-engine`, `--ocr-force`, `--ocr-min-chars`, `--ocr-dpi`, `--ocr-rotate`, `--no-cache` | As mesmas do `extract` e da configuração (009) |
 | Busca aproximada | `--fuzzy`, `--no-fuzzy`, `--fuzzy-threshold` | As mesmas do `extract` e da configuração |
 | Execução | `-w/--workers`, `-q/--quiet`, `-v/--verbose`, `--log` | Com `-q`, sem barra de progresso; tabela e resumo continuam |
-| **Próprias** | `--csv ARQUIVO` | Grava a lista; destino obrigatório; fora da entrada; nunca sobrescreve |
+| **Próprias** | `--csv ARQUIVO` | Grava a lista; destino obrigatório (arquivo ou pasta: numa pasta, o nome é `lista-<termo>.csv`); fora da entrada; nunca sobrescreve |
 | | `--files-only` | Uma linha por PDF; para na primeira página encontrada |
 
 **Não existem no `find`:** `-o/--output`, `--per-page`, `--no-report` e `--dry-run`. Usá-las é erro de uso do Typer (código 2).
@@ -32,6 +32,10 @@ As mesmas do `extract` (termo, entrada, combinações de OCR e de fuzzy, `--exac
 | `--csv` dentro da pasta de entrada | `O arquivo da lista (<caminho>) não pode ficar dentro da pasta de entrada (<entrada>).` |
 | `--csv` igual ao `--log` | `--csv e --log não podem ser o mesmo arquivo.` |
 | `--csv` sem caminho | Erro de uso do Typer |
+| Um arquivo no lugar de uma pasta do caminho do `--csv` ou do `--log` | `O arquivo da lista não pode ser gravado em <caminho>: <arquivo> é um arquivo, não uma pasta.` |
+| `--log` apontando para uma pasta | `--log precisa ser um arquivo, não uma pasta: <caminho>` |
+
+Se a lista não puder ser gravada **depois** da busca (sem permissão, arquivo aberto em outro programa, disco cheio), a tabela é mostrada mesmo assim, o resumo traz `✖ A lista não foi gravada (<caminho>: <motivo>). O resultado está na tabela acima.` e o código é 3.
 
 ## Console
 

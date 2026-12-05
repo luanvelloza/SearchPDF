@@ -312,7 +312,7 @@ Termo: maria jose da silva · D:\RH
 
 | Opção | O que faz |
 |---|---|
-| `--csv ARQUIVO` | Grava a lista neste arquivo. Fica fora da pasta de entrada e **nunca sobrescreve**: se o nome existir, cria `lista (2).csv` e o resumo mostra o nome usado |
+| `--csv ARQUIVO` | Grava a lista neste arquivo, ou nesta pasta com o nome `lista-<termo>.csv` (ex.: `--csv D:\Listas` cria `D:\Listas\lista-maria-jose.csv`). Fica fora da pasta de entrada e **nunca sobrescreve**: se o nome existir, cria `lista (2).csv` e o resumo mostra o nome usado. Se a gravação falhar depois da busca, a tabela aparece mesmo assim e o resumo diz o motivo (código 3) |
 | `--files-only` | Uma linha por PDF, com a 1ª página encontrada. Para de ler cada PDF ali (sem ler nem passar pelo OCR as páginas seguintes): bem mais rápido |
 
 **No console:**

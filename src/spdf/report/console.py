@@ -334,6 +334,9 @@ class ConsoleUI:
         rows = len(report.matches)
         if report.csv_path is not None:
             self._say(f"→ Lista gravada em: {report.csv_path}")
+        elif report.csv_error is not None:
+            self._say(f"✖ A lista não foi gravada ({report.csv_error}). "
+                      "O resultado está na tabela acima.")
         elif rows > BIG_RESULT:
             self._say(f"ℹ {format_int(rows)} linhas: para trabalhar com a lista, use --csv ARQUIVO")
 
