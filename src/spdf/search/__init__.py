@@ -17,6 +17,7 @@ from spdf.search.config_admin import (
     update_setting,
 )
 from spdf.search.extract_pipeline import run_extract
+from spdf.search.find_pipeline import run_find
 from spdf.search.ocr_admin import clear_ocr_cache, ocr_status, validate_ocr
 from spdf.shared import MatchMode
 
@@ -45,6 +46,7 @@ __all__ = [
     "reset_all",
     "reset_setting",
     "run_extract",
+    "run_find",
     "update_setting",
     "validate_ocr",
     "validate_target",

@@ -78,7 +78,7 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Testes
 
-- [ ] T010 [P] [US1] Em `tests/unit/report/test_find_report.py`, a tabela e o resumo:
+- [X] T010 [P] [US1] Em `tests/unit/report/test_find_report.py`, a tabela e o resumo:
   - colunas **Arquivo** e **Página**; título com o termo e a entrada;
   - linhas ordenadas por caminho (sem diferenciar maiúsculas) e página, uma por página;
   - sem resultados: `✖ Nenhuma página encontrada` e nenhuma tabela;
@@ -87,7 +87,7 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
   - com a saída num arquivo (Console sem terminal), nenhum caractere de controle (`\x1b`);
   - resumo com os não verificados e o motivo;
   - a coluna da contagem ao vivo no progresso mostra `N páginas em M PDFs até agora`.
-- [ ] T011 [P] [US1] `tests/integration/test_find.py` com `sample_tree` e `clean_tree`:
+- [X] T011 [P] [US1] `tests/integration/test_find.py` com `sample_tree` e `clean_tree`:
   - cenários 1 a 5 da US1;
   - nada criado no diretório de trabalho nem na entrada;
   - códigos 0, 1 e 3;
@@ -100,7 +100,7 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Implementação
 
-- [ ] T012 [US1] Criar `src/spdf/search/find_pipeline.py` com `run_find(options: FindOptions) -> RunReport`:
+- [X] T012 [US1] Criar `src/spdf/search/find_pipeline.py` com `run_find(options: FindOptions) -> RunReport`:
   - usa o `pipeline_common` (log, descoberta, OCR, regras do fuzzy, processamento, teto do cache) e o `RunAccumulator`;
   - não cria pasta de resultado nem PDFs;
   - mostra a tabela e o resumo pelo `ConsoleUI`;
@@ -108,14 +108,14 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
   - grava os avisos de `FindOptions.config_warnings` no `--log` com a função compartilhada da T005 (`data-model.md: FindOptions.config_warnings`), como o `extract`.
 
   Exportar em `src/spdf/search/__init__.py`.
-- [ ] T013 [US1] Em `src/spdf/report/console.py`:
+- [X] T013 [US1] Em `src/spdf/report/console.py`:
   - `find_table(report, term, input_dir)` com a Rich `Table`, conforme o [R4](research.md#r4-tabela-no-console): caminho como link `file:///`, `overflow="fold"`, ordem por caminho e página;
   - `find_summary(report)`, que reaproveita as linhas comuns do `summary` (PDFs verificados, OneDrive, OCR, configuração, termo curto, não verificados) sem a linha "Resultado em";
   - a sugestão acima de 200 linhas;
   - a coluna da contagem ao vivo na barra de progresso, atualizada no `advance`.
 
   Faz passar T010.
-- [ ] T014 [US1] Em `src/spdf/cli/app.py`, criar o comando `find`:
+- [X] T014 [US1] Em `src/spdf/cli/app.py`, criar o comando `find`:
   - opções de `cli/options.py` (sem as de saída de PDF), validações compartilhadas com o `extract`;
   - monta o `FindOptions` com os valores em vigor da configuração e chama o `run_find`;
   - o atalho `f` já existe no mapa de apelidos (008) e passa a funcionar;

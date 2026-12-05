@@ -1,0 +1,93 @@
+"""spdf find end to end (specs/007-find contracts)."""
+
+import re
+from datetime import datetime
+
+import spdf.search.pipeline_common as pipeline
+from spdf.search import run_extract, run_find
+from spdf.shared import ExtractOptions, FailureReason, FindOptions, Verbosity
+
+ROW = re.compile(r"│\s*(\d+)\s*│\s*$")
+NAMED_ROW = re.compile(r"([^\\/│]+\.(?:pdf|PDF))\s*│\s*(\d+)\s*│\s*$")
+
+
+def _page_cells(stdout: str) -> list[int]:
+    """Page column of every table row (a long path may wrap over several lines)."""
+    return [int(m.group(1)) for line in stdout.splitlines() if (m := ROW.search(line))]
+
+
+def _rows(stdout: str) -> list[tuple[str, int]]:
+    """(file name, page) of the rows whose path fits in one line."""
+    return [(m.group(1).strip(), int(m.group(2)))
+            for line in stdout.splitlines() if (m := NAMED_ROW.search(line))]
+
+
+# -- US1 (T011) -------------------------------------------------------------------------
+def test_find_lists_pages_and_writes_nothing(sample_tree, run_spdf, tmp_path):
+    work = tmp_path / "trabalho"
+    work.mkdir()
+    r = run_spdf("find", "-t", "maria jose", "-i", str(sample_tree.root), cwd=work)
+    assert r.code == 3, r.stdout + r.stderr  # the sample has encrypted and corrupt PDFs
+    expected = sum(len(p) for p in sample_tree.expected.values())
+    assert len(_page_cells(r.stdout)) == expected
+    assert "páginas encontradas em" in r.stdout and "protegido por senha" in r.stdout
+    assert list(work.iterdir()) == []
+
+
+def test_same_pages_as_extract_dry_run(sample_tree, tmp_path):
+    """SC-001: same pages as extract for the same folder and options."""
+    common = dict(target="maria jose", input_dir=sample_tree.root, workers=2,
+                  verbosity=Verbosity.QUIET)
+    found = run_find(FindOptions(**common))
+    dry = run_extract(ExtractOptions(**common, output_dir=tmp_path / "o",
+                                     started_at=datetime.now(), dry_run=True))
+
+    def pages(report):
+        return sorted((str(f.relative_path), m.page_number) for f, m in report.matches)
+
+    assert pages(found) == pages(dry) and pages(found)
+
+
+def test_alias_and_exit_codes(clean_tree, run_spdf):
+    full = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root))
+    short = run_spdf("f", "-t", "maria jose", "-i", str(clean_tree.root))
+    assert full.code == short.code == 0 and _rows(full.stdout) == _rows(short.stdout)
+    assert len(_rows(full.stdout)) == 3
+    none = run_spdf("find", "-t", "ninguem aqui", "-i", str(clean_tree.root))
+    assert none.code == 1 and "✖ Nenhuma página encontrada" in none.stdout
+
+
+def test_extract_only_options_are_refused_and_help_has_an_example(clean_tree, run_spdf, tmp_path):
+    for extra in (["-o", str(tmp_path / "o")], ["--dry-run"], ["--per-page"], ["--no-report"]):
+        r = run_spdf("find", "-t", "x", "-i", str(clean_tree.root), *extra)
+        assert r.code == 2, extra
+    h = run_spdf("find", "--help")
+    assert h.code == 0 and "spdf find -t" in h.stdout
+    for absent in ("--output", "--dry-run", "--per-page", "--no-report"):
+        assert absent not in h.stdout
+
+
+def test_source_options_are_wired(sample_tree, run_spdf):
+    r = run_spdf("find", "-t", "maria jose", "-i", str(sample_tree.root), "--include", "*Marco*")
+    names = {name for name, _ in _rows(r.stdout)}
+    assert names and names <= {"folha.pdf", "ponto_marco.pdf"}
+    r = run_spdf("find", "-t", "maria jose", "-i", str(sample_tree.root), "-n")
+    assert {name for name, _ in _rows(r.stdout)} == {"raiz.pdf"}
+
+
+def test_interruption_keeps_what_was_found(clean_tree, monkeypatch):
+    real = pipeline.process_file
+    calls = {"n": 0}
+
+    def interrupt_on_second(pdf_file, *args):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise KeyboardInterrupt
+        return real(pdf_file, *args)
+
+    monkeypatch.setattr(pipeline, "process_file", interrupt_on_second)
+    report = run_find(FindOptions(target="maria jose", input_dir=clean_tree.root, workers=1,
+                                  verbosity=Verbosity.QUIET))
+    assert report.interrupted and report.exit_code() == 3
+    assert report.matches  # the first file was processed
+    assert any(f.reason is FailureReason.INTERRUPTED for f in report.failures)

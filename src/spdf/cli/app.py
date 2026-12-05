@@ -25,12 +25,14 @@ from spdf.search import (
     effective_extract_settings,
     ocr_status,
     run_extract,
+    run_find,
     validate_ocr,
     validate_target,
 )
 from spdf.shared import (
     ROTATE_CHOICES,  # noqa: F401 - old name kept (moved to spdf.shared in 009)
     ExtractOptions,
+    FindOptions,
     GuardViolation,
     InputGuard,
     MatchMode,
@@ -261,6 +263,48 @@ def extract(
         dry_run=dry_run,
     )
     _run_checked(options, run_extract)
+
+
+@app.command()
+def find(
+    target: opt.Target = None,
+    input_dir: opt.InputDir = None,
+    no_recursive: opt.NoRecursive = False,
+    include: opt.Include = None,
+    exclude: opt.Exclude = None,
+    skip_cloud: opt.SkipCloud = False,
+    exact: opt.Exact = False,
+    regex: opt.Regex = False,
+    fuzzy: opt.FuzzyFind = False,
+    no_fuzzy: opt.NoFuzzy = False,
+    fuzzy_threshold: opt.FuzzyThreshold = None,
+    workers: opt.Workers = None,
+    quiet: opt.Quiet = False,
+    verbose: opt.Verbose = False,
+    log_file: opt.LogFile = None,
+    ocr: opt.Ocr = False,
+    no_ocr: opt.NoOcr = False,
+    ocr_engine: opt.OcrEngine = None,
+    ocr_force: opt.OcrForce = False,
+    ocr_min_chars: opt.OcrMinChars = None,
+    ocr_dpi: opt.OcrDpi = None,
+    no_cache: opt.NoCache = False,
+    ocr_rotate: opt.OcrRotate = None,
+) -> None:
+    r"""Lista onde o termo aparece (arquivo e página), sem gerar PDFs. Atalho: spdf f.
+
+    Exemplo: spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv
+    """
+    prepared = _prepare(
+        target=target, input_dir=input_dir, no_recursive=no_recursive, include=include,
+        exclude=exclude, skip_cloud=skip_cloud, exact=exact, regex=regex, fuzzy=fuzzy,
+        no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, workers=workers, quiet=quiet,
+        verbose=verbose, log_file=log_file, ocr=ocr, no_ocr=no_ocr, ocr_engine=ocr_engine,
+        ocr_force=ocr_force, ocr_min_chars=ocr_min_chars, ocr_dpi=ocr_dpi, no_cache=no_cache,
+        ocr_rotate=ocr_rotate,
+    )
+    options = FindOptions(**prepared.fields)
+    _run_checked(options, run_find)
 
 
 @app.command("check-ocr")

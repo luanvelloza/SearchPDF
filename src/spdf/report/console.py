@@ -8,6 +8,8 @@ from pathlib import Path
 
 from rich.console import Console
 from rich.progress import BarColumn, MofNCompleteColumn, Progress, TextColumn, TimeRemainingColumn
+from rich.table import Table
+from rich.text import Text
 
 from spdf.shared import (
     ExportResult,
@@ -22,9 +24,11 @@ from spdf.shared import (
     format_bytes,
     format_int,
     source_sort_key,
+    strip_extended,
 )
 
 MAX_FAILURE_LINES = 10
+BIG_RESULT = 200  # find: above this many rows, suggest --csv (007 FR-010)
 
 
 def _never_fail_on_encoding() -> None:
@@ -52,6 +56,7 @@ class RunAccumulator:
         self.fuzzy = False
         self.fuzzy_skipped: str | None = None
         self.fuzzy_from_config = False
+        self.files_only = False
         self._verified = 0
         self._pages = 0
         self._without_text = 0
@@ -108,6 +113,7 @@ class RunAccumulator:
             fuzzy=self.fuzzy,
             fuzzy_skipped=self.fuzzy_skipped,
             fuzzy_from_config=self.fuzzy_from_config,
+            files_only=self.files_only,
         )
 
 
@@ -121,6 +127,10 @@ class ConsoleUI:
         self.err = Console(stderr=True, highlight=False, soft_wrap=True)
         self._progress: Progress | None = None
         self._task = None
+        self.show_found = False   # find: live count of what was found (007 FR-006a)
+        self.files_only = False   # find --files-only: count PDFs
+        self._found_pages = 0
+        self._found_files = 0
 
     def _say(self, text: str) -> None:
         self.out.print(text, markup=False)
@@ -141,20 +151,18 @@ class ConsoleUI:
     def start(self, total: int) -> None:
         if self.verbosity is not Verbosity.NORMAL or not self.err.is_terminal:
             return
-        self._progress = Progress(
-            TextColumn("Verificando PDFs"),
-            BarColumn(),
-            MofNCompleteColumn(),
-            TimeRemainingColumn(),
-            console=self.err,
-            transient=True,
-        )
+        columns = [TextColumn("Verificando PDFs"), BarColumn(), MofNCompleteColumn()]
+        if self.show_found:
+            columns.append(TextColumn("· {task.fields[found]}"))
+        self._progress = Progress(*columns, TimeRemainingColumn(), console=self.err, transient=True)
         self._progress.start()
-        self._task = self._progress.add_task("pdfs", total=total)
+        self._task = self._progress.add_task("pdfs", total=total, found=self.found_text())
 
     def advance(self, result: FileResult) -> None:
+        if self.show_found:
+            self.count_found(result)
         if self._progress is not None and self._task is not None:
-            self._progress.advance(self._task)
+            self._progress.update(self._task, advance=1, found=self.found_text())
         if self.verbosity is Verbosity.VERBOSE:
             rel = result.file.relative_path
             if result.failure is not None:
@@ -187,7 +195,7 @@ class ConsoleUI:
             word = "página" if len(labels) == 1 else "páginas"
             self._say(f"  {rel} → {word} {', '.join(labels)}")
 
-    def _fuzzy_lines(self, report: RunReport) -> None:
+    def _fuzzy_lines(self, report: RunReport, hint: str = "revisar em aproximados\\") -> None:
         """With fuzzy search: exact and approximate counted apart (003, cli-fuzzy.md)."""
         exact = [(f, m) for f, m in report.matches if m.kind is MatchKind.EXACT]
         approx = [(f, m) for f, m in report.matches if m.kind is MatchKind.APPROXIMATE]
@@ -201,9 +209,10 @@ class ConsoleUI:
         if approx:
             files = len({f.relative_path for f, _ in approx})
             self._say(f"⚠ {format_int(len(approx))} páginas aproximadas em {format_int(files)} PDFs, "
-                      "revisar em aproximados\\")
+                      f"{hint}")
 
-    def summary(self, report: RunReport, *, skip_cloud: bool, dry_run: bool) -> None:
+    def _head_lines(self, report: RunReport, skip_cloud: bool) -> None:
+        """First lines of every summary: verified, OneDrive, OCR and configuration notes."""
         say = self._say
         say(
             f"✔ {format_int(report.files_verified)} PDFs verificados · "
@@ -228,18 +237,24 @@ class ConsoleUI:
             say(f"ℹ Busca aproximada desligada nesta busca: não combina com --{report.fuzzy_skipped}")
         if report.fuzzy_skipped == "short_term":
             say("ℹ Busca aproximada não se aplica a termos com menos de 3 letras")
+
+    def _found_lines(self, report: RunReport, approx_hint: str) -> None:
         if report.fuzzy:
-            self._fuzzy_lines(report)
+            self._fuzzy_lines(report, approx_hint)
         elif report.matches:
             files_with_matches = len({fm[0].relative_path for fm in report.matches})
             via_ocr = sum(1 for _, m in report.matches if m.via_ocr)
             suffix = f" ({format_int(via_ocr)} via OCR)" if via_ocr else ""
-            say(
+            self._say(
                 f"✔ {format_int(len(report.matches))} páginas encontradas em "
                 f"{format_int(files_with_matches)} PDFs{suffix}"
             )
         else:
-            say("✖ Nenhuma página encontrada")
+            self._say("✖ Nenhuma página encontrada")
+
+    def _tail_lines(self, report: RunReport, details: str) -> None:
+        """Pages without text, OCR failures, unverified files, interruption (constitution III)."""
+        say = self._say
         if report.pages_without_text and report.ocr_engine is None:
             say(
                 f"⚠ {format_int(report.pages_without_text)} páginas sem texto não foram "
@@ -251,18 +266,75 @@ class ConsoleUI:
                 say(f"    {failure.relative_path} p. {failure.page_number} — falha no OCR")
             hidden = len(report.ocr_failures) - MAX_FAILURE_LINES
             if hidden > 0:
-                say(f"    ... e mais {format_int(hidden)} (ver relatorio.csv ou o log)")
+                say(f"    ... e mais {format_int(hidden)} ({details})")
         if report.failures:
             say(f"⚠ {format_int(len(report.failures))} PDFs não verificados:")
             for failure in report.failures[:MAX_FAILURE_LINES]:
                 say(f"    {failure.relative_path} — {failure.reason.label}")
             hidden = len(report.failures) - MAX_FAILURE_LINES
             if hidden > 0:
-                say(f"    ... e mais {format_int(hidden)} (ver relatorio.csv ou o log)")
+                say(f"    ... e mais {format_int(hidden)} ({details})")
         if report.interrupted:
             say("⚠ Execução interrompida pelo usuário")
-        if not dry_run and report.output_run_dir is not None:
-            say(f"→ Resultado em: {report.output_run_dir}")
 
+    def summary(self, report: RunReport, *, skip_cloud: bool, dry_run: bool) -> None:
+        self._head_lines(report, skip_cloud)
+        self._found_lines(report, "revisar em aproximados\\")
+        self._tail_lines(report, "ver relatorio.csv ou o log")
+        if not dry_run and report.output_run_dir is not None:
+            self._say(f"→ Resultado em: {report.output_run_dir}")
+
+    # -- spdf find (007) ------------------------------------------------------------------
+    def count_found(self, result: FileResult) -> None:
+        if result.matches:
+            self._found_files += 1
+            self._found_pages += len(result.matches)
+
+    def found_text(self) -> str:
+        if self.files_only:
+            return f"{format_int(self._found_files)} PDFs até agora"
+        return (f"{format_int(self._found_pages)} páginas em {format_int(self._found_files)} "
+                "PDFs até agora")
+
+    def find_table(self, report: RunReport, term: str, input_dir: Path) -> None:
+        """One row per page found (per PDF with --files-only), sorted (007 contracts)."""
+        if not report.matches:
+            return
+        approx_style = "yellow"
+        table = Table(title=f"Termo: {term} · {input_dir}", title_justify="left")
+        table.add_column("Arquivo", overflow="fold")
+        table.add_column("1ª página" if report.files_only else "Página", justify="right")
+        if report.fuzzy:
+            table.add_column("Tipo")
+            table.add_column("Similaridade", justify="right")
+        has_ocr = any(m.via_ocr for _, m in report.matches)
+        if has_ocr:
+            table.add_column("OCR", justify="center")
+        rows = sorted(report.matches,
+                      key=lambda fm: (source_sort_key(fm[0].relative_path), fm[1].page_number))
+        for pdf_file, match in rows:
+            path = strip_extended(pdf_file.path)
+            cells: list = [Text(path, style=f"link {Path(path).as_uri()}"), str(match.page_number)]
+            if report.fuzzy:
+                cells += [match.kind.value, f"{match.similarity}%"]
+            if has_ocr:
+                cells.append("✓" if match.via_ocr else "")
+            approximate = match.kind is MatchKind.APPROXIMATE
+            table.add_row(*cells, style=approx_style if approximate else None)
+        self.out.print(table)
+
+    def find_summary(self, report: RunReport, *, skip_cloud: bool = False) -> None:
+        self._head_lines(report, skip_cloud)
+        if report.files_only and report.matches:
+            files = len({f.relative_path for f, _ in report.matches})
+            self._say(f"✔ {format_int(files)} PDFs com o termo")
+        else:
+            self._found_lines(report, "revisar")
+        self._tail_lines(report, "ver a lista com --csv ou o log")
+        rows = len(report.matches)
+        if report.csv_path is not None:
+            self._say(f"→ Lista gravada em: {report.csv_path}")
+        elif rows > BIG_RESULT:
+            self._say(f"ℹ {format_int(rows)} linhas: para trabalhar com a lista, use --csv ARQUIVO")
 
 __all__ = ["ConsoleUI", "RunAccumulator", "format_bytes", "format_int"]
