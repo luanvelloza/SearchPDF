@@ -16,19 +16,15 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ⏳ Planejada (**próxima depois da 007**) | — |
+| 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ⏳ Planejada (depois da 010) | — |
 
-**Próxima:** 010 (`extract --from-csv`). A 005 (instalação) fica para depois.
+**Próximas, nesta ordem:** 010 (`extract --from-csv`) → 011 (`spdf ocr`). A 005 (instalação) fica para depois.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
 - incluir a página seguinte quando um funcionário ocupa duas páginas;
 - `--merge`: um único PDF com todas as páginas encontradas e marcadores indicando a origem de cada uma;
 - guia de exemplos (`docs/EXEMPLOS.md`): comandos básicos do dia a dia num só lugar (`extract`, `config`, `check-ocr`, `clear-cache`), organizados por situação ("deixar o OCR sempre ligado", "fixar a orientação", "trocar o motor"...). O `--help` lista os comandos, mas não mostra as chaves do `spdf config` nem os valores aceitos.
-- preencher o cache do OCR com antecedência (nome provisório: `spdf ocr-cache fill -i D:\RH`): passar o OCR nas páginas escaneadas quando houver tempo, sem termo e sem gravar nada além do cache, para que as buscas seguintes só usem o texto guardado.
-  - **Antes de começar:** avisar se o teto do cache (`ocr.cache_max`) não comporta o volume, senão as últimas pastas apagam as primeiras.
-  - **Hoje já dá** com um termo que não existe: `spdf find -t "zzqqxx" -i D:\RH --ocr`. O cache vale enquanto o arquivo, o motor, o DPI e a rotação não mudarem e o caminho continuar o mesmo.
-  - **O nome** depende da decisão sobre agrupar os comandos do OCR e do cache (item abaixo).
-- agrupar `check-ocr` e `clear-cache` num só comando, ao lado de `extract`, `find` e `config` (em discussão).
 
 ---
 
@@ -144,3 +140,35 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 **Entrada para o `/speckit-specify`:**
 > Adicionar `spdf extract --from-csv ARQUIVO`, que lê a lista gerada pelo `spdf find --csv` (colunas `termo`, `arquivo`, `pagina` e as opcionais `tipo`, `similaridade`, `via_ocr`), possivelmente editada à mão, e gera os PDFs só com as páginas listadas, sem varrer pastas. Antes de extrair, reconfere o termo em cada página listada e avisa as que não conferem mais; linhas inválidas são puladas e contadas no resumo. Mantém as regras do `extract`: nomes, subpasta `aproximados\`, relatório, nunca sobrescrever, saída fora das pastas de origem e os mesmos códigos de saída.
+
+---
+
+## 011 — Comando `spdf ocr` (motores, cache e preenchimento do cache)
+
+**Origem:** decidida em 2026-12-05, depois dos testes locais da 003 e da 007. Duas ideias numa etapa só:
+- **Preencher o cache com antecedência:** passar o OCR nas páginas escaneadas quando houver tempo, para que as buscas seguintes só usem o texto guardado (o OCR é a parte demorada).
+- **Agrupar os utilitários do OCR:** `check-ocr` e `clear-cache` viram subcomandos de `spdf ocr`, no mesmo padrão do `spdf config`. O `--help` principal fica com quatro comandos grandes (`extract`, `find`, `config`, `ocr`).
+
+**Escopo:**
+
+```powershell
+spdf ocr                 # motores e uso do cache (hoje: spdf check-ocr)
+spdf ocr clear           # apaga o texto guardado (hoje: spdf clear-cache)
+spdf ocr fill -i D:\RH   # passa o OCR nas páginas escaneadas e só grava no cache
+```
+
+**Decisões já tomadas:**
+- **Nome `ocr`, não `cache`:** o cache guarda só texto de OCR.
+- **Sem apelidos para `check-ocr` e `clear-cache`:** o programa ainda não foi publicado, então os nomes antigos simplesmente saem (README, `CLI.md` e mensagens do programa passam a citar os novos).
+- **Subcomandos em inglês**, como os demais (`clear`, `fill`).
+- **`ocr clear`** mantém exatamente o comportamento do `clear-cache`.
+
+**Pontos já levantados para o `fill`:**
+- **Mesmas opções de origem e de OCR** do `extract` e do `find` (`-i`, `--include`, `--exclude`, `-n`, `--skip-cloud`, motor, DPI, rotação, `--ocr-force`, `--ocr-min-chars`), lidas da mesma configuração. Sem termo e sem gravar nada além do cache.
+- **Teto do cache:** estimar antes de começar se `ocr.cache_max` comporta o volume e avisar; senão, as últimas pastas apagam as primeiras.
+- **Validade:** o resumo deve lembrar que o texto guardado vale enquanto o arquivo, o caminho, o motor, o DPI e a rotação não mudarem.
+- **Ctrl+C:** o que já passou pelo OCR fica guardado; rodar de novo continua de onde parou, porque as páginas já guardadas são puladas.
+- **Hoje já dá** com um termo que não existe: `spdf find -t "zzqqxx" -i D:\RH --ocr`.
+
+**Entrada para o `/speckit-specify`:**
+> Criar o comando `spdf ocr`, que agrupa os utilitários do OCR no padrão do `spdf config`: `spdf ocr` sozinho mostra os motores e o uso do cache (substitui `check-ocr`), `spdf ocr clear` apaga o texto guardado (substitui `clear-cache`, com o mesmo comportamento) e o novo `spdf ocr fill` passa o OCR nas páginas escaneadas das pastas indicadas só para preencher o cache, sem termo e sem gravar nada além dele, com as mesmas opções de origem e de OCR e a mesma configuração do `extract` e do `find`. Os nomes antigos saem sem apelidos (o programa ainda não foi publicado). O `fill` avisa antes de começar se o teto do cache não comporta o volume, mostra quantas páginas passaram pelo OCR e quantas já estavam guardadas, e com Ctrl+C mantém o que já foi feito.
