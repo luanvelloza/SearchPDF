@@ -45,6 +45,7 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 - [ ] T005 Criar `src/spdf/search/pipeline_common.py` e mover do `src/spdf/search/extract_pipeline.py`, sem mudar o comportamento ([R1](research.md#r1-pipeline-próprio-reaproveitando-os-filtros)):
   - `_open_log`, `_log_result`, `_run_files`, `_ocr_settings` e `_enforce_cache_limit`;
   - as regras do fuzzy (`_with_fuzzy_rules`);
+  - a gravação dos avisos de configuração no log (`config-warning <mensagem>`, 009 FR-016), hoje feita dentro do `run_extract`, numa função que os dois pipelines chamam logo depois de abrir o log;
   - a descoberta com contagem de nuvem e a fila de arquivos a processar.
 
   O `extract_pipeline.py` importa de lá. Em `tests/integration/test_interrupt.py`, trocar o alvo do `monkeypatch` para o `process_file` usado pelo `pipeline_common`. Suíte inteira verde.
@@ -93,7 +94,9 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
   - `spdf f` idêntico a `spdf find`;
   - `-o` e `--dry-run` no `find` saem com 2;
   - **SC-001:** para a mesma massa e opções, as páginas do `find` são as mesmas do `extract --dry-run`;
-  - **Ctrl+C:** com o `process_file` substituído para interromper no segundo arquivo (modelo do `test_interrupt.py`), o `run_find` devolve o encontrado até ali, os restantes como "execução interrompida" e código 3.
+  - **Ctrl+C:** com o `process_file` substituído para interromper no segundo arquivo (modelo do `test_interrupt.py`), o `run_find` devolve o encontrado até ali, os restantes como "execução interrompida" e código 3;
+  - **opções de origem:** `--include "*Marco*"` e `-n` mudam as linhas da tabela como no `extract` (as opções estão ligadas no comando);
+  - **SC-006:** `spdf find --help` mostra um exemplo de uso e não lista `-o`, `--per-page`, `--no-report` nem `--dry-run`.
 
 ### Implementação
 
@@ -101,7 +104,8 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
   - usa o `pipeline_common` (log, descoberta, OCR, regras do fuzzy, processamento, teto do cache) e o `RunAccumulator`;
   - não cria pasta de resultado nem PDFs;
   - mostra a tabela e o resumo pelo `ConsoleUI`;
-  - lê `FindOptions.target`, `FindOptions.input_dir` e as demais opções (`data-model.md: FindOptions.target`, `FindOptions.input_dir`).
+  - lê `FindOptions.target`, `FindOptions.input_dir` e as demais opções (`data-model.md: FindOptions.target`, `FindOptions.input_dir`);
+  - grava os avisos de `FindOptions.config_warnings` no `--log` com a função compartilhada da T005 (`data-model.md: FindOptions.config_warnings`), como o `extract`.
 
   Exportar em `src/spdf/search/__init__.py`.
 - [ ] T013 [US1] Em `src/spdf/report/console.py`:
@@ -114,7 +118,8 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 - [ ] T014 [US1] Em `src/spdf/cli/app.py`, criar o comando `find`:
   - opções de `cli/options.py` (sem as de saída de PDF), validações compartilhadas com o `extract`;
   - monta o `FindOptions` com os valores em vigor da configuração e chama o `run_find`;
-  - o atalho `f` já existe no mapa de apelidos (008) e passa a funcionar.
+  - o atalho `f` já existe no mapa de apelidos (008) e passa a funcionar;
+  - o texto de ajuda do comando traz um exemplo de uso (SC-006), por exemplo `spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv`.
 
   Faz passar T011.
 
@@ -176,6 +181,7 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
   - com `fuzzy.enabled` gravado, a linha "ligada pela configuração" aparece e as aproximadas também;
   - `--no-fuzzy` as tira;
   - `--ocr` com o motor real (pulado se não estiver pronto) marca a página escaneada;
+  - com um valor inválido gravado (`dpi = 5000`) e `--log`, o aviso aparece no stderr e o log contém `config-warning`, como no `extract`;
   - as combinações inválidas do `extract` (`--fuzzy --exact`, `--ocr --no-ocr`) saem com 2.
 
 ### Implementação
