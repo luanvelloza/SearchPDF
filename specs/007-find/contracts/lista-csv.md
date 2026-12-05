@@ -1,8 +1,8 @@
 # Contrato: lista do `find` (`--csv`)
 
-**Feature**: [spec.md](../spec.md) (FR-013 a FR-017, FR-020) | Consumida pela etapa 010 (`spdf extract --from-csv`)
+**Feature**: [spec.md](../spec.md) (FR-013 a FR-017, FR-020) | Lida pelo `spdf extract --from-csv` (etapa 010, desde 0.7.0)
 
-Este formato é um **contrato estável**: a etapa 010 vai lê-lo, e quem edita a lista no Excel também depende dele. Colunas novas só podem ser acrescentadas **no fim**.
+Este formato é um **contrato estável**: o `extract --from-csv` o lê, e quem edita a lista no Excel também depende dele. Colunas novas só podem ser acrescentadas **no fim**.
 
 ## Formato
 
@@ -10,7 +10,7 @@ Este formato é um **contrato estável**: a etapa 010 vai lê-lo, e quem edita a
 - **Cabeçalho**, sempre o mesmo:
 
 ```
-termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao
+termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
 ```
 
 | # | Coluna | Conteúdo |
@@ -22,6 +22,7 @@ termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao
 | 5 | `similaridade` | `100%`, `89%`...; vazio nos não verificados |
 | 6 | `via_ocr` | `sim` ou `não`; vazio nos não verificados |
 | 7 | `situacao` | `ok` ou `não verificado: <motivo>` |
+| 8 | `modo` | Como a busca foi feita: `tolerante` (padrão), `exato` (`--exact`) ou `regex` (`--regex`). Em todas as linhas. **Desde 0.7.0**; listas anteriores não têm a coluna |
 
 **Linhas:**
 - **Encontradas:** uma linha `ok` por página. No `--files-only`, uma por PDF, com a página vazia.
@@ -33,19 +34,19 @@ termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao
 **Busca completa:**
 
 ```csv
-termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao
-maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;1;exato;100%;não;ok
-maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;4;exato;100%;não;ok
-maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;30;aproximado;89%;sim;ok
-maria jose da silva;D:\RH\2023\senha.pdf;;;;;não verificado: protegido por senha
+termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
+maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;1;exato;100%;não;ok;tolerante
+maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;4;exato;100%;não;ok;tolerante
+maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;30;aproximado;89%;sim;ok;tolerante
+maria jose da silva;D:\RH\2023\senha.pdf;;;;;não verificado: protegido por senha;tolerante
 ```
 
 **`--files-only`:**
 
 ```csv
-termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao
-maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;;exato;100%;não;ok
-maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;;aproximado;89%;sim;ok
+termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
+maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;;exato;100%;não;ok;tolerante
+maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;;aproximado;89%;sim;ok;tolerante
 ```
 
 ## Destino
@@ -57,9 +58,10 @@ maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;;aproximado;89%;si
 - **Falha ao gravar:** a busca não se perde; a tabela aparece, o resumo diz o motivo e o código é 3.
 - **Sem resultados e sem falhas:** o arquivo é gravado só com o cabeçalho.
 
-## Para a etapa 010
+## Leitura pelo `extract --from-csv` (010)
 
-- **Linhas usadas:** as `ok` com `pagina` preenchida são as páginas a extrair.
-- **`pagina` vazia com `situacao=ok`:** veio do `--files-only`, e a 010 decide o que fazer (por exemplo, buscar de novo no PDF).
-- **Linhas não verificadas:** são informativas.
-- **Edição à mão:** apagar linhas é o uso esperado (revisar a lista antes de extrair).
+- **Linhas usadas:** as `ok` com `pagina` preenchida são as páginas a extrair, reconferidas no `modo` da lista.
+- **`pagina` vazia com `situacao=ok`:** veio do `--files-only`; o PDF inteiro é buscado de novo.
+- **Linhas não verificadas:** são ignoradas, e o resumo as conta.
+- **Edição à mão:** apagar linhas é o uso esperado (revisar a lista antes de extrair); acrescentar linhas também funciona.
+- **Tolerâncias** (lista regravada pelo Excel, colunas em outra ordem, linhas inválidas): ver o [contrato de leitura](../../010-extract-from-csv/contracts/lista-csv-leitura.md).

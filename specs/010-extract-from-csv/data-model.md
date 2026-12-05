@@ -121,6 +121,8 @@ Devolvido pelo worker em `FileResult.unconfirmed`.
 |---|---|---|---|
 | `from_csv` | `Path \| None` | `None` | A lista; com ela, `input_dir` é a pasta da lista (só para mensagens) |
 | `mode_source` | `str` | `"default"` | `list` \| `cli` \| `default`: de onde veio o modo (resumo); só usado com `from_csv` |
+| `no_ocr` | `bool` | `False` | `--no-ocr` digitado: vence as linhas `via_ocr=sim` (R8). Acrescentado na implementação: sem ele, o pipeline não distingue "OCR desligado" de "desligado por opção" |
+| `no_fuzzy` | `bool` | `False` | `--no-fuzzy` digitado: vence as linhas `tipo=aproximado` (R8). Idem |
 
 Os demais campos não mudam. `target` e `mode` vêm do `ListPlan`.
 

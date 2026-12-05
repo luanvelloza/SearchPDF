@@ -203,7 +203,11 @@ PDF que têm o termo" é a leitura natural e usa o código que já existe.
   PDF da lista (…)".
 - Os usos atuais (`InputGuard(input_dir)`) não mudam.
 - A lista em si não é protegida (é só lida), e o resultado nunca a sobrescreve (criação
-  exclusiva, como todo arquivo gravado).
+  exclusiva, como todo arquivo gravado). Exceção achada na implementação: o `--log` acrescenta
+  ao arquivo existente, então `--log` igual à própria lista é recusado (código 2).
+- A pasta da lista não é protegida: a saída pode ficar ao lado da lista. Uma lista sem nenhuma
+  linha válida não lê PDF nenhum e não protege pasta nenhuma (`InputGuard(from_list=True)`, sem
+  pastas).
 
 **Justificativa:** o Princípio I fala da "pasta de entrada"; sem `-i`, a entrada de uma execução
 com lista é o conjunto das pastas dos PDFs listados (Assumptions da spec).

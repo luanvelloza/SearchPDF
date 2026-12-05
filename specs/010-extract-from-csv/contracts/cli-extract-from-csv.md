@@ -16,7 +16,7 @@ spdf e --from-csv LISTA ...
 | `--from-csv FILE` | — | A lista do `spdf find --csv` (ou feita à mão). Caminho com barra final ou entre aspas tratado como hoje |
 | `-t`, `-i`, `-n`, `--include`, `--exclude` | **recusadas** (código 2) | "--target não combina com --from-csv: o termo vem da lista." (uma mensagem por opção, a primeira encontrada) |
 | `-o`, `--per-page`, `--no-report`, `--dry-run` | iguais ao `extract` | |
-| `-w`, `-q`, `-v`, `--log` | iguais | O `--log` não pode ficar dentro da pasta de um PDF listado |
+| `-w`, `-q`, `-v`, `--log` | iguais | O `--log` não pode ficar dentro da pasta de um PDF listado nem ser a própria lista |
 | `--skip-cloud` | igual | PDFs listados só na nuvem: pulados e não verificados |
 | `--exact`, `--regex` | modo da lista | Valem só se a lista não tiver a coluna `modo`; se contradisserem a coluna, código 2 |
 | `--ocr`, `--no-ocr`, `--ocr-*`, `--no-cache` | iguais | `--ocr` liga o OCR nas páginas sem `via_ocr=sim`; `--no-ocr` desliga também o OCR das `via_ocr=sim` (elas não conferem, com o motivo) |
@@ -31,7 +31,7 @@ OCR e a busca aproximada nas linhas que não pedem isso; a opção digitada venc
 2. As validações comuns de hoje (configuração, `--quiet`/`--verbose`, OCR, fuzzy, workers).
 3. A lista: existe, é legível, tem `termo`, `arquivo` e `pagina`.
 4. Modo da lista × `--exact`/`--regex`; modos diferentes; termos diferentes; regex válida.
-5. Pasta de saída e `--log` fora das pastas dos PDFs listados.
+5. Pasta de saída e `--log` fora das pastas dos PDFs listados; `--log` diferente da lista.
 6. Motor de OCR instalado, se a lista tiver `via_ocr=sim` ou o OCR estiver ligado (e não
    desligado por `--no-ocr`).
 
@@ -50,8 +50,9 @@ Qualquer falha: mensagem `✖ ...` no erro padrão e código 2; nada é criado.
 ✖ A lista foi gerada no modo regex (coluna modo); --exact contradiz. Tire a opção.
 ✖ A pasta de saída (D:\RH\2025\Folha\saida) está dentro da pasta de um PDF da lista (D:\RH\2025\Folha).
   As pastas dos PDFs de origem são somente leitura. Use --output para escolher outro destino.
-✖ A lista tem páginas lidas por OCR (via_ocr=sim), mas o motor windows não está pronto: <motivo>.
+✖ A lista tem páginas lidas por OCR (via_ocr=sim). <mensagem do motor, a mesma do extract --ocr>
   Instale o motor ou use --no-ocr (essas páginas não serão conferidas).
+✖ --log não pode ser a própria lista: a lista é somente leitura.
 ```
 
 ## Resultado

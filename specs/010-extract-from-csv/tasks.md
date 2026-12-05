@@ -82,16 +82,16 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T011 [P] [US1] Testes do plano em `tests/unit/search/test_list_plan.py` (caminho feliz):
+- [X] T011 [P] [US1] Testes do plano em `tests/unit/search/test_list_plan.py` (caminho feliz):
   - termo da primeira linha válida; modo da coluna `modo`, ou tolerante sem coluna e sem opção — `data-model.md: ListPlan.term`, `ListPlan.mode`, `ListPlan.mode_source`;
   - linhas agrupadas por PDF, em ordem de caminho; páginas em ordem — `data-model.md: ListPlan.files`, `ListedFile.pages`;
   - `ListPlan.folders` com a pasta de cada PDF, sem repetição; `ListPlan.needs_ocr` verdadeiro se alguma linha tiver `via_ocr=sim`; `ListPlan.rows` conta as linhas de dados — `data-model.md: ListPlan.folders`, `ListPlan.needs_ocr`, `ListPlan.rows`;
   - `tipo=aproximado`, `similaridade` e `via_ocr` da linha chegam ao `ListedPage` — `data-model.md: ListedPage.approximate`, `ListedPage.min_similarity`, `ListedPage.via_ocr`.
-- [ ] T012 [P] [US1] Testes do worker em `tests/unit/search/test_worker_listed.py` (caminho feliz):
+- [X] T012 [P] [US1] Testes do worker em `tests/unit/search/test_worker_listed.py` (caminho feliz):
   - `process_listed` lê só as páginas pedidas (motor falso e contagem de páginas lidas) e devolve os mesmos `Match` que o `process_file` daria para essas páginas (trecho, tipo, via OCR);
   - página pedida sem o termo não vira `Match`;
   - PDF com senha ou corrompido → `FileFailure`, como hoje.
-- [ ] T013 [P] [US1] Testes de integração em `tests/integration/test_extract_from_csv.py` (cenários 1 a 6 da US1):
+- [X] T013 [P] [US1] Testes de integração em `tests/integration/test_extract_from_csv.py` (cenários 1 a 6 da US1):
   - `find --csv` e depois `extract --from-csv` sobre `sample_tree`: mesmos PDFs, nomes e páginas do `extract -t ... -i ...` (SC-001); `relatorio.csv` com as mesmas linhas encontradas e `arquivo_origem` com o caminho completo;
   - lista com 2 linhas `ok` apagadas: os PDFs não têm essas páginas;
   - `--dry-run` (nada criado) e `--per-page` (`-pNNN`);
@@ -105,13 +105,13 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] Criar `src/spdf/search/list_plan.py` com `ListPlan` (`data-model.md: ListPlan.term`, `ListPlan.mode`, `ListPlan.mode_source`, `ListPlan.files`, `ListPlan.issues`, `ListPlan.rows`, `ListPlan.folders`, `ListPlan.needs_ocr`) e `ListUsageError` e `build_list_plan(table, *, exact, regex)` no caminho feliz ([R6](research.md#r6-modo-e-termo-da-lista)): linhas `ok`, termo, modo da coluna ou da opção, agrupamento por PDF com `stat_listed`, `folders`, `needs_ocr`. Faz passar T011.
-- [ ] T015 [US1] Em `src/spdf/search/worker.py`, criar `process_listed(listed_file, mode, target, ocr, ocr_auto, fuzzy_threshold)` sobre `iter_listed_pages` e o `_match_page` atual ([R8](research.md#r8-reconferência-por-página)), devolvendo `FileResult` com `pages_total` = páginas lidas. Faz passar T012.
-- [ ] T016 [US1] Criar `src/spdf/search/list_pipeline.py` com `run_extract_list(options, plan)` ([R1](research.md#r1-um-pipeline-próprio-com-outro-produtor)). A trava é `InputGuard(*plan.folders)` ([R10](research.md#r10-a-trava-da-entrada-com-várias-pastas)), a mesma passada ao `Exporter`, ao preparo do OCR e ao log; **nunca** `InputGuard(options.input_dir)`. Depois: log, aviso e `--skip-cloud` dos PDFs listados só na nuvem, preparo do OCR, processamento paralelo de `process_listed` (generalizar `run_files`/`process_all` em `src/spdf/search/pipeline_common.py` para receber a função e os itens, sem mudar o `extract` e o `find`), `Exporter`, `write_csv`, `dry_run_table` e resumo. Exportar `read_list`, `build_list_plan`, `run_extract_list` e os erros em `src/spdf/search/__init__.py`.
-- [ ] T017 [US1] Relatório e resumo, sem mudar o `extract` comum:
+- [X] T014 [US1] Criar `src/spdf/search/list_plan.py` com `ListPlan` (`data-model.md: ListPlan.term`, `ListPlan.mode`, `ListPlan.mode_source`, `ListPlan.files`, `ListPlan.issues`, `ListPlan.rows`, `ListPlan.folders`, `ListPlan.needs_ocr`) e `ListUsageError` e `build_list_plan(table, *, exact, regex)` no caminho feliz ([R6](research.md#r6-modo-e-termo-da-lista)): linhas `ok`, termo, modo da coluna ou da opção, agrupamento por PDF com `stat_listed`, `folders`, `needs_ocr`. Faz passar T011.
+- [X] T015 [US1] Em `src/spdf/search/worker.py`, criar `process_listed(listed_file, mode, target, ocr, ocr_auto, fuzzy_threshold)` sobre `iter_listed_pages` e o `_match_page` atual ([R8](research.md#r8-reconferência-por-página)), devolvendo `FileResult` com `pages_total` = páginas lidas. Faz passar T012.
+- [X] T016 [US1] Criar `src/spdf/search/list_pipeline.py` com `run_extract_list(options, plan)` ([R1](research.md#r1-um-pipeline-próprio-com-outro-produtor)). A trava é `InputGuard(*plan.folders)` ([R10](research.md#r10-a-trava-da-entrada-com-várias-pastas)), a mesma passada ao `Exporter`, ao preparo do OCR e ao log; **nunca** `InputGuard(options.input_dir)`. Depois: log, aviso e `--skip-cloud` dos PDFs listados só na nuvem, preparo do OCR, processamento paralelo de `process_listed` (generalizar `run_files`/`process_all` em `src/spdf/search/pipeline_common.py` para receber a função e os itens, sem mudar o `extract` e o `find`), `Exporter`, `write_csv`, `dry_run_table` e resumo. Exportar `read_list`, `build_list_plan`, `run_extract_list` e os erros em `src/spdf/search/__init__.py`.
+- [X] T017 [US1] Relatório e resumo, sem mudar o `extract` comum:
   - `src/spdf/report/csv_report.py`: `arquivo_origem` usa `relative_path` diretamente quando ele for absoluto ([R11](research.md#r11-caminhos-dos-pdfs-listados-no-relatório-e-no-resumo));
   - `src/spdf/report/console.py`: `RunAccumulator` com os campos da lista (`data-model.md: RunReport.list_path`, `RunReport.list_rows`, `RunReport.list_mode`, `RunReport.list_mode_source`, `RunReport.pages_requested`); no resumo, a linha `ℹ Lista: ... · N linhas · modo ... (...)` e "N páginas reconferidas" no lugar de "N páginas" quando houver lista ([contrato](contracts/cli-extract-from-csv.md#console)).
-- [ ] T018 [US1] Em `src/spdf/cli/app.py`, `--from-csv FILE` no `extract` ([contrato](contracts/cli-extract-from-csv.md)):
+- [X] T018 [US1] Em `src/spdf/cli/app.py`, `--from-csv FILE` no `extract` ([contrato](contracts/cli-extract-from-csv.md)):
   - recusar `-t`, `-i`, `-n`, `--include`, `--exclude` junto (código 2, mensagens do contrato);
   - ler a lista e montar o plano (`ListFormatError`/`ListUsageError` → código 2) na ordem de validações do contrato;
   - `_prepare` recebe o termo e o modo da lista e usa `InputGuard(*plan.folders)` para a saída e o `--log`;
@@ -131,21 +131,21 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T019 [P] [US2] Testes do worker em `tests/unit/search/test_worker_listed.py`:
+- [X] T019 [P] [US2] Testes do worker em `tests/unit/search/test_worker_listed.py`:
   - `UnconfirmedPage` com `NOT_FOUND` (página com texto, sem o termo) e `NO_TEXT` (página sem texto e sem OCR) — `data-model.md: UnconfirmedPage`;
   - `via_ocr=sim` sem `--ocr`: OCR só nessa página (motor falso); com `ocr_auto` falso, as demais não passam pelo OCR;
   - `aproximado` com `similaridade` 82 e limiar 85: confere com 82; sem `similaridade`, usa o limiar em vigor (`data-model.md: ListedPage.min_similarity`);
   - aproximada na lista que agora é exata → `Match` exato;
   - `--no-ocr` com `via_ocr=sim` → `OCR_OFF`; `--no-fuzzy` com `aproximado` → `FUZZY_OFF`;
   - termo curto ou só números: sem busca aproximada (regra da 003).
-- [ ] T020 [P] [US2] Testes do plano em `tests/unit/search/test_list_plan.py`:
+- [X] T020 [P] [US2] Testes do plano em `tests/unit/search/test_list_plan.py`:
   - `modo` com dois valores → `ListUsageError` com a contagem por modo;
   - `modo=regex` e `exact=True` → `ListUsageError` ("contradiz");
   - lista sem `modo`: `regex=True` → modo regex, `mode_source` `cli`; sem opção → tolerante, `default` (`data-model.md: ListPlan.mode_source`);
   - linhas com `modo` em branco usam o modo das demais;
   - regex inválida → `ListUsageError`.
-- [ ] T021 [P] [US2] Testes de relatório e resumo em `tests/unit/report/test_report_list.py`: linha `não confere com a lista: <motivo>` no `relatorio.csv` (depois das não verificadas); bloco `⚠ N páginas não conferem mais com a lista (não extraídas)` com arquivo, página, motivo e linhas, no máximo 10 itens; na linha `ℹ Lista: …`, o modo com a origem (`coluna modo`, `opção --regex`, `padrão`).
-- [ ] T022 [P] [US2] Testes de integração em `tests/integration/test_extract_from_csv.py` (cenários 1 a 7 da US2):
+- [X] T021 [P] [US2] Testes de relatório e resumo em `tests/unit/report/test_report_list.py`: linha `não confere com a lista: <motivo>` no `relatorio.csv` (depois das não verificadas); bloco `⚠ N páginas não conferem mais com a lista (não extraídas)` com arquivo, página, motivo e linhas, no máximo 10 itens; na linha `ℹ Lista: …`, o modo com a origem (`coluna modo`, `opção --regex`, `padrão`).
+- [X] T022 [P] [US2] Testes de integração em `tests/integration/test_extract_from_csv.py` (cenários 1 a 7 da US2):
   - PDF listado trocado depois do `find` → páginas puladas, resumo, relatório, código 3 (SC-003); nenhuma pasta se todas deixarem de conferir;
   - `ocr_tree` + `find --ocr --csv` + `extract --from-csv` sem `--ocr`: páginas de OCR conferem; com `--no-ocr`, não conferem e o motivo cita a opção;
   - `find --regex --csv` + `extract --from-csv` sem `--regex`: confere; com `--exact`: código 2;
@@ -155,11 +155,11 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Implementation for User Story 2
 
-- [ ] T023 [US2] Em `src/spdf/search/worker.py`, completar o `process_listed`: limiar por página (menor entre o em vigor e `ListedPage.min_similarity`), busca aproximada só onde a R8 manda, OCR forçado via `ocr_pages`, motivos `NOT_FOUND`, `NO_TEXT`, `OCR_OFF`, `FUZZY_OFF`; `FuzzyMatcher` com `maxsize=16`. Faz passar T019.
-- [ ] T024 [US2] Em `src/spdf/search/list_plan.py`, as regras de modo da [R6](research.md#r6-modo-e-termo-da-lista) e a validação da regex. Faz passar T020.
-- [ ] T025 [US2] Em `src/spdf/search/list_pipeline.py`: preparo do OCR quando `plan.needs_ocr` ou o OCR estiver ligado, salvo `--no-ocr` (`ocr_auto` = OCR ligado por opção/configuração); `--no-fuzzy`/`--no-ocr` repassados ao worker; `UnconfirmedPage` → `ListIssue` `UNCONFIRMED` com o caminho completo e as linhas.
-- [ ] T026 [US2] Em `src/spdf/report/csv_report.py` e `src/spdf/report/console.py`, as linhas de "não confere" e a origem do modo na linha `ℹ Lista: …` criada na T017 (`data-model.md: RunReport.list_issues`, `RunReport.list_mode`, `RunReport.list_mode_source`). Faz passar T021.
-- [ ] T027 [US2] Em `src/spdf/cli/app.py`: mensagens de modo (vários modos, contradição) e a checagem do motor de OCR quando a lista pede OCR, com a sugestão de `--no-ocr`. Faz passar T022.
+- [X] T023 [US2] Em `src/spdf/search/worker.py`, completar o `process_listed`: limiar por página (menor entre o em vigor e `ListedPage.min_similarity`), busca aproximada só onde a R8 manda, OCR forçado via `ocr_pages`, motivos `NOT_FOUND`, `NO_TEXT`, `OCR_OFF`, `FUZZY_OFF`; `FuzzyMatcher` com `maxsize=16`. Faz passar T019.
+- [X] T024 [US2] Em `src/spdf/search/list_plan.py`, as regras de modo da [R6](research.md#r6-modo-e-termo-da-lista) e a validação da regex. Faz passar T020.
+- [X] T025 [US2] Em `src/spdf/search/list_pipeline.py`: preparo do OCR quando `plan.needs_ocr` ou o OCR estiver ligado, salvo `--no-ocr` (`ocr_auto` = OCR ligado por opção/configuração); `--no-fuzzy`/`--no-ocr` repassados ao worker; `UnconfirmedPage` → `ListIssue` `UNCONFIRMED` com o caminho completo e as linhas.
+- [X] T026 [US2] Em `src/spdf/report/csv_report.py` e `src/spdf/report/console.py`, as linhas de "não confere" e a origem do modo na linha `ℹ Lista: …` criada na T017 (`data-model.md: RunReport.list_issues`, `RunReport.list_mode`, `RunReport.list_mode_source`). Faz passar T021.
+- [X] T027 [US2] Em `src/spdf/cli/app.py`: mensagens de modo (vários modos, contradição) e a checagem do motor de OCR quando a lista pede OCR, com a sugestão de `--no-ocr`. Faz passar T022.
 
 **Checkpoint**: nenhuma página é extraída sem conferir; listas de qualquer modo funcionam.
 
@@ -173,20 +173,20 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T028 [P] [US3] Testes do leitor em `tests/unit/discovery/test_listing.py` ([R3](research.md#r3-codificação-e-separador-da-lista), [R4](research.md#r4-cabeçalho-e-colunas)):
+- [X] T028 [P] [US3] Testes do leitor em `tests/unit/discovery/test_listing.py` ([R3](research.md#r3-codificação-e-separador-da-lista), [R4](research.md#r4-cabeçalho-e-colunas)):
   - Windows-1252 com acentos nos caminhos; UTF-8 sem BOM; UTF-8 nunca lido como Windows-1252 — `data-model.md: ListTable.encoding`;
   - separador `,`; campos entre aspas com `;`, `,` e aspas dobradas — `data-model.md: ListTable.delimiter`;
   - colunas em outra ordem, extras, `Página` com acento e espaços;
   - linhas vazias e `;;;;;;;` ignoradas, sem mudar a numeração das demais.
-- [ ] T029 [P] [US3] Testes do plano em `tests/unit/search/test_list_plan.py` (tabela da [R5](research.md#r5-valores-aceitos-em-cada-linha)):
+- [X] T029 [P] [US3] Testes do plano em `tests/unit/search/test_list_plan.py` (tabela da [R5](research.md#r5-valores-aceitos-em-cada-linha)):
   - inválidas, com o número da linha e o motivo: termo vazio, arquivo vazio, inexistente ou pasta, página `abc`/`0`/`-1`/`2,5`, `tipo`/`via_ocr`/`modo` desconhecidos, `aproximado` com modo `exato` — `data-model.md: ListIssue.kind`, `ListIssue.lines`, `ListIssue.detail`;
   - `47,0` e `47.0` aceitos; `similaridade` estranha não invalida;
   - caminho relativo resolvido a partir da pasta da lista;
   - mesma página repetida (também com maiúsculas diferentes no caminho) entra uma vez, com as linhas juntas e a combinação mais permissiva; `ListIssue` `DUPLICATE` — `data-model.md: ListedPage.lines`;
   - termos diferentes → `ListUsageError` com cada termo e a contagem; `Maria José` e `maria  jose` iguais no modo tolerante; diferentes no modo exato;
   - linha acrescentada só com `termo`, `arquivo` e `pagina` → página exata, sem OCR forçado.
-- [ ] T030 [P] [US3] Teste do worker em `tests/unit/search/test_worker_listed.py`: página 999 num PDF de 10 páginas → `out_of_range` com o total (`data-model.md: FileResult`).
-- [ ] T031 [P] [US3] Testes de integração em `tests/integration/test_extract_from_csv.py` (cenários 1 a 10 da US3):
+- [X] T030 [P] [US3] Teste do worker em `tests/unit/search/test_worker_listed.py`: página 999 num PDF de 10 páginas → `out_of_range` com o total (`data-model.md: FileResult`).
+- [X] T031 [P] [US3] Testes de integração em `tests/integration/test_extract_from_csv.py` (cenários 1 a 10 da US3):
   - lista regravada em Windows-1252 com `;` e em UTF-8 com `,` (SC-004);
   - linhas inválidas variadas: as boas extraídas, resumo com "linha N: ...", linhas `linha N da lista inválida: ...` no relatório, código 3 (SC-005);
   - linha repetida informada no resumo, página uma vez no PDF;
@@ -196,10 +196,10 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Implementation for User Story 3
 
-- [ ] T032 [US3] Em `src/spdf/discovery/listing.py`, as tolerâncias do leitor (codificação, separador, aspas, nomes de coluna, linhas vazias). Faz passar T028.
-- [ ] T033 [US3] Em `src/spdf/search/list_plan.py`, a validação por linha da R5, caminhos relativos, repetidas, linhas à mão e a regra do termo único (comparação com `matching.normalize` no modo tolerante); os problemas vão para `data-model.md: ListPlan.issues`. Faz passar T029.
-- [ ] T034 [US3] Em `src/spdf/search/worker.py` e `src/spdf/search/list_pipeline.py`, páginas além do fim → `ListIssue` `INVALID` ("página 999 não existe (o PDF tem 10 páginas)"). Faz passar T030.
-- [ ] T035 [US3] Em `src/spdf/report/csv_report.py` e `src/spdf/report/console.py`, as linhas de inválidas (relatório e resumo) e de repetidas (resumo); "Nenhuma página para extrair" quando a lista não tiver páginas; em `src/spdf/cli/app.py`, a mensagem de termos diferentes do contrato. Faz passar T031.
+- [X] T032 [US3] Em `src/spdf/discovery/listing.py`, as tolerâncias do leitor (codificação, separador, aspas, nomes de coluna, linhas vazias). Faz passar T028.
+- [X] T033 [US3] Em `src/spdf/search/list_plan.py`, a validação por linha da R5, caminhos relativos, repetidas, linhas à mão e a regra do termo único (comparação com `matching.normalize` no modo tolerante); os problemas vão para `data-model.md: ListPlan.issues`. Faz passar T029.
+- [X] T034 [US3] Em `src/spdf/search/worker.py` e `src/spdf/search/list_pipeline.py`, páginas além do fim → `ListIssue` `INVALID` ("página 999 não existe (o PDF tem 10 páginas)"). Faz passar T030.
+- [X] T035 [US3] Em `src/spdf/report/csv_report.py` e `src/spdf/report/console.py`, as linhas de inválidas (relatório e resumo) e de repetidas (resumo); "Nenhuma página para extrair" quando a lista não tiver páginas; em `src/spdf/cli/app.py`, a mensagem de termos diferentes do contrato. Faz passar T031.
 
 **Checkpoint**: listas editadas no Excel ou à mão funcionam, e cada problema aparece com a linha.
 
@@ -213,13 +213,13 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T036 [P] [US4] Testes do plano em `tests/unit/search/test_list_plan.py`: `pagina` vazia → `ListedFile.whole` com as linhas, `aproximado` e `via_ocr` da linha; linhas com página do mesmo PDF viram repetidas; `situacao` diferente de `ok` → `ListIssue` `IGNORED`; lista só com ignoradas → nada a extrair, sem erro; no worker/pipeline, PDF inteiro lido sem falha e sem nenhuma página com o termo → `ListIssue` `UNCONFIRMED` com página vazia e motivo `NOT_IN_FILE` (`data-model.md: ListedFile.whole`, `ListedFile.whole_lines`, `ListedFile.whole_approximate`, `ListedFile.whole_via_ocr`, `ListedFile.whole_min_similarity`).
-- [ ] T037 [P] [US4] Testes de integração em `tests/integration/test_extract_from_csv.py`: `find --files-only --csv` + `extract --from-csv` dá as mesmas páginas do `extract` comum restrito a esses PDFs; lista com linhas não verificadas (PDF com senha do `sample_tree`): ignoradas, linha `ℹ ... não verificadas pelo find ignoradas` no resumo, código pelo resto da execução; lista só com o cabeçalho → código 1, nada criado; lista `--files-only` com um PDF trocado depois do `find` (sem o termo) → resumo e relatório "o termo não está mais no PDF", código 3.
+- [X] T036 [P] [US4] Testes do plano em `tests/unit/search/test_list_plan.py`: `pagina` vazia → `ListedFile.whole` com as linhas, `aproximado` e `via_ocr` da linha; linhas com página do mesmo PDF viram repetidas; `situacao` diferente de `ok` → `ListIssue` `IGNORED`; lista só com ignoradas → nada a extrair, sem erro; no worker/pipeline, PDF inteiro lido sem falha e sem nenhuma página com o termo → `ListIssue` `UNCONFIRMED` com página vazia e motivo `NOT_IN_FILE` (`data-model.md: ListedFile.whole`, `ListedFile.whole_lines`, `ListedFile.whole_approximate`, `ListedFile.whole_via_ocr`, `ListedFile.whole_min_similarity`).
+- [X] T037 [P] [US4] Testes de integração em `tests/integration/test_extract_from_csv.py`: `find --files-only --csv` + `extract --from-csv` dá as mesmas páginas do `extract` comum restrito a esses PDFs; lista com linhas não verificadas (PDF com senha do `sample_tree`): ignoradas, linha `ℹ ... não verificadas pelo find ignoradas` no resumo, código pelo resto da execução; lista só com o cabeçalho → código 1, nada criado; lista `--files-only` com um PDF trocado depois do `find` (sem o termo) → resumo e relatório "o termo não está mais no PDF", código 3.
 
 ### Implementation for User Story 4
 
-- [ ] T038 [US4] Em `src/spdf/search/list_plan.py`, as linhas de PDF inteiro e as ignoradas ([R9](research.md#r9-linha-de-só-arquivos-pagina-vazia)). Faz passar a parte do plano da T036.
-- [ ] T039 [US4] Em `src/spdf/search/list_pipeline.py` (e `worker.py`, se preciso), `ListedFile.whole` processado pelo `process_file` com a busca aproximada e o OCR da R9, e o caso sem o termo virando `UNCONFIRMED`/`NOT_IN_FILE` ([R9](research.md#r9-linha-de-só-arquivos-pagina-vazia)); em `src/spdf/report/console.py` e `src/spdf/report/csv_report.py`, a linha das ignoradas e a do PDF inteiro que não confere. Faz passar T036 e T037.
+- [X] T038 [US4] Em `src/spdf/search/list_plan.py`, as linhas de PDF inteiro e as ignoradas ([R9](research.md#r9-linha-de-só-arquivos-pagina-vazia)). Faz passar a parte do plano da T036.
+- [X] T039 [US4] Em `src/spdf/search/list_pipeline.py` (e `worker.py`, se preciso), `ListedFile.whole` processado pelo `process_file` com a busca aproximada e o OCR da R9, e o caso sem o termo virando `UNCONFIRMED`/`NOT_IN_FILE` ([R9](research.md#r9-linha-de-só-arquivos-pagina-vazia)); em `src/spdf/report/console.py` e `src/spdf/report/csv_report.py`, a linha das ignoradas e a do PDF inteiro que não confere. Faz passar T036 e T037.
 
 **Checkpoint**: todas as histórias funcionam.
 
@@ -227,15 +227,15 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T040 [P] Benchmark em `tests/benchmark/test_throughput.py`: lista de 1.000 páginas em PDFs de 500 páginas extraída em ≤ 1 min (SC-002), lendo só as páginas listadas.
-- [ ] T041 [P] Documentação:
+- [X] T040 [P] Benchmark em `tests/benchmark/test_throughput.py`: lista de 1.000 páginas em PDFs de 500 páginas extraída em ≤ 1 min (SC-002), lendo só as páginas listadas.
+- [X] T041 [P] Documentação:
   - `docs/CLI.md`: `--from-csv` na seção do `extract` (opções, regras, exemplo do ciclo `find` → revisar → `extract --from-csv`, como acrescentar uma linha à mão), coluna `modo` na seção do `find`, novas situações do `relatorio.csv`;
   - `specs/007-find/contracts/lista-csv.md`: coluna 8 `modo` ("desde 0.7.0");
   - `docs/ARQUITETURA.md`: §3 (o `discovery` também lê a lista), §6 (linha `extract --from-csv`), §9 (arquivos novos);
   - `README.md` e `docs/ROADMAP.md` (010 implementada).
-- [ ] T042 Versão `0.7.0` em `src/spdf/__init__.py` e entrada no `CHANGELOG.md` (Adicionado: `--from-csv`; Alterado: coluna `modo` na lista do `find`).
-- [ ] T043 Revisão dos Princípios I e III: buscar gravações (`open(`, `makedirs`, `mkdir`, `os.remove`, `check_write_target`) nos arquivos novos e alterados e confirmar que toda gravação passa pela trava com as pastas listadas, e que a lista só é aberta para leitura; registrar em `specs/010-extract-from-csv/checklists/validation.md`.
-- [ ] T044 Validação final em `specs/010-extract-from-csv/checklists/validation.md`: `pytest` inteiro, `lint-imports`, `compileall -W error` em `src`, `tests` e `scripts`, e os cenários L1 a L16 do [quickstart](quickstart.md), com o resultado de cada um.
+- [X] T042 Versão `0.7.0` em `src/spdf/__init__.py` e entrada no `CHANGELOG.md` (Adicionado: `--from-csv`; Alterado: coluna `modo` na lista do `find`).
+- [X] T043 Revisão dos Princípios I e III: buscar gravações (`open(`, `makedirs`, `mkdir`, `os.remove`, `check_write_target`) nos arquivos novos e alterados e confirmar que toda gravação passa pela trava com as pastas listadas, e que a lista só é aberta para leitura; registrar em `specs/010-extract-from-csv/checklists/validation.md`.
+- [X] T044 Validação final em `specs/010-extract-from-csv/checklists/validation.md`: `pytest` inteiro, `lint-imports`, `compileall -W error` em `src`, `tests` e `scripts`, e os cenários L1 a L16 do [quickstart](quickstart.md), com o resultado de cada um.
 
 ---
 

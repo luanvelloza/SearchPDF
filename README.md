@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.6.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.7.0-blue)
 
 ---
 
@@ -43,6 +43,7 @@ spdf extract -t "Maria José da Silva" -i "D:\RH" -o "C:\Processos\Caso-Maria"
 - **Uma pasta de resultado simples**, com nomes que se explicam sozinhos.
 - **`relatorio.csv`**, que abre direto no Excel e registra a origem de cada página e todo arquivo que não pôde ser verificado.
 - **Simulação** com `--dry-run`: mostra onde o termo aparece sem gravar nada.
+- **Revisar antes de extrair**: o `spdf find --csv` grava a lista de páginas; depois de apagar no Excel as que não interessam, o `spdf extract --from-csv` extrai só as que ficaram, reconferindo cada uma.
 - **Processamento paralelo**, usando todos os núcleos do processador.
 - **OneDrive:** arquivos que estão só na nuvem são baixados automaticamente, com aviso de volume. `--skip-cloud` pula esses arquivos.
 
@@ -154,6 +155,14 @@ spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv  # + lista em CS
 spdf f -t "maria jose" -i D:\RH --files-only                     # só os PDFs, mais rápido
 ```
 
+**Revisar a lista e extrair só o que ficou** (desde 0.7.0): apague no Excel as linhas que não são da pessoa, salve e rode:
+
+```powershell
+spdf extract --from-csv C:\Processos\lista.csv -o C:\Processos\Caso123
+```
+
+O termo, os PDFs e o modo da busca vêm da lista. Cada página é reconferida antes de extrair; as que não conferem mais (PDF alterado depois do `find`) e as linhas inválidas são puladas e aparecem no resumo, com o número da linha.
+
 Utilitários: `spdf check-ocr` (motores e uso do texto guardado) e `spdf clear-cache` (apaga o texto guardado, que contém dados pessoais).
 
 **Preferências guardadas.** Para não repetir as mesmas opções em toda busca, grave-as uma vez:
@@ -176,8 +185,8 @@ A referência completa, com todas as regras e exemplos, está em [docs/CLI.md](d
 |---|---|
 | `0` | Encontrou, e todos os arquivos foram verificados |
 | `1` | Não encontrou nada, e todos os arquivos foram verificados |
-| `2` | Erro de uso (opção inválida, pasta inexistente, saída dentro da entrada) |
-| `3` | Algum arquivo não pôde ser verificado (corrompido, com senha, falha no download, interrupção). Confira o resumo |
+| `2` | Erro de uso (opção inválida, pasta inexistente, saída dentro da entrada, lista ilegível ou com mais de um termo) |
+| `3` | Algum arquivo não pôde ser verificado (corrompido, com senha, falha no download, interrupção) ou, com `--from-csv`, alguma página ou linha da lista foi pulada. Confira o resumo |
 
 ## Desempenho
 
@@ -226,7 +235,7 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ✅ v0.5.0 |
 | 005: Instalação simplificada | ⏳ Planejada |
 | 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ✅ v0.6.0 |
-| 010: Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ⏳ Planejada |
+| 010: Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ v0.7.0 |
 
 Detalhes e próximas melhorias em [docs/ROADMAP.md](docs/ROADMAP.md).
 

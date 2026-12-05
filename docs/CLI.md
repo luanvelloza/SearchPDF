@@ -42,6 +42,7 @@ spdf <subcomando> [opções]
 
 ```
 spdf extract --target TERMO [--input PASTA] [--output PASTA] [OPÇÕES]
+spdf extract --from-csv LISTA [--output PASTA] [OPÇÕES]     # desde 0.7.0
 ```
 
 | Opção | Obrigatória | Padrão | Descrição | Etapa |
@@ -193,6 +194,74 @@ Sem `--ocr`, o resumo informa quantas páginas não tinham texto e sugere `--ocr
 | `-v, --verbose` | desligado | Mostra detalhes de cada arquivo processado | 001 |
 | `--log FILE` | nenhum | Salva o log completo num arquivo (não pode estar dentro da entrada) | 001 |
 
+### A partir de uma lista do `find` (`--from-csv`, desde 0.7.0)
+
+Para revisar antes de extrair: o `find --csv` grava a lista, você apaga no Excel as linhas que não interessam (ou acrescenta outras) e o `extract --from-csv` gera os PDFs **só com as páginas que ficaram**, sem varrer pastas. Ver [spec 010](../specs/010-extract-from-csv/spec.md).
+
+```powershell
+# 1. Buscar e gravar a lista
+spdf find -t "maria jose" -i D:\RH --ocr --fuzzy --csv C:\Processos\lista.csv
+# 2. Revisar no Excel: apagar as linhas que não são da pessoa e salvar
+# 3. Extrair só o que ficou
+spdf extract --from-csv C:\Processos\lista.csv -o C:\Processos\Caso123
+```
+
+| Opção | O que faz |
+|---|---|
+| `--from-csv ARQUIVO` | Lê a lista e extrai as páginas listadas. O termo, os PDFs e o modo da busca vêm da lista |
+
+**Opções:**
+- **Não combinam** com `--from-csv` (código 2): `-t`, `-i`, `-n`, `--include` e `--exclude`.
+- **Valem como no `extract`:** `-o`, `--per-page`, `--no-report`, `--dry-run`, `--skip-cloud`, OCR, busca aproximada e execução, com a mesma configuração (`spdf config`).
+- **Sem `-o`:** o resultado vai para a pasta atual, como no `extract`.
+
+**Reconferência:** antes de extrair, cada página listada é lida de novo e o termo é procurado nela, no modo da lista.
+- **Leitura:** só as páginas listadas são lidas; o resto do PDF não passa pelo OCR.
+- **OCR:** as linhas com `via_ocr=sim` passam pelo OCR mesmo sem `--ocr`. Se o motor não estiver pronto, o programa recusa antes de começar e sugere `--no-ocr`.
+- **Busca aproximada:** as linhas com `tipo=aproximado` aceitam a busca aproximada mesmo sem `--fuzzy`, com o limiar em vigor ou a `similaridade` da linha, o que for menor. Com `--fuzzy` (ou `fuzzy.enabled`), também as linhas `exato`.
+- **Opções que desligam:** `--no-ocr` e `--no-fuzzy` valem sobre a lista. As páginas que dependiam deles não conferem, e o motivo cita a opção.
+- **Página que não confere mais** (o PDF mudou depois do `find`): não é extraída, aparece no resumo com o motivo e a linha da lista, e o código é 3.
+
+**Modo da busca:** vem da coluna `modo` da lista (`tolerante`, `exato` ou `regex`).
+- **Lista sem a coluna** (gerada antes da 0.7.0): busca tolerante, ou `--exact`/`--regex` se digitados.
+- **Recusadas (código 2):** uma lista com mais de um modo, ou uma opção que contradiz a coluna.
+
+**Uma lista editada à mão:**
+- **Formato:** a lista regravada pelo Excel (Windows-1252, `;` ou `,`) é lida. As colunas são achadas pelo nome, em qualquer ordem; só `termo`, `arquivo` e `pagina` são obrigatórias.
+- **Linha acrescentada:** basta `termo`, `arquivo` (caminho completo, ou relativo à pasta da lista) e `pagina`. Sem `tipo`, conta como exata; sem `via_ocr`, segue a regra normal do OCR; sem `modo`, usa o modo das outras linhas.
+- **Linha inválida** (arquivo inexistente, página `abc` ou além do fim do PDF, `tipo` desconhecido...): é pulada e aparece no resumo e no `relatorio.csv` com o número da linha (o cabeçalho é a linha 1, como no Excel). O código é 3.
+- **Linha repetida:** a página entra uma vez; o resumo informa.
+- **Termo diferente:** uma lista com mais de um termo é recusada (código 2). Separe em listas diferentes.
+- **`pagina` vazia** (lista do `find --files-only`): o PDF inteiro é buscado, como no `extract`.
+- **`situacao` diferente de `ok`** (arquivo que o `find` não conseguiu verificar): a linha é ignorada e o resumo sugere rodar o `find` de novo.
+
+**Proteção:** a lista e as pastas de **todos os PDFs listados** são somente leitura. A saída e o `--log` não podem ficar dentro de nenhuma delas, e o `--log` não pode ser a própria lista:
+
+```
+✖ A pasta de saída (D:\RH\2025\Folha\saida) está dentro da pasta de um PDF da lista (D:\RH\2025\Folha).
+  As pastas dos PDFs de origem são somente leitura. Use --output para escolher outro destino.
+```
+
+**Resumo:**
+
+```
+ℹ Lista: C:\Processos\lista.csv · 14 linhas · modo tolerante (coluna modo)
+✔ 9 PDFs verificados · 12 páginas reconferidas (3 via OCR)
+✔ 10 páginas exatas em 7 PDFs (2 via OCR)
+⚠ 1 páginas aproximadas em 1 PDFs, revisar em aproximados\
+⚠ 1 páginas não conferem mais com a lista (não extraídas):
+    D:\RH\2025\04-Abril\ponto.pdf p. 2 — o termo não está mais na página (linha 6)
+⚠ 1 linhas inválidas puladas:
+    linha 9: D:\RH\2025\vt.pdf — página 999 não existe (o PDF tem 10 páginas)
+ℹ 2 linhas repetidas consideradas uma vez (linhas 11, 12)
+ℹ 1 linhas não verificadas pelo find ignoradas. Para conferir esses PDFs, rode o find de novo.
+→ Resultado em: C:\Processos\Caso123\spdf_maria-jose_2026-12-05_0930
+```
+
+**No `relatorio.csv`**, além das linhas de sempre, a coluna `situacao` traz:
+- `não confere com a lista: <motivo>`: uma página que não confere mais;
+- `linha N da lista inválida: <motivo>`: uma linha pulada.
+
 ---
 
 ## Regras fixas (não configuráveis)
@@ -220,8 +289,8 @@ Sem `--ocr`, o resumo informa quantas páginas não tinham texto e sugere `--ocr
 |---|---|
 | `0` | Encontrou pelo menos uma página e todos os arquivos foram verificados |
 | `1` | Não encontrou nada e todos os arquivos foram verificados |
-| `2` | Erro de uso: opção inválida, pasta inexistente, saída dentro da entrada, regex inválida |
-| `3` | Pelo menos um arquivo **não pôde ser verificado** (corrompido, com senha, falha no download do OneDrive, pulado com `--skip-cloud`, execução interrompida) ou o resultado de um arquivo **não pôde ser gravado**, com ou sem resultados. Confira o resumo |
+| `2` | Erro de uso: opção inválida, pasta inexistente, saída dentro da entrada, regex inválida. Com `--from-csv`: lista inexistente ou sem as colunas obrigatórias, mais de um termo ou modo, opção que contradiz a lista, motor de OCR indisponível para as linhas `via_ocr=sim` |
+| `3` | Pelo menos um arquivo **não pôde ser verificado** (corrompido, com senha, falha no download do OneDrive, pulado com `--skip-cloud`, execução interrompida) ou o resultado de um arquivo **não pôde ser gravado**, com ou sem resultados. Com `--from-csv`, também uma página que **não confere mais** com a lista ou uma linha **inválida**. Confira o resumo |
 
 O código `3` existe para que "não encontrei" nunca seja confundido com "não consegui olhar tudo".
 
@@ -326,11 +395,11 @@ Termo: maria jose da silva · D:\RH
 - **Saída redirecionada** (`> lista.txt`): sai sem cores.
 
 **A lista (`--csv`):**
-- **Colunas fixas:** `termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao`.
+- **Colunas fixas:** `termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo`. A coluna `modo` (`tolerante`, `exato` ou `regex`, desde 0.7.0) diz como a busca foi feita; o `extract --from-csv` reconfere as páginas nesse modo.
 - **Formato:** UTF-8 com `;`, para o Excel em português.
 - **Linhas:** uma por página encontrada, mais uma por arquivo não verificado (com o motivo).
 - **Com `--files-only`:** a coluna `pagina` fica vazia.
-- **Contrato estável:** o formato vai ser usado pela etapa 010 (`spdf extract --from-csv`), para extrair só as páginas que ficarem na lista depois de revisada. Ver o [contrato](../specs/007-find/contracts/lista-csv.md).
+- **Contrato estável:** é o formato lido pelo `spdf extract --from-csv` (desde 0.7.0), para extrair só as páginas que ficarem na lista depois de revisada. Ver o [contrato](../specs/007-find/contracts/lista-csv.md) e [A partir de uma lista do `find`](#a-partir-de-uma-lista-do-find---from-csv-desde-070).
 
 **Códigos de saída:** os mesmos do `extract`.
 

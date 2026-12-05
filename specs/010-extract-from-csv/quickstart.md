@@ -22,7 +22,7 @@ spdf find -t "maria jose da silva" -i .\RH10\busca-aproximada --fuzzy --csv .\li
 | # | Comando / ação | Esperado |
 |---|---|---|
 | L1 | Abrir `listas\lista.csv` | 8 colunas; a última é `modo` = `tolerante` em todas as linhas |
-| L2 | `spdf e --from-csv .\listas\lista.csv -o .\saida` e `spdf e -t "maria jose" -i .\RH10 -o .\saida` | As duas pastas `spdf_maria-jose_*` com os mesmos PDFs e as mesmas páginas (SC-001); código 3 nas duas (a massa tem PDFs com senha; na lista, as linhas não verificadas são ignoradas e informadas) |
+| L2 | `spdf e --from-csv .\listas\lista.csv -o .\saida` e `spdf e -t "maria jose" -i .\RH10 -o .\saida` | As duas pastas `spdf_maria-jose_*` com os mesmos PDFs e as mesmas páginas (SC-001); código 3 no `-t` (a massa tem PDFs com senha) e 0 na lista (as linhas não verificadas pelo `find` são ignoradas e informadas, sem mudar o código: data-model, R13) |
 | L3 | Apagar no Excel 2 linhas `ok` de `lista.csv`, salvar como "CSV (separado por vírgulas)" e repetir L2 com a lista | PDFs sem essas 2 páginas; acentos dos caminhos corretos (SC-004) |
 | L4 | `spdf e --from-csv .\listas\aprox.csv -o .\saida` | As aproximadas em `aproximados\`; "Souza" e "Josefa" fora |
 | L5 | Copiar `RH10` para `RH10b`, gerar a lista de `RH10b`, trocar um PDF listado por outro sem o nome, extrair | A página trocada não é extraída; resumo "não conferem mais"; linha no `relatorio.csv`; código 3 (SC-003) |
@@ -41,7 +41,7 @@ spdf find -t "maria jose da silva" -i .\RH10\busca-aproximada --fuzzy --csv .\li
 ## Desempenho (SC-002)
 
 ```powershell
-.venv\Scripts\python -m pytest tests\benchmark -k from_csv -s
+.venv\Scripts\python -m pytest tests\benchmark -m benchmark -k from_csv -s
 ```
 
 Esperado: lista de 1.000 páginas em PDFs de 500 páginas extraída em ≤ 1 min.

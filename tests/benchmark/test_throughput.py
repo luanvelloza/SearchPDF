@@ -184,3 +184,39 @@ def test_ocr_throughput_cache_and_memory(tmp_path: Path):
         print(f"\n{status.name}: 1ª passada {pages / first_s:.1f} páginas/s; 2ª (cache) {second_s:.2f} s "
               f"(total {first_s / second_s:.0f}×; parte de OCR {ocr_first / ocr_second:.0f}× — "
               f"SC-002: ≥ 10×); pico de memória {mem.peak / 2**30:.2f} GB (SC-004: < 8 GB)")
+
+
+@pytest.mark.benchmark
+def test_from_csv_list_of_1000_pages(tmp_path: Path):
+    """010 SC-002: a find list of 1,000 pages in PDFs of 500 pages is extracted in <= 1 min,
+    reading only the listed pages."""
+    from spdf.search import build_list_plan, read_list, run_extract_list
+
+    big = 500
+    base = make_text_pdf(
+        tmp_path / "RH" / "folha_000.pdf",
+        [maria(i) + ["linha extra de conteúdo " * 4] * 25 for i in range(1, big + 1)],
+    )
+    for i in range(1, 4):
+        shutil.copy(base, base.with_name(f"folha_{i:03d}.pdf"))
+    rows = ["termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo"]
+    for pdf in sorted((tmp_path / "RH").glob("*.pdf")):
+        rows += [f"maria jose;{pdf};{page};exato;100%;não;ok;tolerante"
+                 for page in range(1, big + 1, 2)]  # 250 pages of each PDF
+    lista = tmp_path / "lista.csv"
+    lista.write_text("\r\n".join([*rows, ""]), encoding="utf-8-sig")
+
+    t0 = time.perf_counter()
+    plan = build_list_plan(read_list(lista))
+    options = ExtractOptions(
+        target=plan.term, input_dir=tmp_path, output_dir=tmp_path / "saida",
+        started_at=datetime.now(), workers=os.cpu_count() or 1, verbosity=Verbosity.QUIET,
+        from_csv=lista, mode_source=plan.mode_source,
+    )
+    report = run_extract_list(options, plan)
+    elapsed = time.perf_counter() - t0
+
+    print(f"\nLista de 1.000 páginas (4 PDFs de {big} páginas): {elapsed:.1f} s")
+    assert report.pages_verified == 1000 and len(report.matches) == 1000
+    assert report.exit_code() == 0
+    assert elapsed <= 60

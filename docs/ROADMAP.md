@@ -15,10 +15,10 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 007 | Modo pesquisa (`spdf find`) | ✅ Implementada (v0.6.0) | [specs/007-find](../specs/007-find/spec.md) |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
-| 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ⏳ Planejada (**próxima depois da 007**) | — |
-| 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ⏳ Planejada (depois da 010) | — |
+| 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ Implementada (v0.7.0) | [specs/010-extract-from-csv](../specs/010-extract-from-csv/spec.md) |
+| 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ⏳ Planejada (**próxima**) | — |
 
-**Próximas, nesta ordem:** 010 (`extract --from-csv`) → 011 (`spdf ocr`). A 005 (instalação) fica para depois.
+**Próxima:** 011 (`spdf ocr`). A 005 (instalação) fica para depois.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -100,7 +100,7 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 **Entregue na 0.6.0** ([spec](../specs/007-find/spec.md)):
 - `spdf find` / `spdf f`: tabela com uma linha por página (arquivo e página), sem gerar PDFs; mesmas opções e configuração do `extract`.
 - Contagem ao vivo durante a busca; Ctrl+C mantém o que foi encontrado.
-- `--csv ARQUIVO`: lista estável para a 010, nunca sobrescreve (`lista (2).csv`).
+- `--csv ARQUIVO`: lista estável, lida pelo `extract --from-csv` (010), nunca sobrescreve (`lista (2).csv`).
 - `--files-only`: uma linha por PDF, parando na 1ª página encontrada.
 - Diferenças em relação ao texto original: **sem contagem de ocorrências** (decidido retirar).
 
@@ -128,6 +128,13 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 ---
 
 ## 010 — Extrair a partir da lista do `find` (`spdf extract --from-csv`)
+
+**Entregue na 0.7.0** ([spec](../specs/010-extract-from-csv/spec.md)):
+- `spdf extract --from-csv LISTA`: extrai só as páginas listadas, sem varrer pastas; termo, PDFs e modo vêm da lista. Mesmas regras de nomes, `aproximados\`, relatório e códigos do `extract`.
+- Reconferência de cada página no modo da lista, com OCR forçado nas `via_ocr=sim` e busca aproximada nas `aproximado`; página que não confere mais é pulada e avisada (código 3).
+- Lista editada à mão: Excel em português (Windows-1252, `;` ou `,`), colunas pelo nome, linhas inválidas puladas com o número da linha, repetidas uma vez, linha acrescentada só com `termo`, `arquivo` e `pagina`. Mais de um termo ou modo: recusado.
+- O `find --csv` ganhou a coluna `modo` (no fim, contrato mantido).
+- A trava da entrada protege a pasta de cada PDF listado; a lista é só lida.
 
 **Origem:** decidida em 2026-12-04, na conversa da 007. O `find` gera um CSV com uma linha por página encontrada. A ideia é poder **revisar a lista** (por exemplo, apagar no Excel as linhas de aproximados que não são a pessoa certa) e depois **extrair só essas páginas**, sem vasculhar as pastas de novo. Ficou para uma etapa própria para a 007 sair menor, mas a 007 já define o formato do CSV pensando nesta.
 

@@ -6,6 +6,24 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-05
+
+Funcionalidade 010, extrair a partir da lista do `find` ([spec](specs/010-extract-from-csv/spec.md)).
+
+### Added
+- `spdf extract --from-csv LISTA`: lê a lista do `spdf find --csv` (revisada no Excel ou feita à mão) e gera os PDFs **só com as páginas listadas**, sem varrer pastas.
+  - **Da lista vêm** o termo, os PDFs e o modo da busca; `-t`, `-i`, `-n`, `--include` e `--exclude` não combinam com a opção (código 2).
+  - **Mesmas regras do `extract`:** nomes, ` (2)`, `aproximados\`, `--per-page`, `--dry-run`, `relatorio.csv`, nunca sobrescrever e códigos de saída.
+  - **Reconferência:** cada página é lida de novo e conferida no modo da lista, com OCR forçado nas linhas `via_ocr=sim` e busca aproximada nas `aproximado` (limiar da linha ou o em vigor, o menor). Só as páginas listadas são lidas. Página que não confere mais é pulada e avisada, com o motivo e a linha (código 3).
+  - **Lista editada à mão:** lida também quando regravada pelo Excel em português (Windows-1252, `;` ou `,`); colunas achadas pelo nome; linhas inválidas puladas com o número da linha e o motivo (código 3); linhas repetidas consideradas uma vez; linha acrescentada só com `termo`, `arquivo` e `pagina`; `pagina` vazia (do `--files-only`) busca o PDF inteiro; linhas não verificadas pelo `find` ignoradas.
+  - **Recusadas (código 2):** lista com mais de um termo ou mais de um modo, opção `--exact`/`--regex` que contradiz a lista, lista sem as colunas obrigatórias, motor de OCR indisponível para as linhas `via_ocr=sim` (sugere `--no-ocr`).
+  - **Proteção:** a pasta de cada PDF listado é somente leitura (saída e `--log` fora delas); a lista só é lida, e `--log` não pode ser ela.
+  - **Resumo:** linha `ℹ Lista: ...` com o modo e de onde ele veio, "N páginas reconferidas" e os blocos das páginas que não conferem, das linhas inválidas, das repetidas e das ignoradas.
+
+### Changed
+- A lista do `find --csv` ganhou a coluna `modo` (`tolerante`, `exato` ou `regex`), no fim, como manda o contrato. Listas antigas, sem a coluna, continuam sendo lidas.
+- A trava da entrada aceita várias pastas protegidas; os usos de antes não mudam.
+
 ## [0.6.0] - 2026-12-05
 
 Funcionalidade 007, modo só pesquisa ([spec](specs/007-find/spec.md)).
@@ -136,7 +154,8 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
 
-[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.3.0...v0.4.0
