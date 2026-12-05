@@ -152,3 +152,20 @@ def test_csv_without_results_has_only_the_header(tmp_path):
 def test_summary_shows_the_list_path(tmp_path):
     lines = _summary(_report(csv_path=tmp_path / "lista (2).csv"))
     assert f"→ Lista gravada em: {tmp_path / 'lista (2).csv'}" in lines
+
+
+# -- US3 (T020) -------------------------------------------------------------------------
+def test_fuzzy_and_ocr_columns_and_highlight():
+    approx = (_pdf("c/ponto.pdf"), Match(3, "MARlA", True, MatchKind.APPROXIMATE, 86))
+    report = _report(fuzzy=True, matches=_report().matches + (approx,))
+    plain = _table(report)
+    assert "Tipo" in plain and "Similaridade" in plain and "OCR" in plain
+    row = next(x for x in plain.splitlines() if "ponto.pdf" in x)
+    assert "aproximado" in row and "86%" in row and "✓" in row
+    exact_row = next(x for x in plain.splitlines() if "A" in x and "folha.pdf" in x)
+    assert "exato" in exact_row and "100%" in exact_row and "✓" not in exact_row
+    colored = _table(report, terminal=True)
+    approx_line = next(x for x in colored.splitlines() if "ponto.pdf" in x)
+    assert "\x1b[33m" in approx_line  # yellow
+    lines = _summary(report)
+    assert "⚠ 1 páginas aproximadas em 1 PDFs, revisar" in lines

@@ -171,12 +171,12 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Testes
 
-- [ ] T020 [P] [US3] Em `tests/unit/report/test_find_report.py`:
+- [X] T020 [P] [US3] Em `tests/unit/report/test_find_report.py`:
   - com `RunReport.fuzzy`, as colunas Tipo e Similaridade, e as linhas aproximadas com estilo amarelo;
   - sem ele, as colunas não aparecem;
   - a coluna OCR só se algum `Match.via_ocr`;
   - no resumo com a busca aproximada, a linha de aproximadas termina em "revisar" (sem `aproximados\`).
-- [ ] T021 [P] [US3] Em `tests/integration/test_find.py`, com `fuzzy_tree` e `ocr_tree`:
+- [X] T021 [P] [US3] Em `tests/integration/test_find.py`, com `fuzzy_tree` e `ocr_tree`:
   - `--fuzzy` lista as aproximadas de `FUZZY_APPROX` com tipo e similaridade, sem "Souza" nem "Josefa";
   - com `fuzzy.enabled` gravado, a linha "ligada pela configuração" aparece e as aproximadas também;
   - `--no-fuzzy` as tira;
@@ -186,8 +186,8 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Implementação
 
-- [ ] T022 [US3] Em `src/spdf/report/console.py`, colunas condicionais e destaque da `find_table` e o texto "revisar" do `find_summary`. No `find_pipeline.py`, preencher `RunReport.fuzzy`, `fuzzy_from_config`, `ocr_from_config` e `fuzzy_skipped` como no `extract`, a partir de `FindOptions.fuzzy`, `FindOptions.fuzzy_source`, `FindOptions.ocr_source` e `FindOptions.fuzzy_skipped` (`data-model.md: FindOptions.fuzzy`, `FindOptions.fuzzy_source`, `FindOptions.ocr_source`, `FindOptions.fuzzy_skipped`). Faz passar T020.
-- [ ] T023 [US3] Em `src/spdf/cli/app.py`, garantir que o `find` monta `FindOptions.ocr`, `FindOptions.ocr_engine`, `FindOptions.ocr_engine_source`, `FindOptions.ocr_min_chars`, `FindOptions.ocr_dpi`, `FindOptions.ocr_force`, `FindOptions.use_cache`, `FindOptions.ocr_rotate`, `FindOptions.ocr_cache_limit`, `FindOptions.fuzzy_threshold` e `FindOptions.config_warnings` a partir do `effective_extract_settings`, como o `extract` (`data-model.md: FindOptions.ocr`, `FindOptions.fuzzy_threshold`, `FindOptions.config_warnings`), e chama o `validate_ocr` quando o OCR estiver ligado. Faz passar T021.
+- [X] T022 [US3] Em `src/spdf/report/console.py`, colunas condicionais e destaque da `find_table` e o texto "revisar" do `find_summary`. No `find_pipeline.py`, preencher `RunReport.fuzzy`, `fuzzy_from_config`, `ocr_from_config` e `fuzzy_skipped` como no `extract`, a partir de `FindOptions.fuzzy`, `FindOptions.fuzzy_source`, `FindOptions.ocr_source` e `FindOptions.fuzzy_skipped` (`data-model.md: FindOptions.fuzzy`, `FindOptions.fuzzy_source`, `FindOptions.ocr_source`, `FindOptions.fuzzy_skipped`). Faz passar T020.
+- [X] T023 [US3] Em `src/spdf/cli/app.py`, garantir que o `find` monta `FindOptions.ocr`, `FindOptions.ocr_engine`, `FindOptions.ocr_engine_source`, `FindOptions.ocr_min_chars`, `FindOptions.ocr_dpi`, `FindOptions.ocr_force`, `FindOptions.use_cache`, `FindOptions.ocr_rotate`, `FindOptions.ocr_cache_limit`, `FindOptions.fuzzy_threshold` e `FindOptions.config_warnings` a partir do `effective_extract_settings`, como o `extract` (`data-model.md: FindOptions.ocr`, `FindOptions.fuzzy_threshold`, `FindOptions.config_warnings`), e chama o `validate_ocr` quando o OCR estiver ligado. Faz passar T021.
 
 ---
 

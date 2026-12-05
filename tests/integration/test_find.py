@@ -139,3 +139,44 @@ def test_csv_after_interruption(clean_tree, monkeypatch, tmp_path):
     lines = _csv(report.csv_path)
     assert any(line.endswith(";ok") for line in lines)
     assert any(line.endswith("não verificado: execução interrompida") for line in lines)
+
+
+# -- US3 (T021) -------------------------------------------------------------------------
+def test_fuzzy_in_find(fuzzy_tree, run_spdf, write_config, tmp_path):
+    from tests.conftest import FUZZY_APPROX, FUZZY_TERM
+
+    def approx_pages(stdout):
+        return sum(1 for line in stdout.splitlines() if "aproximado" in line and "│" in line)
+
+    expected = sum(len(p) for p in FUZZY_APPROX.values())
+    r = run_spdf("find", "-t", FUZZY_TERM, "-i", str(fuzzy_tree.root), "--fuzzy")
+    assert r.code == 0, r.stdout + r.stderr
+    assert approx_pages(r.stdout) == expected
+    assert "outras.pdf" not in r.stdout  # Souza and Josefa are other people
+    write_config("[fuzzy]\nenabled = true\n[ocr]\ndpi = 5000\n")
+    log = tmp_path / "find.log"
+    r = run_spdf("find", "-t", FUZZY_TERM, "-i", str(fuzzy_tree.root), "--log", str(log))
+    assert "ligada pela configuração (fuzzy.enabled)" in r.stdout
+    assert approx_pages(r.stdout) == expected
+    assert "valor inválido para ocr.dpi" in r.stderr
+    assert "config-warning" in log.read_text(encoding="utf-8")
+    r = run_spdf("find", "-t", FUZZY_TERM, "-i", str(fuzzy_tree.root), "--no-fuzzy")
+    assert approx_pages(r.stdout) == 0
+
+
+def test_invalid_combinations_exit_2(clean_tree, run_spdf):
+    for extra in (["--fuzzy", "--exact"], ["--ocr", "--no-ocr"], ["--ocr-dpi", "400"]):
+        r = run_spdf("find", "-t", "x", "-i", str(clean_tree.root), *extra)
+        assert r.code == 2, extra
+
+
+def test_ocr_marks_scanned_pages(ocr_tree, run_spdf):
+    from tests.conftest import windows_ocr_ready
+
+    if not windows_ocr_ready():
+        import pytest
+        pytest.skip("OCR do Windows (pt-BR) indisponível")
+    r = run_spdf("find", "-t", "maria jose", "-i", str(ocr_tree.root), "--ocr",
+                 "--include", "*ponto*")
+    rows = [line for line in r.stdout.splitlines() if "ponto" in line and "│" in line]
+    assert rows and any("✓" in line for line in rows)
