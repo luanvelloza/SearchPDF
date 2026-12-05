@@ -42,7 +42,7 @@ Executados de ponta a ponta por script, com conferência automática de cada res
 
 ## Teste de aprovação com páginas reais (SC-006)
 
-⏳ **Pendente, a cargo do usuário**, no escritório, com o mesmo lote e gabarito do teste da 002:
+✅ **Aprovado pelo usuário em 2026-12-05**, com buscas em casos reais do escritório (avaliação manual do resultado, sem o script). O script abaixo continua disponível para medir os limiares e os possíveis falsos positivos com o mesmo lote e gabarito do teste da 002:
 
 ```powershell
 .venv\Scripts\python scripts\fuzzy_approval.py C:\aprovacao\pdfs C:\aprovacao\gabarito.csv

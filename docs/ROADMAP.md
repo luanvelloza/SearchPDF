@@ -8,7 +8,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 |---|---|---|---|
 | 001 | Extrair páginas por termo (MVP) | ✅ Implementada (v0.1.0; OneDrive validado manualmente, Q8) | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 002 | OCR plugável + cache | ✅ Implementada (v0.3.0) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
-| 003 | Busca aproximada | ✅ Implementada (v0.5.0; teste de aprovação real pendente) | [specs/003-fuzzy-search](../specs/003-fuzzy-search/spec.md) |
+| 003 | Busca aproximada | ✅ Implementada (v0.5.0; aprovada em casos reais) | [specs/003-fuzzy-search](../specs/003-fuzzy-search/spec.md) |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 005 | Instalação | ⏳ Planejada | — |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
@@ -61,7 +61,7 @@ Melhorias sem número ainda:
 - `--fuzzy`, `--no-fuzzy`, `--fuzzy-threshold` e as chaves `fuzzy.enabled` e `fuzzy.threshold`.
 - Exato antes de aproximado; cada palavra com no máximo 1 ou 2 letras diferentes; números sempre exatos; espaços e conectivos tolerados (100%, mas aproximados).
 - Subpasta `aproximados\`, colunas `tipo` e `similaridade` no fim do relatório e linha de revisão no resumo.
-- Teste de aprovação com páginas reais: `scripts/fuzzy_approval.py` (pendente, a cargo do usuário).
+- Aprovada pelo usuário em casos reais do escritório (avaliação manual, 2026-12-05); `scripts/fuzzy_approval.py` segue disponível para medir os limiares.
 
 **Escopo original:** `--fuzzy` tolera erros de digitação e de OCR em palavras com letras; números sempre exatos; tolera espaços quebrados pelo OCR. Resultados aproximados vão para `aproximados\` e aparecem no relatório com o trecho e a porcentagem.
 
