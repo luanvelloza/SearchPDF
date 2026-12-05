@@ -129,11 +129,14 @@ tests/
 ├── unit/discovery/test_listing.py
 ├── unit/search/test_list_plan.py
 ├── unit/search/test_worker_listed.py
+├── unit/shared/test_contracts_list.py
 ├── unit/shared/test_guard_many.py
+├── unit/extraction/test_listed_pages.py
 ├── unit/report/test_find_report.py         # + coluna modo
 ├── unit/report/test_report_list.py         # relatório e resumo com a lista
 ├── integration/test_extract_from_csv.py
 ├── integration/test_find.py                # cabeçalho com 8 colunas
+├── integration/test_interrupt.py           # + Ctrl+C com --from-csv
 └── benchmark/test_throughput.py            # + from_csv
 
 docs/CLI.md, docs/ARQUITETURA.md, README.md, CHANGELOG.md, docs/ROADMAP.md,
@@ -149,6 +152,10 @@ specs/007-find/contracts/lista-csv.md
   (R1, R13).
 - **Parar o OCR onde ninguém pediu:** a extração lê só as páginas pedidas (`iter_listed_pages`) e
   o OCR forçado é um parâmetro por página, sem mudar a regra do `extract` (R7).
+- **A trava é a das pastas listadas, do começo ao fim:** a CLI valida a saída e o log com
+  `InputGuard(*plan.folders)`, e o pipeline usa **a mesma** trava no `Exporter`, no preparo do
+  OCR e no log. Nunca `InputGuard(options.input_dir)`, que com `--from-csv` é só a pasta da lista
+  (R10, Princípio I).
 - **Caminho completo como `relative_path`:** os PDFs listados não têm pasta de entrada comum; usar
   o caminho completo mantém ordenação, ` (2)` e nomes sem mudança (R11).
 

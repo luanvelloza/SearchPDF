@@ -67,6 +67,7 @@ Mesmas 8 colunas. Linhas novas, depois das não verificadas:
 |---|---|---|---|---|---|---|---|
 | `D:\RH\04\ponto.pdf` | 30 | | | não confere com a lista: o termo não está mais na página | | | |
 | `D:\RH\05\vt.pdf` | 2 | | | não confere com a lista: página sem texto (escaneada?): use --ocr ou via_ocr=sim | | | |
+| `D:\RH\07\recibo.pdf` | | | | não confere com a lista: o termo não está mais no PDF | | | |
 | `D:\RH\06\folha.pdf` | abc | | | linha 7 da lista inválida: página "abc" não é um número | | | |
 
 Linhas repetidas e linhas não verificadas do `find` não entram no relatório (só no resumo).

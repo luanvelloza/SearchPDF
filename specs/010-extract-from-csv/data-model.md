@@ -84,7 +84,8 @@ cloud_only)` (R11), com a mesma detecção de OneDrive da varredura.
 
 ### `UnconfirmedReason`
 
-`NOT_FOUND`, `NO_TEXT`, `OCR_OFF`, `FUZZY_OFF`, com o texto em português da R8 (`label`).
+`NOT_FOUND`, `NO_TEXT`, `OCR_OFF`, `FUZZY_OFF`, `NOT_IN_FILE` (PDF inteiro sem o termo, R9),
+com o texto em português da R8 (`label`).
 
 ### `ListIssue`
 
@@ -119,7 +120,7 @@ Devolvido pelo worker em `FileResult.unconfirmed`.
 | Campo | Tipo | Padrão | Observação |
 |---|---|---|---|
 | `from_csv` | `Path \| None` | `None` | A lista; com ela, `input_dir` é a pasta da lista (só para mensagens) |
-| `mode_source` | `str` | `"cli"` | `list` \| `cli` \| `default`: de onde veio o modo (resumo) |
+| `mode_source` | `str` | `"default"` | `list` \| `cli` \| `default`: de onde veio o modo (resumo); só usado com `from_csv` |
 
 Os demais campos não mudam. `target` e `mode` vêm do `ListPlan`.
 
@@ -129,6 +130,7 @@ Os demais campos não mudam. `target` e `mode` vêm do `ListPlan`.
 |---|---|---|
 | `list_path` | `Path \| None` | A lista lida (`None` fora do `--from-csv`) |
 | `list_rows` | `int` | Linhas de dados lidas |
+| `list_mode` | `MatchMode \| None` | Modo da lista, para o resumo (`MatchMode.list_name`) |
 | `list_mode_source` | `str \| None` | `list` \| `cli` \| `default` |
 | `pages_requested` | `int` | Páginas pedidas (sem repetidas; PDFs inteiros contam as páginas lidas) |
 | `list_issues` | `tuple[ListIssue, ...]` | Ordenados por tipo, caminho e página |
@@ -161,6 +163,8 @@ linhas inválidas).
 lida ──► ignorada (situacao ≠ ok)                      → ListIssue IGNORED
      ──► inválida (R5)                                 → ListIssue INVALID
      ──► válida ──► repetida (mesmo arquivo + página)  → ListIssue DUPLICATE (a página entra 1 vez)
+               ├──► PDF inteiro ──► alguma página confere → Match → PDF gerado
+               │                   └─► nenhuma página        → ListIssue UNCONFIRMED (NOT_IN_FILE)
                └──► página pedida ──► confere          → Match → PDF gerado
                                   ├─► não confere      → ListIssue UNCONFIRMED
                                   ├─► além do fim      → ListIssue INVALID

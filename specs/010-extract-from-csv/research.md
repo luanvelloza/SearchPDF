@@ -109,7 +109,8 @@ produtor que é a mesma responsabilidade do `discovery` ("de onde vêm os PDFs")
    - Um valor e `--exact`/`--regex` digitado diferente dele → código 2 ("a lista foi gerada no
      modo X; --regex contradiz").
    - Nenhum valor → o digitado (`--exact`/`--regex`), senão tolerante.
-   - O resumo mostra `ℹ Modo da lista: regex (coluna modo)` / `(opção --regex)` / `(padrão)`.
+   - O resumo mostra o modo e a origem na linha da lista:
+     `ℹ Lista: … · modo regex (coluna modo)` / `(opção --regex)` / `(padrão)`.
 2. **Termo:** todos os termos das linhas `ok` válidas devem ser iguais **no modo da lista**:
    tolerante → comparados normalizados (`normalize`); exato e regex → comparados como texto.
    Diferentes → código 2, com cada termo e a quantidade de linhas (decisão de 2026-12-05).
@@ -172,6 +173,7 @@ fuzzy_threshold)` no `search/worker.py`. Para cada página pedida:
 | `NO_TEXT` | página sem texto e sem OCR | "página sem texto (escaneada?): use --ocr ou via_ocr=sim" |
 | `OCR_OFF` | `via_ocr=sim` e `--no-ocr` | "lida por OCR na lista; o OCR foi desligado com --no-ocr" |
 | `FUZZY_OFF` | `tipo=aproximado` e `--no-fuzzy` | "aproximada na lista; a busca aproximada foi desligada com --no-fuzzy" |
+| `NOT_IN_FILE` | linha de PDF inteiro (R9) e nenhuma página do PDF tem o termo | "o termo não está mais no PDF" |
 | `OCR_FAILED` | o OCR da página falhou | segue como hoje: página com falha no OCR (não verificada) |
 
 ## R9. Linha de "só arquivos" (`pagina` vazia)
@@ -182,6 +184,11 @@ normal de OCR), com a busca aproximada ligada se a opção/configuração ligar 
 tiver `via_ocr=sim` (regra normal do mínimo de caracteres, não OCR em todas as páginas). Se o
 mesmo PDF também tiver linhas com página, a linha de "só arquivos" cobre tudo; as linhas com
 página contam como repetidas.
+
+**Sem o termo no PDF inteiro:** se o PDF foi lido sem falha e nenhuma página tem o termo, a linha
+vira um `ListIssue` `UNCONFIRMED` com a página vazia e o motivo `NOT_IN_FILE` (código 3), como uma
+página que não confere (FR-008, FR-016). Assim, um PDF trocado depois do `find --files-only` não
+some em silêncio.
 
 **Justificativa:** a lista do `--files-only` diz "este PDF tem o termo"; extrair "as páginas desse
 PDF que têm o termo" é a leitura natural e usa o código que já existe.
@@ -234,8 +241,9 @@ porque o `report` (que grava) e o `search` (que lê) não se importam.
 
 **Decisão:**
 - **`RunReport`** ganha: `list_path`, `list_rows` (linhas de dados), `list_mode` e
-  `list_mode_source`, `pages_requested`, `pages_confirmed`, `list_issues` (inválidas, repetidas,
-  ignoradas, não conferem).
+  `list_mode_source`, `pages_requested` e `list_issues` (inválidas, repetidas, ignoradas, não
+  conferem). As páginas reconferidas saem de `pages_verified` (o worker conta só as páginas
+  lidas).
 - **`exit_code()`**: 3 também quando houver linha inválida ou página que não confere. Repetidas e
   não verificadas do `find` são informativas (não mudam o código).
 - **`relatorio.csv`**: mesmas 8 colunas. Novas linhas, depois das não verificadas:

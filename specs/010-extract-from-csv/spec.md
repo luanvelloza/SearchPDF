@@ -44,6 +44,16 @@
   um; nada é extraído. Pular só as linhas diferentes foi descartado, porque as páginas da outra
   pessoa ficariam esquecidas num aviso do resumo (FR-011).
 
+### Session 2026-12-05 (`/speckit-plan` e `/speckit-analyze`)
+
+- Q: E se o usuário digitar `--no-ocr` ou `--no-fuzzy` com uma lista que tem páginas lidas por OCR
+  ou aproximadas? → A: A opção digitada vence a lista (regra geral do projeto). Essas páginas são
+  reconferidas sem OCR ou sem busca aproximada e, se não conferirem, o motivo cita a opção.
+- Q: E se a lista pedir OCR (`via_ocr=sim`) e o motor não estiver pronto? → A: Recusar antes de
+  começar (código 2), sugerindo `--no-ocr`.
+- Q: E uma linha de "PDF inteiro" (`--files-only`) cujo PDF não tem mais o termo? → A: É uma
+  página que não confere, para o arquivo inteiro: aparece no resumo e no relatório, código 3.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Extrair só as páginas que ficaram na lista revisada (Priority: P1)
@@ -99,7 +109,7 @@ extração pula as páginas dele, avisa no resumo e no relatório, e termina com
    todas são extraídas e o resumo diz que todas foram reconferidas.
 2. **Given** um PDF listado que foi substituído e cuja página 4 não tem mais o termo, **When** o
    usuário extrai, **Then** a página 4 não é extraída, o resumo mostra
-   "1 página não confere mais com a lista" com o arquivo e a página, o `relatorio.csv` tem uma
+   "1 páginas não conferem mais com a lista (não extraídas)" com o arquivo e a página, o `relatorio.csv` tem uma
    linha com a situação correspondente, e o código de saída é 3.
 3. **Given** uma página que veio do OCR (`via_ocr=sim`), **When** o usuário extrai, **Then** a
    reconferência usa o OCR nessa página (aproveitando o texto guardado no cache, quando houver),
@@ -237,7 +247,8 @@ busca o termo em todas as páginas desses 2 PDFs (e só neles) e extrai as encon
 - **FR-004**: Os códigos de saída DEVEM ser os do `extract`: 0 (todas as páginas pedidas foram
   extraídas), 1 (a lista não tinha nenhuma página para extrair), 2 (erro de uso: lista inexistente,
   colunas obrigatórias faltando, termos diferentes, opção incompatível, saída dentro de uma pasta
-  de origem, modos diferentes na lista, opção de modo que contradiz a lista), 3 (alguma linha inválida, página que não confere mais, arquivo não verificado,
+  de origem, modos diferentes na lista, opção de modo que contradiz a lista, lista que pede OCR
+  com o motor indisponível), 3 (alguma linha inválida, página que não confere mais, arquivo não verificado,
   falha de gravação ou execução interrompida).
 
 **Leitura da lista**
@@ -259,6 +270,8 @@ busca o termo em todas as páginas desses 2 PDFs (e só neles) e extrai as encon
   `ok`. Linhas totalmente em branco são ignoradas sem aviso.
 - **FR-008**: Uma linha com `pagina` vazia e `situacao=ok` (lista do `find --files-only`) DEVE
   fazer o termo ser buscado em todas as páginas daquele PDF, com as mesmas regras do `extract`.
+  Se o PDF não tiver mais o termo, ele é tratado como página que não confere (FR-016), para o
+  arquivo inteiro.
 - **FR-009**: Linhas inválidas DEVEM ser puladas, sem interromper as demais, e aparecer no resumo
   e no `relatorio.csv` com o número da linha na lista e o motivo: arquivo não encontrado, página
   que não é um número inteiro positivo, página além do fim do PDF, termo vazio.
@@ -284,10 +297,13 @@ busca o termo em todas as páginas desses 2 PDFs (e só neles) e extrai as encon
   As mensagens dizem o que foi encontrado e como resolver.
 - **FR-013**: Uma página com `via_ocr=sim` DEVE ser reconferida com OCR (usando o texto guardado
   no cache quando valer), mesmo sem `--ocr`; as demais seguem a regra de OCR do `extract`
-  (opção ou configuração).
+  (opção ou configuração). Com `--no-ocr` digitado, nenhuma página passa pelo OCR, e as
+  `via_ocr=sim` que não conferirem têm o motivo "o OCR foi desligado com --no-ocr".
 - **FR-014**: Uma página com `tipo=aproximado` DEVE ser reconferida também com a busca
   aproximada, mesmo sem `--fuzzy`. Ela confere se a página ainda tiver o termo com similaridade
-  igual ou maior que o limiar em vigor ou que a registrada na lista, o que for menor.
+  igual ou maior que o limiar em vigor ou que a registrada na lista, o que for menor. Com
+  `--no-fuzzy` digitado, não há busca aproximada, e as aproximadas que não conferirem têm o motivo
+  "a busca aproximada foi desligada com --no-fuzzy".
 - **FR-015**: O tipo, o trecho e a similaridade do resultado (pasta principal ou `aproximados\`,
   colunas do relatório) DEVEM vir da reconferência, e não da lista.
 - **FR-016**: Uma página que não confere mais NÃO DEVE ser extraída. O resumo e o
