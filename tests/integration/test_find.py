@@ -104,12 +104,24 @@ def test_csv_is_written_and_never_overwritten(clean_tree, run_spdf, tmp_path):
     assert r.code == 0, r.stdout + r.stderr
     assert f"→ Lista gravada em: {target}" in r.stdout
     first = _csv(target)
-    assert first[0] == "termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao"
-    assert len(first) == 4 and all(line.endswith(";ok") for line in first[1:])
+    assert first[0] == "termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo"
+    assert len(first) == 4 and all(line.endswith(";ok;tolerante") for line in first[1:])
     r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--csv", str(target))
     second = target.with_name("lista (2).csv")
     assert f"→ Lista gravada em: {second}" in r.stdout and second.exists()
     assert _csv(target) == first
+
+
+def test_csv_mode_column_with_exact_and_regex(clean_tree, run_spdf, tmp_path):
+    """010 research R12: the list says how the search was made."""
+    for flag, name, term in (("--exact", "exato", "MARIA JOS"),
+                             ("--regex", "regex", r"MARIA\s+JOS")):
+        target = tmp_path / f"{name}.csv"
+        r = run_spdf("find", "-t", term, "-i", str(clean_tree.root), flag, "--csv", str(target))
+        assert r.code == 0, r.stdout + r.stderr
+        lines = _csv(target)
+        assert lines[0].endswith(";modo") and len(lines) == 4
+        assert all(x.endswith(f";{name}") for x in lines[1:])
 
 
 def test_csv_inside_input_or_equal_to_log_is_refused(clean_tree, run_spdf, tmp_path):
@@ -137,8 +149,8 @@ def test_csv_after_interruption(clean_tree, monkeypatch, tmp_path):
     report = run_find(FindOptions(target="maria jose", input_dir=clean_tree.root, workers=1,
                                   verbosity=Verbosity.QUIET, csv_path=tmp_path / "l.csv"))
     lines = _csv(report.csv_path)
-    assert any(line.endswith(";ok") for line in lines)
-    assert any(line.endswith("não verificado: execução interrompida") for line in lines)
+    assert any(line.endswith(";ok;tolerante") for line in lines)
+    assert any(line.endswith("não verificado: execução interrompida;tolerante") for line in lines)
 
 
 

@@ -79,10 +79,12 @@ class OcrContext:
             return True
         return self.settings.force and image_coverage(page) >= FORCE_COVERAGE
 
-    def page_texts(self, page: pdfium.PdfPage, page_number: int, layer_text: str) -> list[PageText]:
-        """The layer text, plus the OCR text when the page needs it."""
+    def page_texts(self, page: pdfium.PdfPage, page_number: int, layer_text: str,
+                   always: bool = False) -> list[PageText]:
+        """The layer text, plus the OCR text when the page needs it (or ``always``: a page a
+        find list says was read by OCR, 010 research R7)."""
         texts = [PageText(page_number, layer_text, TextSource.LAYER)]
-        if not self.needs_ocr(page, layer_text):
+        if not always and not self.needs_ocr(page, layer_text):
             return texts
         self.pages_ocr += 1
         text = self._cached(page_number)

@@ -7,6 +7,7 @@ This module must not import anything else from the project.
 from __future__ import annotations
 
 import enum
+import unicodedata
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path, PurePath
@@ -18,6 +19,30 @@ class MatchMode(enum.Enum):
     NORMALIZED = "normalized"
     EXACT = "exact"
     REGEX = "regex"
+
+    @property
+    def list_name(self) -> str:
+        """Value of the ``modo`` column of the find list (010 research R12)."""
+        return _LIST_NAMES[self]
+
+    @classmethod
+    def from_list_name(cls, text: str) -> MatchMode | None:
+        """The mode named in a ``modo`` cell (case, accents and surrounding spaces ignored)."""
+        key = fold(text)
+        for mode, name in _LIST_NAMES.items():
+            if name == key:
+                return mode
+        return None
+
+
+_LIST_NAMES = {MatchMode.NORMALIZED: "tolerante", MatchMode.EXACT: "exato",
+               MatchMode.REGEX: "regex"}
+
+
+def fold(text: str) -> str:
+    """Lower case, no accents, no surrounding spaces: how list headers and values are compared."""
+    decomposed = unicodedata.normalize("NFKD", text.strip().casefold())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 class MatchKind(enum.Enum):
@@ -61,6 +86,29 @@ class FailureReason(enum.Enum):
         return self.value
 
 
+class ListIssueKind(enum.Enum):
+    """A problem with a row of the find list (010). INVALID and UNCONFIRMED give exit code 3."""
+
+    INVALID = "inválida"
+    UNCONFIRMED = "não confere"
+    DUPLICATE = "repetida"
+    IGNORED = "ignorada"
+
+
+class UnconfirmedReason(enum.Enum):
+    """Why a listed page (or whole PDF) no longer matches (010 research R8, R9)."""
+
+    NOT_FOUND = "o termo não está mais na página"
+    NO_TEXT = "página sem texto (escaneada?): use --ocr ou via_ocr=sim"
+    OCR_OFF = "lida por OCR na lista; o OCR foi desligado com --no-ocr"
+    FUZZY_OFF = "aproximada na lista; a busca aproximada foi desligada com --no-fuzzy"
+    NOT_IN_FILE = "o termo não está mais no PDF"
+
+    @property
+    def label(self) -> str:
+        return self.value
+
+
 @dataclass(frozen=True, slots=True)
 class ExtractOptions:
     """Validated configuration of one ``spdf extract`` run."""
@@ -98,6 +146,11 @@ class ExtractOptions:
     fuzzy_threshold: int = 85  # 0-100, only used with fuzzy
     fuzzy_source: str | None = None  # "cli" (--fuzzy) or "config" (fuzzy.enabled) when fuzzy
     fuzzy_skipped: str | None = None  # "exact" | "regex": config fuzzy turned off by the option
+    # Feature 010 (extract --from-csv). All defaults keep the 0.6.0 behavior.
+    from_csv: Path | None = None  # the list read; input_dir is then the list's folder (messages)
+    mode_source: str = "default"  # list | cli | default: where the mode came from (from_csv only)
+    no_ocr: bool = False  # --no-ocr typed: wins over via_ocr=sim rows of the list (010 R8)
+    no_fuzzy: bool = False  # --no-fuzzy typed: wins over tipo=aproximado rows of the list
 
 
 @dataclass(frozen=True, slots=True)
@@ -187,6 +240,50 @@ class FileFailure:
 
 
 @dataclass(frozen=True, slots=True)
+class ListedPage:
+    """A page asked for by the find list (010 data-model); merged when listed more than once."""
+
+    page_number: int
+    lines: tuple[int, ...]
+    approximate: bool = False  # some row said tipo=aproximado
+    min_similarity: int | None = None  # lowest valid similaridade of those rows
+    via_ocr: bool = False  # some row said via_ocr=sim: OCR this page whatever the layer
+
+
+@dataclass(frozen=True, slots=True)
+class ListedFile:
+    """One PDF of the find list: the pages asked for, or the whole PDF (--files-only rows)."""
+
+    file: PdfFile
+    pages: tuple[ListedPage, ...] = ()
+    whole: bool = False
+    whole_lines: tuple[int, ...] = ()
+    whole_approximate: bool = False
+    whole_via_ocr: bool = False
+    whole_min_similarity: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ListIssue:
+    """A row of the list that was skipped, merged, ignored or no longer matches."""
+
+    kind: ListIssueKind
+    lines: tuple[int, ...]
+    file: str  # as typed (INVALID) or the full path
+    page: str  # as typed (INVALID), the number, or "" for a whole PDF
+    detail: str  # reason in Portuguese
+
+
+@dataclass(frozen=True, slots=True)
+class UnconfirmedPage:
+    """A listed page that was read but no longer matches (returned by the worker)."""
+
+    page_number: int
+    lines: tuple[int, ...]
+    reason: UnconfirmedReason
+
+
+@dataclass(frozen=True, slots=True)
 class FileResult:
     """What a worker returns for one PdfFile."""
 
@@ -198,6 +295,9 @@ class FileResult:
     pages_ocr: int = 0
     pages_ocr_cached: int = 0
     ocr_failures: tuple[OcrPageFailure, ...] = ()
+    # extract --from-csv (010): pages_total counts the pages read
+    unconfirmed: tuple[UnconfirmedPage, ...] = ()
+    out_of_range: tuple[tuple[ListedPage, int], ...] = ()  # (page asked for, pages in the PDF)
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,10 +337,20 @@ class RunReport:
     files_only: bool = False  # find --files-only (007): the summary counts PDFs
     csv_path: Path | None = None  # find --csv: the path really written (with " (2)" if needed)
     csv_error: str | None = None  # find --csv: why the list could not be written
+    # extract --from-csv (010)
+    list_path: Path | None = None
+    list_rows: int = 0  # data rows of the list
+    list_mode: MatchMode | None = None
+    list_mode_source: str | None = None  # list | cli | default
+    pages_requested: int = 0
+    list_issues: tuple[ListIssue, ...] = ()
 
     def exit_code(self) -> int:
         """Exit code per FR-029 (usage errors, code 2, are handled by the CLI)."""
         if self.failures or self.ocr_failures or self.interrupted or self.csv_error:
+            return 3
+        if any(i.kind in (ListIssueKind.INVALID, ListIssueKind.UNCONFIRMED)
+               for i in self.list_issues):
             return 3
         if self.matches:
             return 0

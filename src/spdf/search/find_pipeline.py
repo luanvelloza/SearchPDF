@@ -115,7 +115,7 @@ def _write_list(report: RunReport, options: FindOptions, guard: InputGuard) -> R
                 continue  # a folder with that name: take the next name
             try:
                 write_find_csv(report, candidate, options.target, options.files_only,
-                               options.input_dir)
+                               options.input_dir, options.mode)
             except FileExistsError:
                 continue
             log.info("list %s rows=%d", candidate, len(report.matches))

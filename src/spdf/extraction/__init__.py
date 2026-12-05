@@ -11,7 +11,12 @@ from spdf.extraction.ocr import (
 from spdf.extraction.ocr.context import OcrContext, OcrSettings
 from spdf.extraction.ocr.orientation import MODES as ROTATE_MODES
 from spdf.extraction.ocr.orientation import OrientationChooser
-from spdf.extraction.pdf_text import classify_failure, iter_page_groups, iter_page_texts
+from spdf.extraction.pdf_text import (
+    classify_failure,
+    iter_listed_pages,
+    iter_page_groups,
+    iter_page_texts,
+)
 
 __all__ = [
     "ROTATE_MODES",
@@ -24,6 +29,7 @@ __all__ = [
     "discover_engines",
     "engine_statuses",
     "installed_engine_names",
+    "iter_listed_pages",
     "iter_page_groups",
     "iter_page_texts",
     "load_engine",

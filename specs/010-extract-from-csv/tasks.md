@@ -32,12 +32,12 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 **⚠️ CRITICAL**: Nenhuma história começa antes desta fase. Contratos, trava com várias pastas, coluna `modo` no `find`, leitor da lista e leitor de páginas pedidas. O `extract` e o `find` comuns não mudam de comportamento (só a coluna nova da lista).
 
-- [ ] T001 [P] Testes dos contratos em `tests/unit/shared/test_contracts_list.py`:
+- [X] T001 [P] Testes dos contratos em `tests/unit/shared/test_contracts_list.py`:
   - `MatchMode.list_name` e `MatchMode.from_list_name` (ida e volta; `Tolerante`, ` REGEX ` aceitos; valor desconhecido → `None`) — `data-model.md: MatchMode`;
   - `RunReport.exit_code()` dá 3 com um `ListIssue` `INVALID` ou `UNCONFIRMED`, e não muda com `DUPLICATE` ou `IGNORED` — `data-model.md: ListIssueKind`, `RunReport.list_issues`;
   - `ExtractOptions` sem `from_csv` mantém os padrões da 0.6.0; `FindOptions` continua com os mesmos campos em comum (teste existente);
   - `ListedPage`, `ListedFile`, `ListIssue` e `UnconfirmedPage` são imutáveis e serializáveis (`pickle`).
-- [ ] T002 Implementar em `src/spdf/shared/contracts.py` e exportar em `src/spdf/shared/__init__.py`:
+- [X] T002 Implementar em `src/spdf/shared/contracts.py` e exportar em `src/spdf/shared/__init__.py`:
   - `MatchMode.list_name` / `from_list_name` (`data-model.md: MatchMode.list_name`, `MatchMode.from_list_name`; [R12](research.md#r12-coluna-modo-na-lista-do-find));
   - `ListedPage` (`data-model.md: ListedPage.page_number`, `ListedPage.lines`, `ListedPage.approximate`, `ListedPage.min_similarity`, `ListedPage.via_ocr`);
   - `ListedFile` (`data-model.md: ListedFile.file`, `ListedFile.pages`, `ListedFile.whole`, `ListedFile.whole_lines`, `ListedFile.whole_approximate`, `ListedFile.whole_via_ocr`, `ListedFile.whole_min_similarity`);
@@ -47,28 +47,28 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
   - `RunReport.list_path`, `list_rows`, `list_mode`, `list_mode_source`, `pages_requested`, `list_issues` (`data-model.md: RunReport.list_path`, `RunReport.list_rows`, `RunReport.list_mode`, `RunReport.list_mode_source`, `RunReport.pages_requested`, `RunReport.list_issues`) e a regra nova do `exit_code()`.
 
   Faz passar T001; suíte inteira verde.
-- [ ] T003 [P] Testes em `tests/unit/shared/test_guard_many.py` ([R10](research.md#r10-a-trava-da-entrada-com-várias-pastas)):
+- [X] T003 [P] Testes em `tests/unit/shared/test_guard_many.py` ([R10](research.md#r10-a-trava-da-entrada-com-várias-pastas)):
   - `InputGuard(a, b)` recusa saída, arquivo e gravação dentro de `a` **ou** de `b`, aceita fora das duas, inclusive em outra unidade;
   - pastas repetidas ou uma dentro da outra são reduzidas;
   - com várias pastas, a mensagem nomeia a pasta atingida ("dentro da pasta de um PDF da lista");
   - `InputGuard(entrada)` continua com as mensagens de hoje (testes existentes inalterados).
-- [ ] T004 Em `src/spdf/shared/guard.py`, o `InputGuard` aceita várias pastas protegidas (`InputGuard(*pastas, from_list=False)` ou equivalente), mantendo `input_dir` (a primeira) para os usos atuais. Faz passar T003.
-- [ ] T005 [P] Testes da coluna `modo` na lista do `find`:
+- [X] T004 Em `src/spdf/shared/guard.py`, o `InputGuard` aceita várias pastas protegidas (`InputGuard(*pastas, from_list=False)` ou equivalente), mantendo `input_dir` (a primeira) para os usos atuais. Faz passar T003.
+- [X] T005 [P] Testes da coluna `modo` na lista do `find`:
   - em `tests/unit/report/test_find_report.py`: cabeçalho com 8 colunas terminando em `modo`; `tolerante`/`exato`/`regex` conforme o modo; o valor também nas linhas não verificadas e no `--files-only`;
   - em `tests/integration/test_find.py`: atualizar as asserções de cabeçalho para 8 colunas e conferir `modo` com `--exact` e `--regex`.
-- [ ] T006 Em `src/spdf/report/find_csv.py`, acrescentar `modo` ao fim de `FIND_COLUMNS` e o valor em todas as linhas, a partir do modo da busca (`MatchMode.list_name`); o `write_find_csv` recebe o modo (ajustar a chamada em `src/spdf/search/find_pipeline.py`). Faz passar T005.
-- [ ] T007 [P] Testes do leitor em `tests/unit/discovery/test_listing.py` (caso básico; as tolerâncias do Excel ficam na US3):
+- [X] T006 Em `src/spdf/report/find_csv.py`, acrescentar `modo` ao fim de `FIND_COLUMNS` e o valor em todas as linhas, a partir do modo da busca (`MatchMode.list_name`); o `write_find_csv` recebe o modo (ajustar a chamada em `src/spdf/search/find_pipeline.py`). Faz passar T005.
+- [X] T007 [P] Testes do leitor em `tests/unit/discovery/test_listing.py` (caso básico; as tolerâncias do Excel ficam na US3):
   - lista gravada pelo `find` (UTF-8 com BOM, `;`, `\r\n`): `ListTable` com as colunas e as linhas na ordem, cada uma com o número da linha do arquivo (cabeçalho = 1) — `data-model.md: ListRow.line`, `ListTable.encoding`, `ListTable.delimiter`;
   - colunas opcionais ausentes viram `None` em cada `ListRow` — `data-model.md: ListRow.tipo`;
   - arquivo inexistente, vazio ou sem `termo`/`arquivo`/`pagina` → `ListFormatError` com as colunas que faltam e as encontradas;
   - `stat_listed`: arquivo existente → `PdfFile` com `relative_path` igual ao caminho completo ([R11](research.md#r11-caminhos-dos-pdfs-listados-no-relatório-e-no-resumo)); inexistente ou pasta → `None`; só na nuvem detectado pelos atributos (mesma função de `cloud.py`).
-- [ ] T008 Criar `src/spdf/discovery/listing.py` com `ListRow` (`data-model.md: ListRow.line`, `ListRow.termo`, `ListRow.arquivo`, `ListRow.pagina`, `ListRow.tipo`, `ListRow.similaridade`, `ListRow.via_ocr`, `ListRow.situacao`, `ListRow.modo`), `ListTable` (`data-model.md: ListTable.path`, `ListTable.encoding`, `ListTable.delimiter`, `ListTable.columns`, `ListTable.rows`), `ListFormatError`, `read_list(path)` e `stat_listed(path)` ([R2](research.md#r2-onde-a-lista-é-lida-produtor-no-discovery-regras-no-search), [R4](research.md#r4-cabeçalho-e-colunas)); exportar em `src/spdf/discovery/__init__.py`. Abrir a lista só para leitura e com `to_extended`. Faz passar T007; `lint-imports` verde (o `discovery` não importa o `matching`).
-- [ ] T009 [P] Testes em `tests/unit/extraction/test_listed_pages.py` ([R7](research.md#r7-ler-só-as-páginas-pedidas)):
+- [X] T008 Criar `src/spdf/discovery/listing.py` com `ListRow` (`data-model.md: ListRow.line`, `ListRow.termo`, `ListRow.arquivo`, `ListRow.pagina`, `ListRow.tipo`, `ListRow.similaridade`, `ListRow.via_ocr`, `ListRow.situacao`, `ListRow.modo`), `ListTable` (`data-model.md: ListTable.path`, `ListTable.encoding`, `ListTable.delimiter`, `ListTable.columns`, `ListTable.rows`), `ListFormatError`, `read_list(path)` e `stat_listed(path)` ([R2](research.md#r2-onde-a-lista-é-lida-produtor-no-discovery-regras-no-search), [R4](research.md#r4-cabeçalho-e-colunas)); exportar em `src/spdf/discovery/__init__.py`. Abrir a lista só para leitura e com `to_extended`. Faz passar T007; `lint-imports` verde (o `discovery` não importa o `matching`).
+- [X] T009 [P] Testes em `tests/unit/extraction/test_listed_pages.py` ([R7](research.md#r7-ler-só-as-páginas-pedidas)):
   - `iter_listed_pages(pdf, pages=[2, 5])` informa o total de páginas e entrega só os grupos das páginas 2 e 5, em ordem; páginas além do fim não são entregues (o total permite ao chamador apontá-las);
   - com o motor de OCR falso e OCR ligado: o OCR só é chamado nas páginas pedidas que precisam dele; com `ocr_pages={5}`, a página 5 passa pelo OCR mesmo com texto suficiente; sem OCR ligado e com `ocr_pages={5}`, só a 5 passa pelo OCR;
   - `OcrContext.page_texts(..., always=True)` ignora o `needs_ocr` e continua usando o cache;
   - o PDF é fechado ao fim e se o gerador for fechado antes.
-- [ ] T010 Em `src/spdf/extraction/ocr/context.py`, `page_texts(page, page_number, layer_text, always=False)`. Em `src/spdf/extraction/pdf_text.py`, criar `iter_listed_pages(pdf_file, pages, ocr, ocr_pages)`; exportar em `src/spdf/extraction/__init__.py`. O `iter_page_groups` não muda. Faz passar T009.
+- [X] T010 Em `src/spdf/extraction/ocr/context.py`, `page_texts(page, page_number, layer_text, always=False)`. Em `src/spdf/extraction/pdf_text.py`, criar `iter_listed_pages(pdf_file, pages, ocr, ocr_pages)`; exportar em `src/spdf/extraction/__init__.py`. O `iter_page_groups` não muda. Faz passar T009.
 
 **Checkpoint**: contratos, trava, coluna `modo`, leitor e leitura de páginas prontos; a suíte inteira continua verde.
 
