@@ -24,6 +24,11 @@ Melhorias sem número ainda:
 - incluir a página seguinte quando um funcionário ocupa duas páginas;
 - `--merge`: um único PDF com todas as páginas encontradas e marcadores indicando a origem de cada uma;
 - guia de exemplos (`docs/EXEMPLOS.md`): comandos básicos do dia a dia num só lugar (`extract`, `config`, `check-ocr`, `clear-cache`), organizados por situação ("deixar o OCR sempre ligado", "fixar a orientação", "trocar o motor"...). O `--help` lista os comandos, mas não mostra as chaves do `spdf config` nem os valores aceitos.
+- preencher o cache do OCR com antecedência (nome provisório: `spdf ocr-cache fill -i D:\RH`): passar o OCR nas páginas escaneadas quando houver tempo, sem termo e sem gravar nada além do cache, para que as buscas seguintes só usem o texto guardado.
+  - **Antes de começar:** avisar se o teto do cache (`ocr.cache_max`) não comporta o volume, senão as últimas pastas apagam as primeiras.
+  - **Hoje já dá** com um termo que não existe: `spdf find -t "zzqqxx" -i D:\RH --ocr`. O cache vale enquanto o arquivo, o motor, o DPI e a rotação não mudarem e o caminho continuar o mesmo.
+  - **O nome** depende da decisão sobre agrupar os comandos do OCR e do cache (item abaixo).
+- agrupar `check-ocr` e `clear-cache` num só comando, ao lado de `extract`, `find` e `config` (em discussão).
 
 ---
 
