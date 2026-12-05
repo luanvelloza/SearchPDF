@@ -37,6 +37,7 @@ from spdf.shared.paths import (
     clean_user_path,
     is_within,
     resolve,
+    same_path,
     strip_extended,
     to_extended,
 )
@@ -75,6 +76,7 @@ __all__ = [
     "format_int",
     "is_within",
     "resolve",
+    "same_path",
     "source_sort_key",
     "strip_extended",
     "to_extended",

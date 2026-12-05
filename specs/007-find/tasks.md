@@ -135,14 +135,14 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Testes
 
-- [ ] T015 [P] [US2] Em `tests/unit/report/test_find_report.py`, o `write_find_csv`:
+- [X] T015 [P] [US2] Em `tests/unit/report/test_find_report.py`, o `write_find_csv`:
   - cabeçalho `termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao`;
   - uma linha `ok` por página, com `exato`/`100%`/`não` sem a busca aproximada;
   - linhas de não verificado (arquivo inteiro com página vazia; página com falha de OCR), depois das `ok`;
   - caminho sem o prefixo `\\?\`;
   - `;` e aspas no caminho escapados;
   - sem resultados: só o cabeçalho.
-- [ ] T016 [P] [US2] Em `tests/integration/test_find.py`:
+- [X] T016 [P] [US2] Em `tests/integration/test_find.py`:
   - `--csv` cria o arquivo (e a pasta) e o resumo mostra `→ Lista gravada em: <caminho>`;
   - a segunda execução cria `lista (2).csv` sem alterar o primeiro;
   - `--csv` dentro da entrada e `--csv` igual ao `--log` saem com 2, sem nada criado;
@@ -150,8 +150,8 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Implementação
 
-- [ ] T017 [US2] Criar `src/spdf/report/find_csv.py` com `write_find_csv(report, path, term, files_only)`, usando `open_spdf_csv` e `unverified_items`. As colunas e o conteúdo seguem `data-model.md: FindRow.termo`, `FindRow.arquivo`, `FindRow.pagina`, `FindRow.tipo`, `FindRow.similaridade`, `FindRow.via_ocr` e `FindRow.situacao`. Exportar em `src/spdf/report/__init__.py`. Faz passar T015.
-- [ ] T018 [US2] Em `src/spdf/search/find_pipeline.py`, quando `FindOptions.csv_path` (`data-model.md: FindOptions.csv_path`):
+- [X] T017 [US2] Criar `src/spdf/report/find_csv.py` com `write_find_csv(report, path, term, files_only)`, usando `open_spdf_csv` e `unverified_items`. As colunas e o conteúdo seguem `data-model.md: FindRow.termo`, `FindRow.arquivo`, `FindRow.pagina`, `FindRow.tipo`, `FindRow.similaridade`, `FindRow.via_ocr` e `FindRow.situacao`. Exportar em `src/spdf/report/__init__.py`. Faz passar T015.
+- [X] T018 [US2] Em `src/spdf/search/find_pipeline.py`, quando `FindOptions.csv_path` (`data-model.md: FindOptions.csv_path`):
   - criar a pasta se preciso;
   - `check_write_target` em cada candidato;
   - tentar os nomes de `candidates()` com o `write_find_csv`, até não dar `FileExistsError`;
@@ -159,7 +159,7 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
   - gravar também quando a busca foi interrompida.
 
   No `src/spdf/report/console.py`, a linha `→ Lista gravada em:`.
-- [ ] T019 [US2] Em `src/spdf/cli/app.py`, criar `--csv ARQUIVO` no `find`, validado com `validate_file_target` (mensagem do [contrato](contracts/cli-find.md#validação-antes-de-começar-código-2-nada-é-criado)), e recusar `--csv` igual ao `--log`. Faz passar T016.
+- [X] T019 [US2] Em `src/spdf/cli/app.py`, criar `--csv ARQUIVO` no `find`, validado com `validate_file_target` (mensagem do [contrato](contracts/cli-find.md#validação-antes-de-começar-código-2-nada-é-criado)), e recusar `--csv` igual ao `--log`. Faz passar T016.
 
 ---
 

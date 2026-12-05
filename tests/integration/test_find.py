@@ -91,3 +91,51 @@ def test_interruption_keeps_what_was_found(clean_tree, monkeypatch):
     assert report.interrupted and report.exit_code() == 3
     assert report.matches  # the first file was processed
     assert any(f.reason is FailureReason.INTERRUPTED for f in report.failures)
+
+
+# -- US2 (T016) -------------------------------------------------------------------------
+def _csv(path):
+    return path.read_bytes().decode("utf-8-sig").splitlines()
+
+
+def test_csv_is_written_and_never_overwritten(clean_tree, run_spdf, tmp_path):
+    target = tmp_path / "listas" / "lista.csv"
+    r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--csv", str(target))
+    assert r.code == 0, r.stdout + r.stderr
+    assert f"→ Lista gravada em: {target}" in r.stdout
+    first = _csv(target)
+    assert first[0] == "termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao"
+    assert len(first) == 4 and all(line.endswith(";ok") for line in first[1:])
+    r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--csv", str(target))
+    second = target.with_name("lista (2).csv")
+    assert f"→ Lista gravada em: {second}" in r.stdout and second.exists()
+    assert _csv(target) == first
+
+
+def test_csv_inside_input_or_equal_to_log_is_refused(clean_tree, run_spdf, tmp_path):
+    r = run_spdf("find", "-t", "x", "-i", str(clean_tree.root), "--csv",
+                 str(clean_tree.root / "lista.csv"))
+    assert r.code == 2 and "O arquivo da lista" in r.stderr
+    same = tmp_path / "mesmo.txt"
+    r = run_spdf("find", "-t", "x", "-i", str(clean_tree.root), "--csv", str(same), "--log",
+                 str(same))
+    assert r.code == 2 and "--csv e --log não podem ser o mesmo arquivo." in r.stderr
+    assert not same.exists()
+
+
+def test_csv_after_interruption(clean_tree, monkeypatch, tmp_path):
+    real = pipeline.process_file
+    calls = {"n": 0}
+
+    def interrupt_on_second(pdf_file, *args):
+        calls["n"] += 1
+        if calls["n"] == 2:
+            raise KeyboardInterrupt
+        return real(pdf_file, *args)
+
+    monkeypatch.setattr(pipeline, "process_file", interrupt_on_second)
+    report = run_find(FindOptions(target="maria jose", input_dir=clean_tree.root, workers=1,
+                                  verbosity=Verbosity.QUIET, csv_path=tmp_path / "l.csv"))
+    lines = _csv(report.csv_path)
+    assert any(line.endswith(";ok") for line in lines)
+    assert any(line.endswith("não verificado: execução interrompida") for line in lines)

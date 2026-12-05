@@ -56,6 +56,11 @@ def _normalized(path: str | os.PathLike[str]) -> str:
     return os.path.normcase(os.path.abspath(strip_extended(path)))
 
 
+def same_path(a: str | os.PathLike[str], b: str | os.PathLike[str]) -> bool:
+    """True if both paths name the same file (case-insensitive on Windows)."""
+    return _normalized(a) == _normalized(b)
+
+
 def is_within(child: str | os.PathLike[str], parent: str | os.PathLike[str]) -> bool:
     """True if ``child`` is ``parent`` or lies inside it (case-insensitive on Windows).
 

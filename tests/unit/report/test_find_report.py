@@ -108,3 +108,47 @@ def test_live_counter_text():
     assert ui.found_text() == "3 páginas em 2 PDFs até agora"
     ui.files_only = True
     assert ui.found_text() == "2 PDFs até agora"
+
+
+# -- US2: list CSV (T015) ---------------------------------------------------------------
+def _csv_lines(report, tmp_path, files_only=False) -> list[str]:
+    from spdf.report import write_find_csv
+
+    path = tmp_path / "lista.csv"
+    write_find_csv(report, path, "maria jose", files_only, ROOT)
+    raw = path.read_bytes()
+    assert raw.startswith(b"\xef\xbb\xbf")
+    return raw.decode("utf-8-sig").split("\r\n")
+
+
+def test_csv_rows_and_unverified(tmp_path):
+    from spdf.shared import OcrPageFailure
+
+    report = _report(
+        failures=(FileFailure(PurePath("2023/senha.pdf"), FailureReason.PASSWORD),),
+        ocr_failures=(OcrPageFailure(PurePath("b/folha.pdf"), 9, "erro"),),
+    )
+    lines = _csv_lines(report, tmp_path)
+    assert lines[0] == "termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao"
+    assert lines[1] == f"maria jose;{ROOT / 'A/folha.pdf'};2;exato;100%;não;ok"
+    assert lines[2] == f"maria jose;{ROOT / 'b/folha.pdf'};1;exato;100%;não;ok"
+    assert lines[3] == f"maria jose;{ROOT / 'b/folha.pdf'};4;exato;100%;não;ok"
+    assert lines[4] == f"maria jose;{ROOT / '2023/senha.pdf'};;;;;não verificado: protegido por senha"
+    assert lines[5] == f"maria jose;{ROOT / 'b/folha.pdf'};9;;;;não verificado: falha no OCR"
+    assert lines[6] == ""
+
+
+def test_csv_escapes_and_extended_prefix(tmp_path):
+    weird = PdfFile(Path(r'\\?\D:\RH\a;b "x".pdf'), PurePath('a;b "x".pdf'), 1)
+    lines = _csv_lines(_report(matches=((weird, Match(1, "x")),)), tmp_path)
+    assert lines[1] == r'maria jose;"D:\RH\a;b ""x"".pdf";1;exato;100%;não;ok'
+
+
+def test_csv_without_results_has_only_the_header(tmp_path):
+    assert _csv_lines(_report(matches=()), tmp_path) == [
+        "termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao", ""]
+
+
+def test_summary_shows_the_list_path(tmp_path):
+    lines = _summary(_report(csv_path=tmp_path / "lista (2).csv"))
+    assert f"→ Lista gravada em: {tmp_path / 'lista (2).csv'}" in lines

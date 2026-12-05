@@ -41,6 +41,7 @@ from spdf.shared import (
     format_bytes,
     format_int,
     resolve,
+    same_path,
 )
 
 
@@ -290,6 +291,11 @@ def find(
     ocr_dpi: opt.OcrDpi = None,
     no_cache: opt.NoCache = False,
     ocr_rotate: opt.OcrRotate = None,
+    csv_file: Annotated[
+        str | None,
+        typer.Option("--csv", help="Grava a lista (termo, arquivo, página) neste arquivo CSV, "
+                                   "fora da entrada; nunca sobrescreve: cria \"lista (2).csv\"."),
+    ] = None,
 ) -> None:
     r"""Lista onde o termo aparece (arquivo e página), sem gerar PDFs. Atalho: spdf f.
 
@@ -303,7 +309,16 @@ def find(
         ocr_force=ocr_force, ocr_min_chars=ocr_min_chars, ocr_dpi=ocr_dpi, no_cache=no_cache,
         ocr_rotate=ocr_rotate,
     )
-    options = FindOptions(**prepared.fields)
+    csv_path = None
+    if csv_file is not None:
+        try:
+            csv_path = prepared.guard.validate_file_target(clean_user_path(csv_file),
+                                                           "O arquivo da lista")
+        except GuardViolation as exc:
+            _usage_error(str(exc))
+        if prepared.log_path is not None and same_path(csv_path, prepared.log_path):
+            _usage_error("--csv e --log não podem ser o mesmo arquivo.")
+    options = FindOptions(**prepared.fields, csv_path=csv_path)
     _run_checked(options, run_find)
 
 

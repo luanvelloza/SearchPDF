@@ -1,0 +1,42 @@
+"""The list written by ``spdf find --csv`` (contract: specs/007-find/contracts/lista-csv.md).
+
+A stable contract read by step 010 (``spdf extract --from-csv``) and edited by people in
+Excel: new columns may only be appended at the end.
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from spdf.report.csv_common import open_spdf_csv, unverified_items
+from spdf.shared import RunReport, source_sort_key, strip_extended
+
+FIND_COLUMNS = ["termo", "arquivo", "pagina", "tipo", "similaridade", "via_ocr", "situacao"]
+
+
+def write_find_csv(report: RunReport, path: Path, term: str, files_only: bool,
+                   input_dir: Path) -> Path:
+    """Write the list to ``path`` (created exclusively: raises FileExistsError if it exists).
+
+    One ``ok`` row per page found (per PDF with ``files_only``, page left empty), then one
+    row per file or OCR page that could not be verified. ``arquivo`` is the full path;
+    failures only carry the path relative to ``input_dir``.
+    """
+    rows = sorted(report.matches,
+                  key=lambda fm: (source_sort_key(fm[0].relative_path), fm[1].page_number))
+    with open_spdf_csv(path) as writer:
+        writer.writerow(FIND_COLUMNS)
+        for pdf_file, match in rows:
+            writer.writerow([
+                term,
+                strip_extended(pdf_file.path),
+                "" if files_only else match.page_number,
+                match.kind.value,
+                f"{match.similarity}%",
+                "sim" if match.via_ocr else "não",
+                "ok",
+            ])
+        for relative_path, page, situacao in unverified_items(report):
+            writer.writerow([term, strip_extended(input_dir / relative_path),
+                             "" if page is None else page, "", "", "", situacao])
+    return path

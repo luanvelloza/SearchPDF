@@ -9,10 +9,11 @@ the final consumer differs: no PDFs, no run folder, no relatorio.csv.
 from __future__ import annotations
 
 import dataclasses
+import os
 import time
 from datetime import timedelta
 
-from spdf.report import ConsoleUI, RunAccumulator
+from spdf.report import ConsoleUI, RunAccumulator, write_find_csv
 from spdf.search.pipeline_common import (
     close_log,
     files_to_process,
@@ -25,7 +26,7 @@ from spdf.search.pipeline_common import (
     setup_accumulator,
     with_fuzzy_rules,
 )
-from spdf.shared import FindOptions, InputGuard, RunReport
+from spdf.shared import FindOptions, InputGuard, RunReport, candidates, to_extended
 
 
 def run_find(options: FindOptions) -> RunReport:
@@ -64,7 +65,21 @@ def _run(options: FindOptions, guard: InputGuard, fuzzy_skipped: str | None) -> 
 
 
 def _write_list(report: RunReport, options: FindOptions, guard: InputGuard) -> RunReport:
-    """--csv: written in US2 (T018). Without it, nothing is written."""
+    """--csv: the list, never overwriting (" (2)", " (3)"...); also after an interruption.
+
+    Without --csv, nothing is written (FR-021).
+    """
     if options.csv_path is None:
         return report
-    return dataclasses.replace(report)
+    guard.check_write_target(options.csv_path.parent)
+    os.makedirs(to_extended(options.csv_path.parent), exist_ok=True)
+    for candidate in candidates(options.csv_path):
+        guard.check_write_target(candidate)
+        try:
+            write_find_csv(report, candidate, options.target, options.files_only,
+                           options.input_dir)
+        except FileExistsError:
+            continue
+        log.info("list %s rows=%d", candidate, len(report.matches))
+        return dataclasses.replace(report, csv_path=candidate)
+    raise AssertionError("unreachable")

@@ -2,5 +2,15 @@
 
 from spdf.report.console import ConsoleUI, RunAccumulator, format_bytes, format_int
 from spdf.report.csv_report import REPORT_NAME, write_csv
+from spdf.report.find_csv import FIND_COLUMNS, write_find_csv
 
-__all__ = ["REPORT_NAME", "ConsoleUI", "RunAccumulator", "format_bytes", "format_int", "write_csv"]
+__all__ = [
+    "FIND_COLUMNS",
+    "REPORT_NAME",
+    "ConsoleUI",
+    "RunAccumulator",
+    "format_bytes",
+    "format_int",
+    "write_csv",
+    "write_find_csv",
+]
