@@ -12,7 +12,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 005 | Instalação | ⏳ Planejada | — |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
-| 007 | Modo pesquisa (`spdf find`) | ✅ Implementada (v0.6.0, na branch `feat/007-find`, com a 003) | [specs/007-find](../specs/007-find/spec.md) |
+| 007 | Modo pesquisa (`spdf find`) | ✅ Implementada (v0.6.0) | [specs/007-find](../specs/007-find/spec.md) |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ⏳ Planejada (**próxima depois da 007**) | — |
