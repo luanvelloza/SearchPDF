@@ -199,12 +199,12 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Testes
 
-- [ ] T024 [P] [US4] Em `tests/unit/search/test_worker_first_only.py`:
+- [X] T024 [P] [US4] Em `tests/unit/search/test_worker_first_only.py`:
   - `process_file(..., first_only=True)` devolve um único `Match`, o da primeira página encontrada (exata ou aproximada, FR-019);
   - com OCR (motor falso), o motor não é chamado para as páginas depois dela;
   - sem resultado, lê o PDF inteiro;
   - `first_only=False` continua igual.
-- [ ] T025 [P] [US4] Em `tests/unit/report/test_find_report.py` e `tests/integration/test_find.py`:
+- [X] T025 [P] [US4] Em `tests/unit/report/test_find_report.py` e `tests/integration/test_find.py`:
   - a tabela com a coluna **1ª página** e uma linha por PDF;
   - o resumo `✔ N PDFs com o termo`;
   - a contagem ao vivo em PDFs;
@@ -212,8 +212,8 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ### Implementação
 
-- [ ] T026 [US4] Em `src/spdf/search/worker.py`, o parâmetro `first_only`: sai na primeira página com resultado e fecha o gerador com `contextlib.closing` ([R3](research.md#r3-só-arquivos-sem-ler-a-página-seguinte)). Em `src/spdf/search/pipeline_common.py`, repassar o `first_only` no `_run_files`. Faz passar T024.
-- [ ] T027 [US4] No `find_pipeline.py`, repassar `FindOptions.files_only` ao processamento e preencher `RunReport.files_only` (`data-model.md: FindOptions.files_only`, `RunReport.files_only`). No `console.py`, o cabeçalho **1ª página**, o resumo em PDFs e a contagem ao vivo em PDFs. No `find_csv.py`, a `pagina` vazia nas linhas `ok`. Em `src/spdf/cli/app.py`, a opção `--files-only`. Faz passar T025.
+- [X] T026 [US4] Em `src/spdf/search/worker.py`, o parâmetro `first_only`: sai na primeira página com resultado e fecha o gerador com `contextlib.closing` ([R3](research.md#r3-só-arquivos-sem-ler-a-página-seguinte)). Em `src/spdf/search/pipeline_common.py`, repassar o `first_only` no `_run_files`. Faz passar T024.
+- [X] T027 [US4] No `find_pipeline.py`, repassar `FindOptions.files_only` ao processamento e preencher `RunReport.files_only` (`data-model.md: FindOptions.files_only`, `RunReport.files_only`). No `console.py`, o cabeçalho **1ª página**, o resumo em PDFs e a contagem ao vivo em PDFs. No `find_csv.py`, a `pagina` vazia nas linhas `ok`. Em `src/spdf/cli/app.py`, a opção `--files-only`. Faz passar T025.
 
 ---
 

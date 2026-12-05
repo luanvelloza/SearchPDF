@@ -169,3 +169,14 @@ def test_fuzzy_and_ocr_columns_and_highlight():
     assert "\x1b[33m" in approx_line  # yellow
     lines = _summary(report)
     assert "⚠ 1 páginas aproximadas em 1 PDFs, revisar" in lines
+
+
+# -- US4 (T025) -------------------------------------------------------------------------
+def test_files_only_table_summary_and_csv(tmp_path):
+    folha_a, folha_b = _pdf("A/folha.pdf"), _pdf("b/folha.pdf")
+    report = _report(files_only=True, matches=((folha_a, Match(2, "x")), (folha_b, Match(1, "x"))))
+    text = _table(report)
+    assert "1ª página" in text
+    assert "✔ 2 PDFs com o termo" in _summary(report)
+    lines = _csv_lines(report, tmp_path, files_only=True)
+    assert lines[1] == f"maria jose;{ROOT / 'A/folha.pdf'};;exato;100%;não;ok"

@@ -92,7 +92,7 @@ def _match_page(matcher: Matcher, texts: list[PageText],
 
 def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
                  ocr: OcrSettings | None = None,
-                 fuzzy_threshold: int | None = None) -> FileResult:
+                 fuzzy_threshold: int | None = None, first_only: bool = False) -> FileResult:
     """Extract (and OCR, when enabled) and compare every page of one PDF.
 
     Never raises for a bad file: failures become FileFailure / OcrPageFailure.
@@ -114,6 +114,8 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
                 match = _match_page(matcher, group, fuzzy)
                 if match is not None:
                     matches.append(match)
+                    if first_only:  # find --files-only: stop here; the next page is never
+                        break       # read nor OCR-ed (007 FR-018, research R3)
     except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
         return FileResult(file=pdf_file, failure=classify_failure(exc, pdf_file))
     return FileResult(

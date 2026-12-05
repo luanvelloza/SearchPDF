@@ -296,6 +296,10 @@ def find(
         typer.Option("--csv", help="Grava a lista (termo, arquivo, página) neste arquivo CSV, "
                                    "fora da entrada; nunca sobrescreve: cria \"lista (2).csv\"."),
     ] = None,
+    files_only: Annotated[
+        bool,
+        typer.Option("--files-only", help="Só a lista de PDFs (1ª página encontrada); mais rápido."),
+    ] = False,
 ) -> None:
     r"""Lista onde o termo aparece (arquivo e página), sem gerar PDFs. Atalho: spdf f.
 
@@ -318,7 +322,7 @@ def find(
             _usage_error(str(exc))
         if prepared.log_path is not None and same_path(csv_path, prepared.log_path):
             _usage_error("--csv e --log não podem ser o mesmo arquivo.")
-    options = FindOptions(**prepared.fields, csv_path=csv_path)
+    options = FindOptions(**prepared.fields, csv_path=csv_path, files_only=files_only)
     _run_checked(options, run_find)
 
 

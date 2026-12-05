@@ -180,3 +180,15 @@ def test_ocr_marks_scanned_pages(ocr_tree, run_spdf):
                  "--include", "*ponto*")
     rows = [line for line in r.stdout.splitlines() if "ponto" in line and "│" in line]
     assert rows and any("✓" in line for line in rows)
+
+
+# -- US4 (T025) -------------------------------------------------------------------------
+def test_files_only(clean_tree, run_spdf, tmp_path):
+    target = tmp_path / "arquivos.csv"
+    r = run_spdf("find", "-t", "maria jose", "-i", str(clean_tree.root), "--files-only",
+                 "--csv", str(target))
+    assert r.code == 0, r.stdout + r.stderr
+    assert "1ª página" in r.stdout and "✔ 2 PDFs com o termo" in r.stdout
+    assert _rows(r.stdout) == [("folha.pdf", 1), ("folha.pdf", 2)]
+    lines = _csv(target)
+    assert len(lines) == 3 and all(line.split(";")[2] == "" for line in lines[1:])
