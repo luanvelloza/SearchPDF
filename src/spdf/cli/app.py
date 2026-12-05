@@ -5,6 +5,7 @@ The CLI only knows ``spdf.search`` and ``spdf.shared`` (docs/ARQUITETURA.md §4)
 
 from __future__ import annotations
 
+import dataclasses
 import os
 from dataclasses import dataclass
 from datetime import datetime
@@ -21,12 +22,20 @@ from spdf.search import (
     ConfigUsageError,
     ExtractRequest,
     ExtractSettings,
+    ListFormatError,
+    ListPlan,
+    ListUsageError,
     blocking_file,
+    build_list_plan,
     clear_ocr_cache,
     effective_extract_settings,
     list_file,
+    list_guard,
+    needs_ocr,
     ocr_status,
+    read_list,
     run_extract,
+    run_extract_list,
     run_find,
     validate_ocr,
     validate_target,
@@ -132,9 +141,11 @@ class _Prepared:
 
 def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, exact, regex,
              fuzzy, no_fuzzy, fuzzy_threshold, workers, quiet, verbose, log_file, ocr, no_ocr,
-             ocr_engine, ocr_force, ocr_min_chars, ocr_dpi, no_cache, ocr_rotate) -> _Prepared:
+             ocr_engine, ocr_force, ocr_min_chars, ocr_dpi, no_cache, ocr_rotate,
+             guard: InputGuard | None = None) -> _Prepared:
     """Validate the common options in the order of 0.3.0-0.5.0 and resolve the configuration
-    (command line > config.toml > default). Exits with 2 on a usage error."""
+    (command line > config.toml > default). Exits with 2 on a usage error. ``guard``
+    replaces the input folder's guard (extract --from-csv: the folders of the listed PDFs)."""
     term = _validated_target(target)
     request = ExtractRequest(
         ocr=ocr, no_ocr=no_ocr, engine=ocr_engine, dpi=ocr_dpi, rotate=ocr_rotate,
@@ -157,7 +168,7 @@ def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, e
     except ValueError as exc:
         _usage_error(str(exc))
     input_path = _validated_input(input_dir)
-    guard = InputGuard(input_path)
+    guard = guard or InputGuard(input_path)
     try:
         log_path = guard.validate_log_file(clean_user_path(log_file)) if log_file else None
     except GuardViolation as exc:
@@ -199,6 +210,39 @@ def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, e
     )
     return _Prepared(term, mode, input_path, guard, log_path, n_workers, verbosity, settings,
                      fields)
+
+
+_LIST_ONLY = (("--target", "target"), ("--input", "input_dir"),
+              ("--no-recursive", "no_recursive"), ("--include", "include"),
+              ("--exclude", "exclude"))
+
+
+def _list_plan(from_csv: str, given: dict, exact: bool, regex: bool) -> ListPlan:
+    """Read the find list and decide what to extract (010 contract). Exits with 2 on a usage
+    error: options that do not combine with --from-csv, an unusable list, several terms or
+    modes, a mode option that contradicts the list."""
+    for flag, name in _LIST_ONLY:
+        if given[name]:
+            comes = "o termo vem" if name == "target" else "os PDFs vêm"
+            _usage_error(f"{flag} não combina com --from-csv: {comes} da lista.")
+    if exact and regex:
+        _usage_error("--exact e --regex não podem ser usados juntos.")
+    path = resolve(clean_user_path(from_csv))
+    try:
+        return build_list_plan(read_list(path), exact=exact, regex=regex)
+    except (ListFormatError, ListUsageError) as exc:
+        _usage_error(str(exc))
+
+
+def _check_list_ocr(options: ExtractOptions, plan: ListPlan) -> None:
+    """A list with pages read by OCR needs the engine even without --ocr (010 contract)."""
+    if options.ocr or not needs_ocr(options, plan):
+        return
+    try:
+        validate_ocr(dataclasses.replace(options, ocr=True))
+    except ValueError as exc:
+        _usage_error(f"A lista tem páginas lidas por OCR (via_ocr=sim). {exc}\n"
+                     "  Instale o motor ou use --no-ocr (essas páginas não serão conferidas).")
 
 
 def _run_checked(options, runner) -> NoReturn:
@@ -254,16 +298,38 @@ def extract(
     ocr_dpi: opt.OcrDpi = None,
     no_cache: opt.NoCache = False,
     ocr_rotate: opt.OcrRotate = None,
+    from_csv: Annotated[
+        str | None,
+        typer.Option("--from-csv", help="Extrai só as páginas da lista do spdf find --csv "
+                                        "(revisada no Excel ou feita à mão), sem varrer pastas. "
+                                        "O termo vem da lista."),
+    ] = None,
 ) -> None:
-    """Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e."""
+    r"""Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e.
+
+    Exemplos:
+      spdf extract -t "maria jose" -i D:\RH -o C:\Processos
+      spdf extract --from-csv C:\Processos\lista.csv -o C:\Processos
+    """
+    plan = guard = None
+    if from_csv is not None:
+        given = dict(target=target, input_dir=input_dir, no_recursive=no_recursive,
+                     include=include, exclude=exclude)
+        plan = _list_plan(from_csv, given, exact, regex)
+        target, input_dir = [plan.term], str(plan.path.parent)
+        exact, regex = plan.mode is MatchMode.EXACT, plan.mode is MatchMode.REGEX
+        guard = list_guard(plan)
     prepared = _prepare(
         target=target, input_dir=input_dir, no_recursive=no_recursive, include=include,
         exclude=exclude, skip_cloud=skip_cloud, exact=exact, regex=regex, fuzzy=fuzzy,
         no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, workers=workers, quiet=quiet,
         verbose=verbose, log_file=log_file, ocr=ocr, no_ocr=no_ocr, ocr_engine=ocr_engine,
         ocr_force=ocr_force, ocr_min_chars=ocr_min_chars, ocr_dpi=ocr_dpi, no_cache=no_cache,
-        ocr_rotate=ocr_rotate,
+        ocr_rotate=ocr_rotate, guard=guard,
     )
+    if plan is not None and prepared.log_path is not None and same_path(plan.path,
+                                                                         prepared.log_path):
+        _usage_error("--log não pode ser a própria lista: a lista é somente leitura.")
     try:
         output_path = prepared.guard.validate_output_dir(
             clean_user_path(output_dir) if output_dir else Path.cwd()
@@ -278,7 +344,12 @@ def extract(
         write_report=not no_report,
         dry_run=dry_run,
     )
-    _run_checked(options, run_extract)
+    if plan is None:
+        _run_checked(options, run_extract)
+    options = dataclasses.replace(options, from_csv=plan.path, mode_source=plan.mode_source,
+                                  no_ocr=no_ocr, no_fuzzy=no_fuzzy)
+    _check_list_ocr(options, plan)
+    _run_checked(options, lambda o: run_extract_list(o, plan))
 
 
 @app.command()

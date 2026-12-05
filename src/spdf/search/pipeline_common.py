@@ -14,7 +14,7 @@ from __future__ import annotations
 import dataclasses
 import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from pathlib import Path
 from typing import Any
@@ -165,17 +165,24 @@ def setup_accumulator(acc: RunAccumulator, options: Options, ocr: OcrSettings | 
 def run_files(files: list[PdfFile], options: Options, workers: int,
               ocr: OcrSettings | None, first_only: bool = False) -> Iterator[FileResult]:
     """Process files in parallel (one PDF per task), yielding results as they finish."""
-    workers = max(1, min(workers, len(files)))
     args = (options.mode, options.target, ocr,
             options.fuzzy_threshold if options.fuzzy else None)
     if first_only:
         args = (*args, True)
+    yield from run_tasks(process_file, files, args, workers)
+
+
+def run_tasks(func: Callable[..., FileResult], items: Sequence, args: tuple,
+              workers: int) -> Iterator[FileResult]:
+    """``func(item, *args)`` for every item, in parallel (one PDF per task), yielding the
+    results as they finish. Used by every pipeline (extract --from-csv sends ListedFiles)."""
+    workers = max(1, min(workers, len(items)))
     if workers == 1:
-        for pdf_file in files:
-            yield process_file(pdf_file, *args)
+        for item in items:
+            yield func(item, *args)
         return
 
-    pending = iter(files)
+    pending = iter(items)
     pool = ProcessPoolExecutor(max_workers=workers, initializer=init_worker)
     in_flight: set[Future[FileResult]] = set()
     try:
@@ -183,13 +190,13 @@ def run_files(files: list[PdfFile], options: Options, workers: int,
             nxt = next(pending, None)
             if nxt is None:
                 break
-            in_flight.add(pool.submit(process_file, nxt, *args))
+            in_flight.add(pool.submit(func, nxt, *args))
         while in_flight:
             done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
             for future in done:
                 nxt = next(pending, None)
                 if nxt is not None:
-                    in_flight.add(pool.submit(process_file, nxt, *args))
+                    in_flight.add(pool.submit(func, nxt, *args))
                 yield future.result()
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
@@ -197,14 +204,18 @@ def run_files(files: list[PdfFile], options: Options, workers: int,
 
 def process_all(to_process: list[PdfFile], options: Options, workers: int,
                 ocr: OcrSettings | None, acc: RunAccumulator, ui: ConsoleUI,
-                first_only: bool = False) -> list[FileResult]:
+                first_only: bool = False,
+                results_iter: Iterator[FileResult] | None = None) -> list[FileResult]:
     """Run the workers, feed the accumulator and the progress; Ctrl+C keeps what was found
-    and marks the remaining files as interrupted."""
+    and marks the remaining files as interrupted. ``results_iter`` replaces the default
+    workers (extract --from-csv); ``to_process`` still lists the PDFs, for the interruption."""
     results: list[FileResult] = []
     processed: set = set()
     ui.start(len(to_process))
+    if results_iter is None:
+        results_iter = run_files(to_process, options, workers, ocr, first_only)
     try:
-        for result in run_files(to_process, options, workers, ocr, first_only):
+        for result in results_iter:
             results.append(result)
             processed.add(result.file.relative_path)
             acc.add_result(result)

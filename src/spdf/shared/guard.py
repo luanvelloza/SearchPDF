@@ -28,10 +28,14 @@ def _reduced(folders: list[Path]) -> tuple[Path, ...]:
 class InputGuard:
     """Refuses any output, log or write target inside the input folder(s)."""
 
-    def __init__(self, input_dir: str | os.PathLike[str], *more: str | os.PathLike[str],
-                 from_list: bool = False) -> None:
-        self.input_dir: Path = resolve(input_dir)
-        self.folders: tuple[Path, ...] = _reduced([self.input_dir, *(resolve(m) for m in more)])
+    def __init__(self, *folders: str | os.PathLike[str], from_list: bool = False) -> None:
+        """One input folder, or the folders of the listed PDFs (``from_list``). A list without
+        any valid row reads no PDF, so it protects no folder."""
+        if not folders and not from_list:
+            raise TypeError("InputGuard needs the input folder")
+        resolved = [resolve(f) for f in folders]
+        self.input_dir: Path | None = resolved[0] if resolved else None
+        self.folders: tuple[Path, ...] = _reduced(resolved)
         self._from_list = from_list
 
     def _reached(self, target: Path) -> Path | None:

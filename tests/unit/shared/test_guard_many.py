@@ -52,3 +52,12 @@ def test_a_single_folder_keeps_the_input_messages(folders):
     a, _ = folders
     with pytest.raises(GuardViolation, match="pasta de entrada"):
         InputGuard(a).validate_output_dir(a / "saida")
+
+
+def test_a_list_without_valid_rows_protects_no_folder(tmp_path):
+    guard = InputGuard(from_list=True)
+    assert guard.folders == () and guard.input_dir is None
+    assert guard.validate_output_dir(tmp_path / "saida") == (tmp_path / "saida").resolve()
+    guard.check_write_target(tmp_path / "saida" / "a.pdf")
+    with pytest.raises(TypeError):
+        InputGuard()

@@ -1,5 +1,6 @@
 """Pipes / orchestrator: assembles the pipeline of each subcommand."""
 
+from spdf.discovery import ListFormatError, read_list
 from spdf.matching import build_matcher
 from spdf.search.config_admin import (
     ConfigFileError,
@@ -18,6 +19,8 @@ from spdf.search.config_admin import (
 )
 from spdf.search.extract_pipeline import run_extract
 from spdf.search.find_pipeline import blocking_file, list_file, run_find
+from spdf.search.list_pipeline import list_guard, needs_ocr, run_extract_list
+from spdf.search.list_plan import ListPlan, ListUsageError, build_list_plan
 from spdf.search.ocr_admin import clear_ocr_cache, ocr_status, validate_ocr
 from spdf.shared import MatchMode
 
@@ -35,19 +38,27 @@ __all__ = [
     "ConfigUsageError",
     "ExtractRequest",
     "ExtractSettings",
+    "ListFormatError",
+    "ListPlan",
+    "ListUsageError",
     "SettingView",
     "SettingsListing",
     "UpdateOutcome",
     "blocking_file",
+    "build_list_plan",
     "clear_ocr_cache",
     "effective_extract_settings",
     "get_setting",
     "list_file",
+    "list_guard",
     "list_settings",
+    "needs_ocr",
     "ocr_status",
+    "read_list",
     "reset_all",
     "reset_setting",
     "run_extract",
+    "run_extract_list",
     "run_find",
     "update_setting",
     "validate_ocr",

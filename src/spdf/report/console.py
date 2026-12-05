@@ -15,8 +15,11 @@ from spdf.shared import (
     ExportResult,
     FileFailure,
     FileResult,
+    ListIssue,
+    ListIssueKind,
     Match,
     MatchKind,
+    MatchMode,
     OcrPageFailure,
     PdfFile,
     RunReport,
@@ -43,6 +46,24 @@ def _never_fail_on_encoding() -> None:
                 pass
 
 
+_ISSUE_ORDER = {ListIssueKind.UNCONFIRMED: 0, ListIssueKind.INVALID: 1,
+                ListIssueKind.DUPLICATE: 2, ListIssueKind.IGNORED: 3}
+_MODE_SOURCES = {"list": "coluna modo", "default": "padrão"}
+
+
+def _issue_key(issue: ListIssue) -> tuple:
+    """By kind, then path, page and line (010 research R13)."""
+    page = int(issue.page) if issue.page.isdigit() else 0
+    return (_ISSUE_ORDER[issue.kind], issue.file.casefold(), page, issue.lines)
+
+
+def lines_label(lines: tuple[int, ...]) -> str:
+    numbers = [str(n) for n in lines]
+    if len(numbers) == 1:
+        return f"linha {numbers[0]}"
+    return "linhas " + ", ".join(numbers[:-1]) + " e " + numbers[-1]
+
+
 class RunAccumulator:
     """Collects FileResults, failures and exports and builds the RunReport."""
 
@@ -57,6 +78,13 @@ class RunAccumulator:
         self.fuzzy_skipped: str | None = None
         self.fuzzy_from_config = False
         self.files_only = False
+        # extract --from-csv (010)
+        self.list_path: Path | None = None
+        self.list_rows = 0
+        self.list_mode: MatchMode | None = None
+        self.list_mode_source: str | None = None
+        self.pages_requested = 0
+        self.list_issues: list[ListIssue] = []
         self._verified = 0
         self._pages = 0
         self._without_text = 0
@@ -114,6 +142,12 @@ class RunAccumulator:
             fuzzy_skipped=self.fuzzy_skipped,
             fuzzy_from_config=self.fuzzy_from_config,
             files_only=self.files_only,
+            list_path=self.list_path,
+            list_rows=self.list_rows,
+            list_mode=self.list_mode,
+            list_mode_source=self.list_mode_source,
+            pages_requested=self.pages_requested,
+            list_issues=tuple(sorted(self.list_issues, key=_issue_key)),
         )
 
 
@@ -214,10 +248,20 @@ class ConsoleUI:
     def _head_lines(self, report: RunReport, skip_cloud: bool) -> None:
         """First lines of every summary: verified, OneDrive, OCR and configuration notes."""
         say = self._say
-        say(
-            f"✔ {format_int(report.files_verified)} PDFs verificados · "
-            f"{format_int(report.pages_verified)} páginas"
-        )
+        if report.list_path is not None:  # extract --from-csv (010 contract)
+            mode = report.list_mode.list_name if report.list_mode else "tolerante"
+            source = _MODE_SOURCES.get(report.list_mode_source or "",
+                                       f"opção --{'regex' if mode == 'regex' else 'exact'}")
+            say(f"ℹ Lista: {report.list_path} · {format_int(report.list_rows)} linhas · "
+                f"modo {mode} ({source})")
+            via_ocr = f" ({format_int(report.pages_ocr)} via OCR)" if report.pages_ocr else ""
+            say(f"✔ {format_int(report.files_verified)} PDFs verificados · "
+                f"{format_int(report.pages_verified)} páginas reconferidas{via_ocr}")
+        else:
+            say(
+                f"✔ {format_int(report.files_verified)} PDFs verificados · "
+                f"{format_int(report.pages_verified)} páginas"
+            )
         if report.cloud_files and not skip_cloud:
             say(
                 f"✔ {format_int(report.cloud_files)} PDFs baixados do OneDrive "
@@ -277,9 +321,53 @@ class ConsoleUI:
         if report.interrupted:
             say("⚠ Execução interrompida pelo usuário")
 
+    def _list_lines(self, report: RunReport) -> None:
+        """extract --from-csv: pages that no longer match, invalid, repeated and ignored rows
+        (010 contract, constitution III)."""
+        say = self._say
+        by_kind: dict[ListIssueKind, list[ListIssue]] = {}
+        for issue in report.list_issues:
+            by_kind.setdefault(issue.kind, []).append(issue)
+
+        def block(issues: list[ListIssue], title: str, render) -> None:
+            say(title)
+            for issue in issues[:MAX_FAILURE_LINES]:
+                say(f"    {render(issue)}")
+            hidden = len(issues) - MAX_FAILURE_LINES
+            if hidden > 0:
+                say(f"    ... e mais {format_int(hidden)} (ver relatorio.csv ou o log)")
+
+        unconfirmed = by_kind.get(ListIssueKind.UNCONFIRMED, [])
+        if unconfirmed:
+            block(unconfirmed,
+                  f"⚠ {format_int(len(unconfirmed))} páginas não conferem mais com a lista "
+                  "(não extraídas):",
+                  lambda i: (f"{i.file} p. {i.page}" if i.page else i.file)
+                  + f" — {i.detail} ({lines_label(i.lines)})")
+        invalid = by_kind.get(ListIssueKind.INVALID, [])
+        if invalid:
+            block(invalid, f"⚠ {format_int(len(invalid))} linhas inválidas puladas:",
+                  lambda i: f"{lines_label(i.lines)}: {i.file or '(sem arquivo)'} — {i.detail}")
+        duplicate = by_kind.get(ListIssueKind.DUPLICATE, [])
+        if duplicate:
+            numbers = sorted(n for i in duplicate for n in i.lines)
+            shown = ", ".join(str(n) for n in numbers[:MAX_FAILURE_LINES])
+            more = ", ..." if len(numbers) > MAX_FAILURE_LINES else ""
+            say(f"ℹ {format_int(len(duplicate))} linhas repetidas consideradas uma vez "
+                f"(linhas {shown}{more})")
+        ignored = by_kind.get(ListIssueKind.IGNORED, [])
+        if ignored:
+            say(f"ℹ {format_int(len(ignored))} linhas não verificadas pelo find ignoradas. "
+                "Para conferir esses PDFs, rode o find de novo.")
+
     def summary(self, report: RunReport, *, skip_cloud: bool, dry_run: bool) -> None:
         self._head_lines(report, skip_cloud)
-        self._found_lines(report, "revisar em aproximados\\")
+        if report.list_path is not None and not report.matches:
+            self._say("✖ Nenhuma página para extrair")
+        else:
+            self._found_lines(report, "revisar em aproximados\\")
+        if report.list_path is not None:
+            self._list_lines(report)
         self._tail_lines(report, "ver relatorio.csv ou o log")
         if not dry_run and report.output_run_dir is not None:
             self._say(f"→ Resultado em: {report.output_run_dir}")

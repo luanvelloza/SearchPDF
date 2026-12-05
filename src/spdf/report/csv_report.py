@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path, PurePath
 
 from spdf.report.csv_common import open_spdf_csv, unverified_items
-from spdf.shared import RunReport
+from spdf.shared import ListIssueKind, RunReport
 
 REPORT_NAME = "relatorio.csv"
 COLUMNS = ["arquivo_origem", "pagina", "trecho_encontrado", "arquivo_gerado", "situacao", "via_ocr",
@@ -39,6 +39,23 @@ def write_csv(report: RunReport, run_dir: Path, input_dir: Path) -> Path:
                 f"{match.similarity}%",
             ])
         for relative_path, page, situacao in unverified_items(report):
-            writer.writerow([str(input_dir / relative_path), "" if page is None else page, "", "",
+            source = relative_path if relative_path.is_absolute() else input_dir / relative_path
+            writer.writerow([str(source), "" if page is None else page, "", "",
                              situacao, "", "", ""])
+        for issue in report.list_issues:  # extract --from-csv (010 research R13)
+            if issue.kind is ListIssueKind.UNCONFIRMED:
+                situacao = f"não confere com a lista: {issue.detail}"
+            elif issue.kind is ListIssueKind.INVALID:
+                invalid = "inválida" if len(issue.lines) == 1 else "inválidas"
+                situacao = f"{_lines(issue.lines)} da lista {invalid}: {issue.detail}"
+            else:
+                continue  # repeated and ignored rows: summary only
+            writer.writerow([issue.file, issue.page, "", "", situacao, "", "", ""])
     return path
+
+
+def _lines(lines: tuple[int, ...]) -> str:
+    numbers = [str(n) for n in lines]
+    if len(numbers) == 1:
+        return f"linha {numbers[0]}"
+    return "linhas " + ", ".join(numbers[:-1]) + " e " + numbers[-1]
