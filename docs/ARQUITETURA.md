@@ -52,7 +52,7 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 | `extraction` | Transformador | Texto de cada página; com OCR, o microkernel `extraction/ocr` (registro de motores, renderização, `OcrContext`, cache SQLite) | `PdfFile` → `PageText`s (camada e, quando preciso, OCR) |
 | `matching` | Testador | Normalização (uma vez por página, `NormalizedText`), exato, regex e busca aproximada (`matching/fuzzy.py`, 003, [ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md)). O worker roda exato antes de aproximado | `PageText` + modo e termo → `Match`es |
 | `export` | Consumidor | Monta os PDFs novos, nomes, nunca sobrescreve | `Match`es → `ExportResult`s |
-| `report` | Consumidor | Resumo no console e `relatorio.csv` | resultados → `RunReport` |
+| `report` | Consumidor | Resumo no console, `relatorio.csv` (extract), tabela e lista CSV (find). Os dois CSVs compartilham só o dialeto e a regra dos não verificados (`csv_common.py`) | resultados → `RunReport` |
 | `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza. Contém também as **regras de configuração** (`search/config_admin.py`): prioridade, OCR ligado ou não, validações do `spdf config` | — |
 | `config` | Serviço (fora do pipeline) | Chaves declaradas, conversão e validação de valores, leitura tolerante e gravação atômica do `config.toml` (009, [ADR 0012](adr/0012-configuracao-permanente.md)) | `config.toml` → valores e avisos |
 | `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída. Só apresentação: as regras ficam no `search`, para que outra interface (ex.: uma futura janela) use as mesmas funções | — |
@@ -132,7 +132,9 @@ Os mesmos filtros, compostos de formas diferentes:
 | `find` | discovery → extraction → matching → **report** | 007 |
 | `index` | discovery → extraction → *(gravação no índice)* | 006 |
 
-No `find`, o `matching` pode **parar na primeira página encontrada** de cada PDF quando só a lista de arquivos interessa. É uma opção do filtro, sem mudança de estrutura.
+No `find --files-only`, a leitura de cada PDF **para na primeira página encontrada**. Quem decide parar é o "cano" entre a extração e a comparação (o worker), não o `matching`: o comparador só responde "esta página tem o termo?". Para isso, a extração entrega **uma página por vez** (`iter_page_groups`), e o worker fecha o leitor logo depois dela, sem ler nem passar pelo OCR a página seguinte.
+
+O encanamento comum aos pipelines (log, descoberta, preparo do OCR, processamento paralelo, teto do cache, regras do fuzzy) fica em `search/pipeline_common.py`. Assim o `extract` e o `find` encontram exatamente as mesmas páginas.
 
 Esta tabela é a demonstração concreta da escolha do estilo: **um modo novo não altera nenhum filtro existente**, só monta uma composição nova no `search`.
 
@@ -185,8 +187,8 @@ searchPdf/
 ├── src/
 │   └── spdf/
 │       ├── __main__.py
-│       ├── cli/             (config_cmd.py: subcomando config, só apresentação)
-│       ├── search/          (config_admin.py: regras de configuração para qualquer interface)
+│       ├── cli/             (options.py: opções comuns a extract e find; config_cmd.py: subcomando config)
+│       ├── search/          (extract_pipeline, find_pipeline, pipeline_common; config_admin.py: regras de configuração)
 │       ├── config/          (keys, values, store, resolve, toml_writer)
 │       ├── discovery/
 │       ├── extraction/

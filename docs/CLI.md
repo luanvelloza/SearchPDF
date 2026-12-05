@@ -27,9 +27,9 @@ spdf <subcomando> [opções]
 | `clear-cache` | — | Apaga o texto guardado pelo OCR | 002 (0.3.0) |
 | `config` | — | Mostra e altera as preferências guardadas (motor de OCR, OCR sempre ligado...) | 009 (0.4.0) |
 | `index` | `i` *(reservado)* | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
-| `find` | `f` *(reservado)* | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 |
+| `find` | `f` | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 (0.6.0) |
 
-**Atalhos:** `spdf e` é exatamente o mesmo que `spdf extract`, com as mesmas opções e o mesmo resultado. Os atalhos são fixos: não existe correspondência por prefixo (`spdf ex` dá erro). As letras `f` e `i` já estão reservadas para os comandos futuros. Ver [ADR 0010](adr/0010-apelidos-de-subcomandos.md).
+**Atalhos:** `spdf e` é exatamente o mesmo que `spdf extract`, e `spdf f` o mesmo que `spdf find`, com as mesmas opções e o mesmo resultado. Os atalhos são fixos: não existe correspondência por prefixo (`spdf ex` dá erro). A letra `i` está reservada para o comando futuro `index`. Ver [ADR 0010](adr/0010-apelidos-de-subcomandos.md).
 
 | Opção raiz | Descrição | Etapa |
 |---|---|---|
@@ -284,15 +284,57 @@ Resumo ao final:
 
 ---
 
-## Subcomandos futuros
+## `spdf find` (desde 0.6.0)
 
-### `spdf find` (etapa 007)
-
-Só pesquisa: percorre os PDFs e **lista** quais arquivos e páginas contêm o termo, sem gerar PDFs. Usa as mesmas opções de origem, busca e OCR do `extract`, sem as de saída de PDF. Detalhes a definir na especificação da 007.
+Como a pesquisa avançada do Acrobat (Ctrl+Shift+F): percorre os PDFs e **lista onde o termo aparece**, uma linha por página, **sem gerar PDFs** e sem pasta de saída. Ver [spec 007](../specs/007-find/spec.md).
 
 ```powershell
-spdf find -t "Maria Jose" -i "D:\RH"
+spdf find -t "maria jose" -i D:\RH                               # tabela no console
+spdf f -t "maria jose" -i D:\RH --ocr --fuzzy                    # + escaneadas e aproximadas
+spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv  # + lista em CSV
+spdf find -t "maria jose" -i D:\RH --files-only                  # só os PDFs, mais rápido
 ```
+
+```
+Termo: maria jose da silva · D:\RH
+┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━┳━━━━━━━━━━━━┳━━━━━━━━━━━━━━┓
+┃ Arquivo                                              ┃ Página ┃ Tipo       ┃ Similaridade ┃
+┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━╇━━━━━━━━━━━━╇━━━━━━━━━━━━━━┩
+│ D:\RH\2025\03-Marco\Folha de Pagamento\folha.pdf     │      1 │ exato      │         100% │
+│ D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf  │     30 │ aproximado │          89% │
+└──────────────────────────────────────────────────────┴────────┴────────────┴──────────────┘
+✔ 1.050 PDFs verificados · 18.430 páginas
+✔ 1 páginas exatas em 1 PDFs
+⚠ 1 páginas aproximadas em 1 PDFs, revisar
+```
+
+**Opções:** as mesmas do `extract` para origem (`-i`, `--include`, `--exclude`, `-n`, `--skip-cloud`), busca (`--exact`, `--regex`), OCR, busca aproximada e execução (`-w`, `-q`, `-v`, `--log`), com as mesmas regras e a mesma configuração (`spdf config`). Não existem `-o`, `--per-page`, `--no-report` nem `--dry-run`. E mais:
+
+| Opção | O que faz |
+|---|---|
+| `--csv ARQUIVO` | Grava a lista neste arquivo. Fica fora da pasta de entrada e **nunca sobrescreve**: se o nome existir, cria `lista (2).csv` e o resumo mostra o nome usado |
+| `--files-only` | Uma linha por PDF, com a 1ª página encontrada. Para de ler cada PDF ali (sem ler nem passar pelo OCR as páginas seguintes): bem mais rápido |
+
+**No console:**
+- **Durante a busca:** uma contagem ao vivo na barra de progresso, como `37 páginas em 12 PDFs até agora`.
+- **No final:** a tabela, ordenada por caminho e página.
+  - **Colunas:** "Tipo" e "Similaridade" só aparecem com a busca aproximada ligada, e "OCR" (`✓`) só se alguma página veio do OCR.
+  - **Destaque:** as aproximadas ficam em amarelo.
+  - **Link:** o caminho é clicável nos terminais que suportam, como o Windows Terminal.
+- **Muitas linhas:** acima de 200, o resumo sugere `--csv`.
+- **Ctrl+C:** a tabela e a lista trazem tudo o que já foi encontrado.
+- **Saída redirecionada** (`> lista.txt`): sai sem cores.
+
+**A lista (`--csv`):**
+- **Colunas fixas:** `termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao`.
+- **Formato:** UTF-8 com `;`, para o Excel em português.
+- **Linhas:** uma por página encontrada, mais uma por arquivo não verificado (com o motivo).
+- **Com `--files-only`:** a coluna `pagina` fica vazia.
+- **Contrato estável:** o formato vai ser usado pela etapa 010 (`spdf extract --from-csv`), para extrair só as páginas que ficarem na lista depois de revisada. Ver o [contrato](../specs/007-find/contracts/lista-csv.md).
+
+**Códigos de saída:** os mesmos do `extract`.
+
+## Subcomandos futuros
 
 ### `spdf index` (etapa 006, só se a medição justificar)
 

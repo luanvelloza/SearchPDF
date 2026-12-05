@@ -6,6 +6,27 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-05
+
+Funcionalidade 007, modo só pesquisa ([spec](specs/007-find/spec.md)).
+
+### Added
+- `spdf find` (atalho `spdf f`): como a pesquisa avançada do Acrobat, lista onde o termo aparece (arquivo e página), **sem gerar PDFs** nem pasta de saída.
+  - **Mesmas regras do `extract`:** as mesmas opções de origem, busca, OCR, busca aproximada e execução, a mesma configuração (`spdf config`) e as mesmas páginas encontradas.
+  - **Tabela no final:** ordenada por caminho e página. Colunas "Tipo" e "Similaridade" só com a busca aproximada e "OCR" só se alguma página veio do OCR; as aproximadas em amarelo; caminho clicável nos terminais que suportam.
+  - **Contagem ao vivo** na barra de progresso (`37 páginas em 12 PDFs até agora`).
+  - **Ctrl+C:** a tabela e a lista trazem tudo o que já foi encontrado.
+  - **Muitos resultados:** acima de 200 linhas, o resumo sugere `--csv`.
+- `--csv ARQUIVO`: grava a lista (`termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao`, UTF-8 com `;`).
+  - **Fora da entrada:** o arquivo não pode ficar dentro da pasta de entrada.
+  - **Nunca sobrescreve:** cria `lista (2).csv` e o resumo mostra o nome usado.
+  - **Contrato estável** para a etapa 010 (`spdf extract --from-csv`).
+- `--files-only`: uma linha por PDF, com a 1ª página encontrada. Para de ler cada PDF ali (sem OCR nas páginas seguintes): cerca de 5× mais rápido no teste de desempenho.
+
+### Changed
+- A extração entrega o texto página a página, o que permite parar a leitura no meio de um PDF.
+- `extract` e `find` compartilham o encanamento do pipeline, as opções da linha de comando e as regras do CSV (dialeto e linhas de não verificados). O `relatorio.csv` não muda.
+
 ## [0.5.0] - 2026-12-03
 
 Funcionalidade 003, busca aproximada ([spec](specs/003-fuzzy-search/spec.md), [ADR 0013](docs/adr/0013-algoritmo-da-busca-aproximada.md)).
@@ -113,7 +134,10 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
 
-[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/luanvelloza/SearchPDF/releases/tag/v0.1.0

@@ -85,6 +85,39 @@ def test_pages_per_second_with_fuzzy(tmp_path: Path):
     assert minutes <= 30
 
 
+@pytest.mark.benchmark
+def test_find_full_and_files_only(tmp_path: Path):
+    """007: SC-002 (find over 1 million pages in <= 30 min) and SC-003 (--files-only at least
+    3x faster when the term is near the start of each PDF)."""
+    from spdf.search import run_find
+    from spdf.shared import FindOptions
+
+    base = make_text_pdf(
+        tmp_path / "RH" / "folha_000.pdf",
+        [maria(i) if i in (1, 500) else filler(i) + ["linha extra de conteúdo " * 4] * 25
+         for i in range(1, PAGES + 1)],
+    )
+    workers = os.cpu_count() or 1
+    for i in range(1, workers):
+        shutil.copy(base, base.with_name(f"folha_{i:03d}.pdf"))
+    seconds = {}
+    for files_only in (False, True):
+        options = FindOptions(target="maria jose", input_dir=tmp_path / "RH", workers=workers,
+                              verbosity=Verbosity.QUIET, files_only=files_only)
+        t0 = time.perf_counter()
+        report = run_find(options)
+        seconds[files_only] = time.perf_counter() - t0
+        assert len(report.matches) == workers * (1 if files_only else 2)
+    rate = workers * PAGES / seconds[False]
+    speedup = seconds[False] / seconds[True]
+    print()
+    print(f"find completo: {rate:,.0f} páginas/s · projeção para 1.000.000 de páginas: "
+          f"{1_000_000 / rate / 60:.1f} min (SC-002: ≤ 30 min)")
+    print(f"--files-only: {speedup:.1f}× mais rápido (SC-003: ≥ 3×)")
+    assert 1_000_000 / rate / 60 <= 30
+    assert speedup >= 3
+
+
 class _PeakMemory:
     """Samples the RSS of this process and its children (SC-004)."""
 

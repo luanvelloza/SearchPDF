@@ -12,12 +12,12 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
 | 005 | Instalação | ⏳ Planejada | — |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
-| 007 | Modo pesquisa (`spdf find`) | 🚧 Em andamento (branch `feat/007-find`) | — |
+| 007 | Modo pesquisa (`spdf find`) | ✅ Implementada (v0.6.0, na branch `feat/007-find`, com a 003) | [specs/007-find](../specs/007-find/spec.md) |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ⏳ Planejada (**próxima depois da 007**) | — |
 
-**Próximas, nesta ordem:** 007 (`spdf find`) → 010 (`extract --from-csv`). A 005 (instalação) fica para depois.
+**Próxima:** 010 (`extract --from-csv`). A 005 (instalação) fica para depois.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -96,7 +96,14 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 ## 007 — Modo pesquisa (`spdf find`)
 
-**Escopo:** novo subcomando que percorre os PDFs e **lista** os arquivos e páginas que contêm o termo, sem gerar PDFs. Reaproveita `discovery`, `extraction` e `matching` sem alterações; só muda o consumidor final (ver [ARQUITETURA §6](ARQUITETURA.md#6-um-pipeline-por-subcomando)).
+**Entregue na 0.6.0** ([spec](../specs/007-find/spec.md)):
+- `spdf find` / `spdf f`: tabela com uma linha por página (arquivo e página), sem gerar PDFs; mesmas opções e configuração do `extract`.
+- Contagem ao vivo durante a busca; Ctrl+C mantém o que foi encontrado.
+- `--csv ARQUIVO`: lista estável para a 010, nunca sobrescreve (`lista (2).csv`).
+- `--files-only`: uma linha por PDF, parando na 1ª página encontrada.
+- Diferenças em relação ao texto original: **sem contagem de ocorrências** (decidido retirar).
+
+**Escopo original:** novo subcomando que percorre os PDFs e **lista** os arquivos e páginas que contêm o termo, sem gerar PDFs. Reaproveita `discovery`, `extraction` e `matching` sem alterações; só muda o consumidor final (ver [ARQUITETURA §6](ARQUITETURA.md#6-um-pipeline-por-subcomando)).
 
 **Entrada para o `/speckit-specify`:**
 > Adicionar o subcomando `spdf find`, que aceita as mesmas opções de origem, busca, OCR e busca aproximada do `extract`, mas não gera PDFs nem exige pasta de saída. Exibe no console uma tabela com os PDFs que contêm o termo, as páginas e a quantidade de ocorrências, e opcionalmente grava o resultado em CSV. Uma opção permite listar apenas os arquivos (parando no primeiro resultado de cada PDF, para ser mais rápido). Mesmos códigos de saída do `extract`.

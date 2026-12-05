@@ -7,7 +7,7 @@
 ![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.5.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.6.0-blue)
 
 ---
 
@@ -146,6 +146,14 @@ Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pod
 | `--ocr-rotate MODO` | Orientação do conteúdo: `auto` (padrão, detecta sozinho), `cw`, `ccw`, `180` ou `none` |
 | `--no-cache` | Refaz o OCR sem reaproveitar o texto guardado |
 
+**Só pesquisar, sem gerar PDFs** (como a pesquisa avançada do Acrobat):
+
+```powershell
+spdf find -t "maria jose" -i D:\RH                               # tabela: arquivo e página
+spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv  # + lista em CSV
+spdf f -t "maria jose" -i D:\RH --files-only                     # só os PDFs, mais rápido
+```
+
 Utilitários: `spdf check-ocr` (motores e uso do texto guardado) e `spdf clear-cache` (apaga o texto guardado, que contém dados pessoais).
 
 **Preferências guardadas.** Para não repetir as mesmas opções em toda busca, grave-as uma vez:
@@ -217,7 +225,8 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 009: Preferências guardadas (`spdf config`), inclusive OCR sempre ligado | ✅ v0.4.0 |
 | 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ✅ v0.5.0 |
 | 005: Instalação simplificada | ⏳ Planejada |
-| 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ⏳ Planejada |
+| 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ✅ v0.6.0 |
+| 010: Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ⏳ Planejada |
 
 Detalhes e próximas melhorias em [docs/ROADMAP.md](docs/ROADMAP.md).
 

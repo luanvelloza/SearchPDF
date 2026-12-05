@@ -219,15 +219,15 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T028 [P] Em `tests/benchmark/test_throughput.py`, medir o `find` completo e o `--files-only` sobre PDFs de 1.000 páginas com o termo na página 1: `--files-only` ≥ 3× mais rápido (SC-003); a busca completa projetada para 1 milhão de páginas em ≤ 30 min (SC-002).
-- [ ] T029 [P] Atualizar a documentação (FR-022):
+- [X] T028 [P] Em `tests/benchmark/test_throughput.py`, medir o `find` completo e o `--files-only` sobre PDFs de 1.000 páginas com o termo na página 1: `--files-only` ≥ 3× mais rápido (SC-003); a busca completa projetada para 1 milhão de páginas em ≤ 30 min (SC-002).
+- [X] T029 [P] Atualizar a documentação (FR-022):
   - `docs/CLI.md`: a seção do `find` (no lugar de "Subcomandos futuros"), a linha da visão geral, o atalho `f` como ativo, as opções, o console, a lista CSV e os códigos de saída;
   - `docs/ARQUITETURA.md`: §6 corrigida (o "parar na primeira" fica no worker, sobre o agrupamento por página), §3 e §9 com `find_pipeline`, `pipeline_common`, `csv_common` e `cli/options.py`;
   - `README.md`: exemplo e roadmap;
   - `docs/ROADMAP.md`: 007 implementada (v0.6.0), próxima a 010.
-- [ ] T030 Versão `0.6.0` em `src/spdf/__init__.py` e entrada em `CHANGELOG.md` (Added: `spdf find`/`spdf f`, `--csv`, `--files-only`, tabela e contagem ao vivo; Changed: leitura por página, opções compartilhadas no CLI, auxiliares de CSV comuns).
-- [ ] T031 Auditoria dos Princípios I e III: busca por gravações em `find_pipeline.py`, `find_csv.py` e `csv_common.py` (só o CSV pedido, com `check_write_target` e criação exclusiva); os não verificados aparecem no resumo e no CSV. Registrar em `specs/007-find/checklists/validation.md`.
-- [ ] T032 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s`, e executar os cenários D1 a D15 do [quickstart.md](quickstart.md). Registrar em `specs/007-find/checklists/validation.md`.
+- [X] T030 Versão `0.6.0` em `src/spdf/__init__.py` e entrada em `CHANGELOG.md` (Added: `spdf find`/`spdf f`, `--csv`, `--files-only`, tabela e contagem ao vivo; Changed: leitura por página, opções compartilhadas no CLI, auxiliares de CSV comuns).
+- [X] T031 Auditoria dos Princípios I e III: busca por gravações em `find_pipeline.py`, `find_csv.py` e `csv_common.py` (só o CSV pedido, com `check_write_target` e criação exclusiva); os não verificados aparecem no resumo e no CSV. Registrar em `specs/007-find/checklists/validation.md`.
+- [X] T032 Rodar `pytest`, `lint-imports` e `pytest -m benchmark -s`, e executar os cenários D1 a D15 do [quickstart.md](quickstart.md). Registrar em `specs/007-find/checklists/validation.md`.
 
 ---
 
