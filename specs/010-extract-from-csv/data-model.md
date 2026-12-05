@@ -1,0 +1,168 @@
+# Data Model: Extrair a partir da lista do `find`
+
+**Feature**: [spec.md](spec.md) | **Research**: [research.md](research.md)
+
+Contratos novos ou alterados. Os demais (`PdfFile`, `PageText`, `Match`, `FileFailure`,
+`ExportResult`) não mudam. Todos são dataclasses imutáveis; os que vão para os processos worker
+são serializáveis.
+
+## Fluxo
+
+```
+lista.csv ──discovery.read_list──► ListTable (linhas brutas numeradas)
+          ──search.build_list_plan(opções)──► ListPlan (termo, modo, ListedFile[], ListIssue[])
+          ──worker.process_listed──► FileResult (+ unconfirmed)
+          ──export / report──► PDFs, relatorio.csv, resumo (RunReport)
+```
+
+## `discovery` (produtor)
+
+### `ListRow`
+
+Uma linha de dados da lista, com os valores **como estão no arquivo** (texto, sem validação).
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `line` | `int` | Número da linha no arquivo, como no Excel (cabeçalho = 1) |
+| `termo`, `arquivo`, `pagina` | `str` | Obrigatórias no cabeçalho; podem estar vazias na linha |
+| `tipo`, `similaridade`, `via_ocr`, `situacao`, `modo` | `str \| None` | `None` quando a coluna não existe na lista |
+
+### `ListTable`
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `path` | `Path` | A lista lida |
+| `encoding` | `str` | `utf-8-sig` ou `cp1252` (R3); vai para o log |
+| `delimiter` | `str` | `;` ou `,` |
+| `columns` | `tuple[str, ...]` | Colunas reconhecidas, normalizadas |
+| `rows` | `tuple[ListRow, ...]` | Linhas não vazias, em ordem |
+
+**Erros (`ListFormatError`, código 2):** arquivo inexistente ou ilegível, arquivo vazio, cabeçalho
+sem `termo`, `arquivo` ou `pagina`.
+
+### `stat_listed(path) -> PdfFile | None`
+
+`None` se o arquivo não existe ou é uma pasta. Senão, `PdfFile(path, relative_path=path, size,
+cloud_only)` (R11), com a mesma detecção de OneDrive da varredura.
+
+## `shared` (contratos)
+
+### `MatchMode` (alterado)
+
+- `list_name` → `tolerante` | `exato` | `regex` (coluna `modo` da lista, R12).
+- `from_list_name(texto) -> MatchMode | None` (sem diferenciar maiúsculas e acentos).
+
+### `ListedPage`
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `page_number` | `int` | ≥ 1 |
+| `lines` | `tuple[int, ...]` | Linhas da lista que pediram esta página (mais de uma se repetida) |
+| `approximate` | `bool` | Alguma linha disse `tipo=aproximado` |
+| `min_similarity` | `int \| None` | Menor `similaridade` válida dessas linhas |
+| `via_ocr` | `bool` | Alguma linha disse `via_ocr=sim` |
+
+### `ListedFile`
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `file` | `PdfFile` | Caminho completo também em `relative_path` |
+| `pages` | `tuple[ListedPage, ...]` | Em ordem de página; vazio se `whole` |
+| `whole` | `bool` | Alguma linha com `pagina` vazia (`--files-only`, R9) |
+| `whole_lines` | `tuple[int, ...]` | Linhas de "o PDF inteiro" |
+| `whole_approximate`, `whole_via_ocr` | `bool` | Como em `ListedPage`, para o PDF inteiro |
+| `whole_min_similarity` | `int \| None` | Idem |
+
+### `ListIssueKind`
+
+| Valor | Efeito no código de saída |
+|---|---|
+| `INVALID` (linha inválida) | 3 |
+| `UNCONFIRMED` (página que não confere mais) | 3 |
+| `DUPLICATE` (linha repetida) | nenhum (informativo) |
+| `IGNORED` (não verificado do `find`) | nenhum (informativo) |
+
+### `UnconfirmedReason`
+
+`NOT_FOUND`, `NO_TEXT`, `OCR_OFF`, `FUZZY_OFF`, com o texto em português da R8 (`label`).
+
+### `ListIssue`
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `kind` | `ListIssueKind` | |
+| `lines` | `tuple[int, ...]` | Linhas da lista (uma para `INVALID`/`IGNORED`) |
+| `file` | `str` | Caminho como digitado (inválida) ou completo (demais) |
+| `page` | `str` | Página como digitada (inválida) ou o número |
+| `detail` | `str` | Motivo em português (ex.: "página 999 não existe (o PDF tem 10 páginas)") |
+
+### `UnconfirmedPage`
+
+Devolvido pelo worker em `FileResult.unconfirmed`.
+
+| Campo | Tipo |
+|---|---|
+| `page_number` | `int` |
+| `lines` | `tuple[int, ...]` |
+| `reason` | `UnconfirmedReason` |
+
+### `FileResult` (alterado)
+
+- `unconfirmed: tuple[UnconfirmedPage, ...] = ()`
+- `out_of_range: tuple[tuple[ListedPage, int], ...] = ()`: página pedida além do fim, com o total
+  de páginas do PDF (vira `ListIssue` `INVALID` no processo principal).
+- `pages_total` conta as páginas **lidas** (as pedidas que existem), para o resumo
+  "N páginas reconferidas".
+
+### `ExtractOptions` (alterado)
+
+| Campo | Tipo | Padrão | Observação |
+|---|---|---|---|
+| `from_csv` | `Path \| None` | `None` | A lista; com ela, `input_dir` é a pasta da lista (só para mensagens) |
+| `mode_source` | `str` | `"cli"` | `list` \| `cli` \| `default`: de onde veio o modo (resumo) |
+
+Os demais campos não mudam. `target` e `mode` vêm do `ListPlan`.
+
+### `RunReport` (alterado)
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `list_path` | `Path \| None` | A lista lida (`None` fora do `--from-csv`) |
+| `list_rows` | `int` | Linhas de dados lidas |
+| `list_mode_source` | `str \| None` | `list` \| `cli` \| `default` |
+| `pages_requested` | `int` | Páginas pedidas (sem repetidas; PDFs inteiros contam as páginas lidas) |
+| `list_issues` | `tuple[ListIssue, ...]` | Ordenados por tipo, caminho e página |
+
+`exit_code()`: 3 também se houver `ListIssue` `INVALID` ou `UNCONFIRMED` (R13).
+
+## `search` (regras)
+
+### `ListPlan`
+
+| Campo | Tipo | Observação |
+|---|---|---|
+| `term` | `str` | Termo da primeira linha válida |
+| `mode` | `MatchMode` | R6 |
+| `mode_source` | `str` | `list` \| `cli` \| `default` |
+| `files` | `tuple[ListedFile, ...]` | Em ordem de caminho (`source_sort_key`) |
+| `issues` | `tuple[ListIssue, ...]` | `INVALID`, `DUPLICATE`, `IGNORED` já conhecidos antes de abrir os PDFs |
+| `rows` | `int` | Linhas de dados |
+| `folders` | `tuple[Path, ...]` | Pastas protegidas (R10) |
+| `needs_ocr` | `bool` | Alguma página com `via_ocr=sim` |
+
+**Erros de uso (`ListUsageError`, código 2):** modos diferentes; modo da lista × `--exact`/
+`--regex`; termos diferentes (com contagem por termo); regex inválida. Uma lista sem nenhuma
+linha `ok` válida **não** é erro de uso: é "nada para extrair" (código 1, ou 3 se houver
+linhas inválidas).
+
+### Estados de uma linha
+
+```
+lida ──► ignorada (situacao ≠ ok)                      → ListIssue IGNORED
+     ──► inválida (R5)                                 → ListIssue INVALID
+     ──► válida ──► repetida (mesmo arquivo + página)  → ListIssue DUPLICATE (a página entra 1 vez)
+               └──► página pedida ──► confere          → Match → PDF gerado
+                                  ├─► não confere      → ListIssue UNCONFIRMED
+                                  ├─► além do fim      → ListIssue INVALID
+                                  └─► PDF com falha    → FileFailure (não verificado, como hoje)
+```
