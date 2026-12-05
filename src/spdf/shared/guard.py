@@ -29,15 +29,19 @@ class InputGuard:
             )
         return out
 
+    def validate_file_target(self, path: str | os.PathLike[str], what: str) -> Path:
+        """Return the resolved path of a file the program will write (log, --csv list), or
+        raise if it is inside the input. ``what`` names the file in the message."""
+        target = resolve(path)
+        if is_within(target, self.input_dir):
+            raise GuardViolation(
+                f"{what} ({target}) não pode ficar dentro da pasta de entrada ({self.input_dir})."
+            )
+        return target
+
     def validate_log_file(self, log_file: str | os.PathLike[str]) -> Path:
         """Return the resolved log path, or raise if it is inside the input."""
-        log = resolve(log_file)
-        if is_within(log, self.input_dir):
-            raise GuardViolation(
-                f"O arquivo de log ({log}) não pode ficar dentro da pasta de entrada "
-                f"({self.input_dir})."
-            )
-        return log
+        return self.validate_file_target(log_file, "O arquivo de log")
 
     def check_write_target(self, path: str | os.PathLike[str]) -> None:
         """Final check before every write (FR-007)."""

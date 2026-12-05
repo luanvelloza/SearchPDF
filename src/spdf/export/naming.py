@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Iterator
 from datetime import datetime
-from pathlib import Path, PurePath
+from pathlib import PurePath
 
-from spdf.shared import MatchMode
+from spdf.shared import MatchMode, candidates  # candidates moved to shared (007)
 
 TERM_MAX = 40
 NAME_MAX = 200
@@ -38,11 +37,4 @@ def output_file_name(relative_path: PurePath, term: str, page: int | None = None
     return stem + tail
 
 
-def candidates(path: Path) -> Iterator[Path]:
-    """``path``, then Windows-style ``name (2).ext``, ``name (3).ext``, ..."""
-    yield path
-    stem, suffix = (path.stem, path.suffix) if path.suffix.lower() == ".pdf" else (path.name, "")
-    n = 2
-    while True:
-        yield path.with_name(f"{stem} ({n}){suffix}")
-        n += 1
+__all__ = ["candidates", "output_file_name", "run_dir_name", "sanitize_term"]

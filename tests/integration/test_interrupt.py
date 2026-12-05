@@ -3,7 +3,7 @@ pending files are reported as interrupted and the exit code is 3."""
 
 from datetime import datetime
 
-import spdf.search.extract_pipeline as pipeline
+import spdf.search.pipeline_common as pipeline  # process_file is called from here (007)
 from spdf.search import run_extract
 from spdf.shared import ExtractOptions, FailureReason, Verbosity
 from tests.conftest import run_dirs

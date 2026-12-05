@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Iterator
 from pathlib import Path
 
 _EXTENDED_PREFIX = "\\\\?\\"
@@ -65,3 +66,23 @@ def is_within(child: str | os.PathLike[str], parent: str | os.PathLike[str]) -> 
         return os.path.commonpath([child_n, parent_n]) == parent_n
     except ValueError:  # different drives
         return False
+
+
+_NAMED_SUFFIXES = (".pdf", ".csv")
+
+
+def candidates(path: Path) -> Iterator[Path]:
+    """``path``, then Windows-style ``name (2).ext``, ``name (3).ext``, ...
+
+    For .pdf and .csv files the number goes before the extension; for anything else (run
+    folders such as ``spdf_<termo>_<data-hora>``) it is appended to the whole name.
+    """
+    yield path
+    if path.suffix.lower() in _NAMED_SUFFIXES:
+        stem, suffix = path.stem, path.suffix
+    else:
+        stem, suffix = path.name, ""
+    n = 2
+    while True:
+        yield path.with_name(f"{stem} ({n}){suffix}")
+        n += 1

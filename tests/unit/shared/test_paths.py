@@ -50,3 +50,15 @@ def test_long_paths_round_trip(tmp_path: Path):
     os.makedirs(to_extended(deep))
     assert os.path.isdir(to_extended(deep))
     assert is_within(deep, tmp_path)
+
+
+def test_candidates_lives_in_shared_and_is_reexported(tmp_path: Path):
+    """007: candidates() moved to spdf.shared so the report filter can use it (research R6)."""
+    from itertools import islice
+
+    from spdf import shared
+    from spdf.export import naming
+
+    assert naming.candidates is shared.candidates
+    names = [p.name for p in islice(shared.candidates(tmp_path / "lista.csv"), 3)]
+    assert names == ["lista.csv", "lista (2).csv", "lista (3).csv"]

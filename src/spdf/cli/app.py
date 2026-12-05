@@ -6,6 +6,7 @@ The CLI only knows ``spdf.search`` and ``spdf.shared`` (docs/ARQUITETURA.md §4)
 from __future__ import annotations
 
 import os
+from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import Annotated, NoReturn
@@ -13,11 +14,13 @@ from typing import Annotated, NoReturn
 import typer
 
 from spdf import __version__
+from spdf.cli import options as opt
 from spdf.cli.aliases import AliasGroup
 from spdf.cli.config_cmd import config_app, warn
 from spdf.search import (
     ConfigUsageError,
     ExtractRequest,
+    ExtractSettings,
     clear_ocr_cache,
     effective_extract_settings,
     ocr_status,
@@ -98,117 +101,26 @@ def _validated_input(raw: str | None) -> Path:
     return path
 
 
-@app.command()
-def extract(
-    target: Annotated[
-        list[str] | None,
-        typer.Option("--target", "-t", help="Texto a procurar (nome, CPF, matrícula...)."),
-    ] = None,
-    input_dir: Annotated[
-        str | None,
-        typer.Option("--input", "-i", help="Pasta onde a busca começa. Padrão: pasta atual."),
-    ] = None,
-    output_dir: Annotated[
-        str | None,
-        typer.Option("--output", "-o", help="Onde salvar o resultado. Padrão: pasta atual."),
-    ] = None,
-    no_recursive: Annotated[
-        bool,
-        typer.Option("--no-recursive", "-n", help="Só a pasta de entrada, sem subpastas."),
-    ] = False,
-    include: Annotated[
-        list[str] | None,
-        typer.Option("--include", help="Só caminhos que casem com o padrão (pode repetir)."),
-    ] = None,
-    exclude: Annotated[
-        list[str] | None,
-        typer.Option("--exclude", help="Ignora caminhos que casem com o padrão (pode repetir)."),
-    ] = None,
-    skip_cloud: Annotated[
-        bool,
-        typer.Option("--skip-cloud", help="Não baixa arquivos que estão só na nuvem do OneDrive."),
-    ] = False,
-    exact: Annotated[
-        bool, typer.Option("--exact", help="Busca literal (maiúsculas, acentos e espaços).")
-    ] = False,
-    regex: Annotated[
-        bool, typer.Option("--regex", help="Trata o termo como expressão regular.")
-    ] = False,
-    fuzzy: Annotated[
-        bool,
-        typer.Option("--fuzzy", help="Busca aproximada: aceita erros de OCR; os resultados vão "
-                                     "para a subpasta aproximados, para revisão."),
-    ] = False,
-    no_fuzzy: Annotated[
-        bool,
-        typer.Option("--no-fuzzy", help="Desliga a busca aproximada nesta busca, mesmo com "
-                                        "fuzzy.enabled na configuração."),
-    ] = False,
-    fuzzy_threshold: Annotated[
-        int | None,
-        typer.Option("--fuzzy-threshold", help="Similaridade mínima da busca aproximada, 0 a 100 "
-                                               "(padrão 85)."),
-    ] = None,
-    per_page: Annotated[
-        bool, typer.Option("--per-page", help="Gera um PDF por página encontrada.")
-    ] = False,
-    workers: Annotated[
-        int | None,
-        typer.Option("--workers", "-w", help="Quantos PDFs processar em paralelo."),
-    ] = None,
-    dry_run: Annotated[
-        bool,
-        typer.Option("--dry-run", help="Só lista onde encontrou; não gera nenhum arquivo."),
-    ] = False,
-    no_report: Annotated[
-        bool, typer.Option("--no-report", help="Não gera o relatorio.csv.")
-    ] = False,
-    quiet: Annotated[bool, typer.Option("--quiet", "-q", help="Mostra só o resumo final.")] = False,
-    verbose: Annotated[
-        bool, typer.Option("--verbose", "-v", help="Mostra uma linha por arquivo processado.")
-    ] = False,
-    log_file: Annotated[
-        str | None,
-        typer.Option("--log", help="Salva o log completo neste arquivo (fora da entrada)."),
-    ] = None,
-    ocr: Annotated[
-        bool, typer.Option("--ocr", help="Lê também páginas escaneadas (OCR).")
-    ] = False,
-    no_ocr: Annotated[
-        bool,
-        typer.Option("--no-ocr", help="Desliga o OCR nesta busca, mesmo com ocr.enabled na "
-                                      "configuração."),
-    ] = False,
-    ocr_engine: Annotated[
-        str | None,
-        typer.Option("--ocr-engine", help="Motor de OCR (padrão: windows). Ver: spdf check-ocr."),
-    ] = None,
-    ocr_force: Annotated[
-        bool,
-        typer.Option("--ocr-force", help="OCR também em páginas ≥ 80% imagem, mesmo com texto."),
-    ] = False,
-    ocr_min_chars: Annotated[
-        int | None,
-        typer.Option("--ocr-min-chars", help="Abaixo desse nº de caracteres, faz OCR (padrão 50)."),
-    ] = None,
-    ocr_dpi: Annotated[
-        int | None,
-        typer.Option("--ocr-dpi", help="Resolução para o OCR, 72 a 600 (padrão 300)."),
-    ] = None,
-    no_cache: Annotated[
-        bool,
-        typer.Option("--no-cache", help="Refaz o OCR sem reaproveitar o texto guardado."),
-    ] = False,
-    ocr_rotate: Annotated[
-        str | None,
-        typer.Option(
-            "--ocr-rotate",
-            help="Orientação do conteúdo na folha: auto (padrão), cw (girado no sentido "
-                 "horário), ccw, 180 ou none.",
-        ),
-    ] = None,
-) -> None:
-    """Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e."""
+@dataclass(frozen=True)
+class _Prepared:
+    """What extract and find have in common, validated (007 research R7)."""
+
+    term: str
+    mode: MatchMode
+    input_path: Path
+    guard: InputGuard
+    log_path: Path | None
+    workers: int
+    verbosity: Verbosity
+    settings: ExtractSettings
+    fields: dict  # keyword arguments shared by ExtractOptions and FindOptions
+
+
+def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, exact, regex,
+             fuzzy, no_fuzzy, fuzzy_threshold, workers, quiet, verbose, log_file, ocr, no_ocr,
+             ocr_engine, ocr_force, ocr_min_chars, ocr_dpi, no_cache, ocr_rotate) -> _Prepared:
+    """Validate the common options in the order of 0.3.0-0.5.0 and resolve the configuration
+    (command line > config.toml > default). Exits with 2 on a usage error."""
     term = _validated_target(target)
     request = ExtractRequest(
         ocr=ocr, no_ocr=no_ocr, engine=ocr_engine, dpi=ocr_dpi, rotate=ocr_rotate,
@@ -233,30 +145,22 @@ def extract(
     input_path = _validated_input(input_dir)
     guard = InputGuard(input_path)
     try:
-        output_path = guard.validate_output_dir(
-            clean_user_path(output_dir) if output_dir else Path.cwd()
-        )
         log_path = guard.validate_log_file(clean_user_path(log_file)) if log_file else None
     except GuardViolation as exc:
         _usage_error(str(exc))
     if workers is not None and workers < 1:
         _usage_error("--workers deve ser 1 ou mais.")
     verbosity = Verbosity.QUIET if quiet else Verbosity.VERBOSE if verbose else Verbosity.NORMAL
-
-    options = ExtractOptions(
+    n_workers = workers or os.cpu_count() or 1
+    fields = dict(
         target=term,
         input_dir=input_path,
-        output_dir=output_path,
-        started_at=datetime.now(),
         mode=mode,
         recursive=not no_recursive,
         include=tuple(include or ()),
         exclude=tuple(exclude or ()),
         skip_cloud=skip_cloud,
-        per_page=per_page,
-        write_report=not no_report,
-        dry_run=dry_run,
-        workers=workers or os.cpu_count() or 1,
+        workers=n_workers,
         verbosity=verbosity,
         log_file=log_path,
         ocr=settings.ocr,
@@ -275,16 +179,88 @@ def extract(
         fuzzy_source=settings.fuzzy_source,
         fuzzy_skipped=settings.fuzzy_skipped,
     )
-    if settings.ocr:
+    return _Prepared(term, mode, input_path, guard, log_path, n_workers, verbosity, settings,
+                     fields)
+
+
+def _run_checked(options, runner) -> NoReturn:
+    """Check the OCR engine, run the pipeline and exit with its code."""
+    if options.ocr:
         try:
             validate_ocr(options)
         except ValueError as exc:
             _usage_error(str(exc))
     try:
-        report = run_extract(options)
+        report = runner(options)
     except GuardViolation as exc:  # e.g. SPDF_CACHE_DIR inside the input, or a last-moment refusal
         _usage_error(str(exc))
     raise typer.Exit(code=report.exit_code())
+
+
+@app.command()
+def extract(
+    target: opt.Target = None,
+    input_dir: opt.InputDir = None,
+    output_dir: Annotated[
+        str | None,
+        typer.Option("--output", "-o", help="Onde salvar o resultado. Padrão: pasta atual."),
+    ] = None,
+    no_recursive: opt.NoRecursive = False,
+    include: opt.Include = None,
+    exclude: opt.Exclude = None,
+    skip_cloud: opt.SkipCloud = False,
+    exact: opt.Exact = False,
+    regex: opt.Regex = False,
+    fuzzy: opt.Fuzzy = False,
+    no_fuzzy: opt.NoFuzzy = False,
+    fuzzy_threshold: opt.FuzzyThreshold = None,
+    per_page: Annotated[
+        bool, typer.Option("--per-page", help="Gera um PDF por página encontrada.")
+    ] = False,
+    workers: opt.Workers = None,
+    dry_run: Annotated[
+        bool,
+        typer.Option("--dry-run", help="Só lista onde encontrou; não gera nenhum arquivo."),
+    ] = False,
+    no_report: Annotated[
+        bool, typer.Option("--no-report", help="Não gera o relatorio.csv.")
+    ] = False,
+    quiet: opt.Quiet = False,
+    verbose: opt.Verbose = False,
+    log_file: opt.LogFile = None,
+    ocr: opt.Ocr = False,
+    no_ocr: opt.NoOcr = False,
+    ocr_engine: opt.OcrEngine = None,
+    ocr_force: opt.OcrForce = False,
+    ocr_min_chars: opt.OcrMinChars = None,
+    ocr_dpi: opt.OcrDpi = None,
+    no_cache: opt.NoCache = False,
+    ocr_rotate: opt.OcrRotate = None,
+) -> None:
+    """Procura o termo e gera PDFs só com as páginas encontradas. Atalho: spdf e."""
+    prepared = _prepare(
+        target=target, input_dir=input_dir, no_recursive=no_recursive, include=include,
+        exclude=exclude, skip_cloud=skip_cloud, exact=exact, regex=regex, fuzzy=fuzzy,
+        no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, workers=workers, quiet=quiet,
+        verbose=verbose, log_file=log_file, ocr=ocr, no_ocr=no_ocr, ocr_engine=ocr_engine,
+        ocr_force=ocr_force, ocr_min_chars=ocr_min_chars, ocr_dpi=ocr_dpi, no_cache=no_cache,
+        ocr_rotate=ocr_rotate,
+    )
+    try:
+        output_path = prepared.guard.validate_output_dir(
+            clean_user_path(output_dir) if output_dir else Path.cwd()
+        )
+    except GuardViolation as exc:
+        _usage_error(str(exc))
+    options = ExtractOptions(
+        **prepared.fields,
+        output_dir=output_path,
+        started_at=datetime.now(),
+        per_page=per_page,
+        write_report=not no_report,
+        dry_run=dry_run,
+    )
+    _run_checked(options, run_extract)
 
 
 @app.command("check-ocr")

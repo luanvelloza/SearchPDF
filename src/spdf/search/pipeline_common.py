@@ -1,0 +1,235 @@
+"""Pipes shared by the pipelines of every subcommand (ARQUITETURA §6, 007 research R1).
+
+extract: discovery -> [workers: extraction + matching] -> export + report
+find:    discovery -> [workers: extraction + matching] -> report
+
+Both pipelines use exactly the same plumbing (log, discovery, OCR set-up, parallel
+processing, cache cap, fuzzy rules), so they find exactly the same pages (007 SC-001).
+Functions take any options object with the ExtractOptions field names (ExtractOptions or
+FindOptions).
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import logging
+import os
+from collections.abc import Iterator
+from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+from pathlib import Path
+from typing import Any
+
+from spdf.discovery import discover
+from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
+from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
+from spdf.report import ConsoleUI, RunAccumulator
+from spdf.search.ocr_admin import engine_name, validate_ocr
+from spdf.search.worker import init_worker, process_file
+from spdf.shared import (
+    FailureReason,
+    FileFailure,
+    FileResult,
+    InputGuard,
+    PdfFile,
+    RunReport,
+    to_extended,
+)
+
+log = logging.getLogger("spdf")
+log.addHandler(logging.NullHandler())  # without --log, nothing is logged (no stderr fallback)
+log.propagate = False
+
+Options = Any  # ExtractOptions or FindOptions (same field names, 007 research R2)
+
+
+def open_log(options: Options, guard: InputGuard) -> logging.Handler | None:
+    """--log: full detail in a file (validated to be outside the input). Configuration
+    warnings are written right away (FR-016 of 009)."""
+    if options.log_file is None:
+        return None
+    guard.check_write_target(options.log_file)
+    os.makedirs(to_extended(options.log_file.parent), exist_ok=True)
+    handler = logging.FileHandler(to_extended(options.log_file), mode="a", encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(handler)
+    log.setLevel(logging.INFO)
+    return handler
+
+
+def log_config_warnings(options: Options) -> None:
+    for warning in options.config_warnings:  # FR-016 of 009
+        log.warning("config-warning %s", warning)
+
+
+def close_log(handler: logging.Handler | None) -> None:
+    if handler is not None:
+        log.removeHandler(handler)
+        handler.close()
+
+
+def log_result(result: FileResult) -> None:
+    rel = result.file.relative_path
+    if result.failure is not None:
+        log.warning("not-verified %s reason=%s detail=%s", rel, result.failure.reason.name,
+                    result.failure.detail)
+    else:
+        pages = ",".join(str(m.page_number) for m in result.matches)
+        log.info("verified %s pages=%d without_text=%d matches=%d [%s] ocr=%d ocr_cached=%d",
+                 rel, result.pages_total, result.pages_without_text, len(result.matches), pages,
+                 result.pages_ocr, result.pages_ocr_cached)
+        for failure in result.ocr_failures:
+            log.warning("ocr-failed %s page=%d detail=%s", rel, failure.page_number, failure.detail)
+
+
+def log_end(report: RunReport) -> None:
+    for failure in report.failures:
+        if failure.reason in (FailureReason.CLOUD_SKIPPED, FailureReason.INTERRUPTED,
+                              FailureReason.WRITE_ERROR, FailureReason.READ_ERROR):
+            log.warning("not-verified %s reason=%s", failure.relative_path, failure.reason.name)
+    log.info("end exit_code=%d interrupted=%s elapsed=%s", report.exit_code(), report.interrupted,
+             report.elapsed)
+
+
+def with_fuzzy_rules(options: Options) -> tuple[Options, str | None]:
+    """Turn the fuzzy search off for terms it does not apply to (FR-007 of 003), whatever
+    turned it on; the reason (or None for number-only terms) goes to the summary."""
+    skipped = options.fuzzy_skipped
+    if options.fuzzy and not fuzzy_applicable(options.target):
+        skipped = fuzzy_skip_reason(options.target)
+        options = dataclasses.replace(options, fuzzy=False)
+    return options, skipped
+
+
+def files_to_process(options: Options, acc: RunAccumulator, ui: ConsoleUI) -> list[PdfFile]:
+    """Discovery, OneDrive counts and warning, and --skip-cloud failures."""
+
+    def on_dir_error(rel, exc: OSError) -> None:
+        acc.add_failure(FileFailure(rel, FailureReason.READ_ERROR, str(exc)))
+
+    files = list(discover(
+        options.input_dir,
+        recursive=options.recursive,
+        include=options.include,
+        exclude=options.exclude,
+        on_error=on_dir_error,
+    ))
+    acc.files_found = len(files)
+    cloud = [f for f in files if f.cloud_only]
+    acc.cloud_files = len(cloud)
+    acc.cloud_bytes = sum(f.size for f in cloud)
+    ui.cloud_warning(acc.cloud_files, acc.cloud_bytes, options.skip_cloud)
+
+    to_process: list[PdfFile] = []
+    for pdf_file in files:
+        if pdf_file.cloud_only and options.skip_cloud:
+            acc.add_failure(FileFailure(pdf_file.relative_path, FailureReason.CLOUD_SKIPPED))
+        else:
+            to_process.append(pdf_file)
+    return to_process
+
+
+def ocr_settings(options: Options, guard: InputGuard) -> tuple[OcrSettings | None, int]:
+    """OCR settings for the workers and the effective number of processes."""
+    if not options.ocr:
+        return None, options.workers
+    workers = validate_ocr(options)
+    cache_dir = default_cache_dir()
+    guard.check_write_target(cache_dir)  # the cache never lives inside the input (principle I)
+    cache = OcrCache(cache_dir)
+    try:
+        cache.initialize()  # schema + WAL before workers connect concurrently
+    finally:
+        cache.close()
+    settings = OcrSettings(
+        engine_name=engine_name(options),
+        min_chars=options.ocr_min_chars,
+        dpi=options.ocr_dpi,
+        force=options.ocr_force,
+        use_cache=options.use_cache,
+        cache_dir=str(cache_dir),
+        rotate=options.ocr_rotate,
+    )
+    return settings, workers
+
+
+def setup_accumulator(acc: RunAccumulator, options: Options, ocr: OcrSettings | None,
+                      fuzzy_skipped: str | None) -> None:
+    """OCR and fuzzy fields of the report (summary lines)."""
+    acc.ocr_engine = ocr.engine_name if ocr else None
+    acc.ocr_from_config = ocr is not None and options.ocr_source == "config"
+    acc.fuzzy = options.fuzzy
+    acc.fuzzy_from_config = options.fuzzy and options.fuzzy_source == "config"
+    acc.fuzzy_skipped = fuzzy_skipped
+
+
+def run_files(files: list[PdfFile], options: Options, workers: int,
+              ocr: OcrSettings | None, first_only: bool = False) -> Iterator[FileResult]:
+    """Process files in parallel (one PDF per task), yielding results as they finish."""
+    workers = max(1, min(workers, len(files)))
+    args = (options.mode, options.target, ocr,
+            options.fuzzy_threshold if options.fuzzy else None)
+    if first_only:
+        args = (*args, True)
+    if workers == 1:
+        for pdf_file in files:
+            yield process_file(pdf_file, *args)
+        return
+
+    pending = iter(files)
+    pool = ProcessPoolExecutor(max_workers=workers, initializer=init_worker)
+    in_flight: set[Future[FileResult]] = set()
+    try:
+        for _ in range(2 * workers):  # bounded window keeps memory flat
+            nxt = next(pending, None)
+            if nxt is None:
+                break
+            in_flight.add(pool.submit(process_file, nxt, *args))
+        while in_flight:
+            done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
+            for future in done:
+                nxt = next(pending, None)
+                if nxt is not None:
+                    in_flight.add(pool.submit(process_file, nxt, *args))
+                yield future.result()
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
+
+
+def process_all(to_process: list[PdfFile], options: Options, workers: int,
+                ocr: OcrSettings | None, acc: RunAccumulator, ui: ConsoleUI,
+                first_only: bool = False) -> list[FileResult]:
+    """Run the workers, feed the accumulator and the progress; Ctrl+C keeps what was found
+    and marks the remaining files as interrupted."""
+    results: list[FileResult] = []
+    processed: set = set()
+    ui.start(len(to_process))
+    try:
+        for result in run_files(to_process, options, workers, ocr, first_only):
+            results.append(result)
+            processed.add(result.file.relative_path)
+            acc.add_result(result)
+            ui.advance(result)
+            log_result(result)
+    except KeyboardInterrupt:
+        acc.interrupted = True
+    finally:
+        ui.finish()
+    enforce_cache_limit(ocr, options.ocr_cache_limit)
+    if acc.interrupted:
+        for pdf_file in to_process:
+            if pdf_file.relative_path not in processed:
+                acc.add_failure(FileFailure(pdf_file.relative_path, FailureReason.INTERRUPTED))
+    return results
+
+
+def enforce_cache_limit(ocr: OcrSettings | None, limit: int) -> None:
+    """Keep the OCR cache under the cap in effect (FR-017a of 002, FR-021 of 009)."""
+    if ocr is None or ocr.cache_dir is None:
+        return
+    cache = OcrCache(Path(ocr.cache_dir))
+    try:
+        removed = cache.enforce_limit(limit)
+        if removed:
+            log.info("ocr-cache evicted=%d size=%d", removed, cache.file_size())
+    finally:
+        cache.close()

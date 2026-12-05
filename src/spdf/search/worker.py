@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import dataclasses
 import signal
+from contextlib import closing
 from functools import lru_cache
 from pathlib import Path
 
@@ -13,12 +14,12 @@ from spdf.extraction import (
     OcrSettings,
     OrientationChooser,
     classify_failure,
-    iter_page_texts,
+    iter_page_groups,
     load_engine,
 )
 from spdf.matching import FuzzyMatcher, Matcher, build_fuzzy_matcher, build_matcher
 from spdf.matching.normalize import NormalizedText
-from spdf.shared import FileResult, Match, MatchMode, OcrEngine, PageText, PdfFile, TextSource
+from spdf.shared import FileResult, Match, MatchMode, OcrEngine, PageText, PdfFile
 
 
 def init_worker() -> None:
@@ -104,26 +105,15 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
                              chooser=_chooser(ocr))
     total = without_text = 0
     matches: list[Match] = []
-    group: list[PageText] = []
-
-    def flush() -> None:
-        nonlocal total, without_text
-        if not group:
-            return
-        total += 1
-        if not group[0].text.strip():
-            without_text += 1
-        match = _match_page(matcher, group, fuzzy)
-        if match is not None:
-            matches.append(match)
-        group.clear()
-
     try:
-        for text in iter_page_texts(pdf_file, ocr=context):
-            if text.source is TextSource.LAYER:
-                flush()
-            group.append(text)
-        flush()
+        with closing(iter_page_groups(pdf_file, ocr=context)) as pages:
+            for group in pages:  # one page at a time: layer text, then OCR text if any
+                total += 1
+                if not group[0].text.strip():
+                    without_text += 1
+                match = _match_page(matcher, group, fuzzy)
+                if match is not None:
+                    matches.append(match)
     except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
         return FileResult(file=pdf_file, failure=classify_failure(exc, pdf_file))
     return FileResult(

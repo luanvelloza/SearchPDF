@@ -11,6 +11,12 @@ from spdf.shared import FailureReason, FileFailure, PageText, PdfFile, TextSourc
 
 
 def iter_page_texts(pdf_file: PdfFile, ocr: OcrContext | None = None) -> Iterator[PageText]:
+    """Every PageText of every page, in order (one or two per page; see iter_page_groups)."""
+    for group in iter_page_groups(pdf_file, ocr):
+        yield from group
+
+
+def iter_page_groups(pdf_file: PdfFile, ocr: OcrContext | None = None) -> Iterator[list[PageText]]:
     """Yield the text layer of every page (1-based); the file is opened read-only.
 
     With an OCR context, pages that need OCR are followed by a second PageText with
@@ -33,7 +39,7 @@ def iter_page_texts(pdf_file: PdfFile, ocr: OcrContext | None = None) -> Iterato
                         texts = ocr.page_texts(page, index + 1, text)
                 finally:
                     page.close()
-                yield from texts
+                yield texts  # one list per page: a reader can stop right after it (007 R3)
         finally:
             doc.close()
             if ocr is not None:

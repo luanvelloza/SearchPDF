@@ -101,6 +101,44 @@ class ExtractOptions:
 
 
 @dataclass(frozen=True, slots=True)
+class FindOptions:
+    """Validated configuration of one ``spdf find`` run (specs/007-find data-model).
+
+    Fields shared with ExtractOptions have the same names and defaults (a test checks it),
+    so the shared pipeline plumbing accepts both.
+    """
+
+    target: str
+    input_dir: Path
+    mode: MatchMode = MatchMode.NORMALIZED
+    recursive: bool = True
+    include: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
+    skip_cloud: bool = False
+    workers: int = 1
+    verbosity: Verbosity = Verbosity.NORMAL
+    log_file: Path | None = None
+    ocr: bool = False
+    ocr_engine: str | None = None
+    ocr_min_chars: int = 50
+    ocr_dpi: int = 300
+    ocr_force: bool = False
+    use_cache: bool = True
+    ocr_rotate: str = "auto"
+    ocr_engine_source: str = "default"
+    ocr_cache_limit: int = 1 << 30
+    ocr_source: str | None = None
+    config_warnings: tuple[str, ...] = ()
+    fuzzy: bool = False
+    fuzzy_threshold: int = 85
+    fuzzy_source: str | None = None
+    fuzzy_skipped: str | None = None
+    # Own fields
+    csv_path: Path | None = None  # --csv: outside the input, not the log file (FR-015)
+    files_only: bool = False      # --files-only: stop each PDF at the first page found
+
+
+@dataclass(frozen=True, slots=True)
 class PdfFile:
     """A PDF found inside the input folder."""
 
@@ -196,6 +234,8 @@ class RunReport:
     fuzzy: bool = False  # fuzzy search ran in this run (003)
     fuzzy_from_config: bool = False  # turned on by fuzzy.enabled
     fuzzy_skipped: str | None = None  # "exact" | "regex" | "short_term": informative summary line
+    files_only: bool = False  # find --files-only (007): the summary counts PDFs
+    csv_path: Path | None = None  # find --csv: the path really written (with " (2)" if needed)
 
     def exit_code(self) -> int:
         """Exit code per FR-029 (usage errors, code 2, are handled by the CLI)."""

@@ -32,34 +32,34 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 **⚠️ CRITICAL**: Nenhuma história começa antes desta fase. São reorganizações **sem mudança de comportamento** do `extract`, mais os contratos novos.
 
-- [ ] T001 [P] Testes da base em `tests/unit/shared/test_paths.py` e `tests/unit/shared/test_guard.py`:
+- [X] T001 [P] Testes da base em `tests/unit/shared/test_paths.py` e `tests/unit/shared/test_guard.py`:
   - `spdf.shared.candidates` gera `lista.csv`, `lista (2).csv`... e `spdf.export.naming.candidates` é o mesmo objeto;
   - `InputGuard.validate_file_target(path, what)` recusa um arquivo dentro da entrada, com o texto de `what` na mensagem, e aceita fora dela.
-- [ ] T002 Mover `candidates()` de `src/spdf/export/naming.py` para `src/spdf/shared/paths.py`, exportar em `src/spdf/shared/__init__.py` e reexportar em `export/naming.py`. Em `src/spdf/shared/guard.py`, criar `validate_file_target(path, what)`, e o `validate_log_file` passa a chamá-lo com a mensagem atual ([R6](research.md#r6-csv-da-lista)). Faz passar T001.
-- [ ] T003 [P] Em `tests/unit/extraction/test_page_groups.py`, testar o `iter_page_groups`:
+- [X] T002 Mover `candidates()` de `src/spdf/export/naming.py` para `src/spdf/shared/paths.py`, exportar em `src/spdf/shared/__init__.py` e reexportar em `export/naming.py`. Em `src/spdf/shared/guard.py`, criar `validate_file_target(path, what)`, e o `validate_log_file` passa a chamá-lo com a mensagem atual ([R6](research.md#r6-csv-da-lista)). Faz passar T001.
+- [X] T003 [P] Em `tests/unit/extraction/test_page_groups.py`, testar o `iter_page_groups`:
   - sem OCR, uma lista com um `PageText` da camada por página;
   - com OCR (motor falso), a lista da página com a camada e o texto do OCR;
   - ao parar de consumir o gerador depois da página N e fechá-lo, o motor falso **não** foi chamado para a página N+1 e o PDF foi fechado;
   - o `iter_page_texts` continua devolvendo a mesma sequência de antes.
-- [ ] T004 Em `src/spdf/extraction/pdf_text.py`, criar `iter_page_groups(pdf_file, ocr)` e reescrever o `iter_page_texts` como envoltório dele ([R3](research.md#r3-só-arquivos-sem-ler-a-página-seguinte)); exportar em `src/spdf/extraction/__init__.py`. Em `src/spdf/search/worker.py`, o `process_file` passa a iterar por página com `iter_page_groups` (sem o agrupamento manual de hoje), com o mesmo resultado. Faz passar T003; suíte inteira verde.
-- [ ] T005 Criar `src/spdf/search/pipeline_common.py` e mover do `src/spdf/search/extract_pipeline.py`, sem mudar o comportamento ([R1](research.md#r1-pipeline-próprio-reaproveitando-os-filtros)):
+- [X] T004 Em `src/spdf/extraction/pdf_text.py`, criar `iter_page_groups(pdf_file, ocr)` e reescrever o `iter_page_texts` como envoltório dele ([R3](research.md#r3-só-arquivos-sem-ler-a-página-seguinte)); exportar em `src/spdf/extraction/__init__.py`. Em `src/spdf/search/worker.py`, o `process_file` passa a iterar por página com `iter_page_groups` (sem o agrupamento manual de hoje), com o mesmo resultado. Faz passar T003; suíte inteira verde.
+- [X] T005 Criar `src/spdf/search/pipeline_common.py` e mover do `src/spdf/search/extract_pipeline.py`, sem mudar o comportamento ([R1](research.md#r1-pipeline-próprio-reaproveitando-os-filtros)):
   - `_open_log`, `_log_result`, `_run_files`, `_ocr_settings` e `_enforce_cache_limit`;
   - as regras do fuzzy (`_with_fuzzy_rules`);
   - a gravação dos avisos de configuração no log (`config-warning <mensagem>`, 009 FR-016), hoje feita dentro do `run_extract`, numa função que os dois pipelines chamam logo depois de abrir o log;
   - a descoberta com contagem de nuvem e a fila de arquivos a processar.
 
   O `extract_pipeline.py` importa de lá. Em `tests/integration/test_interrupt.py`, trocar o alvo do `monkeypatch` para o `process_file` usado pelo `pipeline_common`. Suíte inteira verde.
-- [ ] T006 Criar `src/spdf/cli/options.py` com os aliases `Annotated` das opções comuns (origem, busca, OCR, busca aproximada, execução), com os mesmos nomes, atalhos e textos de ajuda de hoje ([R7](research.md#r7-linha-de-comando-sem-duplicar-o-extract)). Em `src/spdf/cli/app.py`:
+- [X] T006 Criar `src/spdf/cli/options.py` com os aliases `Annotated` das opções comuns (origem, busca, OCR, busca aproximada, execução), com os mesmos nomes, atalhos e textos de ajuda de hoje ([R7](research.md#r7-linha-de-comando-sem-duplicar-o-extract)). Em `src/spdf/cli/app.py`:
   - o `extract` passa a usar os aliases;
   - a montagem do `ExtractRequest`, as validações comuns e a impressão dos avisos de configuração vão para uma função compartilhada.
 
   `spdf extract --help` deve listar as mesmas opções; a suíte inteira continua verde.
-- [ ] T007 [P] Em `tests/unit/report/test_csv_common.py`, testar o `csv_common` ([R6a](research.md#r6a-o-que-o-csv-do-find-compartilha-com-o-relatoriocsv)):
+- [X] T007 [P] Em `tests/unit/report/test_csv_common.py`, testar o `csv_common` ([R6a](research.md#r6a-o-que-o-csv-do-find-compartilha-com-o-relatoriocsv)):
   - `open_spdf_csv(path)` grava UTF-8 com BOM, `;`, `\r\n` e escapa `;` e aspas;
   - abrir sobre um arquivo existente levanta `FileExistsError`;
   - `unverified_items(report)` devolve arquivos com falha e páginas com falha de OCR, ordenados por caminho e página, com `"não verificado: <motivo>"`.
-- [ ] T008 Criar `src/spdf/report/csv_common.py` com `open_spdf_csv` e `unverified_items`, e fazer o `write_csv` (`src/spdf/report/csv_report.py`) usá-los. O `relatorio.csv` não muda: os testes de relatório da 001 a 003 continuam verdes sem alteração. Faz passar T007.
-- [ ] T009 Em `src/spdf/shared/contracts.py`, criar o `FindOptions` e exportar em `src/spdf/shared/__init__.py`:
+- [X] T008 Criar `src/spdf/report/csv_common.py` com `open_spdf_csv` e `unverified_items`, e fazer o `write_csv` (`src/spdf/report/csv_report.py`) usá-los. O `relatorio.csv` não muda: os testes de relatório da 001 a 003 continuam verdes sem alteração. Faz passar T007.
+- [X] T009 Em `src/spdf/shared/contracts.py`, criar o `FindOptions` e exportar em `src/spdf/shared/__init__.py`:
   - campos `data-model.md: FindOptions.target`, `FindOptions.input_dir`, `FindOptions.mode`, `FindOptions.recursive`, `FindOptions.include`, `FindOptions.exclude`, `FindOptions.skip_cloud`, `FindOptions.workers`, `FindOptions.verbosity`, `FindOptions.log_file`;
   - `FindOptions.ocr`, `FindOptions.ocr_engine`, `FindOptions.ocr_engine_source`, `FindOptions.ocr_min_chars`, `FindOptions.ocr_dpi`, `FindOptions.ocr_force`, `FindOptions.use_cache`, `FindOptions.ocr_rotate`, `FindOptions.ocr_cache_limit`, `FindOptions.ocr_source`;
   - `FindOptions.fuzzy`, `FindOptions.fuzzy_threshold`, `FindOptions.fuzzy_source`, `FindOptions.fuzzy_skipped`, `FindOptions.config_warnings`, `FindOptions.csv_path` e `FindOptions.files_only`.

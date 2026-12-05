@@ -49,3 +49,14 @@ def test_check_write_target(rh: Path, tmp_path: Path):
     with pytest.raises(GuardViolation):
         guard.check_write_target(rh / "2025" / "novo.pdf")
     guard.check_write_target(tmp_path / "saida" / "novo.pdf")
+
+
+def test_validate_file_target(rh: Path, tmp_path: Path):
+    """007: the --csv destination follows the --log rule (FR-015)."""
+    guard = InputGuard(rh)
+    with pytest.raises(GuardViolation, match="O arquivo da lista .* dentro da pasta de entrada"):
+        guard.validate_file_target(rh / "2025" / "lista.csv", "O arquivo da lista")
+    assert guard.validate_file_target(tmp_path / "out" / "lista.csv", "O arquivo da lista") == (
+        tmp_path / "out" / "lista.csv").resolve()
+    with pytest.raises(GuardViolation, match="O arquivo de log"):
+        guard.validate_log_file(rh / "log.txt")

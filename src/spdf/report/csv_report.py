@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import csv
 from pathlib import Path, PurePath
 
-from spdf.shared import FailureReason, RunReport, source_sort_key, to_extended
+from spdf.report.csv_common import open_spdf_csv, unverified_items
+from spdf.shared import RunReport
 
 REPORT_NAME = "relatorio.csv"
 COLUMNS = ["arquivo_origem", "pagina", "trecho_encontrado", "arquivo_gerado", "situacao", "via_ocr",
@@ -24,22 +24,8 @@ def write_csv(report: RunReport, run_dir: Path, input_dir: Path) -> Path:
         for page in export.pages:
             generated[(export.source, page)] = str(export.output_path.relative_to(run_dir))
 
-    not_verified: list[tuple[tuple, list]] = []
-    for failure in report.failures:
-        key = (source_sort_key(failure.relative_path), 0)
-        row = [str(input_dir / failure.relative_path), "", "", "",
-               f"não verificado: {failure.reason.label}", "", "", ""]
-        not_verified.append((key, row))
-    for failure in report.ocr_failures:
-        key = (source_sort_key(failure.relative_path), failure.page_number)
-        row = [str(input_dir / failure.relative_path), failure.page_number, "", "",
-               f"não verificado: {FailureReason.OCR_ERROR.label}", "", "", ""]
-        not_verified.append((key, row))
-    not_verified.sort(key=lambda item: item[0])
-
     path = run_dir / REPORT_NAME
-    with open(to_extended(path), "x", encoding="utf-8-sig", newline="") as fh:
-        writer = csv.writer(fh, delimiter=";", lineterminator="\r\n")
+    with open_spdf_csv(path) as writer:
         writer.writerow(COLUMNS)
         for pdf_file, match in report.matches:
             writer.writerow([
@@ -52,6 +38,7 @@ def write_csv(report: RunReport, run_dir: Path, input_dir: Path) -> Path:
                 match.kind.value,
                 f"{match.similarity}%",
             ])
-        for _, row in not_verified:
-            writer.writerow(row)
+        for relative_path, page, situacao in unverified_items(report):
+            writer.writerow([str(input_dir / relative_path), "" if page is None else page, "", "",
+                             situacao, "", "", ""])
     return path

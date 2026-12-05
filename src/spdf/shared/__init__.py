@@ -6,6 +6,7 @@ from spdf.shared.contracts import (
     FailureReason,
     FileFailure,
     FileResult,
+    FindOptions,
     Match,
     MatchKind,
     MatchMode,
@@ -31,7 +32,14 @@ from spdf.shared.ocr import (
     OcrEngine,
     PageImage,
 )
-from spdf.shared.paths import clean_user_path, is_within, resolve, strip_extended, to_extended
+from spdf.shared.paths import (
+    candidates,
+    clean_user_path,
+    is_within,
+    resolve,
+    strip_extended,
+    to_extended,
+)
 
 __all__ = [
     "CACHE_LIMIT_BYTES",
@@ -47,6 +55,7 @@ __all__ = [
     "FailureReason",
     "FileFailure",
     "FileResult",
+    "FindOptions",
     "GuardViolation",
     "InputGuard",
     "Match",
@@ -60,6 +69,7 @@ __all__ = [
     "RunReport",
     "TextSource",
     "Verbosity",
+    "candidates",
     "clean_user_path",
     "format_bytes",
     "format_int",

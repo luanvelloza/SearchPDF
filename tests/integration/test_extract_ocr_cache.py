@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-import spdf.search.extract_pipeline as pipeline
+import spdf.search.pipeline_common as pipeline  # process_file is called from here (007)
 from spdf.extraction.ocr.cache import OcrCache
 from spdf.search import run_extract
 from spdf.shared import ExtractOptions, Verbosity
