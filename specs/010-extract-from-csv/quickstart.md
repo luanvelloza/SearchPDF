@@ -35,7 +35,7 @@ spdf find -t "maria jose da silva" -i .\RH10\busca-aproximada --fuzzy --csv .\li
 | L12 | `spdf e --from-csv .\listas\lista.csv --per-page -o .\saida` | Um PDF por página (`-pNNN`) |
 | L13 | `spdf find -t "\d{3}\.\d{3}" -i .\RH10 --regex --csv .\listas\re.csv`; depois `spdf e --from-csv .\listas\re.csv -o .\saida` sem `--regex` | Modo regex lido da coluna; páginas conferem; resumo "modo regex (coluna modo)" |
 | L14 | Lista sem a coluna `modo` (apagar a coluna 8 de `re.csv`): extrair sem opção e com `--regex` | Sem opção: as páginas não conferem; com `--regex`: conferem |
-| L15 | Lista com página escaneada (`via_ocr=sim`, gerada com `--ocr`): extrair sem `--ocr` | OCR só nessas páginas (o resumo conta as reaproveitadas do cache); com `--no-ocr`, não conferem, motivo "OCR desligado" |
+| L15 | Lista com página escaneada (`via_ocr=windows`, gerada com `--ocr`): extrair sem `--ocr` | OCR só nessas páginas, com o motor da lista (o resumo conta as reaproveitadas do cache); com `--no-ocr`, não conferem, motivo "OCR desligado" |
 | L16 | Conferir `RH10` e `listas\` (hash antes e depois) | Nada criado nem alterado (SC-006) |
 
 ## Desempenho (SC-002)

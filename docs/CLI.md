@@ -158,7 +158,7 @@ Todas as opções `--ocr-*` e `--no-cache` exigem o **OCR ligado** nesta busca, 
 
 **Orientação (`--ocr-rotate`):** muitas folhas são digitalizadas em pé com o formulário deitado. Com `auto` (padrão), o `spdf` tenta primeiro o giro **horário**, depois a página como está, o anti-horário e de cabeça para baixo, e fica com a primeira leitura que tem palavras reconhecíveis em português. Ele aprende a orientação que mais acerta, então num lote igual quase sempre basta uma leitura por página. Se você já sabe o sentido, `--ocr-rotate cw` (por exemplo) lê uma vez só, sem tentativas. O texto guardado (cache) fica separado por modo de orientação.
 
-A página entra se o termo estiver no texto original **ou** no do OCR. O relatório marca `via_ocr=sim` quando ela foi encontrada só pelo OCR.
+A página entra se o termo estiver no texto original **ou** no do OCR. Quando ela foi encontrada só pelo OCR, o relatório traz em `via_ocr` o nome do motor que a leu (`windows` ou `rapidocr`, desde 0.7.0; antes, `sim`).
 
 **Motor indisponível:** o `spdf` recusa antes de começar e explica o que falta (instalar o plugin ou o idioma Português no Windows). Ele **nunca troca de motor sozinho**.
 
@@ -217,7 +217,8 @@ spdf extract --from-csv C:\Processos\lista.csv -o C:\Processos\Caso123
 
 **Reconferência:** antes de extrair, cada página listada é lida de novo e o termo é procurado nela, no modo da lista.
 - **Leitura:** só as páginas listadas são lidas; o resto do PDF não passa pelo OCR.
-- **OCR:** as linhas com `via_ocr=sim` passam pelo OCR mesmo sem `--ocr`. Se o motor não estiver pronto, o programa recusa antes de começar e sugere `--no-ocr`.
+- **OCR:** a coluna `via_ocr` diz qual motor leu a página no `find` (`windows`, `rapidocr`) ou `não`. Cada página lida por OCR passa de novo pelo **mesmo motor**, mesmo sem `--ocr` e mesmo que o padrão seja outro: motores diferentes leem a mesma imagem de jeitos diferentes. Se o motor não estiver pronto, o programa recusa antes de começar.
+- **`--ocr-engine`:** com `--from-csv`, vale sem `--ocr` e troca o motor de todas as páginas lidas por OCR. Se uma página não conferir com o outro motor, o motivo diz isso (`lida com rapidocr na lista; reconferida com windows`), para não parecer que o PDF mudou.
 - **Busca aproximada:** as linhas com `tipo=aproximado` aceitam a busca aproximada mesmo sem `--fuzzy`, com o limiar em vigor ou a `similaridade` da linha, o que for menor. Com `--fuzzy` (ou `fuzzy.enabled`), também as linhas `exato`.
 - **Opções que desligam:** `--no-ocr` e `--no-fuzzy` valem sobre a lista. As páginas que dependiam deles não conferem, e o motivo cita a opção.
 - **Página que não confere mais** (o PDF mudou depois do `find`): não é extraída, aparece no resumo com o motivo e a linha da lista, e o código é 3.
@@ -228,7 +229,7 @@ spdf extract --from-csv C:\Processos\lista.csv -o C:\Processos\Caso123
 
 **Uma lista editada à mão:**
 - **Formato:** a lista regravada pelo Excel (Windows-1252, `;` ou `,`) é lida. As colunas são achadas pelo nome, em qualquer ordem; só `termo`, `arquivo` e `pagina` são obrigatórias.
-- **Linha acrescentada:** basta `termo`, `arquivo` (caminho completo, ou relativo à pasta da lista) e `pagina`. Sem `tipo`, conta como exata; sem `via_ocr`, segue a regra normal do OCR; sem `modo`, usa o modo das outras linhas.
+- **Linha acrescentada:** basta `termo`, `arquivo` (caminho completo, ou relativo à pasta da lista) e `pagina`. Sem `tipo`, conta como exata; sem `via_ocr`, segue a regra normal do OCR (para pedir o OCR, escreva o nome do motor); sem `modo`, usa o modo das outras linhas.
 - **Linha inválida** (arquivo inexistente, página `abc` ou além do fim do PDF, `tipo` desconhecido...): é pulada e aparece no resumo e no `relatorio.csv` com o número da linha (o cabeçalho é a linha 1, como no Excel). O código é 3.
 - **Linha repetida:** a página entra uma vez; o resumo informa.
 - **Termo diferente:** uma lista com mais de um termo é recusada (código 2). Separe em listas diferentes.
@@ -289,7 +290,7 @@ spdf extract --from-csv C:\Processos\lista.csv -o C:\Processos\Caso123
 |---|---|
 | `0` | Encontrou pelo menos uma página e todos os arquivos foram verificados |
 | `1` | Não encontrou nada e todos os arquivos foram verificados |
-| `2` | Erro de uso: opção inválida, pasta inexistente, saída dentro da entrada, regex inválida. Com `--from-csv`: lista inexistente ou sem as colunas obrigatórias, mais de um termo ou modo, opção que contradiz a lista, motor de OCR indisponível para as linhas `via_ocr=sim` |
+| `2` | Erro de uso: opção inválida, pasta inexistente, saída dentro da entrada, regex inválida. Com `--from-csv`: lista inexistente ou sem as colunas obrigatórias, mais de um termo ou modo, opção que contradiz a lista, motor de OCR da lista (`via_ocr`) indisponível |
 | `3` | Pelo menos um arquivo **não pôde ser verificado** (corrompido, com senha, falha no download do OneDrive, pulado com `--skip-cloud`, execução interrompida) ou o resultado de um arquivo **não pôde ser gravado**, com ou sem resultados. Com `--from-csv`, também uma página que **não confere mais** com a lista ou uma linha **inválida**. Confira o resumo |
 
 O código `3` existe para que "não encontrei" nunca seja confundido com "não consegui olhar tudo".
@@ -324,12 +325,12 @@ Se um mesmo PDF de origem tiver páginas exatas e aproximadas, as exatas vão pa
 | `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 47 | MARIA JOSÉ | `folha_lote2-Maria-Jose.pdf` | ok | não | exato | 100% |
 | `D:\RH\2025\03-Marco\Folha de Pagamento\folha_lote2.pdf` | 82 | MARIA JOSÉ | `folha_lote2-Maria-Jose.pdf` | ok | não | exato | 100% |
 | `D:\RH\2025\04-Abril\Folha de Pagamento\folha_lote2.pdf` | 51 | MARIA JOSÉ | `folha_lote2-Maria-Jose (2).pdf` | ok | não | exato | 100% |
-| `D:\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf` | 12 | Maria Jose | `ponto_marco-Maria-Jose.pdf` | ok | sim | exato | 100% |
-| `D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf` | 30 | Mraia Jose | `aproximados\ponto_abril-Maria-Jose.pdf` | ok | sim | aproximado | 89% |
+| `D:\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf` | 12 | Maria Jose | `ponto_marco-Maria-Jose.pdf` | ok | windows | exato | 100% |
+| `D:\RH\2025\04-Abril\Recibo de Ponto\ponto_abril.pdf` | 30 | Mraia Jose | `aproximados\ponto_abril-Maria-Jose.pdf` | ok | windows | aproximado | 89% |
 | `D:\RH\2025\05-Maio\Vale Transporte\vt_maio.pdf` | 4 | Maria José Silva | `aproximados\vt_maio-Maria-Jose.pdf` | ok | não | aproximado | 100% |
 | `D:\RH\2024\12-Dezembro\Folha\folha_dez.pdf` | | | | não verificado: protegido por senha | | | |
 
-As colunas chegaram em etapas e sempre **no fim**, para não quebrar planilhas antigas: as 5 primeiras na 001, `via_ocr` na 002 e `tipo` e `similaridade` na 003. Sem `--fuzzy`, toda linha encontrada tem `exato` e `100%`.
+As colunas chegaram em etapas e sempre **no fim**, para não quebrar planilhas antigas: as 5 primeiras na 001, `via_ocr` na 002 e `tipo` e `similaridade` na 003. Desde a 0.7.0, `via_ocr` traz o nome do motor que leu a página, ou `não`. Sem `--fuzzy`, toda linha encontrada tem `exato` e `100%`.
 
 Resumo no console:
 
@@ -395,7 +396,7 @@ Termo: maria jose da silva · D:\RH
 - **Saída redirecionada** (`> lista.txt`): sai sem cores.
 
 **A lista (`--csv`):**
-- **Colunas fixas:** `termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo`. A coluna `modo` (`tolerante`, `exato` ou `regex`, desde 0.7.0) diz como a busca foi feita; o `extract --from-csv` reconfere as páginas nesse modo.
+- **Colunas fixas:** `termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo`. A coluna `via_ocr` traz o nome do motor que leu a página (`windows`, `rapidocr`) ou `não`. A coluna `modo` (`tolerante`, `exato` ou `regex`, desde 0.7.0) diz como a busca foi feita; o `extract --from-csv` reconfere as páginas nesse modo.
 - **Formato:** UTF-8 com `;`, para o Excel em português.
 - **Linhas:** uma por página encontrada, mais uma por arquivo não verificado (com o motivo).
 - **Com `--files-only`:** a coluna `pagina` fica vazia.

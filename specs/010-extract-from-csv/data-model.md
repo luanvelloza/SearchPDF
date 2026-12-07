@@ -60,7 +60,7 @@ cloud_only)` (R11), com a mesma detecção de OneDrive da varredura.
 | `lines` | `tuple[int, ...]` | Linhas da lista que pediram esta página (mais de uma se repetida) |
 | `approximate` | `bool` | Alguma linha disse `tipo=aproximado` |
 | `min_similarity` | `int \| None` | Menor `similaridade` válida dessas linhas |
-| `via_ocr` | `bool` | Alguma linha disse `via_ocr=sim` |
+| `ocr_engine` | `str \| None` | Motor de `via_ocr` (primeira linha que nomeou um); `None` se nenhuma. Era `via_ocr: bool` (Session 2026-12-07) |
 
 ### `ListedFile`
 
@@ -70,7 +70,8 @@ cloud_only)` (R11), com a mesma detecção de OneDrive da varredura.
 | `pages` | `tuple[ListedPage, ...]` | Em ordem de página; vazio se `whole` |
 | `whole` | `bool` | Alguma linha com `pagina` vazia (`--files-only`, R9) |
 | `whole_lines` | `tuple[int, ...]` | Linhas de "o PDF inteiro" |
-| `whole_approximate`, `whole_via_ocr` | `bool` | Como em `ListedPage`, para o PDF inteiro |
+| `whole_approximate` | `bool` | Como em `ListedPage`, para o PDF inteiro |
+| `whole_ocr_engine` | `str \| None` | Como `ListedPage.ocr_engine`, para o PDF inteiro |
 | `whole_min_similarity` | `int \| None` | Idem |
 
 ### `ListIssueKind`
@@ -121,7 +122,7 @@ Devolvido pelo worker em `FileResult.unconfirmed`.
 |---|---|---|---|
 | `from_csv` | `Path \| None` | `None` | A lista; com ela, `input_dir` é a pasta da lista (só para mensagens) |
 | `mode_source` | `str` | `"default"` | `list` \| `cli` \| `default`: de onde veio o modo (resumo); só usado com `from_csv` |
-| `no_ocr` | `bool` | `False` | `--no-ocr` digitado: vence as linhas `via_ocr=sim` (R8). Acrescentado na implementação: sem ele, o pipeline não distingue "OCR desligado" de "desligado por opção" |
+| `no_ocr` | `bool` | `False` | `--no-ocr` digitado: vence as linhas com motor em `via_ocr` (R8). Acrescentado na implementação: sem ele, o pipeline não distingue "OCR desligado" de "desligado por opção" |
 | `no_fuzzy` | `bool` | `False` | `--no-fuzzy` digitado: vence as linhas `tipo=aproximado` (R8). Idem |
 
 Os demais campos não mudam. `target` e `mode` vêm do `ListPlan`.
@@ -152,7 +153,8 @@ Os demais campos não mudam. `target` e `mode` vêm do `ListPlan`.
 | `issues` | `tuple[ListIssue, ...]` | `INVALID`, `DUPLICATE`, `IGNORED` já conhecidos antes de abrir os PDFs |
 | `rows` | `int` | Linhas de dados |
 | `folders` | `tuple[Path, ...]` | Pastas protegidas (R10) |
-| `needs_ocr` | `bool` | Alguma página com `via_ocr=sim` |
+| `engines` | `tuple[str, ...]` | Motores nomeados em `via_ocr`, em ordem alfabética (Session 2026-12-07) |
+| `needs_ocr` | `bool` | Algum motor em `engines` |
 
 **Erros de uso (`ListUsageError`, código 2):** modos diferentes; modo da lista × `--exact`/
 `--regex`; termos diferentes (com contagem por termo); regex inválida. Uma lista sem nenhuma

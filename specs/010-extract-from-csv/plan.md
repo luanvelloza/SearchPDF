@@ -21,7 +21,7 @@ códigos de saída do `extract`.
   aplica as regras (modo e termo únicos, linhas inválidas, repetidas, "só arquivos").
 - **Reconferência por página** ([R8](research.md#r8-reconferência-por-página)): no modo da lista;
   aproximada nas linhas `aproximado` (limiar = o menor entre o em vigor e o da linha); OCR forçado
-  nas linhas `via_ocr=sim`. Página que não confere não é extraída (código 3), com o motivo.
+  nas linhas com motor em `via_ocr`, com esse motor. Página que não confere não é extraída (código 3), com o motivo.
 - **Mudança na 007** ([R12](research.md#r12-coluna-modo-na-lista-do-find)): a lista do `find`
   ganha a coluna `modo` no fim.
 - **Trava com várias pastas** ([R10](research.md#r10-a-trava-da-entrada-com-várias-pastas)): a

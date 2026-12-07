@@ -131,7 +131,7 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 **Entregue na 0.7.0** ([spec](../specs/010-extract-from-csv/spec.md)):
 - `spdf extract --from-csv LISTA`: extrai só as páginas listadas, sem varrer pastas; termo, PDFs e modo vêm da lista. Mesmas regras de nomes, `aproximados\`, relatório e códigos do `extract`.
-- Reconferência de cada página no modo da lista, com OCR forçado nas `via_ocr=sim` e busca aproximada nas `aproximado`; página que não confere mais é pulada e avisada (código 3).
+- Reconferência de cada página no modo da lista, com OCR forçado nas linhas com motor em `via_ocr` (com o mesmo motor que leu a página no `find`) e busca aproximada nas `aproximado`; página que não confere mais é pulada e avisada (código 3).
 - Lista editada à mão: Excel em português (Windows-1252, `;` ou `,`), colunas pelo nome, linhas inválidas puladas com o número da linha, repetidas uma vez, linha acrescentada só com `termo`, `arquivo` e `pagina`. Mais de um termo ou modo: recusado.
 - O `find --csv` ganhou a coluna `modo` (no fim, contrato mantido).
 - A trava da entrada protege a pasta de cada PDF listado; a lista é só lida.

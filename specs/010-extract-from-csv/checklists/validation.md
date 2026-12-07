@@ -1,6 +1,6 @@
 # Validation: Extrair a partir da lista do `find` (`spdf extract --from-csv`) v0.7.0
 
-**Date**: 2026-12-05
+**Date**: 2026-12-05 (revalidada em 2026-12-07, depois dos ajustes dos casos reais)
 **Environment**: Windows 11, Python 3.14.2, rapidfuzz 3.14.7, 14 núcleos, motor `windows` (pt-BR)
 **Massa**: `scripts/make_sample.py --fuzzy` (fixture `sample_tree` + subpasta `busca-aproximada`)
 **Base**: branch `feat/010-extract-from-csv`, criada a partir de `main` com a 003 e a 007 mescladas
@@ -9,7 +9,7 @@
 
 | Verificação | Resultado |
 |---|---|
-| `pytest` (unidade + integração + arquitetura) | ✅ 529 passed (eram 400 antes da 010; +129 da 010) |
+| `pytest` (unidade + integração + arquitetura) | ✅ 543 passed (eram 400 antes da 010; +143 da 010, dos quais 14 dos ajustes de 2026-12-07) |
 | `lint-imports` | ✅ 2 kept, 0 broken: as regras da lista ficam no `search` (`list_plan.py`), a leitura no `discovery` (`listing.py`); nenhum filtro importa outro |
 | `compileall -W error` em `src`, `tests` e `scripts` | ✅ sem avisos de sintaxe |
 | SC-001: mesmas páginas do `extract` | ✅ `test_same_pdfs_names_and_pages_as_extract`: mesmos PDFs, nomes, páginas (texto de cada página) e linhas do `relatorio.csv`; idem com `--per-page`, `--fuzzy` (`aproximados\`) e `--files-only` |
@@ -40,7 +40,7 @@ Executados de ponta a ponta por script, com conferência automática de cada res
 | L12 `--per-page` | ✅ | 16 PDFs `-pNNN` |
 | L13 Lista regex | ✅ | 28 linhas; "modo regex (coluna modo)"; todas conferem |
 | L14 Sem a coluna `modo` | ✅ | Sem opção: não conferem (código 3); com `--regex`: conferem (código 0) |
-| L15 `via_ocr=sim` | ✅ | OCR só na página listada ("1 páginas passaram pelo OCR (windows) · 1 reaproveitadas do cache"); com `--no-ocr`, não confere e o motivo cita a opção |
+| L15 `via_ocr=windows` | ✅ | A lista traz o motor (`windows`); OCR só na página listada, com esse motor ("1 páginas passaram pelo OCR (windows) · 1 reaproveitadas do cache"); com `--no-ocr`, não confere e o motivo cita a opção |
 | L16 Integridade | ✅ | Os 23 arquivos de `RH10` iguais; cada lista conferida por hash antes e depois de cada execução |
 
 ## Princípios I e III (T043)
@@ -65,3 +65,19 @@ Busca por gravações (`open(`, `makedirs`, `mkdir`, `os.remove`, `FileHandler`,
 - Mensagem do motor de OCR indisponível: traz a mensagem do motor (a mesma do `extract --ocr`, com as dicas da configuração) no lugar do texto fixo do contrato (contrato atualizado).
 - Lista sem nenhuma linha válida: a trava não protege pasta nenhuma (nenhum PDF é lido) e a saída pode ficar ao lado da lista. Antes protegia a pasta da lista, o que recusava `-o` ao lado dela (R10 atualizada).
 - `--fuzzy-threshold` continua exigindo `--fuzzy`, como no `extract` ("opções iguais" no contrato). O limiar das linhas `aproximado` sem `similaridade` muda com `--fuzzy --fuzzy-threshold N` ou com `fuzzy.threshold` na configuração.
+
+## Ajustes dos casos reais (T045–T051, Session 2026-12-07)
+
+**Caso real:** lista gerada com `find --ocr --ocr-engine rapidocr --fuzzy` e extraída com `--from-csv` sem opções: a lista dizia só `via_ocr=sim`, a reconferência usou o motor padrão (`windows`), que lê pior esses comprovantes, e 6 de 9 páginas "não conferem mais". Com `--ocr --ocr-engine rapidocr`, as 9 conferiram.
+
+| Decisão | Verificação |
+|---|---|
+| `via_ocr` traz o nome do motor (`windows`, `rapidocr`) ou `não`, na lista do `find` e no `relatorio.csv` | `test_csv_via_ocr_names_the_engine`, `test_ocr_report`, `test_fuzzy_report`, `test_check_ocr` (`rapidocr`), `test_extract_ocr` (`windows`) |
+| Cada página de OCR é reconferida com o motor da sua linha, sem `--ocr`; motores misturados aceitos | `test_each_page_is_read_by_the_engine_of_its_row`, `test_each_forced_page_uses_its_own_engine`, `test_whole_pdf_uses_the_engine_of_its_row`; integração `test_the_list_engine_is_used_again` (lista do `rapidocr` extraída sem opções) |
+| `--ocr-engine` sem `--ocr` só com `--from-csv`; vence a lista; motivo "lida com X na lista; reconferida com Y" | `test_ocr_engine_alone_only_with_a_list`, `test_ocr_engine_needs_ocr_unless_reading_a_list`, `test_typed_engine_wins_over_the_list`, `test_a_page_read_by_another_engine_says_so` |
+| `sim` em `via_ocr` é linha inválida (sem tolerância) | `test_list_plan` (caso `sim`), `test_sim_in_via_ocr_is_an_invalid_row` |
+| Motor da lista indisponível → código 2 antes de começar | `test_engine_of_the_list_not_ready_is_refused` |
+| Resumo separa exatas e aproximadas sempre que houver aproximada, mesmo sem `--fuzzy` | `test_approximate_pages_are_split_even_without_fuzzy` |
+| Tabela do `find` no console mantém o ✓ na coluna OCR | sem mudança no `console` do `find` |
+
+Quickstart de novo de ponta a ponta: **16/16 ok** (L15 confere `via_ocr=windows`). `lint-imports` 2 kept; `compileall -W error` sem avisos. As regras novas ficam no `search` (`list_plan`, `list_pipeline`, `worker`, `config_admin`); a CLI só monta a mensagem (GUI futura).

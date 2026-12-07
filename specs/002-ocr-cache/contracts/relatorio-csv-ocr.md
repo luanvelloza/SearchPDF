@@ -6,7 +6,7 @@
 
 | # | Coluna | Conteúdo |
 |---|---|---|
-| 6 | `via_ocr` | `sim` se a página foi encontrada só no texto do OCR; `não` caso contrário; vazio nas linhas de não verificado |
+| 6 | `via_ocr` | `sim` se a página foi encontrada só no texto do OCR; `não` caso contrário; vazio nas linhas de não verificado. **Desde 0.7.0** (010), no lugar de `sim` vem o nome do motor que leu a página (`windows`, `rapidocr`) |
 
 A coluna existe **sempre**, com ou sem `--ocr` (sem `--ocr`, todas as linhas `ok` têm `não`). Assim o formato do arquivo não muda conforme as opções. As 5 colunas da 001 mantêm posição e significado.
 

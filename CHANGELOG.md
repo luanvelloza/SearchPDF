@@ -14,15 +14,20 @@ Funcionalidade 010, extrair a partir da lista do `find` ([spec](specs/010-extrac
 - `spdf extract --from-csv LISTA`: lê a lista do `spdf find --csv` (revisada no Excel ou feita à mão) e gera os PDFs **só com as páginas listadas**, sem varrer pastas.
   - **Da lista vêm** o termo, os PDFs e o modo da busca; `-t`, `-i`, `-n`, `--include` e `--exclude` não combinam com a opção (código 2).
   - **Mesmas regras do `extract`:** nomes, ` (2)`, `aproximados\`, `--per-page`, `--dry-run`, `relatorio.csv`, nunca sobrescrever e códigos de saída.
-  - **Reconferência:** cada página é lida de novo e conferida no modo da lista, com OCR forçado nas linhas `via_ocr=sim` e busca aproximada nas `aproximado` (limiar da linha ou o em vigor, o menor). Só as páginas listadas são lidas. Página que não confere mais é pulada e avisada, com o motivo e a linha (código 3).
+  - **Reconferência:** cada página é lida de novo e conferida no modo da lista, com OCR forçado nas linhas que trazem o motor em `via_ocr`, **com esse mesmo motor** (uma lista pode misturar motores), e busca aproximada nas `aproximado` (limiar da linha ou o em vigor, o menor). Só as páginas listadas são lidas. Página que não confere mais é pulada e avisada, com o motivo e a linha (código 3).
   - **Lista editada à mão:** lida também quando regravada pelo Excel em português (Windows-1252, `;` ou `,`); colunas achadas pelo nome; linhas inválidas puladas com o número da linha e o motivo (código 3); linhas repetidas consideradas uma vez; linha acrescentada só com `termo`, `arquivo` e `pagina`; `pagina` vazia (do `--files-only`) busca o PDF inteiro; linhas não verificadas pelo `find` ignoradas.
-  - **Recusadas (código 2):** lista com mais de um termo ou mais de um modo, opção `--exact`/`--regex` que contradiz a lista, lista sem as colunas obrigatórias, motor de OCR indisponível para as linhas `via_ocr=sim` (sugere `--no-ocr`).
+  - **Recusadas (código 2):** lista com mais de um termo ou mais de um modo, opção `--exact`/`--regex` que contradiz a lista, lista sem as colunas obrigatórias, motor de OCR da lista indisponível (sugere `--ocr-engine` ou `--no-ocr`).
+  - **`--ocr-engine` sem `--ocr`:** com `--from-csv`, escolhe outro motor para todas as páginas de OCR da lista; se a página não conferir, o motivo diz com que motor ela foi lida na lista e com qual foi reconferida.
   - **Proteção:** a pasta de cada PDF listado é somente leitura (saída e `--log` fora delas); a lista só é lida, e `--log` não pode ser ela.
   - **Resumo:** linha `ℹ Lista: ...` com o modo e de onde ele veio, "N páginas reconferidas" e os blocos das páginas que não conferem, das linhas inválidas, das repetidas e das ignoradas.
 
 ### Changed
 - A lista do `find --csv` ganhou a coluna `modo` (`tolerante`, `exato` ou `regex`), no fim, como manda o contrato. Listas antigas, sem a coluna, continuam sendo lidas.
 - A trava da entrada aceita várias pastas protegidas; os usos de antes não mudam.
+- A coluna `via_ocr` da lista do `find --csv` e do `relatorio.csv` traz o **nome do motor** que leu a página (`windows`, `rapidocr`) no lugar de `sim`; `não` continua igual. Ao ler uma lista, `sim` é linha inválida: gere a lista de novo.
+
+### Fixed
+- O resumo separa as páginas exatas das aproximadas sempre que houver página aproximada, mesmo sem `--fuzzy` (antes, as aproximadas da lista do `--from-csv` apareciam só no aviso).
 
 ## [0.6.0] - 2026-12-05
 

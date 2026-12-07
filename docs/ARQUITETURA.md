@@ -137,7 +137,7 @@ No `find --files-only`, a leitura de cada PDF **para na primeira página encontr
 
 O encanamento comum aos pipelines (log, descoberta, preparo do OCR, processamento paralelo, teto do cache, regras do fuzzy) fica em `search/pipeline_common.py`. Assim o `extract` e o `find` encontram exatamente as mesmas páginas.
 
-No `extract --from-csv`, só o produtor e a tarefa do worker mudam: no lugar da varredura, a lista do `find` (`search/list_plan.py` agrupa as linhas por PDF); no worker, `process_listed` lê **só as páginas listadas** (`iter_listed_pages`) e reconfere o termo em cada uma, com o OCR forçado nas `via_ocr=sim` e a busca aproximada nas `aproximado`. O exportador, o relatório e o resumo são os do `extract`. Como não há pasta de entrada, a trava (`InputGuard`) protege **a pasta de cada PDF listado**, da validação da CLI à última gravação.
+No `extract --from-csv`, só o produtor e a tarefa do worker mudam: no lugar da varredura, a lista do `find` (`search/list_plan.py` agrupa as linhas por PDF); no worker, `process_listed` lê **só as páginas listadas** (`iter_listed_pages`) e reconfere o termo em cada uma, com o OCR forçado nas lidas por OCR na lista, **pelo mesmo motor** (`via_ocr` traz o nome do motor), e a busca aproximada nas `aproximado`. O exportador, o relatório e o resumo são os do `extract`. Como não há pasta de entrada, a trava (`InputGuard`) protege **a pasta de cada PDF listado**, da validação da CLI à última gravação.
 
 Esta tabela é a demonstração concreta da escolha do estilo: **um modo novo não altera nenhum filtro existente**, só monta uma composição nova no `search`.
 

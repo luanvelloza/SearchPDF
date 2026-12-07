@@ -91,7 +91,7 @@ produtor que é a mesma responsabilidade do `discovery` ("de onde vêm os PDFs")
 | `pagina` | inteiro ≥ 1 (aceita `47` e `47,0`/`47.0`, que o Excel pode gravar) | "o PDF inteiro" (`--files-only`) | texto, zero, negativo, fração: linha inválida |
 | `tipo` | `exato`, `aproximado` | exato (FR-012a) | linha inválida |
 | `similaridade` | `89%`, `89`, `0,89` não (ambíguo) → só inteiros 0–100 com ou sem `%` | o limiar em vigor | ignorada (usa o limiar), aviso no log |
-| `via_ocr` | `sim`/`não` (também `nao`, `s`/`n`, `true`/`false`, `1`/`0`) | regra normal de OCR | linha inválida |
+| `via_ocr` | nome do motor (`windows`, `rapidocr`) ou `não`/`nao` | regra normal de OCR | linha inválida, inclusive `sim` (a lista guarda o motor desde a 0.7.0; sem tolerância, pois ninguém usa ainda: Session 2026-12-07) |
 | `situacao` | `ok` → usada; qualquer outro valor → ignorada (não verificado do `find`) | `ok` | — |
 | `modo` | `tolerante`, `exato`, `regex` | o modo das demais linhas | linha inválida |
 
@@ -129,8 +129,10 @@ usada.
 - informa o **total de páginas** antes da primeira página (para a mensagem "o PDF tem 10
   páginas");
 - entrega, em ordem, um grupo de `PageText` só para cada página pedida que existe;
-- `ocr_pages`: páginas em que o OCR é feito **sempre** (`via_ocr=sim`), sem a regra do mínimo de
-  caracteres; nas demais, vale a regra do `OcrContext` se o OCR estiver ligado.
+- `forced`: para cada página em que o OCR é feito **sempre** (`via_ocr` com o nome de um motor), o
+  `OcrContext` desse motor, sem a regra do mínimo de caracteres; nas demais, vale a regra do
+  `OcrContext` da execução se o OCR estiver ligado. Cada página usa o motor da sua linha; uma
+  lista com motores diferentes é aceita (Session 2026-12-07).
 
 O `OcrContext.page_texts` ganha o parâmetro `always: bool = False` (pula o `needs_ocr`). O cache
 continua o mesmo: a chave (arquivo, tamanho, data, motor, DPI, rotação) não muda, então uma página
@@ -152,7 +154,7 @@ fuzzy_threshold)` no `search/worker.py`. Para cada página pedida:
 | sempre | exata no modo da lista, na camada de texto e, se houver, no texto do OCR (`_match_page`, a mesma do `extract`) |
 | `tipo=aproximado` | também a aproximada, com limiar = **menor** entre o limiar em vigor e a `similaridade` da linha (FR-014) |
 | `tipo=exato` ou em branco | aproximada só se ligada por opção ou configuração, com o limiar em vigor |
-| `via_ocr=sim` | OCR sempre nessa página (R7), mesmo sem `--ocr` |
+| `via_ocr=<motor>` | OCR sempre nessa página (R7), com o motor da linha, mesmo sem `--ocr`; `--ocr-engine` digitado vence e vale para todas as páginas de OCR (Session 2026-12-07) |
 | `via_ocr` em branco ou `não` | OCR pela regra normal, só se ligado |
 
 - O resultado (tipo, trecho, similaridade, via OCR) vem da reconferência (FR-015), então uma
@@ -170,8 +172,9 @@ fuzzy_threshold)` no `search/worker.py`. Para cada página pedida:
 | Motivo | Quando | Texto |
 |---|---|---|
 | `NOT_FOUND` | a página tem texto e o termo não está nela | "o termo não está mais na página" |
-| `NO_TEXT` | página sem texto e sem OCR | "página sem texto (escaneada?): use --ocr ou via_ocr=sim" |
-| `OCR_OFF` | `via_ocr=sim` e `--no-ocr` | "lida por OCR na lista; o OCR foi desligado com --no-ocr" |
+| `NO_TEXT` | página sem texto e sem OCR | "página sem texto (escaneada?): use --ocr ou o nome do motor em via_ocr" |
+| `ENGINE_CHANGED` | `via_ocr=<motor>` e `--ocr-engine` com outro motor, e o termo não está no texto | "lida com <motor da lista> na lista; reconferida com <motor usado>" (Session 2026-12-07) |
+| `OCR_OFF` | `via_ocr=<motor>` e `--no-ocr` | "lida por OCR na lista; o OCR foi desligado com --no-ocr" |
 | `FUZZY_OFF` | `tipo=aproximado` e `--no-fuzzy` | "aproximada na lista; a busca aproximada foi desligada com --no-fuzzy" |
 | `NOT_IN_FILE` | linha de PDF inteiro (R9) e nenhuma página do PDF tem o termo | "o termo não está mais no PDF" |
 | `OCR_FAILED` | o OCR da página falhou | segue como hoje: página com falha no OCR (não verificada) |
@@ -181,7 +184,7 @@ fuzzy_threshold)` no `search/worker.py`. Para cada página pedida:
 **Decisão:** o PDF inteiro passa pelo mesmo `process_file` do `extract` (todas as páginas, regra
 normal de OCR), com a busca aproximada ligada se a opção/configuração ligar **ou** se a linha for
 `aproximado` (com o limiar da R8), e o OCR ligado se a opção/configuração ligar **ou** se a linha
-tiver `via_ocr=sim` (regra normal do mínimo de caracteres, não OCR em todas as páginas). Se o
+tiver o nome de um motor em `via_ocr` (com esse motor; regra normal do mínimo de caracteres, não OCR em todas as páginas). Se o
 mesmo PDF também tiver linhas com página, a linha de "só arquivos" cobre tudo; as linhas com
 página contam como repetidas.
 
@@ -267,7 +270,7 @@ porque o `report` (que grava) e o `search` (que lê) não se importam.
 - **Unidade (`search/list_plan`)**: cada regra da R5 e da R6 (modos, termos, conflito com a opção,
   repetidas, só arquivos, ignoradas, caminho relativo, valores inválidos).
 - **Unidade (`worker`)**: com o motor de OCR falso, contar páginas lidas e chamadas de OCR (só as
-  pedidas; OCR forçado só em `via_ocr=sim`); limiar por linha; página fora do PDF; motivos de
+  pedidas; OCR forçado só nas linhas com motor em `via_ocr`, com esse motor); limiar por linha; página fora do PDF; motivos de
   "não confere".
 - **Unidade (`guard`)**: várias pastas; a mensagem nomeia a pasta.
 - **Integração**: ida e volta `find --csv` → `extract --from-csv` igual ao `extract` comum

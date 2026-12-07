@@ -20,7 +20,7 @@ termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
 | 3 | `pagina` | Número da página (1, 2, ...). **Vazio** no `--files-only` e nos não verificados de arquivo inteiro |
 | 4 | `tipo` | `exato` ou `aproximado`; vazio nos não verificados |
 | 5 | `similaridade` | `100%`, `89%`...; vazio nos não verificados |
-| 6 | `via_ocr` | `sim` ou `não`; vazio nos não verificados |
+| 6 | `via_ocr` | Nome do motor que leu a página (`windows`, `rapidocr`) ou `não`; vazio nos não verificados. **Desde 0.7.0**; antes, `sim` ou `não`. O `extract --from-csv` reconfere a página com esse motor |
 | 7 | `situacao` | `ok` ou `não verificado: <motivo>` |
 | 8 | `modo` | Como a busca foi feita: `tolerante` (padrão), `exato` (`--exact`) ou `regex` (`--regex`). Em todas as linhas. **Desde 0.7.0**; listas anteriores não têm a coluna |
 
@@ -37,7 +37,7 @@ termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
 termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
 maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;1;exato;100%;não;ok;tolerante
 maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;4;exato;100%;não;ok;tolerante
-maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;30;aproximado;89%;sim;ok;tolerante
+maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;30;aproximado;89%;rapidocr;ok;tolerante
 maria jose da silva;D:\RH\2023\senha.pdf;;;;;não verificado: protegido por senha;tolerante
 ```
 
@@ -46,7 +46,7 @@ maria jose da silva;D:\RH\2023\senha.pdf;;;;;não verificado: protegido por senh
 ```csv
 termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
 maria jose da silva;D:\RH\2025\03-Marco\Folha\folha.pdf;;exato;100%;não;ok;tolerante
-maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;;aproximado;89%;sim;ok;tolerante
+maria jose da silva;D:\RH\2025\04-Abril\Ponto\ponto_abril.pdf;;aproximado;89%;rapidocr;ok;tolerante
 ```
 
 ## Destino

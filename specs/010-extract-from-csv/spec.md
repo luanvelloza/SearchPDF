@@ -54,6 +54,28 @@
 - Q: E uma linha de "PDF inteiro" (`--files-only`) cujo PDF não tem mais o termo? → A: É uma
   página que não confere, para o arquivo inteiro: aparece no resumo e no relatório, código 3.
 
+### Session 2026-12-07 (testes com casos reais, antes do merge)
+
+Caso real: lista gerada com `find --ocr --ocr-engine rapidocr --fuzzy`; o `extract --from-csv`
+sem opções reconferiu as páginas com o motor padrão (`windows`), que leu os vales pior, e 6 de 9
+páginas "não conferiram mais", sem o PDF ter mudado. Com `--ocr --ocr-engine rapidocr`, as 9
+conferiram.
+
+- Q: Como a reconferência sabe qual motor leu a página? → A: A coluna `via_ocr` da lista passa a
+  trazer o **nome do motor** que leu a página (`windows`, `rapidocr`) ou `não`, no lugar de
+  `sim`/`não`. Sem coluna nova. A página é reconferida com esse motor, sem precisar de `--ocr`.
+- Q: E listas com `via_ocr=sim`? → A: Não há tolerância: o programa ainda não foi publicado e
+  ninguém usa listas antigas. `sim` (ou um motor desconhecido) torna a linha inválida.
+- Q: E o `--ocr-engine` digitado? → A: Vale com `--from-csv` mesmo sem `--ocr` e vence a lista em
+  todas as páginas de OCR. Uma página que não conferir com outro motor tem o motivo "lida com
+  <motor da lista> na lista; reconferida com <motor usado>", para não parecer que o PDF mudou.
+- Q: O `relatorio.csv` muda junto? → A: Sim: o `via_ocr` do relatório também traz o nome do motor,
+  para os dois arquivos falarem a mesma língua. A tabela do `find` no console mantém o `✓`.
+- Q: Lista com motores diferentes entre as linhas? → A: Aceita: cada página é reconferida com o
+  seu motor (diferente de termo e modo, que valem para a lista toda).
+- Q: E o resumo? → A: Separar exatas e aproximadas sempre que houver uma página aproximada, mesmo
+  sem `--fuzzy` (antes, as linhas `aproximado` iam para `aproximados\` sem o aviso no resumo).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Extrair só as páginas que ficaram na lista revisada (Priority: P1)
@@ -111,9 +133,9 @@ extração pula as páginas dele, avisa no resumo e no relatório, e termina com
    usuário extrai, **Then** a página 4 não é extraída, o resumo mostra
    "1 páginas não conferem mais com a lista (não extraídas)" com o arquivo e a página, o `relatorio.csv` tem uma
    linha com a situação correspondente, e o código de saída é 3.
-3. **Given** uma página que veio do OCR (`via_ocr=sim`), **When** o usuário extrai, **Then** a
-   reconferência usa o OCR nessa página (aproveitando o texto guardado no cache, quando houver),
-   mesmo sem `--ocr`.
+3. **Given** uma página que veio do OCR (`via_ocr=rapidocr`), **When** o usuário extrai,
+   **Then** a reconferência usa o OCR desse motor nessa página (aproveitando o texto guardado no
+   cache, quando houver), mesmo sem `--ocr` e com outro motor como padrão.
 4. **Given** uma página aproximada (`tipo=aproximado`), **When** o usuário extrai, **Then** a
    reconferência usa a busca aproximada nessa página, mesmo sem `--fuzzy`, e a página continua
    em `aproximados\`.
@@ -166,7 +188,7 @@ resumo com o número da linha e termina com código 3.
    reconferida no modo tolerante, como exata, e é extraída se tiver o termo.
 9. **Given** uma linha acrescentada à mão de uma página escaneada, com `via_ocr` em branco e o OCR
    desligado, **When** o usuário extrai, **Then** a página não confere, e o motivo diz que ela não
-   tem texto e sugere `--ocr` ou preencher `via_ocr` com `sim`.
+   tem texto e sugere `--ocr` ou preencher `via_ocr` com o nome do motor.
 10. **Given** uma lista com `modo=tolerante` em umas linhas e `modo=regex` em outras, ou com
     `modo=regex` e o usuário digitando `--exact`, **When** o usuário executa, **Then** a execução é
     recusada antes de começar, com código 2 e a explicação.
@@ -290,15 +312,24 @@ busca o termo em todas as páginas desses 2 PDFs (e só neles) e extrai as encon
 - **FR-012a**: Linhas acrescentadas à mão podem trazer só `termo`, `arquivo` e `pagina`. Uma linha
   com `modo` em branco usa o modo das demais; `tipo` em branco é tratado como exato (a busca
   aproximada vale nela só se estiver ligada por opção ou configuração); `via_ocr` em branco segue
-  a regra de OCR do `extract` (opção ou configuração). Um valor desconhecido nessas colunas torna
+  a regra de OCR do `extract` (opção ou configuração); `via_ocr` com o nome de um motor
+  (`windows`, `rapidocr`) pede o OCR desse motor. Um valor desconhecido nessas colunas torna
   a linha inválida (FR-009).
 - **FR-012b**: A execução DEVE ser recusada antes de começar (código 2) quando a lista tiver
   modos diferentes entre as linhas, ou quando `--exact`/`--regex` contradisser a coluna `modo`.
   As mensagens dizem o que foi encontrado e como resolver.
-- **FR-013**: Uma página com `via_ocr=sim` DEVE ser reconferida com OCR (usando o texto guardado
-  no cache quando valer), mesmo sem `--ocr`; as demais seguem a regra de OCR do `extract`
-  (opção ou configuração). Com `--no-ocr` digitado, nenhuma página passa pelo OCR, e as
-  `via_ocr=sim` que não conferirem têm o motivo "o OCR foi desligado com --no-ocr".
+- **FR-013**: Uma página com o nome de um motor em `via_ocr` DEVE ser reconferida com o OCR
+  **desse motor** (usando o texto guardado no cache quando valer), mesmo sem `--ocr`; as demais
+  seguem a regra de OCR do `extract` (opção ou configuração). Com `--no-ocr` digitado, nenhuma
+  página passa pelo OCR, e as lidas por OCR na lista que não conferirem têm o motivo "o OCR foi
+  desligado com --no-ocr". Linhas de motores diferentes na mesma lista são aceitas.
+- **FR-013a**: `--ocr-engine` digitado DEVE valer com `--from-csv` mesmo sem `--ocr` e vencer o
+  motor da lista em todas as páginas de OCR. Se uma página lida por outro motor na lista não
+  conferir, o motivo DEVE dizer os dois motores ("lida com rapidocr na lista; reconferida com
+  windows"). Um motor da lista que vai ser usado e não está pronto recusa a execução antes de
+  começar (código 2).
+- **FR-013b**: O `find --csv` DEVE gravar em `via_ocr` o nome do motor que leu a página, ou `não`;
+  o `relatorio.csv` (do `extract` e do `extract --from-csv`) também.
 - **FR-014**: Uma página com `tipo=aproximado` DEVE ser reconferida também com a busca
   aproximada, mesmo sem `--fuzzy`. Ela confere se a página ainda tiver o termo com similaridade
   igual ou maior que o limiar em vigor ou que a registrada na lista, o que for menor. Com
@@ -309,7 +340,7 @@ busca o termo em todas as páginas desses 2 PDFs (e só neles) e extrai as encon
 - **FR-016**: Uma página que não confere mais NÃO DEVE ser extraída. O resumo e o
   `relatorio.csv` DEVEM mostrar cada uma, com arquivo, página e motivo, e o código de saída é 3.
   Quando a página não tem texto e não passou pelo OCR, o motivo DEVE dizer isso e sugerir `--ocr`
-  (ou `via_ocr=sim` na lista).
+  (ou o nome do motor em `via_ocr`).
 
 **Resultado**
 
@@ -320,6 +351,8 @@ busca o termo em todas as páginas desses 2 PDFs (e só neles) e extrai as encon
 - **FR-018**: O resumo DEVE mostrar, além do que o `extract` já mostra: a lista lida, quantas
   linhas ela tinha, quantas páginas foram reconferidas, quantas não conferem mais, quantas linhas
   foram puladas (inválidas, repetidas, não verificadas do `find`), cada uma com o motivo.
+  Exatas e aproximadas DEVEM aparecer separadas sempre que houver uma página aproximada
+  (com o aviso para revisar `aproximados\`), mesmo sem `--fuzzy`.
 - **FR-019**: Se nenhuma página for extraída, nenhuma pasta de resultado é criada (como no
   `extract`).
 

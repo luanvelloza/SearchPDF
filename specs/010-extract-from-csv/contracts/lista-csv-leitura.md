@@ -54,12 +54,12 @@ O leitor é mais tolerante que o gravador, porque a lista passa pelo Excel e pel
 | `pagina` | inteiro ≥ 1 (`47`, `47,0`, `47.0`) | o PDF inteiro (lista do `--files-only`) |
 | `tipo` | `exato`, `aproximado` | exato |
 | `similaridade` | `0`–`100`, com ou sem `%` | o limiar em vigor (valor estranho: idem, com aviso no log) |
-| `via_ocr` | `sim`, `não`/`nao` (também `s`/`n`, `true`/`false`, `1`/`0`) | regra normal de OCR |
+| `via_ocr` | nome do motor (`windows`, `rapidocr`), `não`/`nao` | regra normal de OCR |
 | `situacao` | `ok` usa a linha; outro valor a ignora | `ok` |
 | `modo` | `tolerante`, `exato`, `regex` | o modo das demais linhas |
 
 Valor fora dessas listas em `tipo`, `via_ocr` ou `modo`, ou `tipo=aproximado` com modo `exato`/
-`regex`: **linha inválida**.
+`regex`: **linha inválida**. `sim` (das listas antigas) também: gere a lista de novo com o `find`.
 
 ### Regras da lista inteira
 
@@ -70,8 +70,8 @@ Valor fora dessas listas em `tipo`, `via_ocr` ou `modo`, ou `tipo=aproximado` co
 - **Sem `modo` em nenhuma linha** (lista da 0.6.0 ou feita à mão): vale `--exact`/`--regex`, senão
   o tolerante.
 - **Mesma página repetida** (mesmo arquivo, sem diferenciar maiúsculas, e mesma página): entra uma
-  vez; vale a combinação mais permissiva das linhas (aproximada se alguma for, OCR se alguma
-  disser `sim`, a menor similaridade).
+  vez; vale a combinação mais permissiva das linhas (aproximada se alguma for, OCR com o motor
+  da primeira que nomear um, a menor similaridade).
 
 ## Acrescentar uma linha à mão
 
@@ -82,5 +82,5 @@ maria jose;D:\RH\2025\05-Maio\VT\vt_maio.pdf;4;;;;;
 ```
 
 A página é reconferida no modo da lista, como exata. Se for uma página escaneada, preencha
-`via_ocr` com `sim` (ou use `--ocr`); se for um nome mal lido pelo OCR, preencha `tipo` com
+`via_ocr` com o nome do motor, como `windows` (ou use `--ocr`); se for um nome mal lido pelo OCR, preencha `tipo` com
 `aproximado`.

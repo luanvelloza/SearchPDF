@@ -19,7 +19,8 @@ spdf e --from-csv LISTA ...
 | `-w`, `-q`, `-v`, `--log` | iguais | O `--log` não pode ficar dentro da pasta de um PDF listado nem ser a própria lista |
 | `--skip-cloud` | igual | PDFs listados só na nuvem: pulados e não verificados |
 | `--exact`, `--regex` | modo da lista | Valem só se a lista não tiver a coluna `modo`; se contradisserem a coluna, código 2 |
-| `--ocr`, `--no-ocr`, `--ocr-*`, `--no-cache` | iguais | `--ocr` liga o OCR nas páginas sem `via_ocr=sim`; `--no-ocr` desliga também o OCR das `via_ocr=sim` (elas não conferem, com o motivo) |
+| `--ocr`, `--no-ocr`, `--ocr-*`, `--no-cache` | iguais | As páginas com motor em `via_ocr` passam pelo OCR desse motor sem `--ocr`; `--ocr` liga o OCR nas demais; `--no-ocr` desliga também o OCR das listadas (elas não conferem, com o motivo) |
+| `--ocr-engine` | sem exigir `--ocr` | Vence o motor da lista em todas as páginas de OCR; se a página não conferir, o motivo diz "lida com <lista> na lista; reconferida com <usado>" (Session 2026-12-07) |
 | `--fuzzy`, `--no-fuzzy`, `--fuzzy-threshold` | iguais | `--fuzzy` liga a busca aproximada nas linhas sem `tipo=aproximado`; `--no-fuzzy` desliga também a das aproximadas (não conferem, com o motivo) |
 
 A configuração permanente (009) vale como no `extract`: `ocr.enabled` e `fuzzy.enabled` ligam o
@@ -32,8 +33,8 @@ OCR e a busca aproximada nas linhas que não pedem isso; a opção digitada venc
 3. A lista: existe, é legível, tem `termo`, `arquivo` e `pagina`.
 4. Modo da lista × `--exact`/`--regex`; modos diferentes; termos diferentes; regex válida.
 5. Pasta de saída e `--log` fora das pastas dos PDFs listados; `--log` diferente da lista.
-6. Motor de OCR instalado, se a lista tiver `via_ocr=sim` ou o OCR estiver ligado (e não
-   desligado por `--no-ocr`).
+6. Cada motor que será usado pronto: os nomeados em `via_ocr` (ou o de `--ocr-engine`, que os
+   substitui) e o do OCR ligado; nada disso com `--no-ocr`.
 
 Qualquer falha: mensagem `✖ ...` no erro padrão e código 2; nada é criado.
 
@@ -50,8 +51,8 @@ Qualquer falha: mensagem `✖ ...` no erro padrão e código 2; nada é criado.
 ✖ A lista foi gerada no modo regex (coluna modo); --exact contradiz. Tire a opção.
 ✖ A pasta de saída (D:\RH\2025\Folha\saida) está dentro da pasta de um PDF da lista (D:\RH\2025\Folha).
   As pastas dos PDFs de origem são somente leitura. Use --output para escolher outro destino.
-✖ A lista tem páginas lidas por OCR (via_ocr=sim). <mensagem do motor, a mesma do extract --ocr>
-  Instale o motor ou use --no-ocr (essas páginas não serão conferidas).
+✖ A lista tem páginas lidas pelo motor rapidocr (via_ocr=rapidocr). <mensagem do motor, a mesma do extract --ocr>
+  Instale o motor, escolha outro com --ocr-engine ou use --no-ocr (essas páginas não serão conferidas).
 ✖ --log não pode ser a própria lista: a lista é somente leitura.
 ```
 
@@ -67,7 +68,7 @@ Mesmas 8 colunas. Linhas novas, depois das não verificadas:
 | arquivo_origem | pagina | trecho_encontrado | arquivo_gerado | situacao | via_ocr | tipo | similaridade |
 |---|---|---|---|---|---|---|---|
 | `D:\RH\04\ponto.pdf` | 30 | | | não confere com a lista: o termo não está mais na página | | | |
-| `D:\RH\05\vt.pdf` | 2 | | | não confere com a lista: página sem texto (escaneada?): use --ocr ou via_ocr=sim | | | |
+| `D:\RH\05\vt.pdf` | 2 | | | não confere com a lista: página sem texto (escaneada?): use --ocr ou o nome do motor em via_ocr | | | |
 | `D:\RH\07\recibo.pdf` | | | | não confere com a lista: o termo não está mais no PDF | | | |
 | `D:\RH\06\folha.pdf` | abc | | | linha 7 da lista inválida: página "abc" não é um número | | | |
 

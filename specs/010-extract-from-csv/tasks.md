@@ -239,6 +239,27 @@ Nenhuma dependência nova, nenhuma configuração nova: a fase começa direto na
 
 ---
 
+## Phase 8: Ajustes dos casos reais (spec, Session 2026-12-07)
+
+**Goal**: a página lida por OCR é reconferida com o mesmo motor que a leu no `find`; o resumo separa as aproximadas mesmo sem `--fuzzy`.
+
+**Independent Test**: lista gerada com `find --ocr --ocr-engine rapidocr`; `extract --from-csv` sem opções reconfere com o `rapidocr` e todas as páginas conferem, com o motor padrão `windows`.
+
+- [X] T045 [P] Testes:
+  - `tests/unit/report/test_find_report.py` e `tests/unit/report/test_csv_report.py`: `via_ocr` com o nome do motor (`Match.ocr_engine`) ou `não` (FR-013b);
+  - `tests/unit/search/test_list_plan.py`: `via_ocr` com o nome de um motor instalado chega ao `ListedPage.ocr_engine` (`data-model.md: ListedPage.ocr_engine`, `ListedFile.whole_ocr_engine`); `sim` ou motor desconhecido → linha inválida; `ListPlan.engines` com os motores da lista; repetidas ficam com o motor da primeira linha;
+  - `tests/unit/search/test_worker_listed.py`: cada página forçada passa pelo motor da sua linha (dois motores falsos na mesma lista); `ListCheck.engine_override` vence a lista; motivo `ENGINE_CHANGED` com os dois motores; `Match.ocr_engine` preenchido;
+  - `tests/unit/report/test_report_list.py`: exatas e aproximadas separadas no resumo quando houver aproximada, sem `--fuzzy` (FR-018);
+  - `tests/integration/test_extract_from_csv.py`: `--ocr-engine` sem `--ocr` aceito com `--from-csv` (e recusado sem ela); motor da lista indisponível → código 2; `via_ocr=sim` → linha inválida.
+- [X] T046 Contratos: `Match.ocr_engine`; `ListedPage.ocr_engine` e `ListedFile.whole_ocr_engine` no lugar de `via_ocr`/`whole_via_ocr`; `UnconfirmedPage.detail` e `UnconfirmedReason.ENGINE_CHANGED`, em `src/spdf/shared/contracts.py`.
+- [X] T047 Worker e leitura: `iter_listed_pages` recebe um contexto de OCR por página forçada (`src/spdf/extraction/pdf_text.py`); `process_listed` e `process_file` preenchem `Match.ocr_engine` e usam o motor de cada linha (`src/spdf/search/worker.py`).
+- [X] T048 Lista e pipeline: `src/spdf/search/list_plan.py` (valores de `via_ocr`, `ListPlan.engines`); `src/spdf/search/list_pipeline.py` (motores usados, `ListCheck.engine_override`, resumo com os motores); `src/spdf/search/config_admin.py` (`--ocr-engine` sem `--ocr` só com `--from-csv`); `src/spdf/cli/app.py` (checagem de cada motor usado).
+- [X] T049 Relatórios: `via_ocr` com o motor em `src/spdf/report/find_csv.py` e `src/spdf/report/csv_report.py`; resumo com exatas e aproximadas separadas sempre que houver aproximada em `src/spdf/report/console.py`.
+- [X] T050 Documentação: `docs/CLI.md`, `specs/007-find/contracts/lista-csv.md`, `specs/002-ocr-cache/contracts/relatorio-csv-ocr.md` (nota "desde 0.7.0"), os documentos da 010 (research R5/R8, data-model, contratos, quickstart) e o `CHANGELOG.md`.
+- [X] T051 Validação: `pytest`, `lint-imports`, `compileall`, quickstart de novo e o caso real em `specs/010-extract-from-csv/checklists/validation.md`.
+
+---
+
 ## Dependencies & Execution Order
 
 ### Phase Dependencies
