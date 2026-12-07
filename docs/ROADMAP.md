@@ -152,15 +152,17 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 ## 011 — Comando `spdf ocr` (motores, cache e preenchimento do cache)
 
-**Origem:** decidida em 2026-12-05, depois dos testes locais da 003 e da 007. Duas ideias numa etapa só:
+**Origem:** decidida em 2026-12-05, depois dos testes locais da 003 e da 007; ampliada em 2026-12-07, depois dos testes da 010 com dois motores. Três ideias numa etapa só:
 - **Preencher o cache com antecedência:** passar o OCR nas páginas escaneadas quando houver tempo, para que as buscas seguintes só usem o texto guardado (o OCR é a parte demorada).
 - **Agrupar os utilitários do OCR:** `check-ocr` e `clear-cache` viram subcomandos de `spdf ocr`, no mesmo padrão do `spdf config`. O `--help` principal fica com quatro comandos grandes (`extract`, `find`, `config`, `ocr`).
+- **Cache por motor visível e administrável:** o cache já guarda um texto por motor (arquivo + página + motor), mas hoje não dá para ver quanto é de cada um nem apagar só um deles.
 
 **Escopo:**
 
 ```powershell
-spdf ocr                 # motores e uso do cache (hoje: spdf check-ocr)
+spdf ocr                 # motores e uso do cache, com as páginas de cada motor (hoje: spdf check-ocr)
 spdf ocr clear           # apaga o texto guardado (hoje: spdf clear-cache)
+spdf ocr clear --ocr-engine rapidocr   # apaga só o texto desse motor
 spdf ocr fill -i D:\RH   # passa o OCR nas páginas escaneadas e só grava no cache
 ```
 
@@ -168,7 +170,8 @@ spdf ocr fill -i D:\RH   # passa o OCR nas páginas escaneadas e só grava no ca
 - **Nome `ocr`, não `cache`:** o cache guarda só texto de OCR.
 - **Sem apelidos para `check-ocr` e `clear-cache`:** o programa ainda não foi publicado, então os nomes antigos simplesmente saem (README, `CLI.md` e mensagens do programa passam a citar os novos).
 - **Subcomandos em inglês**, como os demais (`clear`, `fill`).
-- **`ocr clear`** mantém exatamente o comportamento do `clear-cache`.
+- **`ocr clear`** sem opção mantém exatamente o comportamento do `clear-cache` (apaga tudo, o certo para privacidade).
+- **Opção `--ocr-engine`** no `ocr clear`, com o mesmo nome do `extract`, do `find` e do `fill`.
 
 **Pontos já levantados para o `fill`:**
 - **Mesmas opções de origem e de OCR** do `extract` e do `find` (`-i`, `--include`, `--exclude`, `-n`, `--skip-cloud`, motor, DPI, rotação, `--ocr-force`, `--ocr-min-chars`), lidas da mesma configuração. Sem termo e sem gravar nada além do cache.
@@ -177,5 +180,11 @@ spdf ocr fill -i D:\RH   # passa o OCR nas páginas escaneadas e só grava no ca
 - **Ctrl+C:** o que já passou pelo OCR fica guardado; rodar de novo continua de onde parou, porque as páginas já guardadas são puladas.
 - **Hoje já dá** com um termo que não existe: `spdf find -t "zzqqxx" -i D:\RH --ocr`.
 
+**Pontos já levantados para o uso por motor e o `clear --ocr-engine`:**
+- **`spdf ocr`** mostra, abaixo do total, as páginas guardadas (e o espaço, se for barato de medir) de cada motor.
+- **Espaço de verdade:** apagar linhas do SQLite não diminui o arquivo; compactar depois de apagar um motor, para o "liberados" ser real.
+- **Motivo principal:** atualizar um motor (uma versão nova do RapidOCR, outro pacote de idioma do Windows). A chave do cache não tem a versão do motor, então o texto antigo continua valendo; apagar só aquele motor refaz o OCR dele sem perder o dos outros.
+- **Motor desconhecido** no `--ocr-engine`: código 2, como no `extract`. Motor sem nada guardado: "Nenhum texto guardado do motor X".
+
 **Entrada para o `/speckit-specify`:**
-> Criar o comando `spdf ocr`, que agrupa os utilitários do OCR no padrão do `spdf config`: `spdf ocr` sozinho mostra os motores e o uso do cache (substitui `check-ocr`), `spdf ocr clear` apaga o texto guardado (substitui `clear-cache`, com o mesmo comportamento) e o novo `spdf ocr fill` passa o OCR nas páginas escaneadas das pastas indicadas só para preencher o cache, sem termo e sem gravar nada além dele, com as mesmas opções de origem e de OCR e a mesma configuração do `extract` e do `find`. Os nomes antigos saem sem apelidos (o programa ainda não foi publicado). O `fill` avisa antes de começar se o teto do cache não comporta o volume, mostra quantas páginas passaram pelo OCR e quantas já estavam guardadas, e com Ctrl+C mantém o que já foi feito.
+> Criar o comando `spdf ocr`, que agrupa os utilitários do OCR no padrão do `spdf config`: `spdf ocr` sozinho mostra os motores e o uso do cache, com as páginas guardadas de cada motor (substitui `check-ocr`), `spdf ocr clear` apaga o texto guardado (substitui `clear-cache`, com o mesmo comportamento) e, com `--ocr-engine MOTOR`, apaga só o texto desse motor, compactando o arquivo para liberar o espaço de fato, e o novo `spdf ocr fill` passa o OCR nas páginas escaneadas das pastas indicadas só para preencher o cache, sem termo e sem gravar nada além dele, com as mesmas opções de origem e de OCR e a mesma configuração do `extract` e do `find`. Os nomes antigos saem sem apelidos (o programa ainda não foi publicado). O `fill` avisa antes de começar se o teto do cache não comporta o volume, mostra quantas páginas passaram pelo OCR e quantas já estavam guardadas, e com Ctrl+C mantém o que já foi feito.
