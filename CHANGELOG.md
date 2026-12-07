@@ -6,9 +6,9 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
-## [0.7.0] - 2026-12-05
+## [0.7.0] - 2026-12-07
 
-Funcionalidade 010, extrair a partir da lista do `find` ([spec](specs/010-extract-from-csv/spec.md)).
+Funcionalidade 010, extrair a partir da lista do `find` ([spec](specs/010-extract-from-csv/spec.md)). Ajustada depois de testes com casos reais: a lista passou a guardar o motor do OCR que leu cada página.
 
 ### Added
 - `spdf extract --from-csv LISTA`: lê a lista do `spdf find --csv` (revisada no Excel ou feita à mão) e gera os PDFs **só com as páginas listadas**, sem varrer pastas.
