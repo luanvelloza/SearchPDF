@@ -16,6 +16,7 @@ from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 
 from spdf.discovery import ListRow, ListTable, stat_listed
+from spdf.extraction import installed_engine_names
 from spdf.matching import build_matcher
 from spdf.matching.normalize import normalize
 from spdf.shared import (
@@ -36,8 +37,7 @@ log = logging.getLogger("spdf")
 DEFAULT_TERM = "lista"  # names the run folder when no row is valid (nothing is extracted)
 _PAGE = re.compile(r"^\d+(?:[.,]0+)?$")
 _SIMILARITY = re.compile(r"^(\d{1,3})\s*%?$")
-_YES = {"sim", "s", "true", "1", "yes", "y"}
-_NO = {"nao", "n", "false", "0", "no"}
+_NO = "nao"  # via_ocr: the name of the engine that read the page, or "não" (2026-12-07)
 _KINDS = {"exato": False, "aproximado": True}
 
 
@@ -61,6 +61,7 @@ class ListPlan:
     needs_ocr: bool
     encoding: str = "utf-8-sig"
     delimiter: str = ";"
+    engines: tuple[str, ...] = ()  # OCR engines named by the valid rows (via_ocr)
 
 
 @dataclass
@@ -73,7 +74,7 @@ class _Row:
     page: int | None  # None: the whole PDF (--files-only list)
     approximate: bool
     similarity: int | None
-    via_ocr: bool
+    ocr_engine: str | None
     mode: MatchMode | None
     raw_file: str
     raw_page: str
@@ -126,7 +127,7 @@ def _similarity(row: ListRow) -> int | None:
     return None
 
 
-def _check(row: ListRow, list_dir: Path) -> _Row | ListIssue:
+def _check(row: ListRow, list_dir: Path, engines: list[str]) -> _Row | ListIssue:
     """Value checks of one row (research R5)."""
     if not row.termo.strip():
         return _invalid(row, "termo vazio")
@@ -139,8 +140,9 @@ def _check(row: ListRow, list_dir: Path) -> _Row | ListIssue:
     if kind and kind not in _KINDS:
         return _invalid(row, f'tipo "{row.tipo}" desconhecido (use exato ou aproximado)')
     via = fold(row.via_ocr or "")
-    if via and via not in _YES | _NO:
-        return _invalid(row, f'via_ocr "{row.via_ocr}" desconhecido (use sim ou não)')
+    if via and via != _NO and via not in engines:
+        return _invalid(row, f'via_ocr "{row.via_ocr}" desconhecido (use o nome do motor: '
+                             f'{", ".join(engines)}; ou não)')
     mode = None
     if row.modo:
         mode = MatchMode.from_list_name(row.modo)
@@ -151,7 +153,7 @@ def _check(row: ListRow, list_dir: Path) -> _Row | ListIssue:
         path = list_dir / path
     path = resolve(path)
     return _Row(row.line, row.termo, path, page, _KINDS.get(kind, False), _similarity(row),
-                via in _YES, mode, row.arquivo, row.pagina)
+                via if via and via != _NO else None, mode, row.arquivo, row.pagina)
 
 
 def _counted(groups: dict[str, list]) -> str:
@@ -202,12 +204,17 @@ def _list_term(rows: list[_Row], mode: MatchMode) -> str:
     return term
 
 
+def _first_engine(rows: list[_Row]) -> str | None:
+    """Repeated rows keep the engine of the first row that names one."""
+    return next((r.ocr_engine for r in sorted(rows, key=lambda r: r.line) if r.ocr_engine), None)
+
+
 def _listed_page(page: int, rows: list[_Row]) -> ListedPage:
     sims = [r.similarity for r in rows if r.approximate and r.similarity is not None]
     return ListedPage(page, tuple(r.line for r in rows),
                       approximate=any(r.approximate for r in rows),
                       min_similarity=min(sims) if sims else None,
-                      via_ocr=any(r.via_ocr for r in rows))
+                      ocr_engine=_first_engine(rows))
 
 
 def _duplicates(first: _Row, rows: list[_Row]) -> list[ListIssue]:
@@ -220,13 +227,14 @@ def build_list_plan(table: ListTable, *, exact: bool = False, regex: bool = Fals
     """Validate the rows and decide what to extract. Raises ListUsageError (exit code 2)."""
     issues: list[ListIssue] = []
     valid: list[_Row] = []
+    engines = installed_engine_names()
     for row in table.rows:
         situacao = fold(row.situacao or "")
         if situacao not in ("", "ok"):
             issues.append(ListIssue(ListIssueKind.IGNORED, (row.line,), row.arquivo, row.pagina,
                                     row.situacao or ""))
             continue
-        checked = _check(row, Path(table.path).parent)
+        checked = _check(row, Path(table.path).parent, engines)
         if isinstance(checked, ListIssue):
             issues.append(checked)
         else:
@@ -268,7 +276,7 @@ def build_list_plan(table: ListTable, *, exact: bool = False, regex: bool = Fals
             listed.append(ListedFile(
                 group.pdf, whole=True, whole_lines=(first.line,),
                 whole_approximate=any(r.approximate for r in every),
-                whole_via_ocr=any(r.via_ocr for r in every),
+                whole_ocr_engine=_first_engine(every),
                 whole_min_similarity=min(sims) if sims else None))
             continue
         pages = []
@@ -280,6 +288,9 @@ def build_list_plan(table: ListTable, *, exact: bool = False, regex: bool = Fals
 
     listed.sort(key=lambda lf: source_sort_key(PurePath(lf.file.path)))
     folders = tuple(dict.fromkeys(lf.file.path.parent for lf in listed))
-    needs_ocr = any(lf.whole_via_ocr or any(p.via_ocr for p in lf.pages) for lf in listed)
+    used = {lf.whole_ocr_engine for lf in listed} | {p.ocr_engine for lf in listed
+                                                      for p in lf.pages}
+    used.discard(None)
     return ListPlan(Path(table.path), term, mode, mode_source, tuple(listed), tuple(issues),
-                    len(table.rows), folders, needs_ocr, table.encoding, table.delimiter)
+                    len(table.rows), folders, bool(used), encoding=table.encoding,
+                    delimiter=table.delimiter, engines=tuple(sorted(used)))

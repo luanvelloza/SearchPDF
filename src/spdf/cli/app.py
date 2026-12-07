@@ -29,14 +29,16 @@ from spdf.search import (
     build_list_plan,
     clear_ocr_cache,
     effective_extract_settings,
+    engine_name,
+    list_engines,
     list_file,
     list_guard,
-    needs_ocr,
     ocr_status,
     read_list,
     run_extract,
     run_extract_list,
     run_find,
+    typed_engine,
     validate_ocr,
     validate_target,
 )
@@ -142,7 +144,7 @@ class _Prepared:
 def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, exact, regex,
              fuzzy, no_fuzzy, fuzzy_threshold, workers, quiet, verbose, log_file, ocr, no_ocr,
              ocr_engine, ocr_force, ocr_min_chars, ocr_dpi, no_cache, ocr_rotate,
-             guard: InputGuard | None = None) -> _Prepared:
+             guard: InputGuard | None = None, from_list: bool = False) -> _Prepared:
     """Validate the common options in the order of 0.3.0-0.5.0 and resolve the configuration
     (command line > config.toml > default). Exits with 2 on a usage error. ``guard``
     replaces the input folder's guard (extract --from-csv: the folders of the listed PDFs)."""
@@ -151,7 +153,7 @@ def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, e
         ocr=ocr, no_ocr=no_ocr, engine=ocr_engine, dpi=ocr_dpi, rotate=ocr_rotate,
         min_chars=ocr_min_chars, ocr_force=ocr_force, no_cache=no_cache,
         fuzzy=fuzzy, no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, exact=exact,
-        regex=regex,
+        regex=regex, from_list=from_list,
     )
     try:  # command line > config.toml > default; OCR on/off rules (specs/009-config)
         settings = effective_extract_settings(request)
@@ -235,14 +237,20 @@ def _list_plan(from_csv: str, given: dict, exact: bool, regex: bool) -> ListPlan
 
 
 def _check_list_ocr(options: ExtractOptions, plan: ListPlan) -> None:
-    """A list with pages read by OCR needs the engine even without --ocr (010 contract)."""
-    if options.ocr or not needs_ocr(options, plan):
-        return
-    try:
-        validate_ocr(dataclasses.replace(options, ocr=True))
-    except ValueError as exc:
-        _usage_error(f"A lista tem páginas lidas por OCR (via_ocr=sim). {exc}\n"
-                     "  Instale o motor ou use --no-ocr (essas páginas não serão conferidas).")
+    """Every OCR engine the list run will use must be ready before starting (010 contract):
+    the engines named in via_ocr, or the typed --ocr-engine instead."""
+    typed = typed_engine(options)
+    for name in list_engines(options, plan):
+        if options.ocr and name == engine_name(options):
+            continue  # checked by _run_checked, with the usual message
+        try:
+            validate_ocr(dataclasses.replace(options, ocr=True, ocr_engine=name))
+        except ValueError as exc:
+            if typed:
+                _usage_error(str(exc))
+            _usage_error(f"A lista tem páginas lidas pelo motor {name} (via_ocr={name}). {exc}\n"
+                         "  Instale o motor, escolha outro com --ocr-engine ou use --no-ocr "
+                         "(essas páginas não serão conferidas).")
 
 
 def _run_checked(options, runner) -> NoReturn:
@@ -325,7 +333,7 @@ def extract(
         no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, workers=workers, quiet=quiet,
         verbose=verbose, log_file=log_file, ocr=ocr, no_ocr=no_ocr, ocr_engine=ocr_engine,
         ocr_force=ocr_force, ocr_min_chars=ocr_min_chars, ocr_dpi=ocr_dpi, no_cache=no_cache,
-        ocr_rotate=ocr_rotate, guard=guard,
+        ocr_rotate=ocr_rotate, guard=guard, from_list=plan is not None,
     )
     if plan is not None and prepared.log_path is not None and same_path(plan.path,
                                                                          prepared.log_path):

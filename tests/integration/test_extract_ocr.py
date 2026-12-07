@@ -24,7 +24,7 @@ def test_scanned_page_is_found_with_ocr(ocr_tree, run_spdf, tmp_path):
     run, rows = _rows(tmp_path / "s")
     by_file = {row["arquivo_gerado"]: row for row in rows}
     assert by_file["ponto_marco-maria-jose.pdf"]["pagina"] == "2"
-    assert by_file["ponto_marco-maria-jose.pdf"]["via_ocr"] == "sim"
+    assert by_file["ponto_marco-maria-jose.pdf"]["via_ocr"] == "windows"
     assert by_file["folha-maria-jose.pdf"]["via_ocr"] == "não"
     assert len(page_texts(run / "ponto_marco-maria-jose.pdf")) == 1
     assert "2 páginas passaram pelo OCR (windows)" in r.stdout  # text pages were not OCR'd

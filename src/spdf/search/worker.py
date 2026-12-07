@@ -77,9 +77,10 @@ def _cache(settings: OcrSettings) -> OcrCache | None:
 
 
 def _match_page(matcher: Matcher, texts: list[PageText],
-                fuzzy: FuzzyMatcher | None = None) -> Match | None:
+                fuzzy: FuzzyMatcher | None = None, engine: str | None = None) -> Match | None:
     """Exact before approximate (003 FR-006): exact in the layer, exact in the OCR text,
-    then the best approximate of the two. Matches from the OCR text are flagged via_ocr."""
+    then the best approximate of the two. Matches from the OCR text are flagged via_ocr, with
+    the ``engine`` that read them."""
     layer = texts[0]
     candidates = [(text, text is not layer) for text in texts
                   if text is not layer or layer.text.strip()]
@@ -91,7 +92,8 @@ def _match_page(matcher: Matcher, texts: list[PageText],
         else:
             match = matcher.match_page(text)
         if match is not None:
-            return dataclasses.replace(match, via_ocr=True) if via_ocr else match
+            return (dataclasses.replace(match, via_ocr=True, ocr_engine=engine) if via_ocr
+                    else match)
     if fuzzy is None:
         return None
     best: Match | None = None
@@ -99,7 +101,8 @@ def _match_page(matcher: Matcher, texts: list[PageText],
         page = normalized.get(i) or NormalizedText.of(text.text)
         match = fuzzy.match(text.page_number, page)
         if match is not None and (best is None or match.similarity > best.similarity):
-            best = dataclasses.replace(match, via_ocr=via_ocr)
+            best = dataclasses.replace(match, via_ocr=via_ocr,
+                                       ocr_engine=engine if via_ocr else None)
     return best
 
 
@@ -124,7 +127,7 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
                 total += 1
                 if not group[0].text.strip():
                     without_text += 1
-                match = _match_page(matcher, group, fuzzy)
+                match = _match_page(matcher, group, fuzzy, ocr.engine_name if ocr else None)
                 if match is not None:
                     matches.append(match)
                     if first_only:  # find --files-only: stop here; the next page is never
@@ -152,6 +155,7 @@ class ListCheck:
     when the fuzzy search cannot run (--no-fuzzy, short term, mode other than tolerant).
     ``ocr_auto``: OCR turned on by option or configuration (pages that need it).
     ``ocr_off`` / ``fuzzy_off``: --no-ocr / --no-fuzzy typed (they win over the list).
+    ``engine_override``: --ocr-engine typed; it wins over the engine named by the list.
     """
 
     fuzzy_all: int | None = None
@@ -159,6 +163,7 @@ class ListCheck:
     ocr_auto: bool = False
     ocr_off: bool = False
     fuzzy_off: bool = False
+    engine_override: str | None = None
 
     def threshold(self, approximate: bool, min_similarity: int | None) -> int | None:
         """Threshold of the fuzzy search for one listed page (or whole PDF), or None."""
@@ -171,26 +176,53 @@ class ListCheck:
             return min(limits)
         return self.fuzzy_all
 
+    def engine(self, listed_engine: str | None) -> str | None:
+        """Engine that reads a page the list says was read by ``listed_engine``."""
+        if listed_engine is None or self.ocr_off:
+            return None
+        return self.engine_override or listed_engine
 
-def _reason(page: ListedPage, texts: list[PageText], check: ListCheck) -> UnconfirmedReason:
-    if page.via_ocr and check.ocr_off:
-        return UnconfirmedReason.OCR_OFF
+
+def _engine_changed(listed: str, used: str) -> str:
+    return f"lida com {listed} na lista; reconferida com {used}"
+
+
+def _unconfirmed(page: ListedPage, texts: list[PageText], check: ListCheck,
+                 used: str | None) -> UnconfirmedPage:
+    if page.ocr_engine and check.ocr_off:
+        return UnconfirmedPage(page.page_number, page.lines, UnconfirmedReason.OCR_OFF)
     if page.approximate and check.fuzzy_off:
-        return UnconfirmedReason.FUZZY_OFF
+        return UnconfirmedPage(page.page_number, page.lines, UnconfirmedReason.FUZZY_OFF)
+    if page.ocr_engine and used and used != page.ocr_engine:
+        return UnconfirmedPage(page.page_number, page.lines, UnconfirmedReason.ENGINE_CHANGED,
+                               _engine_changed(page.ocr_engine, used))
     if len(texts) == 1 and not texts[0].text.strip():
-        return UnconfirmedReason.NO_TEXT
-    return UnconfirmedReason.NOT_FOUND
+        return UnconfirmedPage(page.page_number, page.lines, UnconfirmedReason.NO_TEXT)
+    return UnconfirmedPage(page.page_number, page.lines, UnconfirmedReason.NOT_FOUND)
+
+
+def _with_engine(ocr: OcrSettings | None, name: str | None) -> OcrSettings | None:
+    if ocr is None or name is None:
+        return None
+    return ocr if ocr.engine_name == name else dataclasses.replace(ocr, engine_name=name)
 
 
 def _process_whole(listed: ListedFile, mode: MatchMode, target: str, ocr: OcrSettings | None,
                    check: ListCheck) -> FileResult:
-    """A --files-only row: every page of the PDF, as extract does (research R9)."""
-    use_ocr = ocr if ocr is not None and (check.ocr_auto or listed.whole_via_ocr) else None
+    """A --files-only row: every page of the PDF, as extract does (research R9), with the
+    engine of the row when it names one."""
+    listed_engine = check.engine(listed.whole_ocr_engine)
+    use_ocr = _with_engine(ocr, listed_engine or (ocr.engine_name if ocr and check.ocr_auto
+                                                  else None))
     threshold = check.threshold(listed.whole_approximate, listed.whole_min_similarity)
     result = process_file(listed.file, mode, target, use_ocr, threshold)
     if result.failure is None and not result.matches and not result.ocr_failures:
+        detail = ""
+        if listed.whole_ocr_engine and listed_engine and listed_engine != listed.whole_ocr_engine:
+            detail = (f"{UnconfirmedReason.NOT_IN_FILE.label} "
+                      f"({_engine_changed(listed.whole_ocr_engine, listed_engine)})")
         result = dataclasses.replace(result, unconfirmed=(
-            UnconfirmedPage(0, listed.whole_lines, UnconfirmedReason.NOT_IN_FILE),))
+            UnconfirmedPage(0, listed.whole_lines, UnconfirmedReason.NOT_IN_FILE, detail),))
     return result
 
 
@@ -198,39 +230,49 @@ def process_listed(listed: ListedFile, mode: MatchMode, target: str,
                    ocr: OcrSettings | None = None, check: ListCheck = ListCheck()) -> FileResult:
     """Check again only the pages a find list asks for, and keep those that still match.
 
-    Never raises for a bad file. Pages beyond the end of the PDF go to ``out_of_range``;
-    pages that no longer match go to ``unconfirmed`` (with the reason).
+    A page the list says was read by OCR is read again by the same engine (or by the one
+    typed in --ocr-engine); the other pages follow the OCR rule of ``ocr`` when it is on by
+    option or configuration. Never raises for a bad file. Pages beyond the end of the PDF go
+    to ``out_of_range``; pages that no longer match go to ``unconfirmed`` (with the reason).
     """
     if listed.whole:
         return _process_whole(listed, mode, target, ocr, check)
     matcher = _matcher(mode, target)
-    context = None
-    if ocr is not None:
-        context = OcrContext(listed.file, _engine(ocr.engine_name), ocr, cache=_cache(ocr),
-                             chooser=_chooser(ocr))
+    contexts: dict[str, OcrContext] = {}
+
+    def context(name: str) -> OcrContext:
+        if name not in contexts:
+            settings = _with_engine(ocr, name)
+            contexts[name] = OcrContext(listed.file, _engine(name), settings,
+                                        cache=_cache(settings), chooser=_chooser(settings))
+        return contexts[name]
+
     asked = {p.page_number: p for p in listed.pages}
-    forced = frozenset(n for n, p in asked.items() if p.via_ocr) if not check.ocr_off else ()
+    engines = {n: check.engine(p.ocr_engine) for n, p in asked.items()} if ocr else {}
+    forced = {n: context(name) for n, name in engines.items() if name is not None}
+    auto = context(ocr.engine_name) if ocr is not None and check.ocr_auto else None
     total = read = without_text = 0
     matches: list[Match] = []
     unconfirmed: list[UnconfirmedPage] = []
     try:
-        reader = iter_listed_pages(listed.file, asked, context, forced, check.ocr_auto)
+        reader = iter_listed_pages(listed.file, asked, auto, forced, check.ocr_auto)
         with closing(reader) as items:
             total = next(items)
             for group in items:
                 read += 1
-                page = asked[group[0].page_number]
+                number = group[0].page_number
+                page = asked[number]
                 if not group[0].text.strip():
                     without_text += 1
+                used = engines.get(number) or (ocr.engine_name if auto is not None else None)
                 threshold = check.threshold(page.approximate, page.min_similarity)
                 fuzzy = _fuzzy(target, threshold) if threshold is not None else None
-                match = _match_page(matcher, group, fuzzy)
+                match = _match_page(matcher, group, fuzzy, used)
                 if match is not None:
                     matches.append(match)
-                elif not (context and any(f.page_number == page.page_number
-                                          for f in context.failures)):
-                    unconfirmed.append(UnconfirmedPage(page.page_number, page.lines,
-                                                       _reason(page, group, check)))
+                elif not any(f.page_number == number for c in contexts.values()
+                             for f in c.failures):
+                    unconfirmed.append(_unconfirmed(page, group, check, used))
     except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
         return FileResult(file=listed.file, failure=classify_failure(exc, listed.file))
     out_of_range = tuple((p, total) for n, p in sorted(asked.items()) if n > total)
@@ -239,9 +281,9 @@ def process_listed(listed: ListedFile, mode: MatchMode, target: str,
         pages_total=read,
         pages_without_text=without_text,
         matches=tuple(matches),
-        pages_ocr=context.pages_ocr if context else 0,
-        pages_ocr_cached=context.pages_cached if context else 0,
-        ocr_failures=tuple(context.failures) if context else (),
+        pages_ocr=sum(c.pages_ocr for c in contexts.values()),
+        pages_ocr_cached=sum(c.pages_cached for c in contexts.values()),
+        ocr_failures=tuple(f for c in contexts.values() for f in c.failures),
         unconfirmed=tuple(unconfirmed),
         out_of_range=out_of_range,
     )

@@ -80,11 +80,11 @@ def test_page_without_text_and_without_ocr(tmp_path):
 
 def test_via_ocr_pages_are_ocr_ed_even_without_ocr_on(tmp_path, engine):
     path = make_blank_pdf(tmp_path / "scan.pdf", 4)
-    listed = ListedFile(_pdf(path), (ListedPage(1, (2,)), ListedPage(3, (3,), via_ocr=True)))
+    listed = ListedFile(_pdf(path), (ListedPage(1, (2,)), ListedPage(3, (3,), ocr_engine="fake")))
     result = process_listed(listed, MatchMode.NORMALIZED, TERM, SETTINGS, ListCheck())
     assert len(engine.calls) == 1
     [match] = result.matches
-    assert (match.page_number, match.via_ocr) == (3, True)
+    assert (match.page_number, match.via_ocr, match.ocr_engine) == (3, True, "fake")
     [page] = result.unconfirmed
     assert (page.page_number, page.reason) == (1, UnconfirmedReason.NO_TEXT)
 
@@ -98,7 +98,7 @@ def test_automatic_ocr_reads_the_other_pages_too(tmp_path, engine):
 
 def test_no_ocr_wins_over_the_list(tmp_path, engine):
     path = make_blank_pdf(tmp_path / "scan.pdf", 1)
-    result = process_listed(_listed(path, 1, via_ocr=True), MatchMode.NORMALIZED, TERM, SETTINGS,
+    result = process_listed(_listed(path, 1, ocr_engine="fake"), MatchMode.NORMALIZED, TERM, SETTINGS,
                             ListCheck(ocr_off=True))
     assert engine.calls == []
     assert result.unconfirmed[0].reason is UnconfirmedReason.OCR_OFF
@@ -187,3 +187,57 @@ def test_fuzzy_only_where_the_003_rules_allow(tmp_path, target, mode, applies):
     check = _check(options, auto_ocr=False)
     assert (check.fuzzy_listed is not None) is applies and check.fuzzy_all is None
     assert _check(dataclasses.replace(options, no_fuzzy=True), False).fuzzy_listed is None
+
+
+# -- the engine named by the list (Session 2026-12-07) -------------------------------------
+@pytest.fixture
+def two_engines(monkeypatch):
+    fakes = {"windows": FakeEngine(), "rapidocr": FakeEngine()}
+    monkeypatch.setattr(worker, "_engine", lambda name: fakes[name])
+    return fakes
+
+
+WINDOWS = OcrSettings(engine_name="windows", rotate="none")
+
+
+def test_each_page_is_read_by_the_engine_of_its_row(tmp_path, two_engines):
+    path = make_blank_pdf(tmp_path / "scan.pdf", 3)
+    listed = ListedFile(_pdf(path), (ListedPage(1, (2,), ocr_engine="rapidocr"),
+                                     ListedPage(2, (3,), ocr_engine="windows"),
+                                     ListedPage(3, (4,), ocr_engine="rapidocr")))
+    result = process_listed(listed, MatchMode.NORMALIZED, TERM, WINDOWS, ListCheck())
+    assert len(two_engines["rapidocr"].calls) == 2 and len(two_engines["windows"].calls) == 1
+    assert [m.ocr_engine for m in result.matches] == ["rapidocr", "windows", "rapidocr"]
+    assert result.pages_ocr == 3
+
+
+def test_typed_engine_wins_over_the_list(tmp_path, two_engines):
+    path = make_blank_pdf(tmp_path / "scan.pdf", 1)
+    result = process_listed(_listed(path, 1, ocr_engine="rapidocr"), MatchMode.NORMALIZED, TERM,
+                            WINDOWS, ListCheck(engine_override="windows"))
+    assert two_engines["rapidocr"].calls == [] and len(two_engines["windows"].calls) == 1
+    assert result.matches[0].ocr_engine == "windows"
+
+
+def test_a_page_read_by_another_engine_says_so(tmp_path, two_engines):
+    two_engines["windows"].text = "RECIBO DE PAGAMENTO Funcionário: MARlA J0SE DA SlLVA"
+    path = make_blank_pdf(tmp_path / "scan.pdf", 1)
+    result = process_listed(_listed(path, 1, ocr_engine="rapidocr"), MatchMode.NORMALIZED, TERM,
+                            WINDOWS, ListCheck(engine_override="windows"))
+    [page] = result.unconfirmed
+    assert page.reason is UnconfirmedReason.ENGINE_CHANGED
+    assert page.text == "lida com rapidocr na lista; reconferida com windows"
+
+
+def test_whole_pdf_uses_the_engine_of_its_row(tmp_path, two_engines):
+    path = make_blank_pdf(tmp_path / "scan.pdf", 2)
+    listed = ListedFile(_pdf(path), whole=True, whole_lines=(2,), whole_ocr_engine="rapidocr")
+    result = process_listed(listed, MatchMode.NORMALIZED, TERM, WINDOWS, ListCheck())
+    assert two_engines["windows"].calls == [] and len(two_engines["rapidocr"].calls) == 2
+    assert {m.ocr_engine for m in result.matches} == {"rapidocr"}
+
+
+def test_extract_records_the_engine_of_each_ocr_match(tmp_path, engine):
+    path = make_blank_pdf(tmp_path / "scan.pdf", 1)
+    [match] = process_file(_pdf(path), MatchMode.NORMALIZED, TERM, SETTINGS).matches
+    assert (match.via_ocr, match.ocr_engine) == (True, "fake")

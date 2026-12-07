@@ -24,7 +24,7 @@ APPROX = MatchKind.APPROXIMATE
 def _report(root: Path, run: Path, fuzzy: bool = True, exact: bool = True, **kw) -> RunReport:
     folha = PdfFile(root / "folha.pdf", PurePath("folha.pdf"), 1)
     ponto = PdfFile(root / "ponto.pdf", PurePath("ponto.pdf"), 1)
-    matches = [(ponto, Match(3, "MARlA JOSE", True, APPROX, 86)),
+    matches = [(ponto, Match(3, "MARlA JOSE", True, APPROX, 86, "rapidocr")),
                (ponto, Match(5, "Maria José Silva", False, APPROX, 100))]
     exports = [ExportResult(PurePath("ponto.pdf"), (3, 5),
                             run / "aproximados" / "ponto-maria-jose.pdf", True)]
@@ -53,7 +53,7 @@ def test_csv_has_tipo_and_similaridade_at_the_end(tmp_path):
     assert rows[0] == ("arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;"
                        "tipo;similaridade")
     assert rows[1].endswith(";1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%")
-    assert rows[2].endswith(";3;MARlA JOSE;aproximados\\ponto-maria-jose.pdf;ok;sim;aproximado;86%")
+    assert rows[2].endswith(";3;MARlA JOSE;aproximados\\ponto-maria-jose.pdf;ok;rapidocr;aproximado;86%")
     assert rows[3].endswith(";5;Maria José Silva;aproximados\\ponto-maria-jose.pdf;ok;não;"
                             "aproximado;100%")
     assert rows[4].endswith(";;;;não verificado: protegido por senha;;;")
@@ -74,9 +74,19 @@ def test_summary_only_approximate(tmp_path):
 
 
 def test_summary_without_fuzzy_is_unchanged(tmp_path):
-    lines = _summary(_report(tmp_path, tmp_path / "run", fuzzy=False))
-    assert any(x.startswith("✔ 3 páginas encontradas em 2 PDFs") for x in lines)
+    report = _report(tmp_path, tmp_path / "run", fuzzy=False)
+    exact_only = RunReport(files_verified=2, pages_verified=8, fuzzy=False,
+                           matches=tuple(m for m in report.matches if m[1].kind is not APPROX))
+    lines = _summary(exact_only)
+    assert any(x.startswith("✔ 1 páginas encontradas em 1 PDFs") for x in lines)
     assert not any("exatas" in x or "aproximadas" in x for x in lines)
+
+
+def test_approximate_pages_are_split_even_without_fuzzy(tmp_path):
+    """extract --from-csv: rows marked aproximado, with --fuzzy off (010, 2026-12-07)."""
+    lines = _summary(_report(tmp_path, tmp_path / "run", fuzzy=False))
+    assert "✔ 1 páginas exatas em 1 PDFs" in lines
+    assert "⚠ 2 páginas aproximadas em 1 PDFs, revisar em aproximados\\" in lines
 
 
 # -- US4 (T026) -------------------------------------------------------------------------

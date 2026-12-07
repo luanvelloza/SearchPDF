@@ -13,7 +13,13 @@ import pytest
 import spdf.discovery.listing as listing
 from spdf.search import build_list_plan, read_list, run_extract_list
 from spdf.shared import ExtractOptions, FailureReason, Verbosity
-from tests.conftest import FUZZY_TERM, needs_windows_ocr, page_texts, run_dirs
+from tests.conftest import (
+    FUZZY_TERM,
+    needs_rapidocr,
+    needs_windows_ocr,
+    page_texts,
+    run_dirs,
+)
 
 W = ("-w", "2")
 TERM = "maria jose"
@@ -219,7 +225,7 @@ def test_nothing_is_created_when_no_page_matches_anymore(own_tree, run_spdf, tmp
     assert run_dirs(tmp_path / "o") == []
 
 
-def _scanned_list(ocr_tree, lista: Path, via_ocr: str = "sim") -> Path:
+def _scanned_list(ocr_tree, lista: Path, via_ocr: str = "windows") -> Path:
     ponto = ocr_tree.root / "2025" / "03-Marco" / "Ponto" / "ponto_marco.pdf"
     folha = ocr_tree.root / "2025" / "03-Marco" / "Folha" / "folha.pdf"
     return _write_rows(lista, [
@@ -231,25 +237,74 @@ def _scanned_list(ocr_tree, lista: Path, via_ocr: str = "sim") -> Path:
 @needs_windows_ocr
 def test_pages_read_by_ocr_are_checked_again_with_ocr(ocr_tree, run_spdf, tmp_path):
     lista = _find(run_spdf, ocr_tree.root, tmp_path / "lista.csv", "--ocr")
-    assert "sim" in [row[5] for row in _list_rows(lista)]
+    assert "windows" in [row[5] for row in _list_rows(lista)]  # the engine, not "sim"
     r = _extract(run_spdf, lista, tmp_path / "o")  # no --ocr
     assert r.code == 0, r.stdout + r.stderr
     assert "ponto_marco-maria-jose.pdf" in _outputs(tmp_path / "o")
     assert "1 páginas passaram pelo OCR" in r.stdout  # only the listed scanned page
+    [run] = run_dirs(tmp_path / "o")
+    assert {row["via_ocr"] for row in _report(run)} == {"não", "windows"}
     off = _extract(run_spdf, lista, tmp_path / "o2", "--no-ocr")
     assert off.code == 3
     assert "lida por OCR na lista; o OCR foi desligado com --no-ocr" in off.stdout
 
 
-def test_missing_ocr_engine_is_refused_when_the_list_needs_it(ocr_tree, run_spdf, write_config,
-                                                              tmp_path):
-    write_config('[ocr]\nengine = "naoexiste"\n')
-    lista = _scanned_list(ocr_tree, tmp_path / "lista.csv")
+@needs_windows_ocr
+@needs_rapidocr
+def test_the_list_engine_is_used_again(ocr_tree, run_spdf, tmp_path):
+    """The real case of 2026-12-07: a list made with rapidocr is checked with rapidocr, even
+    with windows as the default engine; --ocr-engine typed (without --ocr) wins."""
+    lista = _find(run_spdf, ocr_tree.root, tmp_path / "lista.csv", "--ocr", "--ocr-engine",
+                  "rapidocr")
+    assert "rapidocr" in [row[5] for row in _list_rows(lista)]
     r = _extract(run_spdf, lista, tmp_path / "o")
-    assert r.code == 2 and "A lista tem páginas lidas por OCR (via_ocr=sim)" in r.stderr
-    assert "--no-ocr" in r.stderr and not (tmp_path / "o").exists()
-    off = _extract(run_spdf, lista, tmp_path / "o", "--no-ocr")
-    assert off.code == 3 and "lida por OCR na lista" in off.stdout
+    assert r.code == 0, r.stdout + r.stderr
+    assert "passaram pelo OCR (rapidocr)" in r.stdout
+    typed = _extract(run_spdf, lista, tmp_path / "o2", "--ocr-engine", "windows")
+    assert "passaram pelo OCR (windows)" in typed.stdout, typed.stdout + typed.stderr
+    assert typed.code in (0, 3)  # the other engine may read the page differently
+    if typed.code == 3:
+        assert "lida com rapidocr na lista; reconferida com windows" in typed.stdout
+
+
+def test_ocr_engine_needs_ocr_unless_reading_a_list(clean_tree, run_spdf, tmp_path):
+    r = run_spdf("extract", "-t", TERM, "-i", str(clean_tree.root), "-o", str(tmp_path / "o"),
+                 "--ocr-engine", "windows")
+    assert r.code == 2 and "--ocr-engine só pode ser usado junto com --ocr" in r.stderr
+    lista = _find(run_spdf, clean_tree.root, tmp_path / "lista.csv")
+    ok = _extract(run_spdf, lista, tmp_path / "o", "--ocr-engine", "windows")
+    assert ok.code == 0, ok.stdout + ok.stderr
+    assert "passaram pelo OCR" not in ok.stdout  # no page of the list was read by OCR
+
+
+def test_sim_in_via_ocr_is_an_invalid_row(ocr_tree, run_spdf, tmp_path):
+    lista = _scanned_list(ocr_tree, tmp_path / "lista.csv", via_ocr="sim")
+    r = _extract(run_spdf, lista, tmp_path / "o")
+    assert r.code == 3, r.stdout + r.stderr
+    assert 'linha 3: ' in r.stdout and 'via_ocr "sim" desconhecido' in r.stdout
+
+
+def test_engine_of_the_list_not_ready_is_refused(ocr_tree, tmp_path, monkeypatch):
+    """In process, so the engine check can be faked (both engines are ready on this machine)."""
+    import importlib
+
+    from typer.testing import CliRunner
+
+    cli = importlib.import_module("spdf.cli.app")  # the module, not the Typer app it exports
+
+    def fake_validate(options):
+        if options.ocr_engine == "rapidocr":
+            raise ValueError("O motor de OCR 'rapidocr' não está instalado: motivo de teste")
+        return options.workers
+
+    monkeypatch.setattr(cli, "validate_ocr", fake_validate)
+    lista = _scanned_list(ocr_tree, tmp_path / "lista.csv", via_ocr="rapidocr")
+    r = CliRunner().invoke(cli.app, ["extract", "--from-csv", str(lista), "-o",
+                                     str(tmp_path / "o")])
+    assert r.exit_code == 2, r.output
+    assert "A lista tem páginas lidas pelo motor rapidocr (via_ocr=rapidocr)" in r.output
+    assert "--ocr-engine" in r.output and "--no-ocr" in r.output
+    assert not (tmp_path / "o").exists()
 
 
 def test_regex_list(clean_tree, run_spdf, tmp_path):

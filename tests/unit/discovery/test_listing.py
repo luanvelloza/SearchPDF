@@ -20,7 +20,7 @@ def test_find_list_is_read_with_line_numbers(tmp_path):
     lista = _write(tmp_path / "lista.csv", "\r\n".join([
         HEADER,
         r"maria jose;D:\RH\Março\folha.pdf;1;exato;100%;não;ok;tolerante",
-        r"maria jose;D:\RH\Abril\ponto.pdf;30;aproximado;89%;sim;ok;tolerante",
+        r"maria jose;D:\RH\Abril\ponto.pdf;30;aproximado;89%;rapidocr;ok;tolerante",
         r"maria jose;D:\RH\senha.pdf;;;;;não verificado: protegido por senha;tolerante",
         "",
     ]))
@@ -32,7 +32,7 @@ def test_find_list_is_read_with_line_numbers(tmp_path):
     assert (first.line, first.termo, first.arquivo, first.pagina) == (
         2, "maria jose", r"D:\RH\Março\folha.pdf", "1")
     assert (second.line, second.tipo, second.similaridade, second.via_ocr, second.modo) == (
-        3, "aproximado", "89%", "sim", "tolerante")
+        3, "aproximado", "89%", "rapidocr", "tolerante")
     assert (third.line, third.pagina, third.situacao) == (
         4, "", "não verificado: protegido por senha")
 
@@ -115,12 +115,12 @@ def test_semicolon_inside_quotes_with_semicolon_separator(tmp_path):
 
 def test_columns_by_name_in_any_order_with_accents_and_extras(tmp_path):
     lista = _write(tmp_path / "l.csv",
-                   " Página ;observação;ARQUIVO;Termo;Via_OCR\r\n7;conferir;D:\\a.pdf;maria;sim\r\n")
+                   " Página ;observação;ARQUIVO;Termo;Via_OCR\r\n7;conferir;D:\\a.pdf;maria;rapidocr\r\n")
     table = read_list(lista)
     assert table.columns == ("termo", "arquivo", "pagina", "via_ocr")
     [row] = table.rows
     assert (row.termo, row.arquivo, row.pagina, row.via_ocr, row.tipo) == (
-        "maria", r"D:\a.pdf", "7", "sim", None)
+        "maria", r"D:\a.pdf", "7", "rapidocr", None)
 
 
 def test_blank_rows_are_skipped_but_keep_the_numbering(tmp_path):

@@ -15,7 +15,7 @@ def _report(root: Path, run: Path, **kw) -> RunReport:
     return RunReport(
         files_verified=2,
         pages_verified=5,
-        matches=((folha, Match(1, "MARIA JOSÉ")), (ponto, Match(2, "MARIA JOSE", via_ocr=True))),
+        matches=((folha, Match(1, "MARIA JOSÉ")), (ponto, Match(2, "MARIA JOSE", via_ocr=True, ocr_engine="windows"))),
         exports=(ExportResult(PurePath("folha.pdf"), (1,), run / "folha-maria-jose.pdf"),
                  ExportResult(PurePath("ponto.pdf"), (2,), run / "ponto-maria-jose.pdf")),
         ocr_failures=(OcrPageFailure(PurePath("ponto.pdf"), 3, "erro"),),
@@ -38,7 +38,7 @@ def test_csv_has_via_ocr_column_and_ocr_failure_rows(tmp_path: Path):
     assert lines[0] == ("arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;"
                         "tipo;similaridade")
     assert lines[1].endswith(";1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%")
-    assert lines[2].endswith(";2;MARIA JOSE;ponto-maria-jose.pdf;ok;sim;exato;100%")
+    assert lines[2].endswith(";2;MARIA JOSE;ponto-maria-jose.pdf;ok;windows;exato;100%")
     assert lines[3] == f"{tmp_path / 'ponto.pdf'};3;;;não verificado: falha no OCR;;;"
 
 

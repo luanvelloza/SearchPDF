@@ -27,7 +27,7 @@ def test_rapidocr_engine_finds_the_scanned_page(ocr_tree, run_spdf, tmp_path):
     [run] = run_dirs(tmp_path / "s")
     with open(run / "relatorio.csv", encoding="utf-8-sig", newline="") as fh:
         rows = list(csv.DictReader(fh, delimiter=";"))
-    assert [(row["pagina"], row["via_ocr"]) for row in rows] == [("2", "sim")]
+    assert [(row["pagina"], row["via_ocr"]) for row in rows] == [("2", "rapidocr")]
 
 
 def test_engine_selection_errors(ocr_tree, run_spdf, tmp_path):

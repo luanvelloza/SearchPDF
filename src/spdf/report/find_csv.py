@@ -37,7 +37,7 @@ def write_find_csv(report: RunReport, path: Path, term: str, files_only: bool,
                 "" if files_only else match.page_number,
                 match.kind.value,
                 f"{match.similarity}%",
-                "sim" if match.via_ocr else "não",
+                match.ocr_engine if match.via_ocr else "não",
                 "ok",
                 modo,
             ])

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Collection, Iterable, Iterator
+from collections.abc import Iterable, Iterator, Mapping
 
 import pypdfium2 as pdfium
 
@@ -47,15 +47,18 @@ def iter_page_groups(pdf_file: PdfFile, ocr: OcrContext | None = None) -> Iterat
 
 
 def iter_listed_pages(pdf_file: PdfFile, pages: Iterable[int], ocr: OcrContext | None = None,
-                      ocr_pages: Collection[int] = frozenset(),
+                      forced: Mapping[int, OcrContext] | None = None,
                       ocr_auto: bool = True) -> Iterator[int | list[PageText]]:
     """Only the pages asked for by a find list (010 research R7); the file is opened read-only.
 
     Yields the number of pages of the PDF first, then one group of PageText per page asked for
     that exists, in page order (pages beyond the end are skipped: the caller compares with the
-    total). With an OCR context, pages in ``ocr_pages`` always get OCR text; the others follow
-    the OcrContext rule when ``ocr_auto``, and get no OCR otherwise.
+    total). Pages in ``forced`` always get OCR text, from their own context (the engine named
+    by the list for that page); the others follow the rule of ``ocr`` when ``ocr_auto``, and
+    get no OCR otherwise.
     """
+    forced = forced or {}
+    contexts = list({id(c): c for c in [ocr, *forced.values()] if c is not None}.values())
     with open(to_extended(pdf_file.path), "rb") as fh:
         doc = pdfium.PdfDocument(fh)
         try:
@@ -69,18 +72,20 @@ def iter_listed_pages(pdf_file: PdfFile, pages: Iterable[int], ocr: OcrContext |
                         text = textpage.get_text_bounded()
                     finally:
                         textpage.close()
-                    forced = number in ocr_pages
-                    if ocr is None or not (forced or ocr_auto):
-                        texts = [PageText(number, text, TextSource.LAYER)]
+                    context = forced.get(number)
+                    if context is not None:
+                        texts = context.page_texts(page, number, text, always=True)
+                    elif ocr is not None and ocr_auto:
+                        texts = ocr.page_texts(page, number, text)
                     else:
-                        texts = ocr.page_texts(page, number, text, always=forced)
+                        texts = [PageText(number, text, TextSource.LAYER)]
                 finally:
                     page.close()
                 yield texts
         finally:
             doc.close()
-            if ocr is not None:
-                ocr.finish()
+            for context in contexts:
+                context.finish()
 
 
 def classify_failure(exc: BaseException, pdf_file: PdfFile) -> FileFailure:

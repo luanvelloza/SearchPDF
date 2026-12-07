@@ -42,7 +42,7 @@ def _kinds(plan, kind):
 def test_term_mode_files_and_folders(tmp_path, pdfs):
     marco, abril, vt = (pdfs[k] for k in ("2025/Marco/folha.pdf", "2025/Abril/folha.pdf",
                                           "2024/vt.pdf"))
-    plan = _plan(tmp_path, [_row(marco, 4), _row(abril, 3, "aproximado", "89%", "sim"),
+    plan = _plan(tmp_path, [_row(marco, 4), _row(abril, 3, "aproximado", "89%", "rapidocr"),
                             _row(marco, 1), _row(vt, 8)])
     assert (plan.term, plan.mode, plan.mode_source, plan.rows) == (
         "maria jose", MatchMode.NORMALIZED, "list", 4)
@@ -51,8 +51,9 @@ def test_term_mode_files_and_folders(tmp_path, pdfs):
     assert [p.page_number for p in marco_file.pages] == [1, 4]
     assert marco_file.file.relative_path == marco_file.file.path  # full path (R11)
     [abril_page] = plan.files[1].pages
-    assert (abril_page.approximate, abril_page.min_similarity, abril_page.via_ocr,
-            abril_page.lines) == (True, 89, True, (3,))
+    assert (abril_page.approximate, abril_page.min_similarity, abril_page.ocr_engine,
+            abril_page.lines) == (True, 89, "rapidocr", (3,))
+    assert plan.engines == ("rapidocr",)
     assert set(plan.folders) == {marco.parent, abril.parent, vt.parent}
     assert plan.needs_ocr and plan.issues == ()
 
@@ -63,7 +64,7 @@ def test_without_mode_column_the_list_is_tolerant(tmp_path, pdfs):
     assert (plan.mode, plan.mode_source, plan.needs_ocr) == (MatchMode.NORMALIZED, "default",
                                                              False)
     [page] = plan.files[0].pages
-    assert (page.approximate, page.min_similarity, page.via_ocr) == (False, None, False)
+    assert (page.approximate, page.min_similarity, page.ocr_engine) == (False, None, None)
 
 
 # -- T020: modes (US2) ------------------------------------------------------------------
@@ -111,6 +112,7 @@ def test_invalid_regex_is_refused(tmp_path, pdfs):
     ("maria jose;{p};2,5;;;;ok;", 'página "2,5" não é um número'),
     ("maria jose;{p};1;talvez;;;ok;", 'tipo "talvez" desconhecido'),
     ("maria jose;{p};1;;;talvez;ok;", 'via_ocr "talvez" desconhecido'),
+    ("maria jose;{p};1;;;sim;ok;", 'via_ocr "sim" desconhecido (use o nome do motor: '),
     ("maria jose;{p};1;;;;ok;rapido", 'modo "rapido" desconhecido'),
     ("maria jose;{missing};1;;;;ok;", "arquivo não encontrado"),
     ("maria jose;{folder};1;;;;ok;", "é uma pasta, não um PDF"),
@@ -148,11 +150,11 @@ def test_relative_paths_are_resolved_from_the_list_folder(tmp_path, pdfs):
 def test_repeated_pages_are_merged(tmp_path, pdfs):
     path = pdfs["2024/vt.pdf"]
     upper = str(path).upper()
-    plan = _plan(tmp_path, [_row(path, 8), _row(upper, 8, "aproximado", "82%", "sim"),
-                            _row(path, 8, "aproximado", "90%")])
+    plan = _plan(tmp_path, [_row(path, 8), _row(upper, 8, "aproximado", "82%", "windows"),
+                            _row(path, 8, "aproximado", "90%", "rapidocr")])
     [page] = plan.files[0].pages
-    assert (page.lines, page.approximate, page.min_similarity, page.via_ocr) == (
-        (2, 3, 4), True, 82, True)
+    assert (page.lines, page.approximate, page.min_similarity, page.ocr_engine) == (
+        (2, 3, 4), True, 82, "windows")  # the engine of the first row that names one
     duplicates = _kinds(plan, ListIssueKind.DUPLICATE)
     assert [i.lines for i in duplicates] == [(3,), (4,)]
     assert all("repete a linha 2" in i.detail for i in duplicates)
@@ -181,17 +183,17 @@ def test_row_added_by_hand(tmp_path, pdfs):
     path = pdfs["2024/vt.pdf"]
     plan = _plan(tmp_path, [_row(path, 1), f"maria jose;{path};4;;;;;"])
     page = plan.files[0].pages[1]
-    assert (page.page_number, page.approximate, page.via_ocr) == (4, False, False)
+    assert (page.page_number, page.approximate, page.ocr_engine) == (4, False, None)
     assert plan.mode is MatchMode.NORMALIZED and plan.issues == ()
 
 
 # -- T036: --files-only rows and rows not verified by find (US4) -------------------------
 def test_whole_pdf_rows(tmp_path, pdfs):
     path = pdfs["2024/vt.pdf"]
-    plan = _plan(tmp_path, [_row(path, "", "aproximado", "88%", "sim"), _row(path, 3)])
+    plan = _plan(tmp_path, [_row(path, "", "aproximado", "88%", "rapidocr"), _row(path, 3)])
     [listed] = plan.files
-    assert (listed.whole, listed.whole_lines, listed.whole_approximate, listed.whole_via_ocr,
-            listed.whole_min_similarity, listed.pages) == (True, (2,), True, True, 88, ())
+    assert (listed.whole, listed.whole_lines, listed.whole_approximate, listed.whole_ocr_engine,
+            listed.whole_min_similarity, listed.pages) == (True, (2,), True, "rapidocr", 88, ())
     [dup] = _kinds(plan, ListIssueKind.DUPLICATE)
     assert dup.lines == (3,)
 
@@ -203,3 +205,12 @@ def test_rows_not_verified_by_find_are_ignored(tmp_path, pdfs):
     [issue] = plan.issues
     assert issue.kind is ListIssueKind.IGNORED and issue.lines == (2,)
     assert plan.files == () and plan.term == "lista"
+
+
+# -- via_ocr names the engine (Session 2026-12-07) ----------------------------------------
+def test_each_row_keeps_its_engine(tmp_path, pdfs):
+    path = pdfs["2024/vt.pdf"]
+    plan = _plan(tmp_path, [_row(path, 1, via="WINDOWS"), _row(path, 2, via="rapidocr"),
+                            _row(path, 3, via="não"), _row(path, 4, via="")])
+    assert [p.ocr_engine for p in plan.files[0].pages] == ["windows", "rapidocr", None, None]
+    assert plan.engines == ("rapidocr", "windows") and plan.needs_ocr and plan.issues == ()

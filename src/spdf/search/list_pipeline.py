@@ -18,6 +18,7 @@ from spdf.matching import fuzzy_applicable
 from spdf.report import REPORT_NAME, ConsoleUI, RunAccumulator, write_csv
 from spdf.search import worker
 from spdf.search.list_plan import ListPlan, lines_text
+from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.pipeline_common import (
     close_log,
     log,
@@ -56,6 +57,25 @@ def needs_ocr(options: ExtractOptions, plan: ListPlan) -> bool:
     return not options.no_ocr and (options.ocr or plan.needs_ocr)
 
 
+def typed_engine(options: ExtractOptions) -> str | None:
+    """--ocr-engine typed in this run: it wins over the engines named by the list."""
+    return options.ocr_engine if options.ocr_engine_source == "cli" else None
+
+
+def list_engines(options: ExtractOptions, plan: ListPlan) -> tuple[str, ...]:
+    """OCR engines this run will use: the ones the list names (or the typed --ocr-engine
+    instead) and, with OCR on, the engine in effect for the other pages."""
+    if options.no_ocr:
+        return ()
+    names: set[str] = set()
+    if plan.needs_ocr:
+        typed = typed_engine(options)
+        names |= {typed} if typed else set(plan.engines)
+    if options.ocr:
+        names.add(engine_name(options))
+    return tuple(sorted(names))
+
+
 def run_extract_list(options: ExtractOptions, plan: ListPlan) -> RunReport:
     """Run the pipeline of a find list. Options and plan must already be validated."""
     options, fuzzy_skipped = with_fuzzy_rules(options)
@@ -77,6 +97,7 @@ def _check(options: ExtractOptions, auto_ocr: bool) -> worker.ListCheck:
         ocr_auto=auto_ocr,
         ocr_off=options.no_ocr,
         fuzzy_off=options.no_fuzzy,
+        engine_override=None if options.no_ocr else typed_engine(options),
     )
 
 
@@ -88,7 +109,7 @@ def _issues_of(results: list[FileResult]) -> list[ListIssue]:
         for page in result.unconfirmed:
             issues.append(ListIssue(ListIssueKind.UNCONFIRMED, page.lines, path,
                                     str(page.page_number) if page.page_number else "",
-                                    page.reason.label))
+                                    page.text))
         for page, total in result.out_of_range:
             issues.append(ListIssue(
                 ListIssueKind.INVALID, page.lines, path, str(page.page_number),
@@ -119,9 +140,20 @@ def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard,
 
     auto_ocr = options.ocr and not options.no_ocr
     ocr, workers = (None, options.workers)
-    if needs_ocr(options, plan):
-        ocr, workers = ocr_settings(dataclasses.replace(options, ocr=True), guard)
+    engines = list_engines(options, plan)
+    if engines:
+        # Settings of the other pages (engine in effect); the workers swap the engine for the
+        # pages the list says were read by another one (spec, Session 2026-12-07).
+        primary = engine_name(options) if options.ocr or typed_engine(options) else engines[0]
+        ocr, workers = ocr_settings(dataclasses.replace(options, ocr=True, ocr_engine=primary),
+                                    guard)
+        for name in engines:
+            if name != primary:
+                workers = min(workers, validate_ocr(dataclasses.replace(
+                    options, ocr=True, ocr_engine=name)))
     setup_accumulator(acc, options, ocr, fuzzy_skipped)
+    if engines:
+        acc.ocr_engine = " e ".join(engines)
     check = _check(options, auto_ocr)
     exporter = None if options.dry_run else Exporter(options, guard)
     results_iter = run_tasks(worker.process_listed, to_process,

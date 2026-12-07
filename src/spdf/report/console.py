@@ -283,7 +283,8 @@ class ConsoleUI:
             say("ℹ Busca aproximada não se aplica a termos com menos de 3 letras")
 
     def _found_lines(self, report: RunReport, approx_hint: str) -> None:
-        if report.fuzzy:
+        approximate = any(m.kind is MatchKind.APPROXIMATE for _, m in report.matches)
+        if report.fuzzy or approximate:  # extract --from-csv: rows marked aproximado (010)
             self._fuzzy_lines(report, approx_hint)
         elif report.matches:
             files_with_matches = len({fm[0].relative_path for fm in report.matches})

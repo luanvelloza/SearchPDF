@@ -153,6 +153,17 @@ def test_csv_mode_column_follows_the_search_mode(tmp_path):
             assert all(line.endswith(f";{name}") for line in lines[1:-1]) and len(lines) > 2
 
 
+def test_csv_via_ocr_names_the_engine(tmp_path):
+    """via_ocr has the engine that read the page, so extract --from-csv reads it with the same
+    engine (010, Session 2026-12-07)."""
+    pdf = _pdf("A/vale.pdf")
+    report = _report(matches=((pdf, Match(1, "MARIA JOSE", True, ocr_engine="rapidocr")),
+                              (pdf, Match(2, "MARIA JOSE"))))
+    lines = _csv_lines(report, tmp_path)
+    assert lines[1] == f"maria jose;{ROOT / 'A/vale.pdf'};1;exato;100%;rapidocr;ok;tolerante"
+    assert lines[2] == f"maria jose;{ROOT / 'A/vale.pdf'};2;exato;100%;não;ok;tolerante"
+
+
 def test_csv_escapes_and_extended_prefix(tmp_path):
     weird = PdfFile(Path(r'\\?\D:\RH\a;b "x".pdf'), PurePath('a;b "x".pdf'), 1)
     lines = _csv_lines(_report(matches=((weird, Match(1, "x")),)), tmp_path)

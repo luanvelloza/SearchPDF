@@ -95,6 +95,8 @@ class ExtractRequest:
     fuzzy_threshold: int | None = None
     exact: bool = False
     regex: bool = False
+    # 010 (extract --from-csv): --ocr-engine names the engine of the list's OCR pages
+    from_list: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,6 +281,8 @@ def _ocr_on(request: ExtractRequest, enabled: bool) -> tuple[bool, str | None]:
         return True, "cli"
     if enabled:
         return True, "config"
+    if request.from_list:  # --ocr-engine: the engine of the pages read by OCR in the list (010)
+        given = [option for option in given if option != "--ocr-engine"]
     if given:  # same text as 0.3.0 (FR-003)
         raise ConfigUsageError(f"{given[0]} só pode ser usado junto com --ocr.")
     return False, None

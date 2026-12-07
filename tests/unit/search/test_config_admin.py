@@ -297,3 +297,17 @@ def test_fuzzy_threshold_precedence_and_stored_value_never_errors(write_config):
     assert effective_extract_settings(ExtractRequest(fuzzy=True)).fuzzy_threshold == 90
     assert effective_extract_settings(
         ExtractRequest(fuzzy=True, fuzzy_threshold=80)).fuzzy_threshold == 80
+
+
+def test_ocr_engine_alone_only_with_a_list():
+    """010 (Session 2026-12-07): with --from-csv, --ocr-engine names the engine of the pages the
+    list says were read by OCR, without turning the OCR on for the other pages."""
+    from spdf.search.config_admin import ExtractRequest, effective_extract_settings
+
+    settings = effective_extract_settings(ExtractRequest(engine="rapidocr", from_list=True))
+    assert (settings.ocr, settings.engine, settings.engine_source.value) == (
+        False, "rapidocr", "cli")
+    with pytest.raises(ConfigUsageError, match="--ocr-engine só pode ser usado junto com --ocr"):
+        effective_extract_settings(ExtractRequest(engine="rapidocr"))
+    with pytest.raises(ConfigUsageError, match="--ocr-dpi só pode ser usado junto com --ocr"):
+        effective_extract_settings(ExtractRequest(engine="rapidocr", dpi=200, from_list=True))

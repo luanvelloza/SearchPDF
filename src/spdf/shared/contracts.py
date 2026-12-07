@@ -99,10 +99,11 @@ class UnconfirmedReason(enum.Enum):
     """Why a listed page (or whole PDF) no longer matches (010 research R8, R9)."""
 
     NOT_FOUND = "o termo não está mais na página"
-    NO_TEXT = "página sem texto (escaneada?): use --ocr ou via_ocr=sim"
+    NO_TEXT = "página sem texto (escaneada?): use --ocr ou o nome do motor em via_ocr"
     OCR_OFF = "lida por OCR na lista; o OCR foi desligado com --no-ocr"
     FUZZY_OFF = "aproximada na lista; a busca aproximada foi desligada com --no-fuzzy"
     NOT_IN_FILE = "o termo não está mais no PDF"
+    ENGINE_CHANGED = "lida por outro motor de OCR na lista"  # detail names both engines
 
     @property
     def label(self) -> str:
@@ -219,6 +220,7 @@ class Match:
     via_ocr: bool = False
     kind: MatchKind = MatchKind.EXACT  # APPROXIMATE only when no text of the page matched exactly
     similarity: int = 100  # 0-100; 100 for exact matches
+    ocr_engine: str | None = None  # engine that read the page when via_ocr (010, 2026-12-07)
 
 
 @dataclass(frozen=True, slots=True)
@@ -247,7 +249,7 @@ class ListedPage:
     lines: tuple[int, ...]
     approximate: bool = False  # some row said tipo=aproximado
     min_similarity: int | None = None  # lowest valid similaridade of those rows
-    via_ocr: bool = False  # some row said via_ocr=sim: OCR this page whatever the layer
+    ocr_engine: str | None = None  # engine named in via_ocr: OCR this page with it, always
 
 
 @dataclass(frozen=True, slots=True)
@@ -259,7 +261,7 @@ class ListedFile:
     whole: bool = False
     whole_lines: tuple[int, ...] = ()
     whole_approximate: bool = False
-    whole_via_ocr: bool = False
+    whole_ocr_engine: str | None = None
     whole_min_similarity: int | None = None
 
 
@@ -281,6 +283,11 @@ class UnconfirmedPage:
     page_number: int
     lines: tuple[int, ...]
     reason: UnconfirmedReason
+    detail: str = ""  # replaces the reason's label when set (ENGINE_CHANGED names the engines)
+
+    @property
+    def text(self) -> str:
+        return self.detail or self.reason.label
 
 
 @dataclass(frozen=True, slots=True)

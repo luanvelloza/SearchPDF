@@ -66,7 +66,7 @@ def test_unconfirmed_reasons_have_portuguese_labels():
 
 def test_list_contracts_are_frozen_and_picklable():
     pdf = PdfFile(Path("D:/RH/a.pdf"), PurePath("D:/RH/a.pdf"), 10)
-    page = ListedPage(2, (3, 4), approximate=True, min_similarity=82, via_ocr=True)
+    page = ListedPage(2, (3, 4), approximate=True, min_similarity=82, ocr_engine="rapidocr")
     listed = ListedFile(pdf, (page,))
     result = FileResult(pdf, unconfirmed=(UnconfirmedPage(2, (3,), UnconfirmedReason.NOT_FOUND),),
                         out_of_range=((page, 1),))

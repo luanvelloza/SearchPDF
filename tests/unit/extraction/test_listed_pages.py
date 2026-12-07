@@ -17,7 +17,8 @@ def _pdf(path: Path) -> PdfFile:
 
 
 def _read(pdf, pages, ocr=None, ocr_pages=frozenset(), ocr_auto=True):
-    items = list(iter_listed_pages(pdf, pages, ocr, ocr_pages, ocr_auto))
+    forced = {n: ocr for n in ocr_pages}
+    items = list(iter_listed_pages(pdf, pages, ocr, forced, ocr_auto))
     return items[0], items[1:]
 
 
@@ -78,3 +79,15 @@ def test_the_pdf_is_closed_when_the_reader_stops(tmp_path):
         assert next(items) == 3
         next(items)
     path.unlink()  # Windows would refuse to delete an open file
+
+
+def test_each_forced_page_uses_its_own_engine(tmp_path):
+    """A list may name different engines (spec, Session 2026-12-07)."""
+    path = make_blank_pdf(tmp_path / "scan.pdf", 4)
+    pdf = _pdf(path)
+    auto, rapid = FakeEngine(), FakeEngine()
+    auto_ctx = OcrContext(pdf, auto, OcrSettings(engine_name="windows", rotate="none"))
+    rapid_ctx = OcrContext(pdf, rapid, OcrSettings(engine_name="rapidocr", rotate="none"))
+    items = list(iter_listed_pages(pdf, [1, 2, 3], auto_ctx, {2: rapid_ctx, 3: rapid_ctx}))
+    assert len(rapid.calls) == 2 and len(auto.calls) == 1
+    assert [len(g) for g in items[1:]] == [2, 2, 2]

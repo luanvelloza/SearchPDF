@@ -33,9 +33,9 @@ def _pages(out):
 def test_auto_and_cw_find_the_name_but_none_does_not(rotated_tree, run_spdf, tmp_path):
     r = _run(run_spdf, rotated_tree, tmp_path / "auto")
     assert r.code == 0, r.stdout + r.stderr
-    assert _pages(tmp_path / "auto") == [("2", "sim")]
+    assert _pages(tmp_path / "auto") == [("2", "windows")]
     r = _run(run_spdf, rotated_tree, tmp_path / "cw", "--ocr-rotate", "cw")
-    assert r.code == 0 and _pages(tmp_path / "cw") == [("2", "sim")]
+    assert r.code == 0 and _pages(tmp_path / "cw") == [("2", "windows")]
     r = _run(run_spdf, rotated_tree, tmp_path / "none", "--ocr-rotate", "none")
     assert r.code == 1 and not run_dirs(tmp_path / "none")
 

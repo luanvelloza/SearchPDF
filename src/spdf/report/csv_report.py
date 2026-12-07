@@ -34,7 +34,7 @@ def write_csv(report: RunReport, run_dir: Path, input_dir: Path) -> Path:
                 match.snippet,
                 generated.get((pdf_file.relative_path, match.page_number), ""),
                 "ok",
-                "sim" if match.via_ocr else "não",
+                match.ocr_engine if match.via_ocr else "não",
                 match.kind.value,
                 f"{match.similarity}%",
             ])
