@@ -10,15 +10,18 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 002 | OCR plugável + cache | ✅ Implementada (v0.3.0) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
 | 003 | Busca aproximada | ✅ Implementada (v0.5.0; aprovada em casos reais) | [specs/003-fuzzy-search](../specs/003-fuzzy-search/spec.md) |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
-| 005 | Instalação | ⏳ Planejada | — |
+| 005 | Instalação e empacotamento | ⏳ Planejada (**próxima**) | — |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
 | 007 | Modo pesquisa (`spdf find`) | ✅ Implementada (v0.6.0) | [specs/007-find](../specs/007-find/spec.md) |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ Implementada (v0.7.0) | [specs/010-extract-from-csv](../specs/010-extract-from-csv/spec.md) |
 | 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ✅ Implementada (v0.8.0) | [specs/011-ocr-command](../specs/011-ocr-command/spec.md) |
+| 012 | Eventos e cancelamento nos pipelines | ⏳ Planejada | — |
+| 013 | Interface de janela (`spdf gui`) | ⏳ Planejada | — |
+| 014 | Publicação na Microsoft Store | ⏳ Planejada | — |
 
-**Próxima:** a definir. A 005 (instalação) é a candidata.
+**Próxima:** 005 (instalação e empacotamento). Ordem prevista: 005 → 012 → 013 → 014; cada uma é útil sozinha e nenhuma obriga a seguinte.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -78,12 +81,27 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 
 ---
 
-## 005 — Instalação
+## 005 — Instalação e empacotamento
 
-**Escopo:** instalar o `spdf` como comando no Windows, via `pip`, de forma que `spdf` funcione em qualquer terminal. Documentar a instalação, a atualização e a remoção. Avaliar se vale gerar um `.exe` para máquinas sem Python. Preparar a publicação open source: `LICENSE` (MIT) e `README.md` ✅ já existem; falta a lista de licenças das dependências.
+**Origem:** planejada desde o início; foco revisto em 2026-12-07, com o plano de publicar uma versão com interface na Microsoft Store (013, 014).
+
+**Escopo:**
+- `spdf` como comando em qualquer terminal (PATH), instalado e atualizado com um comando (`pipx`/`uv tool`); guia de instalação, atualização e remoção; caso da pasta de scripts fora do PATH.
+- Executável empacotado (Python embutido) para máquinas sem Python, com os motores de OCR dentro.
+- Lista de licenças das dependências (publicação open source). `LICENSE` (MIT) e `README.md` ✅ já existem.
+
+**Pontos já levantados:**
+- **Pastas de dados e MSIX:** apps da Store têm as gravações em `%APPDATA%` e `%LOCALAPPDATA%` redirecionadas para uma pasta privada do pacote. Um `spdf` instalado por `pip` não veria a configuração nem o cache do app da Store. Decidir aqui como a CLI e a futura janela compartilham os dados (provável: a CLI vai no mesmo pacote, por um alias de execução). Mudar a pasta depois exige migração.
+- **Executável em pasta, não arquivo único:** o arquivo único se descompacta no Temp a cada execução (partida lenta, mais desconfiança de antivírus, sobras ao interromper); a pasta também é o formato do MSIX.
+- **Motores no executável:** a descoberta por entry points (`spdf.ocr_engines`) lê os metadados do pacote, que os empacotadores não copiam por padrão; os imports dos motores são feitos só na hora do uso e precisam ser declarados. Plugins de terceiros só na instalação por Python.
+- **Workers:** o `ProcessPoolExecutor` relança o próprio executável; exige `multiprocessing.freeze_support()` na entrada e teste com `-w` no executável real.
+- **Tamanho:** o RapidOCR soma ~287 MB; decidir se o executável leva os dois motores, só o do Windows, ou se há duas versões.
+- **Sem assinatura:** o SmartScreen avisa na primeira execução; documentar. A Store resolve na 014 (assinatura e atualização).
+- **Espaço para a janela:** prever desde já um segundo ponto de entrada "sem console" (script de janela), para o atalho do menu Iniciar da 013.
+- **Validação só com a CLI,** num Windows sem Python (máquina virtual ou Windows Sandbox); se der, um primeiro MSIX de teste instalado localmente, sem publicar.
 
 **Entrada para o `/speckit-specify`:**
-> Permitir que o `spdf` seja instalado e atualizado com um único comando via pip em uma máquina Windows com Python, ficando disponível como `spdf` em qualquer terminal. Incluir guia de instalação, atualização e remoção, e o tratamento do caso em que a pasta de scripts do Python não está no PATH. Avaliar a distribuição como executável único para máquinas sem Python.
+> Permitir que o `spdf` seja instalado e atualizado com um único comando em uma máquina Windows, ficando disponível como `spdf` em qualquer terminal, e gerar um executável empacotado que funcione sem Python instalado, com os motores de OCR incluídos. Incluir guia de instalação, atualização e remoção e o tratamento da pasta de scripts fora do PATH. Definir onde ficam a configuração e o cache de forma compatível com um futuro pacote MSIX da Microsoft Store, em que a linha de comando e uma interface de janela compartilhem os mesmos dados. Gerar a lista de licenças das dependências.
 
 ---
 
@@ -194,3 +212,52 @@ spdf ocr fill -i D:\RH   # passa o OCR nas páginas escaneadas e só grava no ca
 
 **Entrada para o `/speckit-specify`:**
 > Criar o comando `spdf ocr`, que agrupa os utilitários do OCR no padrão do `spdf config`: `spdf ocr` sozinho mostra os motores e o uso do cache, com as páginas guardadas de cada motor (substitui `check-ocr`), `spdf ocr clear` apaga o texto guardado (substitui `clear-cache`, com o mesmo comportamento) e, com `--ocr-engine MOTOR`, apaga só o texto desse motor, compactando o arquivo para liberar o espaço de fato, e o novo `spdf ocr fill` passa o OCR nas páginas escaneadas das pastas indicadas só para preencher o cache, sem termo e sem gravar nada além dele, com as mesmas opções de origem e de OCR e a mesma configuração do `extract` e do `find`. Os nomes antigos saem sem apelidos (o programa ainda não foi publicado). O `fill` avisa antes de começar se o teto do cache não comporta o volume, mostra quantas páginas passaram pelo OCR e quantas já estavam guardadas, e com Ctrl+C mantém o que já foi feito.
+
+---
+
+## 012 — Eventos e cancelamento nos pipelines
+
+**Origem:** decidida em 2026-12-07, como preparação da interface (013).
+
+**Escopo:** os pipelines (`extract`, `find`, `extract --from-csv`, `ocr fill`) deixam de escrever direto no console e passam a avisar um "ouvinte" (contrato no `shared`): andamento, estimativa, arquivo terminado, resumo. O console atual (no `report`) vira um ouvinte. Duas entradas novas: **cancelar** (o mesmo efeito do Ctrl+C, por um botão) e **confirmar** (ex.: "continuar?" depois da estimativa do `fill`; a CLI responde sim sozinha).
+
+**Decisões já tomadas:**
+- **Nenhuma funcionalidade nova:** a saída da CLI continua idêntica, letra por letra (os testes atuais conferem as mensagens).
+- **Filtros e regras do `search` não mudam;** muda só a ligação entre o pipeline e o consumidor que apresenta.
+- ADR própria.
+
+**Entrada para o `/speckit-specify`:**
+> Separar a apresentação dos pipelines: o `extract`, o `find`, o `extract --from-csv` e o `ocr fill` passam a informar o andamento, as estimativas, cada arquivo processado e o resumo a um ouvinte, em vez de escrever direto no console, e aceitam um pedido de cancelamento e uma confirmação antes das etapas longas. O console atual passa a ser um desses ouvintes, e a saída da linha de comando continua exatamente a mesma. Nenhuma funcionalidade nova para o usuário.
+
+---
+
+## 013 — Interface de janela (`spdf gui`)
+
+**Origem:** decidida em 2026-12-07: uma opção fácil para colegas que não usam o terminal, convivendo com a CLI.
+
+**Escopo:** uma janela que faz o que a CLI faz (procurar, extrair, revisar a lista, preencher o cache, ver e limpar o OCR, preferências), aberta pelo menu Iniciar ou por `spdf gui`, usando as mesmas funções do `search` e os mesmos dados (configuração e cache).
+
+**Decisões já tomadas:**
+- **Segundo cliente, ao lado do `cli`:** pacote `spdf.gui`; `cli` e `gui` não se importam; nenhuma camada de baixo importa `gui`, garantido pelo import-linter. O comando `spdf gui` carrega a janela só quando chamado.
+- **Opcional (Princípio IV):** `pip install spdf[gui]`; sem ela, `spdf gui` explica como instalar. A biblioteca gráfica só aparece dentro de `spdf.gui` (teste de arquitetura).
+- **Emenda na constituição e ADR** antes do código.
+
+**Pontos já levantados:**
+- Escolha do toolkit (Qt/PySide6, Tkinter, outro): pesa no tamanho do pacote e na licença.
+- Depende da 012 (eventos, cancelar, confirmar).
+
+**Entrada para o `/speckit-specify`:**
+> Criar uma interface de janela opcional para o `spdf`, aberta pelo menu Iniciar ou pelo comando `spdf gui`, que permita a quem não usa o terminal procurar e extrair páginas, revisar a lista do `find`, preencher e limpar o cache do OCR e ajustar as preferências, com o andamento visível e um botão para parar. A janela usa as mesmas regras, a mesma configuração e o mesmo cache da linha de comando, que continua funcionando igual.
+
+---
+
+## 014 — Publicação na Microsoft Store
+
+**Origem:** decidida em 2026-12-07: instalação com um clique para os colegas.
+
+**Escopo:** pacote MSIX com a janela (bloco no menu Iniciar) e a CLI (alias de execução `spdf` no terminal), publicado na Microsoft Store.
+
+**Pontos já levantados:**
+- Conta de desenvolvedor, política de privacidade (o programa lê documentos com dados pessoais, mas nada sai da máquina) e assinatura do pacote; conferir as regras vigentes na época.
+- Atualizações pela Store; a versão continua seguindo o SemVer do projeto.
+- Depende da 005 (empacotamento) e da 013 (interface).
