@@ -43,6 +43,11 @@ devem falhar antes da implementação.
     instalação no `.venv` a partir dele, pela atualização deliberada (testes e verificação de
     vulnerabilidades) e pela conferência de nome, autor, origem e licença antes de aceitar uma
     dependência nova.
+  - "Licença" ganha o alcance da regra: "A regra vale para o que é distribuído com o spdf: as
+    dependências do programa e dos extras e tudo o que for copiado para dentro do pacote (ex.: o
+    executável-base do empacotador). Ferramentas usadas só no desenvolvimento, nos testes, na
+    verificação ou na geração do pacote, e que não vão nele, podem ter copyleft fraco (LGPL,
+    MPL). Copyleft forte (GPL, AGPL) continua proibido também nelas."
   - O *Sync Impact Report* lista os follow-ups: `CONTRIBUTING.md`, ADR 0017.
   - Nenhum outro princípio muda.
 - [ ] T002 Instalar o uv na máquina do mantenedor (`winget install --id=astral-sh.uv -e`),
@@ -114,9 +119,10 @@ reinstalação mantém a configuração e o cache.
   Faz passar a T006.
 - [ ] T009 [US1] Criar `docs/INSTALACAO.md` com as seções 1, 3, 4, 6 e 7 do
   [contrato](contracts/distribution.md#3-guia-docsinstalacaomd): qual forma escolher, instalação
-  pelo Python (uv, motores, atualizar com a tag, `uv tool update-shell`, remover, pipx, repositório
-  privado com Git e login), motores de OCR, qual `spdf` está rodando e problemas comuns (Python
-  antigo, `spdf` não reconhecido). As seções 2 e 5 ficam marcadas para a US3 e a US4.
+  pelo Python (uv, motores, atualizar com a tag, `uv tool update-shell`, remover, repositório
+  privado com Git e login, "Versão testada: Python 3.14"; só o uv, sem alternativa com pipx),
+  motores de OCR, qual `spdf` está rodando e problemas comuns (Python antigo, `spdf` não
+  reconhecido). As seções 2 e 5 ficam marcadas para a US3 e a US4.
 - [ ] T010 [US1] Em `README.md`, trocar a seção "Instalação" por um resumo de duas formas, com
   requisitos (Windows 10/11; Python 3.14 só na instalação pelo Python), apontando
   `docs/INSTALACAO.md`; a instalação para desenvolvimento passa para o fim, em "Desenvolvimento".
@@ -155,7 +161,8 @@ auditoria e as licenças rodam com os códigos do contrato.
   - situação (`data-model.md: Item da lista de licenças.situação`): MIT e Apache-2.0 permitidas,
     MPL-2.0 indireta permitida e direta proibida, GPL-3.0 proibida, sem licença desconhecida;
   - `--check` dá código 1 com proibida ou desconhecida;
-  - as ferramentas (`dev`, `build`, `audit`) ficam fora.
+  - as ferramentas (`dev`, `build`, `audit`) ficam fora da lista;
+  - `--tools` confere só as ferramentas: LGPL e MPL aceitas, GPL e AGPL dão código 1.
 - [ ] T014 [P] [US2] Criar `tests/unit/scripts/test_audit_deps.py`, com a saída JSON do
   pip-audit simulada:
   - leitura de `packaging/audit-exceptions.toml` (`data-model.md: Exceção de vulnerabilidade.id`,
@@ -177,17 +184,22 @@ auditoria e as licenças rodam com os códigos do contrato.
   [contracts/maintenance.md](contracts/maintenance.md#scriptsupdate_depspy) e
   [R5](research.md#r5-atualização-deliberada-e-quarentena-de-7-dias): só biblioteca padrão
   (`tomllib`, `subprocess`), editando o `pyproject.toml` sem perder comentários (substituição da
-  linha `exclude-newer`). Faz passar a T015.
+  linha `exclude-newer`), com `data-model.md: Quarentena.exclude-newer` e
+  `Quarentena.exclude-newer-package`. Faz passar a T015.
 - [ ] T017 [US2] Criar `scripts/audit_deps.py` e `packaging/audit-exceptions.toml` (vazio, com
   comentário de formato), conforme
   [contracts/maintenance.md](contracts/maintenance.md#scriptsaudit_depspy) e
   [R6](research.md#r6-verificação-de-vulnerabilidades): `uv export` com hashes para um arquivo
-  temporário, pip-audit com `--format json`, exceções válidas como `--ignore-vuln`. Faz passar a
-  T014.
+  temporário, pip-audit com `--format json`, exceções válidas como `--ignore-vuln`
+  (`data-model.md: Exceção de vulnerabilidade.id`, `.package`, `.reason`, `.review_by`;
+  `data-model.md: Resultado da verificação de vulnerabilidades.situação`). Faz passar a T014.
 - [ ] T018 [US2] Gerar o registro:
   - em `pyproject.toml`: `[dependency-groups] audit = ["pip-audit"]`;
-    `[tool.uv] exclude-newer = "<hoje − 7 dias>"` e `required-version = ">=<versão da T002>"`;
-  - `uv lock`, versionar o `uv.lock` (`data-model.md: Registro de versões`);
+    `[tool.uv] exclude-newer = "<hoje − 7 dias>"` (`data-model.md: Quarentena.exclude-newer`) e
+    `required-version = ">=<versão da T002>"`;
+  - criar `.python-version` na raiz com `3.14`;
+  - `uv lock`, versionar o `uv.lock` (`data-model.md: Registro de versões.arquivos + hash
+    SHA-256`, `Registro de versões.marcadores`);
   - recriar o `.venv` com `uv sync --locked --all-extras`;
   - `uv run pytest` e `uv run lint-imports` verdes;
   - trocar os comandos provisórios da T004 no `CONTRIBUTING.md` e no `README.md` pelos do
@@ -197,8 +209,8 @@ auditoria e as licenças rodam com os códigos do contrato.
 - [ ] T019 [US2] Criar `scripts/licenses.py` e `packaging/license-overrides.toml` conforme
   [contracts/maintenance.md](contracts/maintenance.md#scriptslicensespy) e
   [R7](research.md#r7-lista-de-licenças) (`data-model.md: Item da lista de licenças.licença`,
-  `.relação`, `.situação`). Gerar `THIRD_PARTY_LICENSES.md` com todos os extras. Faz passar a
-  T013.
+  `.relação`, `.situação`), com o modo `--tools` para as ferramentas. Gerar
+  `THIRD_PARTY_LICENSES.md` com todos os extras. Faz passar a T013.
 - [ ] T020 [US2] `CONTRIBUTING.md`: seções "Dependências" e "Roteiro de uma versão", conforme
   [contracts/maintenance.md](contracts/maintenance.md#roteiro-de-uma-versão-contributing):
   - atualizar com quarentena;
@@ -206,9 +218,20 @@ auditoria e as licenças rodam com os códigos do contrato.
   - verificação de vulnerabilidades e exceções;
   - licenças;
   - **aceitar uma dependência nova** (FR-013: nome, autor, origem, licença, necessidade,
-    registrados no plano da funcionalidade; cuidado com nomes sugeridos por IA).
+    registrados no plano da funcionalidade; cuidado com nomes sugeridos por IA);
+  - **fontes de alerta**: os alertas do Dependabot no GitHub (Settings → Code security →
+    Dependabot alerts, sem PRs automáticos) e `audit_deps.py` no início de cada funcionalidade;
+  - a suíte em cada versão do Python declarada como testada (`uv run --python 3.X pytest`);
+  - rodar os testes com avisos de descontinuação tratados como erro
+    (`uv run pytest -W error::DeprecationWarning`), para ver cedo o que vai quebrar;
+  - subseção **"Trocar a versão do Python"**: branch própria, `uv python install 3.X`, trocar o
+    `.python-version`, `update_deps.py`, testar nas duas versões, decidir entre trocar o mínimo
+    ou ampliar a faixa e registrar no guia, aqui e no CHANGELOG;
+  - subseção **"Começar numa máquina nova"**: `winget install --id=astral-sh.uv -e`, Git,
+    `git clone`, `uv sync --locked --all-extras`, `uv run pytest` (o uv instala o Python 3.14).
 
-  Trocar a frase de licenças da seção de ambiente pela referência ao script.
+  Incluir a frase "O ambiente de desenvolvimento é sempre criado pelo uv; outros jeitos não são
+  suportados." Trocar a frase de licenças da seção de ambiente pela referência ao script.
 - [ ] T021 [P] [US2] Criar `docs/adr/0017-dependencias-travadas.md`: `uv.lock`, faixas, quarentena
   com data absoluta, pip-audit, lista de licenças e alternativas (pip-tools, `pylock.toml`). Pôr
   no índice em `docs/adr/README.md`.
@@ -246,6 +269,9 @@ os mesmos resultados da instalação pelo Python.
   - nada no Temp;
   - tamanho da pasta.
 
+  Conferir as licenças dos grupos `build` e `audit` com `scripts/licenses.py --tools` (ou à mão,
+  se a T019 ainda não existir), pela regra das ferramentas da T001; com GPL ou AGPL, parar.
+
   Registrar o resultado numa seção "Resultado do protótipo" na R8 do `research.md`. **Se
   falhar**, parar e decidir com o usuário: PyInstaller com emenda de licença, ou outra opção.
 
@@ -269,8 +295,9 @@ os mesmos resultados da instalação pelo Python.
     `spdf ocr`, sem linha do rapidocr, e não aparece no `find` nem no `ocr fill`;
   - `--ocr-engine rapidocr` no `find` → código 2 com a dica;
   - `ocr.engine = rapidocr` na configuração → linha "não está instalado" + dica, código 1;
-  - `tests/integration/test_root_cli.py`: `--version` → `spdf 0.9.0 (executável)` com a edição e
-    `spdf 0.9.0` sem.
+  - `ocr.engine = rapidocr` na configuração e `find --ocr` → código 2 com a dica;
+  - `tests/integration/test_root_cli.py`: `--version` → `spdf {__version__} (executável)` com a
+    edição e `spdf {__version__}` sem (sem número fixo no teste).
 - [ ] T027 [P] [US3] Em `tests/architecture/test_packaging_rules.py`: a primeira instrução de
   `spdf.cli.main()` é `multiprocessing.freeze_support()` (AST)
   ([R10](research.md#r10-processos-e-ctrlc-no-executável)).
@@ -295,6 +322,7 @@ os mesmos resultados da instalação pelo Python.
   - `find -w 2` numa árvore de `tests/pdf_factory.py` com o hash da entrada igual antes e depois;
   - Ctrl+C (`CTRL_BREAK_EVENT`) sem `spdf.exe` sobrando (psutil);
   - Temp sem novidades;
+  - a lista de arquivos da pasta do programa é a mesma antes e depois dos comandos;
   - `--version` ≤ 2 s na segunda execução.
 
 ### Implementation for User Story 3

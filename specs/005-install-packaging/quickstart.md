@@ -61,8 +61,8 @@ Numa conta do Windows sem o `spdf` no PATH. Pode ser a Dev, com o `.venv` desati
    - **Esperado:** `spdf config` e `spdf ocr` mostram a mesma configuração e as mesmas páginas.
 6. `uv tool uninstall spdf`.
    - **Esperado:** `spdf` deixa de ser reconhecido num terminal novo; as pastas de dados continuam.
-7. Python antigo: com pipx num Python 3.12 (se houver), tentar instalar.
-   - **Esperado:** recusa citando `>=3.14`.
+7. Python antigo: repetir o passo 1 forçando `--python 3.12` (o uv baixa o 3.12 se faltar).
+   - **Esperado:** recusa antes de instalar, citando `>=3.14`.
 
 ## Q5. Gerar o executável (US3, FR-019)
 

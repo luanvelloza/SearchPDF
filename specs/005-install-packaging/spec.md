@@ -102,7 +102,8 @@ atualização mantém a configuração e o cache; o de remoção tira o comando 
 
 **Acceptance Scenarios**:
 
-1. **Given** um Windows com Python e sem o `spdf`, **When** o usuário roda o comando de instalação
+1. **Given** um Windows sem o `spdf` (com Python 3.14, ou só com a ferramenta de instalação, que
+   instala o Python que faltar), **When** o usuário roda o comando de instalação
    do guia, **Then** num terminal novo `spdf --version` mostra a versão, em qualquer pasta, sem
    ativar ambiente.
 2. **Given** o comando de instalação com os motores de OCR, **When** o usuário roda `spdf ocr`,
@@ -396,7 +397,8 @@ preferência e o mesmo texto guardado.
 
 ### Measurable Outcomes
 
-- **SC-001**: Num Windows com Python, a instalação pelo Python leva **1** comando e, num terminal
+- **SC-001**: Num Windows com Python 3.14, ou só com a ferramenta de instalação (que instala o
+  Python que faltar), a instalação pelo Python leva **1** comando e, num terminal
   novo, `spdf --version` funciona em qualquer pasta; atualizar e remover levam **1** comando cada.
 - **SC-002**: Num Windows limpo, sem Python, uma pessoa seguindo o guia do executável roda o
   primeiro `spdf find` em até **10 minutos**, sem instalar nada além do `spdf`.
@@ -435,6 +437,7 @@ preferência e o mesmo texto guardado.
   ajuste de redação na constituição).
 - As pastas atuais continuam: configuração em `%APPDATA%\spdf` e cache em `%LOCALAPPDATA%\spdf`
   (009, 002), com as variáveis `SPDF_CONFIG_DIR` e `SPDF_CACHE_DIR` para os testes.
-- O comportamento do programa (comandos, opções, mensagens, códigos de saída, relatório) não muda
-  nesta etapa; muda só como ele é instalado e distribuído.
+- Comandos, opções, códigos de saída e relatório não mudam nesta etapa. Mudam só as mensagens do
+  contrato `contracts/cli-changes.md`: as dicas de instalação dos motores, a linha de outros
+  motores e a de motor desconhecido no executável, e o `--version` do executável.
 - O motor do Windows continua exigindo o idioma português instalado no Windows, como hoje.

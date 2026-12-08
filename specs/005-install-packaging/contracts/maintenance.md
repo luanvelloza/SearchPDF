@@ -7,9 +7,15 @@ certo. O roteiro completo vai para o `CONTRIBUTING.md`.
 
 | Ação | Comando |
 |---|---|
-| Criar ou atualizar o `.venv` a partir do registro | `uv sync --locked --all-extras` (inclui o grupo `dev`) |
+| Criar ou atualizar o `.venv` a partir do registro | `uv sync --locked --all-extras` (inclui o grupo `dev`; usa o Python do `.python-version`, instalando-o se faltar) |
 | Testes | `uv run pytest` · `uv run lint-imports` |
 | Teste do executável | `uv run pytest -m packaging` (gera o pacote; leva minutos) |
+
+O ambiente de desenvolvimento é criado **só** pelo uv; outros jeitos (pip direto) não são
+suportados.
+
+**Máquina nova:** `winget install --id=astral-sh.uv -e`, Git, `git clone`, `uv sync --locked
+--all-extras`, `uv run pytest`. O Python 3.14 não precisa ser instalado antes.
 
 `uv sync --locked` recusa:
 - um registro desatualizado em relação ao `pyproject.toml`, com a mensagem do uv sugerindo
@@ -68,7 +74,7 @@ uv run python scripts/audit_deps.py
 ## `scripts/licenses.py`
 
 ```text
-uv run python scripts/licenses.py [--output THIRD_PARTY_LICENSES.md] [--texts PASTA] [--check]
+uv run python scripts/licenses.py [--output THIRD_PARTY_LICENSES.md] [--texts PASTA] [--check] [--tools]
 ```
 
 - Lê as distribuições do ambiente em que roda (desenvolvimento ou o do executável).
@@ -80,6 +86,9 @@ uv run python scripts/licenses.py [--output THIRD_PARTY_LICENSES.md] [--texts PA
 - **Escopo:** só as distribuições necessárias ao `spdf` (dependências do programa e dos extras
   instalados), nunca as ferramentas (`dev`, `build`, `audit`). O cx_Freeze entra só com a licença
   do executável-base que vai dentro do pacote.
+- **`--tools`:** confere só as ferramentas (os grupos e suas dependências que não são do
+  programa), pela regra da constituição 2.3.0 para ferramentas: copyleft fraco (LGPL, MPL)
+  aceito; GPL e AGPL → código 1.
 
 ## `scripts/build_exe.py`
 
@@ -107,7 +116,9 @@ uv run python scripts/build_exe.py [--output dist]
 ## Roteiro de uma versão (CONTRIBUTING)
 
 1. `scripts/update_deps.py` → testes → commit `build(deps): ...` (se houver atualização).
-2. `scripts/audit_deps.py` e `scripts/licenses.py --check --output THIRD_PARTY_LICENSES.md`.
+2. `scripts/audit_deps.py`, `scripts/licenses.py --check --output THIRD_PARTY_LICENSES.md` e
+   `scripts/licenses.py --tools`; a suíte em cada versão do Python declarada como testada
+   (`uv run --python 3.X pytest`).
 3. Versão no `__init__.py`, CHANGELOG, merge na `main` (só quando o usuário pedir), tag.
 4. `scripts/build_exe.py` na tag → distribuir o `.zip` e o `.sha256`.
 5. Atualizar no `docs/INSTALACAO.md` a linha de instalação com a tag nova.

@@ -25,12 +25,14 @@ uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanve
 - **Remover:** `uv tool uninstall spdf`.
 - **PATH:** o uv instala os comandos em `%USERPROFILE%\.local\bin`. Se essa pasta não estiver no
   PATH, o próprio uv avisa e `uv tool update-shell` corrige com um comando (FR-003).
-- **Alternativa no guia:** o **pipx**, com a mesma URL, para quem já tem Python 3.14 e prefere pip.
+- **Um caminho só:** o guia ensina só o uv (e o executável). Não há alternativa com pipx: menos
+  texto, uma resposta para cada situação, e nenhum risco de instalar num Python mais novo e não
+  testado (decisão de 2026-12-08).
 
 **Motivo:**
 - O uv instala sozinho o Python 3.14 quando ele não existe (`--python 3.14`). Com isso, o caso
   "Python ausente ou antigo" se resolve na própria instalação, e o FR-001a vira só a recusa de
-  quem usa pipx ou pip com Python antigo.
+  quem força um Python antigo (`--python 3.12`) ou instala por fora do guia.
 - O uv é a mesma ferramenta do registro de versões (R3): uma ferramenta só para o mantenedor e
   para quem instala.
 - A URL `git+...@vX.Y.Z` fixa a tag (decisão do `/speckit-clarify`). O repositório privado exige o
@@ -38,17 +40,26 @@ uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanve
   pede o login uma vez.
 
 **Alternativas:**
-- **pipx como padrão:** exige um Python 3.14 já instalado e não resolve a versão do Python sozinho.
-  Fica como alternativa.
+- **pipx (como padrão ou como alternativa):** exige um Python 3.14 já instalado, não resolve a
+  versão do Python sozinho e, com um Python mais novo instalado, tentaria instalar numa versão não
+  testada. Recusado: o guia fica com um caminho só.
 - **Publicar no PyPI:** recusado no `/speckit-specify` por enquanto.
 - **Wheel anexado à release:** dois passos e atualização manual.
 
 ## R2. Python 3.14 como mínimo
 
 **Decisão:** `requires-python = ">=3.14"`, sem teto.
-- O pip, o pipx e o uv recusam um Python mais antigo antes de instalar qualquer coisa, com uma
-  mensagem que cita a versão exigida (FR-001a).
+- O uv (e o pip, para quem instala por fora do guia) recusa um Python mais antigo antes de
+  instalar qualquer coisa, com uma mensagem que cita a versão exigida (FR-001a).
 - Os testes rodam no 3.14 (o único declarado como testado no guia e no `CONTRIBUTING.md`).
+- O arquivo `.python-version` (`3.14`) na raiz faz o uv usar essa versão no desenvolvimento sem
+  precisar de `--python`; trocar de Python começa por ele.
+- **Trocar de Python** (ex.: 3.17) é uma tarefa explícita numa branch: instalar a versão nova ao
+  lado (`uv python install`), atualizar o registro (R5), testar nas duas versões, decidir entre
+  trocar o mínimo ou ampliar a faixa (ampliar exige rodar os testes em cada versão declarada), e
+  registrar no guia, no `CONTRIBUTING.md` e no CHANGELOG. Com o `--locked`, um ambiente novo
+  numa versão sem suporte das bibliotecas compiladas falha com erro claro; nunca troca versões
+  em silêncio.
 
 **Motivo:** declarar só o que é testado (clarificação). Um teto no `requires-python` (`<3.15`)
 faz os instaladores escolherem versões antigas do pacote em vez de recusar, o que é pior; a
@@ -175,6 +186,8 @@ ambiente de geração do executável (R8) e no ambiente de desenvolvimento.
      arquivo `packaging/license-overrides.toml` (preenchido à mão, com a origem).
    - O resultado vai para `THIRD_PARTY_LICENSES.md` (repositório; com todos os extras) e para
      `LICENCAS.txt` (dentro do pacote; só o que vai nele).
+   - **Ferramentas** (grupos `dev`, `build` e `audit`, que não vão no pacote): conferidas à parte
+     com `--tools`, pela regra da emenda 2.3.0 (copyleft fraco aceito; GPL e AGPL recusadas).
 2. **Textos:** copia os arquivos de licença das `*.dist-info` (`licenses/`, `LICENSE*`,
    `COPYING*`) para `licencas/` dentro do pacote. Inclui também a licença do Python (PSF) e a
    do executável-base do cx_Freeze.

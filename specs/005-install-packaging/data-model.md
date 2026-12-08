@@ -122,7 +122,7 @@ Decisão na ADR 0016 ([R13](research.md#r13-lugar-dos-dados-e-o-pacote-msix)):
 
 | Forma de instalação | Configuração | Cache do OCR | Programa |
 |---|---|---|---|
-| Pelo Python (uv/pipx) | `%APPDATA%\spdf\config.toml` | `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` | `%USERPROFILE%\.local\bin\spdf.exe` + ambiente do uv |
+| Pelo Python (uv) | `%APPDATA%\spdf\config.toml` | `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` | `%USERPROFILE%\.local\bin\spdf.exe` + ambiente do uv |
 | Executável | as mesmas | as mesmas | `%LOCALAPPDATA%\Programs\spdf\` |
 | Desenvolvimento | as mesmas (testes: `SPDF_CONFIG_DIR`, `SPDF_CACHE_DIR`) | as mesmas | `.venv\Scripts\spdf.exe` |
 | Store (014, previsto) | as mesmas, excluídas da virtualização | as mesmas, excluídas da virtualização | pasta do pacote; alias `spdf` |

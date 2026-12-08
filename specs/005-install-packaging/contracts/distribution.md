@@ -17,15 +17,15 @@ pacote é a versão curta do guia do executável.
 | Corrigir o PATH | `uv tool update-shell` (o uv avisa quando a pasta não está no PATH) |
 | Remover | `uv tool uninstall spdf` |
 
-**Alternativa com pipx** (precisa de Python 3.14):
-`pipx install "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.9.0"`.
-Atualizar: `pipx install --force ...` com a tag nova. Remover: `pipx uninstall spdf`.
+O guia ensina só o uv para a instalação pelo Python (não há alternativa com pipx).
 
 **Resultados esperados:**
 - **Num terminal novo:** `spdf --version` → `spdf 0.9.0`, em qualquer pasta.
-- **Python mais antigo que o 3.14** (pipx ou pip): o instalador recusa antes de instalar, citando
-  `Requires-Python >=3.14`. Com o uv, isso não acontece, porque o `--python 3.14` instala o Python
-  que falta.
+- **Python mais antigo que o 3.14:** com o comando do guia isso não acontece, porque o
+  `--python 3.14` instala o Python que falta. Forçando um Python antigo (`--python 3.12`), ou
+  instalando por fora do guia, a instalação é recusada antes de instalar qualquer coisa, citando
+  `>=3.14`.
+- **Versão testada:** o guia declara "Python 3.14".
 - **Dependências:** dentro das faixas testadas do `pyproject.toml`.
 
 ## 2. Executável
@@ -87,7 +87,7 @@ Seções obrigatórias (FR-025):
 2. **Executável:** buscar o pacote, conferir o hash, desbloquear, instalar, atualizar (rodar o
    `instalar.cmd` da versão nova), remover, aviso do Windows e antivírus.
 3. **Pelo Python:** obter o uv, instalar, motores, atualizar (comando com a tag mais recente),
-   PATH, remover, alternativa com pipx, repositório privado.
+   PATH, remover, repositório privado, versão do Python testada.
 4. **Motores de OCR:** quais existem, o que cada forma traz e como instalar outro (é o destino da
    dica das mensagens).
 5. **Onde ficam os seus dados:** configuração e cache, iguais em todas as formas, e como apagar.

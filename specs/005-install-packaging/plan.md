@@ -174,7 +174,10 @@ tests/
 ├── unit/shared/test_edition.py              # NOVO
 ├── unit/extraction/ocr/test_registry_edition.py  # NOVO
 ├── unit/extraction/ocr/test_rapidocr_engine.py   # dica nova
-├── unit/scripts/test_licenses.py            # NOVO: classificação das licenças
+├── unit/scripts/test_licenses.py            # NOVO: classificação das licenças (programa e --tools)
+├── unit/scripts/test_audit_deps.py          # NOVO: exceções, vencimento, códigos
+├── unit/scripts/test_update_deps.py         # NOVO: data da quarentena, resumo, fora da faixa
+├── unit/test_data_locations.py              # NOVO: pastas de dados iguais com e sem edição
 ├── integration/test_ocr_command.py          # + linha de outros motores na edição
 ├── integration/test_root_cli.py             # + --version com a edição
 ├── packaging/test_path_script.py            # NOVO: funções do spdf-path.ps1
@@ -200,5 +203,5 @@ README.md, CONTRIBUTING.md, CHANGELOG.md, docs/ROADMAP.md, .specify/memory/const
 
 | Ponto | Por que é preciso | Alternativa mais simples recusada porque |
 |---|---|---|
-| **Emenda da constituição 2.2.1 → 2.3.0** (MINOR). Na seção "Restrições de Arquitetura e Tecnologia", a linha "Dependências instaladas via `pip`, em ambiente virtual (`.venv`)" passa a: "Dependências com versões exatas e hashes no registro (`uv.lock`), instaladas no `.venv` a partir dele; atualização deliberada, validada pelos testes e pela verificação de vulnerabilidades; dependência nova só depois de conferidos nome, autor, origem e licença." É a primeira tarefa, via `/speckit-constitution` | O pip sozinho não gera um registro universal com hashes nem faz quarentena de versões; o uv faz, e é o mesmo para quem instala (R1, R3, R5). A regra nova de aceitar dependências (FR-013) é uma orientação nova: MINOR | Manter só o pip com pip-tools: um arquivo travado por plataforma e combinação de extras, sem quarentena, e quem instala ainda precisaria de outra ferramenta (pipx) |
+| **Emenda da constituição 2.2.1 → 2.3.0** (MINOR). Na seção "Restrições de Arquitetura e Tecnologia", a linha "Dependências instaladas via `pip`, em ambiente virtual (`.venv`)" passa a: "Dependências com versões exatas e hashes no registro (`uv.lock`), instaladas no `.venv` a partir dele; atualização deliberada, validada pelos testes e pela verificação de vulnerabilidades; dependência nova só depois de conferidos nome, autor, origem e licença." Na seção "Licença", a regra passa a dizer o alcance: vale para o que é distribuído com o spdf (dependências do programa e dos extras e o que for copiado para dentro do pacote); ferramentas que não vão no pacote podem ter copyleft fraco, e copyleft forte continua proibido também nelas. É a primeira tarefa, via `/speckit-constitution` | O pip sozinho não gera um registro universal com hashes nem faz quarentena de versões; o uv faz, e é o mesmo para quem instala (R1, R3, R5). A regra nova de aceitar dependências (FR-013) é uma orientação nova: MINOR | Manter só o pip com pip-tools: um arquivo travado por plataforma e combinação de extras, sem quarentena, e quem instala ainda precisaria de outra ferramenta (pipx) |
 | **cx_Freeze em vez do PyInstaller** | Licença sem copyleft (a constituição proíbe adotar GPL) | PyInstaller: mais documentado, mas GPL com exceção exigiria uma segunda emenda. Fica como reserva se o protótipo falhar (R8) |
