@@ -1,6 +1,13 @@
 <!--
 Sync Impact Report
 - Version change: 1.0.0 → 2.0.0 → 2.1.0 → 2.2.0 (2026-11-24) → 2.2.1 (2026-11-25)
+  → 2.3.0 (2026-12-08)
+- 2.3.0 (MINOR): "Restrições de Arquitetura e Tecnologia" troca a instalação via `pip` pelo
+  registro de versões com hashes (`uv.lock`), pela atualização deliberada e pela conferência de
+  uma dependência nova (nome, autor, origem, licença). A regra de licença ganha o alcance: vale
+  para o que é distribuído com o spdf; ferramentas que não vão no pacote podem ter copyleft
+  fraco, e copyleft forte continua proibido também nelas. Nenhum princípio muda.
+  Follow-up: CONTRIBUTING.md (seção "Dependências"), ADR 0017 (dependências travadas), 005.
 - 2.2.1 (PATCH): esclarece a regra de licença. Copyleft fraco por arquivo (MPL-2.0) é aceito
   apenas em dependências indiretas e não modificadas (ex.: certifi e tqdm, trazidos pelo extra
   rapidocr). Copyleft forte continua proibido. Follow-up: Constitution Check da 002.
@@ -122,8 +129,10 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
 
 ## Restrições de Arquitetura e Tecnologia
 
-- **Linguagem:** Python. Dependências instaladas via `pip`, em ambiente virtual (`.venv`) para
-  desenvolvimento.
+- **Linguagem:** Python. Dependências com versões exatas e hashes no registro (`uv.lock`),
+  instaladas no `.venv` a partir dele; atualização deliberada, validada pelos testes e pela
+  verificação de vulnerabilidades; dependência nova só depois de conferidos nome, autor, origem
+  e licença. Ver `docs/adr/0017`.
 - **Estilo arquitetural:** pipeline (pipes and filters) em um único programa, conforme
   `docs/ARQUITETURA.md` e `docs/adr/0001`. Mudanças de estilo exigem um novo ADR.
 - **Interface:** aplicação de console com subcomandos (`spdf extract`, futuros `find` e `index`).
@@ -132,7 +141,11 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
 - **Licença:** o projeto é open source sob **MIT**. Toda dependência, obrigatória ou opcional,
   DEVE ter licença compatível com MIT (ex.: MIT, BSD, Apache-2.0). Dependências copyleft
   (GPL, AGPL) NÃO PODEM ser adotadas. Copyleft **fraco por arquivo** (ex.: MPL-2.0) é aceito
-  apenas em dependências **indiretas e não modificadas**. Ver `docs/adr/0009`.
+  apenas em dependências **indiretas e não modificadas**. A regra vale para o que é distribuído
+  com o spdf: as dependências do programa e dos extras e tudo o que for copiado para dentro do
+  pacote (ex.: o executável-base do empacotador). Ferramentas usadas só no desenvolvimento, nos
+  testes, na verificação ou na geração do pacote, e que não vão nele, podem ter copyleft fraco
+  (LGPL, MPL). Copyleft forte (GPL, AGPL) continua proibido também nelas. Ver `docs/adr/0009`.
 
 ## Fluxo de Desenvolvimento
 
@@ -163,4 +176,4 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
   funcionalidade (seção de rastreamento de complexidade).
 - A conformidade é verificada no `/speckit-plan` e no `/speckit-analyze`.
 
-**Version**: 2.2.1 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-11-25
+**Version**: 2.3.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-08

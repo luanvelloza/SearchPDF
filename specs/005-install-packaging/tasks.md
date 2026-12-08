@@ -36,7 +36,7 @@ devem falhar antes da implementação.
 
 **Purpose**: governança e ferramenta antes de qualquer código.
 
-- [ ] T001 Emenda da constituição **2.2.1 → 2.3.0** (MINOR) via `/speckit-constitution`, em
+- [X] T001 Emenda da constituição **2.2.1 → 2.3.0** (MINOR) via `/speckit-constitution`, em
   `.specify/memory/constitution.md`, com o texto do *Complexity Tracking* do [plano](plan.md).
   - "Restrições de Arquitetura e Tecnologia" troca a linha "Dependências instaladas via `pip`, em
     ambiente virtual (`.venv`)" pelo registro com versões exatas e hashes (`uv.lock`), pela
