@@ -64,6 +64,26 @@
   máquinas corporativas (o pacote compactado pode ser a forma definitiva para alguns colegas), e
   editar o PATH à mão é arriscado para quem não é técnico.
 
+### Session 2026-12-08 (`/speckit-clarify`)
+
+- Q: Ao instalar o executável, o script copia o `spdf` para uma pasta fixa do perfil ou deixa o
+  programa onde o `.zip` foi descompactado? → A: **Copia para uma pasta fixa do perfil**
+  (`%LOCALAPPDATA%\Programs\spdf`). O `instalar` de uma versão nova substitui a anterior; o
+  `remover` apaga a pasta do programa e a entrada no PATH; depois de instalar, o `.zip` e a pasta
+  descompactada podem ser apagados.
+- Q: A instalação pelo Python instala sempre uma versão marcada (tag, por exemplo `v0.9.0`) ou o
+  que estiver na `main`? → A: **Sempre uma tag de versão.** O guia mostra o comando com a tag da
+  versão mais recente; atualizar é rodar o comando com a tag nova. Commits na `main` (por exemplo,
+  só de documentação) não chegam a quem instalou.
+- Q: Com quais versões do Python a instalação pelo Python deve funcionar? → A: **Só Python 3.14 ou
+  mais novo** (o que é testado; hoje o projeto declara 3.12+ sem testar). Um Python mais antigo é
+  recusado na instalação com mensagem clara; o guia informa as versões testadas e indica o
+  executável ou a instalação do 3.14. Ampliar a faixa depois exige testar cada versão acrescentada.
+- Q: Quando as dependências são revisadas para atualização? → A: **Antes de cada versão nova do
+  `spdf`**, na mesma rodada de testes e de verificação de vulnerabilidades, e **imediatamente**
+  diante de um alerta de vulnerabilidade (que pode gerar uma versão de correção). A quarentena de 7
+  dias vale nos dois casos, menos para a correção de segurança.
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Instalar pelo Python com um comando (Priority: P1)
@@ -92,12 +112,15 @@ atualização mantém a configuração e o cache; o de remoção tira o comando 
    termina, **Then** o guia mostra como perceber isso e como corrigir com um comando, sem editar
    variáveis do Windows à mão.
 4. **Given** uma versão anterior instalada, configuração gravada e texto do OCR guardado, **When**
-   o usuário roda o comando de atualização, **Then** `spdf --version` mostra a versão nova e
+   o usuário roda o comando do guia com a tag da versão nova, **Then** `spdf --version` mostra a
+   versão nova e
    `spdf config` e `spdf ocr` mostram a mesma configuração e o mesmo texto guardado.
-5. **Given** o `spdf` instalado, **When** o usuário roda o comando de remoção, **Then** o comando
+5. **Given** um commit novo na `main` sem versão nova (por exemplo, só de documentação), **When**
+   quem já instalou roda qualquer comando, **Then** nada muda: só uma tag nova é uma atualização.
+6. **Given** o `spdf` instalado, **When** o usuário roda o comando de remoção, **Then** o comando
    `spdf` deixa de existir e o guia explica que a configuração e o texto guardado ficam no perfil,
    e como apagá-los (`spdf ocr clear` antes de remover, ou apagar as pastas indicadas).
-6. **Given** uma versão nova de uma biblioteca usada pelo `spdf`, fora da faixa testada, **When**
+7. **Given** uma versão nova de uma biblioteca usada pelo `spdf`, fora da faixa testada, **When**
    alguém instala o `spdf` pelo Python, **Then** essa versão não é instalada; entra a mais nova
    dentro da faixa testada.
 
@@ -165,8 +188,10 @@ os mesmos da instalação pelo Python na mesma pasta.
    programa recusa antes de começar (código 2), dizendo que esse motor não vem no executável e onde
    encontrá-lo.
 4. **Given** o pacote descompactado, **When** a colega dá clique duplo no script de instalação e
-   abre um terminal novo, **Then** `spdf` funciona em qualquer pasta; rodar o script de novo não
-   duplica nada; o script de remoção tira o `spdf` do PATH e não mexe em mais nada.
+   abre um terminal novo, **Then** `spdf` funciona em qualquer pasta, mesmo depois de apagar o
+   `.zip` e a pasta descompactada; rodar o script de novo não duplica nada; o script de remoção
+   apaga a pasta do programa, tira o `spdf` do PATH e não mexe em mais nada (a configuração e o
+   texto guardado ficam no perfil, como na instalação pelo Python).
 5. **Given** a mesma pasta de PDFs e as mesmas opções, **When** o `find`, o `extract`, o
    `extract --from-csv` e o `ocr fill` rodam no executável e na instalação pelo Python, **Then** as
    páginas encontradas, os arquivos gerados, as mensagens e os códigos de saída são os mesmos.
@@ -177,8 +202,10 @@ os mesmos da instalação pelo Python na mesma pasta.
 7. **Given** o Windows avisa, na primeira execução, que o programa não tem assinatura, **When** a
    colega segue o guia, **Then** o guia mostra como conferir que o pacote baixado é o original e
    como seguir com segurança.
-8. **Given** uma versão nova do executável, **When** a colega a instala seguindo o guia, **Then** a
-   configuração e o texto do OCR guardado continuam valendo.
+8. **Given** uma versão anterior do executável instalada, **When** a colega roda o script de
+   instalação da versão nova, **Then** a versão nova substitui a anterior na mesma pasta,
+   `spdf --version` mostra a versão nova, e a configuração e o texto do OCR guardado continuam
+   valendo.
 9. **Given** o executável, **When** a colega usa o `spdf` sem internet, **Then** tudo funciona,
    inclusive o OCR: nada é baixado na primeira execução.
 
@@ -215,8 +242,9 @@ preferência e o mesmo texto guardado.
 - **Instalação antiga do projeto e instalação nova ao mesmo tempo** (o ambiente de
   desenvolvimento e a instalação pelo Python, ou esta e o executável): o guia explica como saber
   qual `spdf` está rodando e recomenda manter só uma forma de instalação para uso diário.
-- **Python ausente ou mais antigo que o exigido**, na instalação pelo Python: a instalação recusa
-  com uma mensagem clara; o guia indica o executável como alternativa.
+- **Python ausente ou mais antigo que o 3.14**, na instalação pelo Python: a instalação recusa
+  com uma mensagem clara, que diz a versão exigida; o guia indica o executável ou a instalação do
+  Python 3.14 como alternativa.
 - **Perfil do Windows com espaço ou acento no nome** (`C:\Users\João Silva`): instalação,
   executável, configuração e cache funcionam.
 - **Executável numa pasta sem permissão de gravação** (por exemplo, dentro de Arquivos de
@@ -228,8 +256,12 @@ preferência e o mesmo texto guardado.
 - **PATH do usuário já longo ou com a pasta do `spdf` de uma versão anterior**: o script de
   instalação não corta nem reordena as outras entradas e troca a entrada antiga pela nova, sem
   duplicar.
-- **Pasta do executável movida ou apagada sem passar pela remoção**: o guia explica como tirar o
-  `spdf` do PATH; a configuração e o cache seguem no perfil.
+- **Pasta do programa apagada à mão, sem passar pela remoção**: o guia explica como tirar o `spdf`
+  do PATH (ou rodar o script de remoção do pacote, que funciona mesmo sem a pasta); a configuração
+  e o cache seguem no perfil.
+- **`spdf` em uso durante a instalação de uma versão nova**: o script de instalação avisa que é
+  preciso fechar o `spdf` e não deixa a pasta do programa pela metade (a versão anterior continua
+  funcionando).
 - **Interrupção durante a instalação ou a atualização**: rodar de novo conclui; a configuração e o
   cache não são afetados.
 - **Biblioteca com vulnerabilidade conhecida descoberta depois de uma versão do `spdf`**: a
@@ -248,13 +280,20 @@ preferência e o mesmo texto guardado.
 - **FR-001**: O `spdf` DEVE poder ser instalado num Windows com Python por um único comando
   documentado, isolado dos demais programas Python da máquina, com a escolha dos motores de OCR
   (nenhum, o do Windows, o RapidOCR ou os dois), sem clonar o repositório nem criar ambiente à mão.
-  A instalação vem direto do repositório no GitHub (sem publicar no índice público de pacotes);
-  enquanto o repositório for privado, o guia informa que é preciso o Git e acesso ao repositório.
+  A instalação vem direto do repositório no GitHub (sem publicar no índice público de pacotes),
+  sempre de uma tag de versão (`vX.Y.Z`), nunca da `main`; enquanto o repositório for privado, o
+  guia informa que é preciso o Git e acesso ao repositório.
+- **FR-001a**: A instalação pelo Python DEVE exigir Python 3.14 ou mais novo (as versões testadas);
+  com um Python mais antigo, DEVE ser recusada antes de instalar qualquer coisa, com uma mensagem
+  que diga a versão exigida. Os testes do projeto DEVEM rodar em cada versão do Python que o guia
+  declara como testada.
 - **FR-002**: Depois da instalação, `spdf` DEVE funcionar em qualquer terminal novo e em qualquer
   pasta, sem ativar ambiente.
 - **FR-003**: Se a pasta dos comandos instalados não estiver no PATH, o guia DEVE mostrar como
   perceber e como corrigir com um comando.
-- **FR-004**: Atualizar DEVE ser um único comando, que mantém a configuração e o texto guardado.
+- **FR-004**: Atualizar DEVE ser um único comando (o de instalação, com a tag da versão nova), que
+  mantém a configuração e o texto guardado. O guia e o `CHANGELOG.md` DEVEM mostrar a tag mais
+  recente, e `spdf --version` DEVE corresponder à tag instalada.
 - **FR-005**: Remover DEVE ser um único comando. O guia DEVE explicar que a configuração e o texto
   guardado ficam no perfil (com dados pessoais, no caso do cache) e como apagá-los (Princípio II).
 - **FR-006**: Os motores de OCR DEVEM continuar opcionais nessa forma de instalação (Princípio IV);
@@ -271,8 +310,9 @@ preferência e o mesmo texto guardado.
   versões do registro; um arquivo cuja impressão digital não confere DEVE ser recusado.
 - **FR-010**: Atualizar as dependências DEVE ser uma ação deliberada e documentada, que produz uma
   alteração revisável (o que mudou, de qual versão para qual) e só é aceita com todos os testes
-  passando. Por padrão, só entram versões publicadas há pelo menos 7 dias, salvo uma correção de
-  segurança.
+  passando. A revisão das atualizações disponíveis DEVE acontecer antes de cada versão nova do
+  `spdf` e imediatamente diante de um alerta de vulnerabilidade numa biblioteca registrada. Por
+  padrão, só entram versões publicadas há pelo menos 7 dias, salvo uma correção de segurança.
 - **FR-011**: Uma verificação de vulnerabilidades conhecidas DEVE poder ser rodada sobre o registro
   a qualquer momento e DEVE ser rodada antes de cada versão do `spdf`; uma vulnerabilidade sem
   correção ou justificativa registrada impede a versão.
@@ -295,9 +335,11 @@ preferência e o mesmo texto guardado.
   internet: nada é baixado na primeira execução.
 - **FR-017**: O executável DEVE ser entregue como um pacote compactado com um script de instalação e
   outro de remoção, abertos com clique duplo, sem exigir permissão de administrador. A instalação
-  DEVE acrescentar só a pasta do `spdf` ao PATH do usuário, sem alterar as demais entradas nem o
-  PATH do sistema; a remoção DEVE tirar só essa entrada. Rodar a instalação duas vezes NÃO PODE
-  duplicar a entrada.
+  DEVE copiar o programa para uma pasta fixa do perfil (`%LOCALAPPDATA%\Programs\spdf`),
+  substituindo a versão anterior, e acrescentar só essa pasta ao PATH do usuário, sem alterar as
+  demais entradas nem o PATH do sistema. A remoção DEVE apagar essa pasta e tirar só essa entrada.
+  Rodar a instalação duas vezes NÃO PODE duplicar a entrada, e o `spdf` NÃO PODE depender do
+  `.zip` nem da pasta descompactada depois de instalado.
 - **FR-018**: O processamento em paralelo (`-w`) e o Ctrl+C DEVEM funcionar no executável como na
   instalação pelo Python, sem processos que sobrem depois do fim.
 - **FR-019**: O executável DEVE ser gerado só a partir das versões do registro (FR-008), num
