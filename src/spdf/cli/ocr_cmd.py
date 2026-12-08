@@ -28,10 +28,11 @@ from spdf.search import (
     ExtractRequest,
     FillUsageError,
     effective_extract_settings,
+    ocr_status,
     run_fill,
     validate_ocr,
 )
-from spdf.shared import FillOptions, GuardViolation, InputGuard
+from spdf.shared import FillOptions, GuardViolation, InputGuard, format_bytes, format_int
 
 ocr_app = typer.Typer(
     name="ocr",
@@ -43,9 +44,41 @@ ocr_app = typer.Typer(
 
 @ocr_app.callback()
 def ocr_main(ctx: typer.Context) -> None:
-    """Sem subcomando: mostra os motores de OCR e o uso do texto guardado."""
+    """Sem subcomando: mostra os motores de OCR, se estão prontos e o uso do texto guardado
+    (no total e por motor)."""
     if ctx.invoked_subcommand is None:
-        typer.echo(ctx.get_help())
+        raise typer.Exit(code=show_status())
+
+
+def show_status() -> int:
+    """Engines, the default and the cache usage per engine (contract: spdf ocr); 0 if the
+    engine in effect is ready, 1 otherwise."""
+    settings = effective_extract_settings(ExtractRequest())
+    warn(w.message for w in settings.warnings)
+    statuses, stats = ocr_status(settings.engine, settings.cache_limit)
+    from_config = settings.engine_source.value == "config"
+    default_label = "   (padrão, da configuração)" if from_config else "   (padrão)"
+    typer.echo("Motores de OCR:")
+    if not statuses:
+        typer.echo("  nenhum motor instalado. Instale com: pip install spdf[windows-ocr]")
+    if not any(s.is_default for s in statuses):  # engine from config.toml that is not installed
+        typer.echo(f"  ✖ {settings.engine:<10} não está instalado{default_label}")
+    for status in statuses:
+        mark = "✔" if status.ready else "✖"
+        state = "pronto" if status.ready else status.reason
+        default = default_label if status.is_default else ""
+        typer.echo(f"  {mark} {status.name:<10} {state}{default}")
+    typer.echo(
+        f"Texto guardado: {format_bytes(stats.size_bytes)} de {format_bytes(stats.limit_bytes)} · "
+        f"{format_int(stats.pages)} páginas"
+    )
+    width = max((len(format_int(e.pages)) for e in stats.engines), default=0)
+    for usage in stats.engines:
+        typer.echo(f"  {usage.engine:<10} {format_int(usage.pages):>{width}} páginas  "
+                   f"≈ {format_bytes(usage.approx_bytes)}")
+    typer.echo(f"  {stats.path}")
+    typer.echo("  Contém texto de documentos (dados pessoais). Apague com: spdf ocr clear")
+    return 0 if any(s.is_default and s.ready for s in statuses) else 1
 
 
 # -- spdf ocr fill ----------------------------------------------------------------------------

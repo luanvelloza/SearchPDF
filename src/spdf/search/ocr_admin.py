@@ -68,7 +68,7 @@ def engine_problem(name: str) -> str | None:
 
 def ocr_status(default_engine: str = DEFAULT_ENGINE,
                limit: int = CACHE_LIMIT_BYTES) -> tuple[list[EngineStatus], CacheStats]:
-    """Engines (the one in effect first) and cache usage, for `spdf check-ocr`."""
+    """Engines (the one in effect first) and cache usage, for `spdf ocr` (per engine too)."""
     cache = OcrCache(default_cache_dir())
     try:
         stats = cache.stats(limit)

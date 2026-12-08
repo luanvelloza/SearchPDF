@@ -2,7 +2,7 @@
 
 import csv
 
-from tests.conftest import needs_windows_ocr, page_texts, run_dirs
+from tests.conftest import needs_rapidocr, needs_windows_ocr, page_texts, run_dirs
 
 W = ("-w", "2")
 
@@ -60,3 +60,16 @@ def test_ocr_options_require_ocr_and_valid_ranges(ocr_tree, run_spdf, tmp_path):
         r = run_spdf(*base, "--ocr", *extra)
         assert r.code == 2 and "fora da faixa" in r.stderr, extra
     assert not run_dirs(tmp_path / "o")
+
+
+# -- moved from test_check_ocr.py (011) ---------------------------------------------------
+@needs_rapidocr
+def test_rapidocr_engine_finds_the_scanned_page(ocr_tree, run_spdf, tmp_path):
+    r = run_spdf("e", "-t", "maria jose", "-i", str(ocr_tree.root), "-o", str(tmp_path / "s"),
+                 "--include", "*ponto_marco*", "--ocr", "--ocr-engine", "rapidocr")
+    assert r.code == 0, r.stdout + r.stderr
+    assert "passaram pelo OCR (rapidocr)" in r.stdout
+    [run] = run_dirs(tmp_path / "s")
+    with open(run / "relatorio.csv", encoding="utf-8-sig", newline="") as fh:
+        rows = list(csv.DictReader(fh, delimiter=";"))
+    assert [(row["pagina"], row["via_ocr"]) for row in rows] == [("2", "rapidocr")]

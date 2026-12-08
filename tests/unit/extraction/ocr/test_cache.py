@@ -186,3 +186,26 @@ def test_queries_without_a_cache_file_create_nothing(tmp_path: Path):
     assert cache.text_bytes() == 0
     assert cache.count_since(0) == 0
     assert not (tmp_path / "c").exists()
+
+
+# -- 011 US2: usage per engine (data-model.md: CacheStats.engines, EngineUsage) -------------
+def test_stats_has_one_line_per_engine_in_name_order(tmp_path: Path):
+    cache = OcrCache(tmp_path / "c")
+    assert cache.stats().engines == ()
+    pdf = _pdf(tmp_path / "a.pdf")
+    cache.put(pdf, 1, "windows", 300, "a" * 300)
+    cache.put(pdf, 2, "windows", 300, "b" * 300)
+    cache.put(pdf, 1, "rapidocr", 300, "c" * 400)
+    cache.put(pdf, 1, "velho", 300, "d" * 200)       # an engine no longer installed
+    stats = cache.stats()
+    assert [(e.engine, e.pages, e.text_bytes) for e in stats.engines] == [
+        ("rapidocr", 1, 400), ("velho", 1, 200), ("windows", 2, 600)]
+    factor = stats.size_bytes / 1200
+    assert [e.approx_bytes for e in stats.engines] == [round(n * factor) for n in (400, 200, 600)]
+    assert stats.pages == 4
+
+
+def test_stats_without_a_cache_file_has_no_engines(tmp_path: Path):
+    stats = OcrCache(tmp_path / "nada").stats()
+    assert stats.engines == () and stats.pages == 0
+    assert not (tmp_path / "nada").exists()

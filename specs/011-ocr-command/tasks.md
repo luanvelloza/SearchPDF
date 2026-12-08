@@ -99,14 +99,14 @@ description: "Task list for feature 011 — spdf ocr (status, clear, fill)"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T019 [P] [US2] Testes em `tests/unit/extraction/ocr/test_cache.py`: `stats()` com `CacheStats.engines` (um por motor, em ordem de nome, com páginas, soma dos textos e espaço aproximado; `data-model.md: EngineUsage.approx_bytes`); cache vazio ou inexistente → sem motores ([R9](research.md#r9-spdf-ocr-uso-por-motor)).
-- [ ] T020 [P] [US2] Testes em `tests/unit/search/test_ocr_admin.py`: `ocr_status` traz os motores do cache, inclusive um que não está instalado (FR-004).
-- [ ] T021 [P] [US2] Testes de integração em `tests/integration/test_ocr_command.py` (cache preparado com `OcrCache.put` no `SPDF_CACHE_DIR` do teste): `spdf ocr` com a saída do [contrato](contracts/cli-ocr.md#spdf-ocr) (motores, total, linhas por motor, caminho, aviso citando `spdf ocr clear`); motor em vigor pronto → 0, não pronto → 1; `spdf check-ocr` → comando desconhecido (código 2). Mover para cá os testes de situação de `tests/integration/test_check_ocr.py`, os do `clear-cache` sem mudança (a T026 os troca pelo `ocr clear`) e o teste de extração com o RapidOCR para `tests/integration/test_extract_ocr.py`; apagar `tests/integration/test_check_ocr.py`.
+- [X] T019 [P] [US2] Testes em `tests/unit/extraction/ocr/test_cache.py`: `stats()` com `CacheStats.engines` (um por motor, em ordem de nome, com páginas, soma dos textos e espaço aproximado; `data-model.md: EngineUsage.approx_bytes`); cache vazio ou inexistente → sem motores ([R9](research.md#r9-spdf-ocr-uso-por-motor)).
+- [X] T020 [P] [US2] Testes em `tests/unit/search/test_ocr_admin.py`: `ocr_status` traz os motores do cache, inclusive um que não está instalado (FR-004).
+- [X] T021 [P] [US2] Testes de integração em `tests/integration/test_ocr_command.py` (cache preparado com `OcrCache.put` no `SPDF_CACHE_DIR` do teste): `spdf ocr` com a saída do [contrato](contracts/cli-ocr.md#spdf-ocr) (motores, total, linhas por motor, caminho, aviso citando `spdf ocr clear`); motor em vigor pronto → 0, não pronto → 1; `spdf check-ocr` → comando desconhecido (código 2). Mover para cá os testes de situação de `tests/integration/test_check_ocr.py`, os do `clear-cache` sem mudança (a T026 os troca pelo `ocr clear`) e o teste de extração com o RapidOCR para `tests/integration/test_extract_ocr.py`; apagar `tests/integration/test_check_ocr.py`.
 
 ### Implementation for User Story 2
 
-- [ ] T022 [US2] Em `src/spdf/extraction/ocr/cache.py`, `stats()` com os motores (`GROUP BY engine`, espaço proporcional; `data-model.md: CacheStats.engines`); em `src/spdf/search/ocr_admin.py`, `ocr_status` repassa. Faz passar T019 e T020.
-- [ ] T023 [US2] Em `src/spdf/cli/ocr_cmd.py`, o callback do `ocr_app` mostra a situação quando não há subcomando (o código do `check_ocr` de hoje, com as linhas por motor) e sai com 0/1; em `src/spdf/cli/app.py`, remover o comando `check-ocr` (sem apelido); ajuda do `--ocr-engine` em `src/spdf/cli/options.py` cita `spdf ocr`; docstrings em `src/spdf/extraction/ocr/registry.py` e `src/spdf/shared/ocr.py`. Faz passar T021.
+- [X] T022 [US2] Em `src/spdf/extraction/ocr/cache.py`, `stats()` com os motores (`GROUP BY engine`, espaço proporcional; `data-model.md: CacheStats.engines`); em `src/spdf/search/ocr_admin.py`, `ocr_status` repassa. Faz passar T019 e T020.
+- [X] T023 [US2] Em `src/spdf/cli/ocr_cmd.py`, o callback do `ocr_app` mostra a situação quando não há subcomando (o código do `check_ocr` de hoje, com as linhas por motor) e sai com 0/1; em `src/spdf/cli/app.py`, remover o comando `check-ocr` (sem apelido); ajuda do `--ocr-engine` em `src/spdf/cli/options.py` cita `spdf ocr`; docstrings em `src/spdf/extraction/ocr/registry.py` e `src/spdf/shared/ocr.py`. Faz passar T021.
 
 **Checkpoint**: `spdf ocr` substitui o `check-ocr` (quickstart Q1 a Q3, Q11).
 

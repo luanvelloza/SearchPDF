@@ -13,7 +13,7 @@ import sqlite3
 import time
 from pathlib import Path
 
-from spdf.shared import CACHE_LIMIT_BYTES, CacheStats, PdfFile, to_extended
+from spdf.shared import CACHE_LIMIT_BYTES, CacheStats, EngineUsage, PdfFile, to_extended
 
 DB_NAME = "ocr-cache.sqlite3"
 LIMIT_BYTES = CACHE_LIMIT_BYTES  # moved to spdf.shared (009); name kept
@@ -213,15 +213,24 @@ class OcrCache:
         return removed
 
     def stats(self, limit_bytes: int = LIMIT_BYTES) -> CacheStats:
-        """Usage of the cache; limit_bytes is the cap in effect (ocr.cache_max, 009)."""
-        pages = 0
+        """Usage of the cache; limit_bytes is the cap in effect (ocr.cache_max, 009). One
+        EngineUsage per engine with text, by name; its space is its share of the text times
+        the file size (011 research R9)."""
+        rows: list[tuple[str, int, int]] = []
         if self._files():
             try:
-                pages = self._db().execute("SELECT COUNT(*) FROM ocr_text").fetchone()[0]
+                rows = self._db().execute(
+                    "SELECT engine, COUNT(*), COALESCE(SUM(bytes),0) FROM ocr_text "
+                    "GROUP BY engine ORDER BY engine").fetchall()
             except sqlite3.Error:
-                pages = 0
-        return CacheStats(path=self.path, size_bytes=self.file_size(), pages=pages,
-                          limit_bytes=limit_bytes)
+                rows = []
+        size = self.file_size()
+        total_text = sum(r[2] for r in rows)
+        factor = size / total_text if total_text else 0
+        engines = tuple(EngineUsage(engine, pages, text, round(text * factor))
+                        for engine, pages, text in rows)
+        return CacheStats(path=self.path, size_bytes=size, pages=sum(r[1] for r in rows),
+                          limit_bytes=limit_bytes, engines=engines)
 
     def clear(self) -> int:
         """Delete the cache files; return the space they occupied (as `check-ocr` reports it)."""

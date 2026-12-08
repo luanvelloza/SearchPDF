@@ -82,7 +82,7 @@ NoOcr = Annotated[
 ]
 OcrEngine = Annotated[
     str | None,
-    typer.Option("--ocr-engine", help="Motor de OCR (padrão: windows). Ver: spdf check-ocr."),
+    typer.Option("--ocr-engine", help="Motor de OCR (padrão: windows). Ver: spdf ocr."),
 ]
 OcrForce = Annotated[
     bool, typer.Option("--ocr-force", help="OCR também em páginas ≥ 80% imagem, mesmo com texto.")

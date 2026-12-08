@@ -4,8 +4,9 @@ from pathlib import Path
 import pytest
 
 from spdf.extraction.ocr import registry
+from spdf.extraction.ocr.cache import OcrCache
 from spdf.search.ocr_admin import ocr_status, validate_ocr
-from spdf.shared import ExtractOptions
+from spdf.shared import ExtractOptions, PdfFile
 from tests.fake_ocr import FakeEngine, FakeEntryPoint
 
 
@@ -55,3 +56,16 @@ def test_ocr_status(engines, isolated_ocr_cache):
     assert statuses[1].ready
     assert stats.pages == 0 and stats.limit_bytes == 1 << 30
     assert stats.path.parent == isolated_ocr_cache
+
+
+def test_ocr_status_has_the_engines_of_the_cache(engines, isolated_ocr_cache, tmp_path):
+    """FR-004: an engine with text kept appears even if it is not installed."""
+    path = tmp_path / "a.pdf"
+    path.write_bytes(b"%PDF-1.4")
+    pdf = PdfFile(path, Path("a.pdf"), path.stat().st_size)
+    cache = OcrCache(isolated_ocr_cache)
+    cache.put(pdf, 1, "windows", 300, "texto")
+    cache.put(pdf, 1, "antigo", 300, "texto")
+    cache.close()
+    _, stats = ocr_status()
+    assert [(e.engine, e.pages) for e in stats.engines] == [("antigo", 1), ("windows", 1)]

@@ -46,7 +46,7 @@ def load_engine(name: str) -> OcrEngine:
 
 
 def engine_statuses(default: str = DEFAULT_ENGINE) -> list[EngineStatus]:
-    """Status of every installed engine, the engine in effect first (`spdf check-ocr`)."""
+    """Status of every installed engine, the engine in effect first (`spdf ocr`)."""
     statuses: list[EngineStatus] = []
     for name in _ordered(discover_engines(), default):
         is_default = name == default

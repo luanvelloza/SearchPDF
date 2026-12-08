@@ -41,7 +41,6 @@ from spdf.search import (
     list_engines,
     list_file,
     list_guard,
-    ocr_status,
     read_list,
     run_extract,
     run_extract_list,
@@ -60,7 +59,6 @@ from spdf.shared import (
     Verbosity,
     clean_user_path,
     format_bytes,
-    format_int,
     resolve,
     same_path,
     typed_as_folder,
@@ -398,34 +396,6 @@ def find(
             usage_error("--csv e --log não podem ser o mesmo arquivo.")
     options = FindOptions(**prepared.fields, csv_path=csv_path, files_only=files_only)
     _run_checked(options, run_find)
-
-
-@app.command("check-ocr")
-def check_ocr() -> None:
-    """Mostra os motores de OCR instalados, se estão prontos e o uso do texto guardado."""
-    settings = effective_extract_settings(ExtractRequest())
-    warn(w.message for w in settings.warnings)
-    statuses, stats = ocr_status(settings.engine, settings.cache_limit)
-    from_config = settings.engine_source.value == "config"
-    default_label = "   (padrão, da configuração)" if from_config else "   (padrão)"
-    typer.echo("Motores de OCR:")
-    if not statuses:
-        typer.echo("  nenhum motor instalado. Instale com: pip install spdf[windows-ocr]")
-    if not any(s.is_default for s in statuses):  # engine from config.toml that is not installed
-        typer.echo(f"  ✖ {settings.engine:<10} não está instalado{default_label}")
-    for status in statuses:
-        mark = "✔" if status.ready else "✖"
-        state = "pronto" if status.ready else status.reason
-        default = default_label if status.is_default else ""
-        typer.echo(f"  {mark} {status.name:<10} {state}{default}")
-    typer.echo(
-        f"Texto guardado: {format_bytes(stats.size_bytes)} de {format_bytes(stats.limit_bytes)} · "
-        f"{format_int(stats.pages)} páginas"
-    )
-    typer.echo(f"  {stats.path}")
-    typer.echo("  Contém texto de documentos (dados pessoais). Apague com: spdf clear-cache")
-    default_ready = any(s.is_default and s.ready for s in statuses)
-    raise typer.Exit(code=0 if default_ready else 1)
 
 
 @app.command("clear-cache")

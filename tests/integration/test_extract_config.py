@@ -1,4 +1,4 @@
-"""extract and check-ocr with config.toml (specs/009-config contracts/cli-ocr-config.md)."""
+"""extract and spdf ocr with config.toml (specs/009-config contracts/cli-ocr-config.md)."""
 
 from tests.conftest import needs_rapidocr, needs_windows_ocr, run_dirs
 
@@ -40,9 +40,9 @@ def test_engine_from_config_not_installed_is_refused(ocr_tree, run_spdf, write_c
 
 
 @needs_rapidocr
-def test_check_ocr_marks_the_engine_from_config(run_spdf, write_config):
+def test_ocr_status_marks_the_engine_from_config(run_spdf, write_config):
     write_config('[ocr]\nengine = "rapidocr"\n')
-    r = run_spdf("check-ocr")
+    r = run_spdf("ocr")
     assert r.code == 0, r.stdout + r.stderr
     line = next(x for x in r.stdout.splitlines() if " rapidocr " in x)
     assert "(padrão, da configuração)" in line
@@ -50,9 +50,9 @@ def test_check_ocr_marks_the_engine_from_config(run_spdf, write_config):
     assert "padrão" not in windows
 
 
-def test_check_ocr_with_missing_engine_from_config(run_spdf, write_config):
+def test_ocr_status_with_missing_engine_from_config(run_spdf, write_config):
     write_config('[ocr]\nengine = "naoexiste"\n')
-    r = run_spdf("check-ocr")
+    r = run_spdf("ocr")
     assert r.code == 1
     line = next(x for x in r.stdout.splitlines() if " naoexiste " in x)
     assert "✖" in line and "(padrão, da configuração)" in line
@@ -70,7 +70,7 @@ def test_cache_limit_from_config_is_enforced(ocr_tree, run_spdf, write_config, i
     assert r.code == 0, r.stdout + r.stderr
     cache_files = [p for p in isolated_ocr_cache.iterdir() if p.name.startswith("ocr-cache")]
     assert sum(p.stat().st_size for p in cache_files if not p.name.endswith("-shm")) <= 100 * 1024 ** 2
-    r = run_spdf("check-ocr")
+    r = run_spdf("ocr")
     assert "de 100,0 MB" in r.stdout
 
 
@@ -129,11 +129,11 @@ def test_invalid_entries_warn_and_the_search_goes_on(ocr_tree, run_spdf, write_c
     assert log.read_text(encoding="utf-8").count("config-warning") == 2
 
 
-def test_unreadable_file_warns_in_extract_and_check_ocr(ocr_tree, run_spdf, write_config, tmp_path):
+def test_unreadable_file_warns_in_extract_and_ocr_status(ocr_tree, run_spdf, write_config, tmp_path):
     write_config("[ocr")
     r = run_spdf(*_base(ocr_tree, tmp_path / "o"))
     assert r.code == 0 and "⚠ Configuração ignorada:" in r.stderr
-    r = run_spdf("check-ocr")
+    r = run_spdf("ocr")
     assert "⚠ Configuração ignorada:" in r.stderr and "de 1,0 GB" in r.stdout
     r = run_spdf("clear-cache")
     assert r.code == 0 and "Configuração" not in r.stdout + r.stderr
