@@ -3,6 +3,8 @@
 - **Status:** Aceito
 - **Data:** 2026-12-01
 
+> **Atualização (0.8.0):** `check-ocr` e `clear-cache` viraram `spdf ocr` e `spdf ocr clear`, sem apelidos. Ver [ADR 0014](0014-comando-ocr.md).
+
 ## Contexto
 
 A etapa 009 permite guardar preferências que hoje precisam ser digitadas em toda busca: o motor de OCR, deixar o OCR sempre ligado, a orientação fixa e o teto do cache. Três fatos pesaram na decisão:

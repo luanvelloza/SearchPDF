@@ -106,10 +106,10 @@ python -m venv .venv
 ```powershell
 .venv\Scripts\python -m pip install -e ".[windows-ocr]"   # padrão, ~2 MB (usa o OCR do Windows)
 .venv\Scripts\python -m pip install -e ".[rapidocr]"      # alternativa, ~287 MB
-.venv\Scripts\spdf check-ocr                               # mostra se os motores estão prontos
+.venv\Scripts\spdf ocr                                     # mostra se os motores estão prontos
 ```
 
-O motor do Windows precisa do idioma Português instalado no Windows, o que é normal num Windows em português. O `check-ocr` diz o que falta.
+O motor do Windows precisa do idioma Português instalado no Windows, o que é normal num Windows em português. O `spdf ocr` diz o que falta.
 
 Para usar `spdf` de qualquer terminal, ative o ambiente (`.venv\Scripts\Activate.ps1`) ou adicione `.venv\Scripts` ao PATH. Uma forma de instalação mais simples está no [roadmap](docs/ROADMAP.md).
 
@@ -163,7 +163,7 @@ spdf extract --from-csv C:\Processos\lista.csv -o C:\Processos\Caso123
 
 O termo, os PDFs e o modo da busca vêm da lista. Cada página é reconferida antes de extrair; as que não conferem mais (PDF alterado depois do `find`) e as linhas inválidas são puladas e aparecem no resumo, com o número da linha.
 
-Utilitários: `spdf check-ocr` (motores e uso do texto guardado) e `spdf clear-cache` (apaga o texto guardado, que contém dados pessoais).
+Utilitários do OCR: `spdf ocr` (motores e uso do texto guardado, por motor), `spdf ocr clear` (apaga o texto guardado, que contém dados pessoais; com `--ocr-engine`, só o de um motor) e `spdf ocr fill -i PASTA` (passa o OCR antes, com estimativa de volume e de tempo, para as buscas com `--ocr` ficarem rápidas).
 
 **Preferências guardadas.** Para não repetir as mesmas opções em toda busca, grave-as uma vez:
 
@@ -202,7 +202,7 @@ Isso dá **cerca de 3 minutos para 1 milhão de páginas** em disco local. Na pr
 ## Limitações atuais
 
 - **OCR depende da qualidade do escaneamento.** Erros de leitura (como `Luis` em vez de `Luiz`) só são encontrados com `--fuzzy`, e vão para `aproximados\` para revisão. Nomes parecidos de pessoas diferentes (`Mario` / `Maria`) também podem aparecer lá.
-- **Texto guardado pelo OCR** fica sem cifragem no perfil local do usuário. Apague com `spdf clear-cache` quando quiser.
+- **Texto guardado pelo OCR** fica sem cifragem no perfil local do usuário. Apague com `spdf ocr clear` quando quiser.
 - **Um termo por execução.**
 - **Feito e testado para Windows.**
 

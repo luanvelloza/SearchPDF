@@ -16,15 +16,15 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ Implementada (v0.7.0) | [specs/010-extract-from-csv](../specs/010-extract-from-csv/spec.md) |
-| 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ⏳ Planejada (**próxima**) | — |
+| 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ✅ Implementada (v0.8.0) | [specs/011-ocr-command](../specs/011-ocr-command/spec.md) |
 
-**Próxima:** 011 (`spdf ocr`). A 005 (instalação) fica para depois.
+**Próxima:** a definir. A 005 (instalação) é a candidata.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
 - incluir a página seguinte quando um funcionário ocupa duas páginas;
 - `--merge`: um único PDF com todas as páginas encontradas e marcadores indicando a origem de cada uma;
-- guia de exemplos (`docs/EXEMPLOS.md`): comandos básicos do dia a dia num só lugar (`extract`, `config`, `check-ocr`, `clear-cache`), organizados por situação ("deixar o OCR sempre ligado", "fixar a orientação", "trocar o motor"...). O `--help` lista os comandos, mas não mostra as chaves do `spdf config` nem os valores aceitos.
+- guia de exemplos (`docs/EXEMPLOS.md`): comandos básicos do dia a dia num só lugar (`extract`, `config`, `spdf ocr`, `spdf ocr clear`, `spdf ocr fill`), organizados por situação ("deixar o OCR sempre ligado", "fixar a orientação", "trocar o motor"...). O `--help` lista os comandos, mas não mostra as chaves do `spdf config` nem os valores aceitos.
 
 ---
 
@@ -43,7 +43,7 @@ Melhorias sem número ainda:
 **Entregue na 0.3.0** ([spec](../specs/002-ocr-cache/spec.md), [ADR 0011](adr/0011-ocr-plugins-windows-padrao.md)):
 - `--ocr` lê páginas sem texto ou com menos de 50 caracteres; `--ocr-force` inclui as que são ≥ 80% imagem.
 - Motores como plugins: `windows` (padrão, ~2 MB) e `rapidocr` (alternativa, ~287 MB). Tesseract descartado.
-- Cache SQLite no perfil, por motor, com teto de 1 GB; `--no-cache`, `spdf check-ocr` e `spdf clear-cache`.
+- Cache SQLite no perfil, por motor, com teto de 1 GB; `--no-cache`, `spdf check-ocr` e `spdf clear-cache` (desde 0.8.0: `spdf ocr` e `spdf ocr clear`).
 - Coluna `via_ocr` no relatório.
 
 - Orientação automática do conteúdo (`--ocr-rotate`), acrescentada após a 1ª rodada do teste de aprovação.
@@ -151,6 +151,12 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 ---
 
 ## 011 — Comando `spdf ocr` (motores, cache e preenchimento do cache)
+
+**Entregue na 0.8.0** ([spec](../specs/011-ocr-command/spec.md), [ADR 0014](adr/0014-comando-ocr.md)):
+- `spdf ocr` (era `check-ocr`): motores, padrão e uso do texto guardado, agora também por motor (inclusive motores desinstalados).
+- `spdf ocr clear` (era `clear-cache`): apaga tudo; com `--ocr-engine`, só o texto de um motor, compactando o arquivo. Funciona com o cache aberto por outra execução.
+- `spdf ocr fill`: levantamento sem OCR, estimativa de volume (recusa acima de 90% do teto), amostra de tempo (o texto dela fica guardado), barra por página com o tempo restante e `--dry-run`. Ctrl+C mantém o que foi lido. Um segundo `fill` só faz o levantamento.
+- Os nomes antigos saíram sem apelidos.
 
 **Origem:** decidida em 2026-12-05, depois dos testes locais da 003 e da 007; ampliada em 2026-12-07, depois dos testes da 010 com dois motores. Três ideias numa etapa só:
 - **Preencher o cache com antecedência:** passar o OCR nas páginas escaneadas quando houver tempo, para que as buscas seguintes só usem o texto guardado (o OCR é a parte demorada).

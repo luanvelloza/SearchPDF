@@ -49,11 +49,11 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 | Módulo | Papel no pipeline | Responsabilidade | Entrada → Saída |
 |---|---|---|---|
 | `discovery` | Produtor | Varre pastas: recursão, include/exclude, links, arquivos só na nuvem. No `extract --from-csv` (010), lê a lista do `find` (`listing.py`: codificação, separador e colunas tolerantes) | opções de origem (`ExtractOptions`) → `PdfFile`s; lista → `ListTable` |
-| `extraction` | Transformador | Texto de cada página; com OCR, o microkernel `extraction/ocr` (registro de motores, renderização, `OcrContext`, cache SQLite) | `PdfFile` → `PageText`s (camada e, quando preciso, OCR) |
+| `extraction` | Transformador | Texto de cada página; com OCR, o microkernel `extraction/ocr` (registro de motores, renderização, `OcrContext` e a regra `needs_ocr`, cache SQLite). Desde a 011, o `OcrCache` também responde às consultas do `spdf ocr`: páginas guardadas de um PDF (sem tocar o uso), uso por motor, média por página, apagar um motor e compactar | `PdfFile` → `PageText`s (camada e, quando preciso, OCR) |
 | `matching` | Testador | Normalização (uma vez por página, `NormalizedText`), exato, regex e busca aproximada (`matching/fuzzy.py`, 003, [ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md)). O worker roda exato antes de aproximado | `PageText` + modo e termo → `Match`es |
 | `export` | Consumidor | Monta os PDFs novos, nomes, nunca sobrescreve | `Match`es → `ExportResult`s |
-| `report` | Consumidor | Resumo no console, `relatorio.csv` (extract), tabela e lista CSV (find). Os dois CSVs compartilham só o dialeto e a regra dos não verificados (`csv_common.py`) | resultados → `RunReport` |
-| `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza. Contém também as **regras de configuração** (`search/config_admin.py`): prioridade, OCR ligado ou não, validações do `spdf config`; e as **regras da lista** do `extract --from-csv` (`search/list_plan.py`): linhas válidas, termo e modo únicos, repetidas | — |
+| `report` | Consumidor | Resumo no console, `relatorio.csv` (extract), tabela e lista CSV (find), estimativa e resumo do `spdf ocr fill` (`fill_console.py`). Os dois CSVs compartilham só o dialeto e a regra dos não verificados (`csv_common.py`) | resultados → `RunReport` |
+| `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza. Contém também as **regras de configuração** (`search/config_admin.py`): prioridade, OCR ligado ou não, validações do `spdf config`; e as **regras da lista** do `extract --from-csv` (`search/list_plan.py`): linhas válidas, termo e modo únicos, repetidas; e as do OCR (`search/ocr_admin.py`, `search/fill_pipeline.py`): motores aceitos no `ocr clear`, teto e amostra do `ocr fill` | — |
 | `config` | Serviço (fora do pipeline) | Chaves declaradas, conversão e validação de valores, leitura tolerante e gravação atômica do `config.toml` (009, [ADR 0012](adr/0012-configuracao-permanente.md)) | `config.toml` → valores e avisos |
 | `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída. Só apresentação: as regras ficam no `search`, para que outra interface (ex.: uma futura janela) use as mesmas funções | — |
 | `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), formatação e a trava da entrada (`InputGuard`) | — |
@@ -131,6 +131,7 @@ Os mesmos filtros, compostos de formas diferentes:
 | `extract` | discovery → extraction → matching → **export + report** | 001 |
 | `find` | discovery → extraction → matching → **report** | 007 |
 | `extract --from-csv` | **lista** (discovery) → extraction **das páginas listadas** → matching → **export + report** | 010 |
+| `ocr fill` | discovery → **levantamento** (extraction sem OCR) → teto → **amostra** → extraction **com OCR nas páginas que precisam** → *(texto guardado no cache)* → report | 011 |
 | `index` | discovery → extraction → *(gravação no índice)* | 006 |
 
 No `find --files-only`, a leitura de cada PDF **para na primeira página encontrada**. Quem decide parar é o "cano" entre a extração e a comparação (o worker), não o `matching`: o comparador só responde "esta página tem o termo?". Para isso, a extração entrega **uma página por vez** (`iter_page_groups`), e o worker fecha o leitor logo depois dela, sem ler nem passar pelo OCR a página seguinte.
@@ -138,6 +139,8 @@ No `find --files-only`, a leitura de cada PDF **para na primeira página encontr
 O encanamento comum aos pipelines (log, descoberta, preparo do OCR, processamento paralelo, teto do cache, regras do fuzzy) fica em `search/pipeline_common.py`. Assim o `extract` e o `find` encontram exatamente as mesmas páginas.
 
 No `extract --from-csv`, só o produtor e a tarefa do worker mudam: no lugar da varredura, a lista do `find` (`search/list_plan.py` agrupa as linhas por PDF); no worker, `process_listed` lê **só as páginas listadas** (`iter_listed_pages`) e reconfere o termo em cada uma, com o OCR forçado nas lidas por OCR na lista, **pelo mesmo motor** (`via_ocr` traz o nome do motor), e a busca aproximada nas `aproximado`. O exportador, o relatório e o resumo são os do `extract`. Como não há pasta de entrada, a trava (`InputGuard`) protege **a pasta de cada PDF listado**, da validação da CLI à última gravação.
+
+No `spdf ocr fill`, não há `matching` nem `export`: o produto é o próprio cache do OCR. O levantamento usa a função `needs_ocr`, a mesma regra do `OcrContext`, sem carregar o motor; o preenchimento usa o leitor de páginas pedidas (`iter_listed_pages`) com um `OcrContext` forçado nessas páginas. Assim o texto guardado é exatamente o que o `extract --ocr` guardaria. A amostra de tempo é a primeira leva das mesmas tarefas ([ADR 0014](adr/0014-comando-ocr.md)).
 
 Esta tabela é a demonstração concreta da escolha do estilo: **um modo novo não altera nenhum filtro existente**, só monta uma composição nova no `search`.
 
@@ -190,15 +193,15 @@ searchPdf/
 ├── src/
 │   └── spdf/
 │       ├── __main__.py
-│       ├── cli/             (options.py: opções comuns a extract e find; config_cmd.py: subcomando config)
-│       ├── search/          (extract_pipeline, find_pipeline, list_pipeline, pipeline_common; config_admin.py: regras de configuração; list_plan.py: regras da lista)
+│       ├── cli/             (options.py: opções comuns; common.py: validações comuns; config_cmd.py: subcomando config; ocr_cmd.py: subcomando ocr)
+│       ├── search/          (extract_pipeline, find_pipeline, list_pipeline, fill_pipeline, pipeline_common; config_admin.py: regras de configuração; list_plan.py: regras da lista; ocr_admin.py: situação e limpeza do OCR)
 │       ├── config/          (keys, values, store, resolve, toml_writer)
 │       ├── discovery/       (scanner; listing.py: leitura da lista do find)
 │       ├── extraction/
 │       │   └── ocr/         (microkernel: registry, render, context, cache; engines/windows, engines/rapidocr)
 │       ├── matching/
 │       ├── export/
-│       ├── report/
+│       ├── report/          (console, fill_console, csv_report, find_csv)
 │       └── shared/
 ├── tests/
 │   ├── unit/                (um diretório por módulo)

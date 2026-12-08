@@ -4,6 +4,8 @@
 - **Data:** 2026-11-25
 - **Substitui parcialmente:** [ADR 0003](0003-ocr-opcional-por-pagina.md), na parte da escolha do motor
 
+> **Atualização (0.8.0):** `check-ocr` e `clear-cache` viraram `spdf ocr` e `spdf ocr clear`, sem apelidos. Ver [ADR 0014](0014-comando-ocr.md).
+
 ## Contexto
 
 A etapa 002 traz OCR para páginas escaneadas. O ADR 0003 previa três motores candidatos e a escolha do padrão por teste. O usuário pediu motores **instaláveis à parte**, como plugins, e o núcleo não deveria carregar centenas de MB para quem não usa OCR. A pesquisa (`specs/002-ocr-cache/research.md`) mediu em páginas sintéticas:

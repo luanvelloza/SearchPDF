@@ -220,3 +220,44 @@ def test_from_csv_list_of_1000_pages(tmp_path: Path):
     assert report.pages_verified == 1000 and len(report.matches) == 1000
     assert report.exit_code() == 0
     assert elapsed <= 60
+
+
+@pytest.mark.benchmark
+def test_fill_with_nothing_to_read_vs_find(tmp_path: Path, monkeypatch):
+    """011 SC-002: a second `spdf ocr fill` (only the survey) takes at most twice a `find`
+    without OCR on the same tree."""
+    import spdf.search.pipeline_common as common
+    import spdf.search.worker as worker
+    from spdf.search import run_find, run_fill
+    from spdf.shared import FillOptions, FindOptions
+    from tests.fake_ocr import FakeEngine
+    from tests.pdf_factory import make_scanned_pdf, scanned_receipt
+
+    base = make_text_pdf(tmp_path / "RH" / "folha_000.pdf",
+                         [filler(i) + ["linha extra de conteúdo " * 4] * 25
+                          for i in range(1, PAGES + 1)])
+    workers = os.cpu_count() or 1
+    for i in range(1, workers):
+        shutil.copy(base, base.with_name(f"folha_{i:03d}.pdf"))
+    make_scanned_pdf(tmp_path / "RH" / "escaneado.pdf", [scanned_receipt()] * 10)
+    fake = FakeEngine()
+    monkeypatch.setattr(worker, "_engine", lambda name: fake)
+    monkeypatch.setattr(common, "validate_ocr", lambda options: options.workers)
+    fill = FillOptions(input_dir=tmp_path / "RH", workers=1, ocr_engine="fake",
+                       verbosity=Verbosity.QUIET)
+    assert run_fill(fill).pages_done == 10                     # first fill: one process
+    fill = FillOptions(input_dir=tmp_path / "RH", workers=workers, ocr_engine="fake",
+                       verbosity=Verbosity.QUIET)
+    find = FindOptions(target="zzqqxx", input_dir=tmp_path / "RH", workers=workers,
+                       verbosity=Verbosity.QUIET)
+    t0 = time.perf_counter()
+    report = run_fill(fill)
+    fill_seconds = time.perf_counter() - t0
+    assert report.pages_done == 0 and report.estimate.pages_stored == 10
+    t0 = time.perf_counter()
+    run_find(find)
+    find_seconds = time.perf_counter() - t0
+    ratio = fill_seconds / find_seconds
+    print(f"\nfill sem nada a ler: {fill_seconds:.2f} s · find sem OCR: {find_seconds:.2f} s · "
+          f"{ratio:.2f}x ({workers * PAGES + 10:,} páginas)")
+    assert ratio <= 2, "SC-002: o fill sem nada a ler passou do dobro do find"

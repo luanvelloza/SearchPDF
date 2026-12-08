@@ -4,6 +4,8 @@
 - **Data:** 2026-11-25
 - **Complementa:** [ADR 0006](0006-cli-subcomandos-em-ingles.md)
 
+> **Atualização (0.8.0):** `check-ocr` e `clear-cache` viraram `spdf ocr` e `spdf ocr clear`, sem apelidos. Ver [ADR 0014](0014-comando-ocr.md).
+
 ## Contexto
 
 O `spdf extract` é usado várias vezes por semana, e o usuário pediu um atalho (`spdf e`). O Typer não tem apelidos nativos. Há dois modelos comuns: apelidos fixos (como os do `git`) e correspondência por prefixo (qualquer começo único do nome).

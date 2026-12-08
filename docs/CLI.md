@@ -23,9 +23,8 @@ spdf <subcomando> [opções]
 | Subcomando | Atalho | O que faz | Etapa |
 |---|---|---|---|
 | `extract` | `e` | Procura o termo e gera PDFs só com as páginas encontradas | 001 (atalho desde 0.2.0) |
-| `check-ocr` | — | Lista os motores de OCR, se estão prontos e o uso do texto guardado | 002 (0.3.0) |
-| `clear-cache` | — | Apaga o texto guardado pelo OCR | 002 (0.3.0) |
 | `config` | — | Mostra e altera as preferências guardadas (motor de OCR, OCR sempre ligado...) | 009 (0.4.0) |
+| `ocr` | — | Motores de OCR e texto guardado: situação (`spdf ocr`), limpeza (`spdf ocr clear`) e preenchimento antecipado (`spdf ocr fill`) | 011 (0.8.0; antes `check-ocr` e `clear-cache`, desde 0.3.0) |
 | `index` | `i` *(reservado)* | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
 | `find` | `f` | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 (0.6.0) |
 
@@ -140,7 +139,7 @@ pip install spdf[rapidocr]      # alternativa para escaneados difíceis, ~287 MB
 |---|---|---|
 | `--ocr` | **desligado** | Lê também as páginas escaneadas: OCR **só nas páginas que precisam** (critério abaixo) |
 | `--no-ocr` | desligado | Desliga o OCR nesta busca, mesmo com `ocr.enabled` na configuração (desde 0.4.0). Não pode ser usado com `--ocr` |
-| `--ocr-engine NOME` | `windows` | Motor de OCR: `windows` ou `rapidocr` (ou um de terceiros). Ver `spdf check-ocr` |
+| `--ocr-engine NOME` | `windows` | Motor de OCR: `windows` ou `rapidocr` (ou um de terceiros). Ver `spdf ocr` |
 | `--ocr-force` | desligado | OCR também em páginas que são ≥ 80% imagem, mesmo com texto (texto ruim do scanner) |
 | `--ocr-min-chars N` | `50` | Abaixo desse número de caracteres, a página passa pelo OCR |
 | `--ocr-dpi N` | `300` | Resolução usada no OCR (72 a 600) |
@@ -166,7 +165,8 @@ A página entra se o termo estiver no texto original **ou** no do OCR. Quando el
 - **O que é:** o texto lido pelo OCR, guardado em `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`, no perfil local, fora da entrada e não sincronizado.
 - **Reaproveitamento:** a segunda busca não refaz o OCR. Um PDF alterado tem o OCR refeito, e o texto novo substitui o antigo.
 - **Teto:** 1 GB, com descarte automático do que foi usado há mais tempo. Pode ser mudado com `spdf config set ocr.cache_max 500MB` (de 100 MB a 100 GB).
-- ⚠️ **Contém texto de documentos (dados pessoais) e não é cifrado.** Veja o uso com `spdf check-ocr` e apague com `spdf clear-cache`.
+- ⚠️ **Contém texto de documentos (dados pessoais) e não é cifrado.** Veja o uso (no total e por motor) com `spdf ocr` e apague com `spdf ocr clear` (tudo ou só um motor).
+- **Preencher antes:** `spdf ocr fill -i PASTA` passa o OCR de uma vez e só guarda o texto, para as buscas com `--ocr` ficarem rápidas depois. Ver [`spdf ocr fill`](#spdf-ocr-fill-preencher-o-cache-antes-desde-080).
 
 Sem `--ocr`, o resumo informa quantas páginas não tinham texto e sugere `--ocr`.
 
@@ -455,26 +455,101 @@ A linha de comando sempre vence a configuração. Voltar ao padrão: spdf config
 - **Prioridade:** opção digitada → `config.toml` → padrão do programa. As chaves gravadas não ligam o OCR sozinhas (exceto `ocr.enabled`) e nunca dão erro numa busca sem OCR.
 - **Local:** `%APPDATA%\spdf\config.toml`. Só preferências, sem dados pessoais, termos ou caminhos. O texto do OCR continua em `%LOCALAPPDATA%`.
 - **Editar à mão:** é permitido. Comentários escritos à mão se perdem no próximo `set` ou `reset`, porque o `spdf` reescreve o arquivo inteiro.
-- **Arquivo com problema nunca trava a busca:** arquivo ilegível, chave desconhecida ou valor inválido geram um aviso `⚠ Configuração...` no `extract`, no `check-ocr` e no `config`, também com `-q` e no `--log`, e o programa usa os padrões. Um motor gravado que não está instalado recusa a busca com OCR e explica como mudar.
+- **Arquivo com problema nunca trava a busca:** arquivo ilegível, chave desconhecida ou valor inválido geram um aviso `⚠ Configuração...` no `extract`, no `spdf ocr` e no `config`, também com `-q` e no `--log`, e o programa usa os padrões. Um motor gravado que não está instalado recusa a busca com OCR e explica como mudar.
 - **Arquivo ilegível:** o `set` e o `reset <chave>` recusam (código 1) para não perder o que você escreveu. O `reset --all` guarda o arquivo como `config.toml.bak` (ou `.2.bak`...), e o `reset --all` seguinte apaga as cópias.
 - **Códigos de saída:** `0` ok; `1` arquivo ilegível ou falha ao gravar; `2` chave desconhecida, valor inválido ou argumentos errados.
 - **Sem atalho de uma letra.**
 
-## `spdf check-ocr` e `spdf clear-cache` (desde 0.3.0)
+## `spdf ocr` (desde 0.8.0)
+
+Agrupa os utilitários do OCR, no padrão do `spdf config`. Substitui `spdf check-ocr` e `spdf clear-cache` (0.3.0 a 0.7.0), que saíram sem apelidos. Sem atalho de uma letra. Ver [ADR 0014](adr/0014-comando-ocr.md).
 
 ```
-PS> spdf check-ocr
+spdf ocr                                  # motores e uso do texto guardado
+spdf ocr clear [--ocr-engine MOTOR]       # apaga o texto guardado, todo ou de um motor
+spdf ocr fill [-i PASTA] [OPÇÕES]         # passa o OCR antes e só guarda o texto
+```
+
+### `spdf ocr`: situação
+
+```
+PS> spdf ocr
 Motores de OCR:
   ✔ windows    pronto   (padrão)
-  ✖ rapidocr   não está instalado. Instale com: pip install spdf[rapidocr]
+  ✔ rapidocr   pronto
 Texto guardado: 48,2 MB de 1,0 GB · 24.310 páginas
+  windows    20.100 páginas  ≈ 39,6 MB
+  rapidocr    4.210 páginas  ≈ 8,6 MB
   C:\Users\<você>\AppData\Local\spdf\ocr-cache.sqlite3
-  Contém texto de documentos (dados pessoais). Apague com: spdf clear-cache
-
-PS> spdf clear-cache
-✔ Texto guardado apagado: 48,2 MB liberados.
+  Contém texto de documentos (dados pessoais). Apague com: spdf ocr clear
 ```
 
-- `check-ocr` sai com código `0` se o motor padrão estiver pronto, e `1` caso contrário.
-- Desde 0.4.0, o "padrão" é o motor em vigor: com `ocr.engine` gravado, ele aparece como `(padrão, da configuração)`. O teto mostrado é o de `ocr.cache_max`.
-- Nenhum dos dois tem atalho de uma letra.
+- O "padrão" é o motor em vigor: com `ocr.engine` gravado, ele aparece como `(padrão, da configuração)`. O teto mostrado é o de `ocr.cache_max`.
+- Uma linha por motor com texto guardado, em ordem de nome, inclusive motores que não estão mais instalados. O espaço de cada motor é aproximado (`≈`): a parte dele no texto guardado aplicada ao tamanho do arquivo.
+- **Código de saída:** `0` se o motor em vigor estiver pronto; `1` caso contrário.
+
+### `spdf ocr clear`: apagar o texto guardado
+
+```
+PS> spdf ocr clear
+✔ Texto guardado apagado: 48,2 MB liberados.
+
+PS> spdf ocr clear --ocr-engine rapidocr
+✔ Texto do motor rapidocr apagado: 4.210 páginas, 8,1 MB liberados.
+  O texto dos outros motores continua guardado.
+```
+
+- Sem opção, apaga tudo (o certo para privacidade). Com `--ocr-engine`, só o texto daquele motor, e o arquivo é compactado.
+- O motor não precisa estar instalado nem pronto. São aceitos os motores instalados e os que têm texto guardado; outro nome é recusado com a lista (código `2`).
+- Útil depois de atualizar um motor: o texto guardado continua valendo enquanto o arquivo, o motor, o DPI e a orientação não mudarem; a versão do motor não conta.
+- **Cache em uso por outra execução do `spdf`:** o Windows não apaga um arquivo aberto. O texto é apagado por dentro do arquivo; se o arquivo não puder ser compactado em 30 s, o comando avisa que as páginas saíram, mas o espaço só volta ao rodar de novo depois (código `1`).
+- **Códigos de saída:** `0` apagado ou nada para apagar; `1` não compactado (em uso) ou erro ao apagar; `2` motor desconhecido.
+
+### `spdf ocr fill`: preencher o cache antes (desde 0.8.0)
+
+Passa o OCR nas páginas que o `extract --ocr` e o `find --ocr` leriam e só guarda o texto. Não procura termos e não gera arquivos. Depois, as buscas com `--ocr` e o mesmo motor reaproveitam tudo.
+
+```
+PS> spdf ocr fill -i D:\RH
+ℹ 4.210 páginas para o OCR (windows) em 312 PDFs · 18.950 já guardadas · 41.300 com texto
+ℹ Volume estimado: cerca de 9,4 MB · cabe no teto (1,0 GB)
+ℹ Tempo estimado: cerca de 3 h 10 min (amostra de 16 páginas: 2,7 s por página)
+
+✔ 4.210 páginas passaram pelo OCR (windows) e foram guardadas
+  18.950 já estavam guardadas · 41.300 não precisavam de OCR
+  1.204 PDFs verificados em 3:02:11
+Texto guardado: 57,6 MB de 1,0 GB
+ℹ O texto guardado vale enquanto o arquivo (caminho, tamanho e data), o motor, o DPI e a
+  orientação não mudarem. Para refazer depois de atualizar um motor:
+  spdf ocr clear --ocr-engine windows
+```
+
+**Como funciona:**
+1. **Levantamento** (barra "Verificando PDFs"): lê a camada de texto de cada PDF, sem OCR, e separa as páginas que precisam de OCR (a mesma regra do `extract --ocr`) das que já estão guardadas.
+2. **Estimativa:** páginas a ler, volume estimado e teto. Se o texto novo não couber em **90% do teto**, recusa antes de qualquer OCR (código `2`) e sugere o teto: o cache se mantém em até 90% do teto depois do descarte. Se couber no teto mas não no espaço livre, avisa quanto texto antigo (o usado há mais tempo) vai sair, e segue.
+3. **Amostra de tempo:** passa o OCR em até 16 páginas (2 por processo), espalhadas por PDFs diferentes, e mostra o tempo estimado ("cerca de 25 min"). O texto da amostra fica guardado e conta como feito.
+4. **Preenchimento:** barra por página, com o tempo restante. O texto de cada página é guardado na hora: Ctrl+C mantém o que já foi lido, e rodar de novo continua de onde parou.
+
+**Opções:**
+
+| Opção | Observação |
+|---|---|
+| `-i, --input`, `-n, --no-recursive`, `--include`, `--exclude`, `--skip-cloud` | Origem, como no `extract` |
+| `--ocr-engine`, `--ocr-force`, `--ocr-min-chars`, `--ocr-dpi`, `--ocr-rotate`, `--no-cache` | Como no `extract`, sem precisar de `--ocr` (o OCR é sempre ligado). Um motor por execução. Com `--no-cache`, as páginas guardadas são lidas de novo e substituídas |
+| `-w`, `-q`, `-v`, `--log` | Execução, como no `extract`; `--log` fora da pasta de entrada |
+| `--dry-run` | Só o levantamento, a estimativa e a amostra (o texto da amostra fica guardado); não passa o OCR no resto |
+
+A configuração (`ocr.engine`, `ocr.dpi`, `ocr.rotate`, `ocr.min_chars`, `ocr.cache_max`) vale como no `extract`; a opção digitada vence. `ocr.enabled` não importa.
+
+**Opções recusadas (código `2`):** as de termo, busca e saída (`-t`, `-o`, `--fuzzy`, `--no-fuzzy`, `--fuzzy-threshold`, `--exact`, `--regex`, `--per-page`, `--no-report`, `--csv`, `--files-only`, `--from-csv`, `--no-ocr`) explicam que o `fill` não procura termos nem gera arquivos. `--ocr` explica que o OCR já é sempre ligado.
+
+**Nada em silêncio:** PDFs que não puderam ser verificados e páginas que falharam no OCR aparecem no resumo (as que falharam não são guardadas e são tentadas de novo na próxima vez). Se o descarte do fim tirar páginas deste preenchimento (a estimativa ficou abaixo do real), o resumo avisa.
+
+**Códigos de saída:**
+
+| Código | Quando |
+|---|---|
+| `0` | Todos os PDFs verificados, sem falha de OCR (inclusive sem nenhuma página para ler) |
+| `1` | Nenhum PDF encontrado |
+| `2` | Erro de uso: opção recusada, pasta inexistente, motor não pronto, cache inacessível, volume acima de 90% do teto |
+| `3` | Algum PDF não verificado, alguma página falhou no OCR ou a execução foi interrompida |

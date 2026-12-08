@@ -3,6 +3,8 @@
 - **Status:** Aceito
 - **Data:** 2026-11-24
 
+> **Atualização (0.8.0):** `check-ocr` e `clear-cache` viraram `spdf ocr` e `spdf ocr clear`, sem apelidos. Ver [ADR 0014](0014-comando-ocr.md).
+
 ## Contexto
 
 A primeira versão da interface usava argumentos posicionais (`spdf "termo" "pasta"`). Com isso, vários termos e modos futuros (`find`, `index`) ficavam ambíguos: `spdf index` seria indexar ou buscar a palavra "index"? Também era preciso escolher um idioma para as opções.

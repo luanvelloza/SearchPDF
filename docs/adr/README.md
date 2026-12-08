@@ -9,7 +9,7 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0003](0003-ocr-opcional-por-pagina.md) | OCR desligado por padrão, por página, com motor plugável | Aceito (motor: ver 0011) |
 | [0004](0004-pymupdf.md) | PyMuPDF para ler texto e montar os PDFs | Substituído por 0009 |
 | [0005](0005-sem-indice-no-mvp.md) | Sem índice no MVP; cache de OCR preparado para evoluir | Aceito |
-| [0006](0006-cli-subcomandos-em-ingles.md) | CLI com subcomandos e opções nomeadas em inglês | Aceito |
+| [0006](0006-cli-subcomandos-em-ingles.md) | CLI com subcomandos e opções nomeadas em inglês | Aceito (utilitários do OCR: ver 0014) |
 | [0007](0007-busca-aproximada-separada.md) | Busca aproximada separada dos exatos; números sempre exatos | Aceito (algoritmo: ver 0013) |
 | [0008](0008-onedrive-baixar-por-padrao.md) | Arquivos só na nuvem do OneDrive são baixados por padrão | Aceito |
 | [0009](0009-licenca-mit-e-pypdfium2.md) | Licença MIT; pypdfium2 no lugar do PyMuPDF | Aceito |
@@ -17,5 +17,6 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0011](0011-ocr-plugins-windows-padrao.md) | OCR por plugins (microkernel na extração); OCR do Windows padrão | Aceito |
 | [0012](0012-configuracao-permanente.md) | Configuração permanente em TOML (`%APPDATA%`), com as regras no `search` | Aceito |
 | [0013](0013-algoritmo-da-busca-aproximada.md) | Algoritmo da busca aproximada (validação por palavra, conectivos, iscas); RapidFuzz | Aceito |
+| [0014](0014-comando-ocr.md) | Comando `spdf ocr` agrupa os utilitários do OCR (situação, `clear` por motor, `fill`) | Aceito |
 
 Modelo para novos ADRs: copie qualquer um deles e mantenha as seções.

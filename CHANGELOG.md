@@ -6,6 +6,26 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-07
+
+Funcionalidade 011, comando `spdf ocr` ([spec](specs/011-ocr-command/spec.md), [ADR 0014](docs/adr/0014-comando-ocr.md)).
+
+### Added
+- `spdf ocr fill`: passa o OCR antes e **só guarda o texto**, para as buscas com `--ocr` ficarem rápidas depois. Não procura termos e não gera arquivos.
+  - **Mesmas páginas e mesmo texto do `extract --ocr`:** as mesmas opções de origem e de OCR (`-i`, `-n`, `--include`, `--exclude`, `--skip-cloud`, `--ocr-engine`, `--ocr-force`, `--ocr-min-chars`, `--ocr-dpi`, `--ocr-rotate`, `--no-cache`) e a mesma configuração, sem precisar de `--ocr`. Um motor por execução.
+  - **Levantamento sem OCR:** lê a camada de texto de cada PDF e conta as páginas que precisam de OCR, as já guardadas e as que têm texto. Um segundo `fill` só faz o levantamento (no máximo o dobro de um `find` sem OCR).
+  - **Estimativa antes de começar:** volume estimado e teto. Acima de 90% do teto (o nível que o cache mantém depois do descarte), recusa antes de qualquer OCR e sugere o teto (código 2); se couber no teto mas não no espaço livre, avisa quanto texto antigo vai sair.
+  - **Amostra de tempo:** até 16 páginas passam pelo OCR primeiro e dão o tempo estimado ("cerca de 3 h 10 min"); o texto delas fica guardado. Depois, barra por página com o tempo restante.
+  - **`--dry-run`:** para depois da estimativa e da amostra.
+  - **Ctrl+C** mantém o que já foi lido; rodar de novo continua de onde parou (código 3). Falhas de OCR e PDFs não verificados aparecem no resumo (código 3).
+  - **Opções de busca e saída** (`-t`, `-o`, `--fuzzy`, `--csv`, `--from-csv`...) e `--ocr` são recusadas com uma explicação (código 2).
+- `spdf ocr` mostra o uso do texto guardado **por motor** (páginas e espaço aproximado), inclusive de motores que não estão mais instalados.
+- `spdf ocr clear --ocr-engine MOTOR` apaga só o texto daquele motor e compacta o arquivo, para o espaço voltar de fato. Útil depois de atualizar um motor.
+
+### Changed
+- `spdf check-ocr` virou `spdf ocr`, e `spdf clear-cache` virou `spdf ocr clear`, sem apelidos (os nomes antigos dão "comando desconhecido"). O `--help` principal lista `extract`, `find`, `config` e `ocr`.
+- `spdf ocr clear` funciona com o cache aberto por outra execução do `spdf`: o texto é apagado por dentro do arquivo, e o comando avisa se o arquivo não pôde ser compactado (código 1). Antes, o `clear-cache` terminava com erro.
+
 ## [0.7.0] - 2026-12-07
 
 Funcionalidade 010, extrair a partir da lista do `find` ([spec](specs/010-extract-from-csv/spec.md)). Ajustada depois de testes com casos reais: a lista passou a guardar o motor do OCR que leu cada página.
@@ -159,7 +179,8 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
 
-[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.4.0...v0.5.0

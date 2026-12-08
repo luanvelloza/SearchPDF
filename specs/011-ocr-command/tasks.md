@@ -138,13 +138,13 @@ description: "Task list for feature 011 — spdf ocr (status, clear, fill)"
 
 ## Phase 6: Polish & Cross-Cutting Concerns
 
-- [ ] T030 [P] Benchmark em `tests/benchmark/test_throughput.py`: um `fill` sem nada a ler (cache já preenchido com o motor falso, ou massa só com texto) leva no máximo o dobro de um `find` sem OCR na mesma massa (SC-002).
-- [ ] T031 [P] Documentação:
+- [X] T030 [P] Benchmark em `tests/benchmark/test_throughput.py`: um `fill` sem nada a ler (cache já preenchido com o motor falso, ou massa só com texto) leva no máximo o dobro de um `find` sem OCR na mesma massa (SC-002).
+- [X] T031 [P] Documentação:
   - `docs/CLI.md`: tabela de comandos com `ocr`; seção `spdf ocr` (situação, `clear`, `fill` com opções, estimativa, `--dry-run`, teto, códigos) no lugar de `check-ocr`/`clear-cache`; todas as referências aos nomes antigos;
   - `docs/adr/0014-comando-ocr.md` (novo) e uma linha "Atualização (0.8.0)" nas ADRs 0006, 0010, 0011 e 0012 ([R14](research.md#r14-documentação-adr-e-versão)); índice em `docs/adr/README.md`;
   - `docs/ARQUITETURA.md`: §3 (métodos novos do cache), §6 (linha do `ocr fill`), §9 (arquivos novos);
   - `README.md` (utilitários, privacidade) e `docs/ROADMAP.md` (011 implementada).
-- [ ] T032 Versão `0.8.0` em `src/spdf/__init__.py` e entrada no `CHANGELOG.md` (Added: `spdf ocr fill`, uso por motor, `ocr clear --ocr-engine`; Changed: `check-ocr` → `spdf ocr`, `clear-cache` → `spdf ocr clear`, sem apelidos; `ocr clear` funciona com o cache em uso).
+- [X] T032 Versão `0.8.0` em `src/spdf/__init__.py` e entrada no `CHANGELOG.md` (Added: `spdf ocr fill`, uso por motor, `ocr clear --ocr-engine`; Changed: `check-ocr` → `spdf ocr`, `clear-cache` → `spdf ocr clear`, sem apelidos; `ocr clear` funciona com o cache em uso).
 - [ ] T033 Revisão dos Princípios I e III: buscar gravações (`open(`, `makedirs`, `mkdir`, `os.remove`, `check_write_target`, `put`, `DELETE`) nos arquivos novos e alterados e confirmar que o `fill` só grava no cache e no `--log`, e que toda falha aparece no resumo; registrar em `specs/011-ocr-command/checklists/validation.md`.
 - [ ] T034 Validação final em `specs/011-ocr-command/checklists/validation.md`: `pytest` inteiro, `lint-imports`, `compileall -W error` em `src`, `tests` e `scripts`, e os cenários Q1 a Q16 do [quickstart](quickstart.md), com o resultado de cada um, incluindo o tempo da amostra com os dois motores (SC-005a: ≤ 1 min).
 
