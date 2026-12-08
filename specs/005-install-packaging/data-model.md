@@ -18,6 +18,9 @@ A forma de distribuição em uso e os motores que ela traz ([R9](research.md#r9-
 
 - **Origem:** o arquivo `spdf/shared/edition.json`, gravado só pelo `scripts/build_exe.py`:
   `{"name": "executável", "engines": ["windows"]}`.
+- **Para os testes:** a variável `SPDF_EDITION_FILE` aponta outro arquivo, como `SPDF_CONFIG_DIR`
+  e `SPDF_CACHE_DIR` fazem com a configuração e o cache. Assim os testes de integração simulam o
+  executável rodando `python -m spdf`.
 - **`current_edition() -> Edition | None`:** `None` quando o arquivo não existe (instalação pelo
   Python e desenvolvimento). Um arquivo inválido (JSON quebrado, campo faltando, lista vazia) é
   erro do pacote: levanta `RuntimeError` com uma mensagem clara, e o teste do executável pega
