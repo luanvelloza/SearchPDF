@@ -100,7 +100,9 @@ A configuração (`spdf config`: `ocr.engine`, `ocr.dpi`, `ocr.rotate`, `ocr.min
 2. Configuração e opções de OCR (`effective_extract_settings`, com `ocr=True`).
 3. Pasta de entrada existe e é pasta; `--log` fora dela e arquivo.
 4. Motor pronto (mesma mensagem do `extract --ocr`, com as dicas da configuração).
-5. Pasta do cache fora da entrada (Princípio I).
+5. Pasta do cache fora da entrada (Princípio I) e cache acessível: arquivo bloqueado ou sem
+   permissão → `✖ O texto guardado não pode ser usado agora: <motivo>. Feche outros programas que
+   o usem ou confira a permissão em <pasta>.` (código 2).
 6. Depois do levantamento: o volume cabe em 90% do teto (senão, código 2).
 
 ### Saída
@@ -136,7 +138,8 @@ Texto guardado: 57,6 MB de 1,0 GB
 - **Falhas:** "N páginas falharam no OCR (não guardadas; serão tentadas de novo)" e o bloco de
   não verificados do `extract` (até 10 linhas; o resto no `--log`); código 3.
 - **Ctrl+C:** `⚠ Interrompido: o texto das páginas já lidas ficou guardado. Rode de novo para
-  continuar.` mais o resumo do que foi feito; código 3.
+  continuar.` mais o resumo do que foi feito; código 3. No levantamento: `⚠ Interrompido no
+  levantamento: nenhuma página passou pelo OCR.` e as contagens até ali.
 - **Teto atingido no fim** (a estimativa ficou abaixo do real): `⚠ O teto do cache foi atingido:
   N páginas deste preenchimento saíram (as usadas há mais tempo).`
 - **`--no-cache`:** a linha da estimativa diz "N já guardadas serão refeitas".

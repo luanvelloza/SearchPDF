@@ -105,7 +105,7 @@ Regras: `pages_to_read + pages_stored + pages_not_needed = pages_total` sem `--n
 
 | Campo | Tipo | Observação |
 |---|---|---|
-| `estimate` | `FillEstimate \| None` | `None` se nenhum PDF foi encontrado |
+| `estimate` | `FillEstimate \| None` | `None` se nenhum PDF foi encontrado; interrompido no levantamento, com o que foi levantado até ali |
 | `files_found` | `int` | PDFs encontrados na descoberta |
 | `cloud_files`, `cloud_bytes` | `int` | Como no `RunReport` |
 | `pages_done` | `int` | Passaram pelo OCR e foram guardadas (amostra + preenchimento) |

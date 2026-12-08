@@ -206,10 +206,11 @@ clear` apaga tudo.
   limpeza.
 - **Teto do cache atingido no meio do `fill`** (a estimativa ficou abaixo do real): o descarte
   automático de sempre vale (sai o que foi usado há mais tempo), e o resumo avisa que o teto foi
-  atingido e quanto texto saiu.
+  atingido e quantas páginas deste `fill` saíram.
 - **Opções de busca ou de saída no `fill`** (`-t`, `-o`, `--fuzzy`, `--exact`, `--regex`,
-  `--per-page`, `--csv`, `--from-csv`, `--no-ocr`): erro de uso (código 2), com a
-  explicação de que o `fill` só lê e guarda o texto do OCR.
+  `--per-page`, `--csv`, `--from-csv`, `--no-ocr` e as demais da lista do contrato
+  `contracts/cli-ocr.md`): erro de uso (código 2), com a explicação de que o `fill` só lê e
+  guarda o texto do OCR; `--ocr` recebe a explicação de que o OCR já é sempre ligado.
 - **`--log` dentro da pasta de entrada**: recusado, como no `extract` (Princípio I).
 - **Cache inacessível** (arquivo bloqueado ou sem permissão no perfil): o programa avisa antes de
   começar o `fill` (código 2) e nada é lido.
@@ -294,7 +295,8 @@ clear` apaga tudo.
   orientação não mudarem.
 - **FR-017**: Com Ctrl+C, o texto das páginas já lidas DEVE ficar guardado, o resumo DEVE mostrar o
   que foi feito e avisar a interrupção (código 3); rodar de novo DEVE pular as páginas já
-  guardadas.
+  guardadas. Interrompido ainda no levantamento, nenhuma página passa pelo OCR e o resumo mostra
+  o que foi levantado até ali.
 - **FR-018**: Códigos de saída do `fill`: 0 se todos os arquivos foram verificados (mesmo sem
   nenhuma página para o OCR); 1 se nenhum PDF foi encontrado; 2 erro de uso; 3 se algum arquivo
   não pôde ser verificado, alguma página falhou no OCR ou a execução foi interrompida.

@@ -55,8 +55,8 @@ SC-005a (amostra ≤ 1 min: no máximo 16 páginas, 2 por processo)
 - nenhum OCR antes da conferência do teto; nenhum OCR além da amostra no `--dry-run`;
 - `ocr clear` funciona com o cache aberto por outra execução (Windows não apaga arquivo aberto).
 
-**Scale/Scope**: 1 grupo de comandos (3 subcomandos), 1 pipeline, 2 funções de worker, 6 métodos
-novos no cache, 2 comandos removidos, 1 ADR
+**Scale/Scope**: 1 grupo de comandos (3 subcomandos), 1 pipeline, 2 funções de worker, 5 métodos
+novos e 2 alterados no cache, 2 comandos removidos, 1 ADR
 
 Não há itens `NEEDS CLARIFICATION`.
 
