@@ -37,11 +37,11 @@ def test_dry_run_also_fills_the_cache(ocr_tree, run_spdf, tmp_path):
 
 
 @needs_windows_ocr
-def test_clear_cache_command(ocr_tree, run_spdf, tmp_path):
+def test_ocr_clear_command(ocr_tree, run_spdf, tmp_path):
     _run(run_spdf, ocr_tree, tmp_path / "a")
-    r = run_spdf("clear-cache")
+    r = run_spdf("ocr", "clear")
     assert r.code == 0 and "Texto guardado apagado:" in r.stdout and "liberados" in r.stdout
-    r = run_spdf("clear-cache")
+    r = run_spdf("ocr", "clear")
     assert r.code == 0 and "Nenhum texto guardado." in r.stdout
 
 

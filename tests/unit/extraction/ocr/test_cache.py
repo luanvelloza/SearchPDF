@@ -1,12 +1,13 @@
 """OCR text cache (data-model.md: OcrCacheEntry, CacheStats; research R7)."""
 
 import os
+import sqlite3
 import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path, PurePath
 
 from spdf.extraction.ocr.cache import DB_NAME, OcrCache, default_cache_dir
-from spdf.shared import PdfFile
+from spdf.shared import ClearResult, PdfFile
 from tests.pdf_factory import filler, make_text_pdf
 
 
@@ -80,10 +81,11 @@ def test_clear_and_stats(tmp_path: Path):
     cache.put(pdf, 1, "windows", 300, "x" * 1000)
     stats = cache.stats()
     assert stats.pages == 1 and stats.size_bytes > 0 and stats.limit_bytes == 1 << 30
-    freed = cache.clear()
-    assert freed >= stats.size_bytes > 0
+    result = cache.clear()
+    assert result.freed_bytes >= stats.size_bytes > 0
+    assert (result.engine, result.pages, result.compacted) == (None, 1, True)
     assert not any((tmp_path / "c").glob(DB_NAME + "*"))
-    assert OcrCache(tmp_path / "c").clear() == 0
+    assert OcrCache(tmp_path / "c").clear() == ClearResult(None, 0, 0, True)
 
 
 def _writer(args):
@@ -209,3 +211,68 @@ def test_stats_without_a_cache_file_has_no_engines(tmp_path: Path):
     stats = OcrCache(tmp_path / "nada").stats()
     assert stats.engines == () and stats.pages == 0
     assert not (tmp_path / "nada").exists()
+
+
+
+# -- 011 US3: clear one engine; clear with the file in use (research R10, R11) ---------------
+def _two_engines(tmp_path: Path) -> tuple[OcrCache, PdfFile]:
+    cache = OcrCache(tmp_path / "c")
+    pdf = _pdf(tmp_path / "a.pdf")
+    for page in range(1, 101):
+        cache.put(pdf, page, "windows", 300, "w" * 2000)
+        cache.put(pdf, page, "rapidocr", 300, "r" * 2000)
+    return cache, pdf
+
+
+def test_clear_engine_keeps_the_other_engines_and_shrinks_the_file(tmp_path: Path):
+    cache, pdf = _two_engines(tmp_path)
+    cache._compact()
+    before = cache.file_size()
+    result = cache.clear_engine("rapidocr")
+    assert (result.engine, result.pages, result.compacted) == ("rapidocr", 100, True)
+    assert result.freed_bytes == before - cache.file_size() > 0
+    assert cache.get(pdf, 7, "windows", 300) == "w" * 2000
+    assert cache.get(pdf, 7, "rapidocr", 300) is None
+    assert [e.engine for e in cache.stats().engines] == ["windows"]
+
+
+def test_clear_engine_without_text_compacts_the_free_space(tmp_path: Path):
+    cache, _ = _two_engines(tmp_path)
+    cache._db().execute("DELETE FROM ocr_text WHERE engine='rapidocr'")   # left free pages
+    before = cache.file_size()
+    result = cache.clear_engine("rapidocr")
+    assert (result.pages, result.compacted) == (0, True)
+    assert result.freed_bytes == before - cache.file_size() > 0
+    assert OcrCache(tmp_path / "nada").clear_engine("windows") == ClearResult("windows", 0, 0, True)
+    assert not (tmp_path / "nada").exists()
+
+
+def test_clear_with_the_file_open_elsewhere_deletes_the_rows(tmp_path: Path):
+    cache, pdf = _two_engines(tmp_path)
+    other = sqlite3.connect(cache.path)                      # another run has the file open
+    try:
+        result = cache.clear()
+        assert (result.pages, result.compacted) == (200, True)
+        assert cache.path.exists() and cache.stats().pages == 0
+        assert result.freed_bytes > 0
+    finally:
+        other.close()
+
+
+def test_clear_that_cannot_compact_says_so(tmp_path: Path, monkeypatch):
+    monkeypatch.setattr(OcrCache, "BUSY_TIMEOUT_S", 0.2)
+    cache, _ = _two_engines(tmp_path)
+    other = sqlite3.connect(cache.path, isolation_level=None)
+    other.execute("BEGIN")
+    other.execute("SELECT COUNT(*) FROM ocr_text").fetchall()   # a reader in the middle of a run
+    try:
+        result = cache.clear_engine("rapidocr")
+        assert (result.pages, result.compacted) == (100, False)
+        assert [e.engine for e in cache.stats().engines] == ["windows"]
+        result = cache.clear()
+        assert (result.pages, result.compacted) == (100, False)
+        assert cache.stats().pages == 0
+    finally:
+        other.close()
+    result = cache.clear()                                    # later: files deleted
+    assert (result.pages, result.compacted) == (0, True) and result.freed_bytes > 0

@@ -120,17 +120,17 @@ description: "Task list for feature 011 — spdf ocr (status, clear, fill)"
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T024 [P] [US3] Testes em `tests/unit/extraction/ocr/test_cache.py`:
+- [X] T024 [P] [US3] Testes em `tests/unit/extraction/ocr/test_cache.py`:
   - `clear_engine`: só o motor pedido sai, os outros continuam válidos (`get` acha), o arquivo diminui, `ClearResult` com páginas e espaço (`data-model.md: ClearResult.pages`, `ClearResult.freed_bytes`); motor sem texto → 0 páginas e compactação se houver espaço livre ([R10](research.md#r10-ocr-clear---ocr-engine));
   - `clear()` com o arquivo aberto por outra conexão (simulando outra execução) apaga as linhas e compacta em vez de apagar os arquivos ([R11](research.md#r11-ocr-clear-sem-opção)); compactação impossível → `ClearResult.compacted` `False`.
-- [ ] T025 [P] [US3] Testes em `tests/unit/search/test_ocr_admin.py`: `clear_ocr_cache(engine)` e `clearable_engine_names()` (instalados ∪ com texto guardado); nome fora dessa lista → `ValueError` com os nomes.
-- [ ] T026 [P] [US3] Testes de integração em `tests/integration/test_ocr_command.py`: `spdf ocr clear` (tudo, espaço liberado; cache vazio → "Nenhum texto guardado."); `--ocr-engine rapidocr` com as mensagens do [contrato](contracts/cli-ocr.md#spdf-ocr-clear) e `spdf ocr` depois só com o `windows`; motor sem texto → mensagem e 0; `xyz` → 2 com os nomes, nada apagado; `spdf clear-cache` → comando desconhecido (código 2).
+- [X] T025 [P] [US3] Testes em `tests/unit/search/test_ocr_admin.py`: `clear_ocr_cache(engine)` e `clearable_engine_names()` (instalados ∪ com texto guardado); nome fora dessa lista → `ValueError` com os nomes.
+- [X] T026 [P] [US3] Testes de integração em `tests/integration/test_ocr_command.py`: `spdf ocr clear` (tudo, espaço liberado; cache vazio → "Nenhum texto guardado."); `--ocr-engine rapidocr` com as mensagens do [contrato](contracts/cli-ocr.md#spdf-ocr-clear) e `spdf ocr` depois só com o `windows`; motor sem texto → mensagem e 0; `xyz` → 2 com os nomes, nada apagado; `spdf clear-cache` → comando desconhecido (código 2).
 
 ### Implementation for User Story 3
 
-- [ ] T027 [US3] Em `src/spdf/extraction/ocr/cache.py`: `clear_engine(engine) -> ClearResult` e `clear() -> ClearResult` com a limpeza por linhas quando o arquivo estiver em uso. Faz passar T024.
-- [ ] T028 [US3] Em `src/spdf/search/ocr_admin.py`: `clear_ocr_cache(engine=None) -> ClearResult` e `clearable_engine_names()`; em `src/spdf/search/config_admin.py`, a mensagem do `ocr.cache_max` cita `spdf ocr clear`. Faz passar T025.
-- [ ] T029 [US3] Em `tests/architecture/test_core_dependencies.py` (ou um teste novo em `tests/architecture/`), conferir que nenhum arquivo de `src/spdf` cita `check-ocr` nem `clear-cache` (SC-006). Em `src/spdf/cli/ocr_cmd.py`, subcomando `clear` com `--ocr-engine` e as mensagens e códigos do [contrato](contracts/cli-ocr.md#spdf-ocr-clear); em `src/spdf/cli/app.py`, remover o comando `clear-cache` (sem apelido). Faz passar T026.
+- [X] T027 [US3] Em `src/spdf/extraction/ocr/cache.py`: `clear_engine(engine) -> ClearResult` e `clear() -> ClearResult` com a limpeza por linhas quando o arquivo estiver em uso. Faz passar T024.
+- [X] T028 [US3] Em `src/spdf/search/ocr_admin.py`: `clear_ocr_cache(engine=None) -> ClearResult` e `clearable_engine_names()`; em `src/spdf/search/config_admin.py`, a mensagem do `ocr.cache_max` cita `spdf ocr clear`. Faz passar T025.
+- [X] T029 [US3] Em `tests/architecture/test_core_dependencies.py` (ou um teste novo em `tests/architecture/`), conferir que nenhum arquivo de `src/spdf` cita `check-ocr` nem `clear-cache` (SC-006). Em `src/spdf/cli/ocr_cmd.py`, subcomando `clear` com `--ocr-engine` e as mensagens e códigos do [contrato](contracts/cli-ocr.md#spdf-ocr-clear); em `src/spdf/cli/app.py`, remover o comando `clear-cache` (sem apelido). Faz passar T026.
 
 **Checkpoint**: as três histórias completas; nenhum comando ou mensagem cita `check-ocr` ou `clear-cache` (SC-006).
 

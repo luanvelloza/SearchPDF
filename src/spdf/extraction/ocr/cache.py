@@ -13,7 +13,14 @@ import sqlite3
 import time
 from pathlib import Path
 
-from spdf.shared import CACHE_LIMIT_BYTES, CacheStats, EngineUsage, PdfFile, to_extended
+from spdf.shared import (
+    CACHE_LIMIT_BYTES,
+    CacheStats,
+    ClearResult,
+    EngineUsage,
+    PdfFile,
+    to_extended,
+)
 
 DB_NAME = "ocr-cache.sqlite3"
 LIMIT_BYTES = CACHE_LIMIT_BYTES  # moved to spdf.shared (009); name kept
@@ -47,6 +54,8 @@ def default_cache_dir() -> Path:
 
 
 class OcrCache:
+    BUSY_TIMEOUT_S = 30  # wait for another run holding the file (tests shorten it)
+
     def __init__(self, directory: Path) -> None:
         self.directory = Path(directory)
         self.path = self.directory / DB_NAME
@@ -74,8 +83,9 @@ class OcrCache:
     def _db(self) -> sqlite3.Connection:
         if self._con is None:
             os.makedirs(to_extended(self.directory), exist_ok=True)
-            con = sqlite3.connect(str(self.path), timeout=30, isolation_level=None)
-            con.execute("PRAGMA busy_timeout=30000")
+            con = sqlite3.connect(str(self.path), timeout=self.BUSY_TIMEOUT_S,
+                                  isolation_level=None)
+            con.execute(f"PRAGMA busy_timeout={int(self.BUSY_TIMEOUT_S * 1000)}")
             con.execute("PRAGMA synchronous=NORMAL")
             self._con = con
             if con.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
@@ -184,11 +194,17 @@ class OcrCache:
         self._meta.clear()
 
     # -- limits and administration ------------------------------------------------
-    def _compact(self) -> None:
+    def _compact(self) -> bool:
+        """Rewrite the file without free pages and empty the WAL. False when another
+        connection (another spdf run) kept it from finishing (011 research R10)."""
         con = self._db()
-        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-        con.execute("VACUUM")
-        con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        try:
+            con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            con.execute("VACUUM")
+            busy = con.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchone()[0]
+        except sqlite3.OperationalError:
+            return False
+        return not busy
 
     def enforce_limit(self, limit_bytes: int = LIMIT_BYTES) -> int:
         """Evict least-recently-used entries until the file is <= 90% of the cap."""
@@ -232,10 +248,47 @@ class OcrCache:
         return CacheStats(path=self.path, size_bytes=size, pages=sum(r[1] for r in rows),
                           limit_bytes=limit_bytes, engines=engines)
 
-    def clear(self) -> int:
-        """Delete the cache files; return the space they occupied (as `check-ocr` reports it)."""
+    def _count(self, engine: str | None = None) -> int:
+        if engine is None:
+            return self._scalar("SELECT COUNT(*), 0 FROM ocr_text")[0]
+        return self._scalar("SELECT COUNT(*), 0 FROM ocr_text WHERE engine=?", (engine,))[0]
+
+    def _delete_rows(self, engine: str | None, pages: int, before: int) -> ClearResult:
+        """Delete inside the file (another run may have it open), then compact. Raises
+        sqlite3.Error if not even the rows can be deleted."""
+        con = self._db()
+        if engine is None:
+            con.execute("DELETE FROM ocr_text")
+        else:
+            con.execute("DELETE FROM ocr_text WHERE engine=?", (engine,))
+        compacted = self._compact()
+        return ClearResult(engine, pages, max(0, before - self.file_size()), compacted)
+
+    def clear_engine(self, engine: str) -> ClearResult:
+        """Delete the text of one engine and compact the file (`spdf ocr clear --ocr-engine`,
+        011 research R10). Without text of that engine, compacts only if there is free space."""
+        if not self._files():
+            return ClearResult(engine, 0, 0, True)
+        before = self.file_size()
+        pages = self._count(engine)
+        if pages:
+            return self._delete_rows(engine, pages, before)
+        compacted = True
+        if self._db().execute("PRAGMA freelist_count").fetchone()[0] > 0:
+            compacted = self._compact()
+        return ClearResult(engine, 0, max(0, before - self.file_size()), compacted)
+
+    def clear(self) -> ClearResult:
+        """Delete all the text (`spdf ocr clear`): the files, or, when another run has them
+        open (Windows cannot delete an open file), the rows inside, then compact (R11)."""
+        if not self._files():
+            return ClearResult(None, 0, 0, True)
+        pages = self._count()
         freed = self.file_size()  # measured before closing: closing merges the WAL into the db
         self.close()
-        for p in self._files():
-            os.remove(to_extended(p))
-        return freed
+        try:
+            for p in self._files():
+                os.remove(to_extended(p))
+        except PermissionError:
+            return self._delete_rows(None, pages, freed)
+        return ClearResult(None, pages, freed, True)

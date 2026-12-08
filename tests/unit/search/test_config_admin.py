@@ -134,7 +134,7 @@ def _fill_cache(cache_dir, tmp_path, megabytes):
 def test_cache_limit_below_usage_warns(isolated_ocr_cache, tmp_path):
     _fill_cache(isolated_ocr_cache, tmp_path, 110)
     out = update_setting("ocr.cache_max", "100MB")
-    assert any("o excesso será descartado na próxima busca com OCR (ou agora: spdf clear-cache)" in w
+    assert any("o excesso será descartado na próxima busca com OCR (ou agora: spdf ocr clear)" in w
                for w in out.warnings)
     assert out.warnings[0].startswith("O texto guardado ocupa ")
 

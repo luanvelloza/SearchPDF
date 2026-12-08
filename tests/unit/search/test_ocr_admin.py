@@ -69,3 +69,36 @@ def test_ocr_status_has_the_engines_of_the_cache(engines, isolated_ocr_cache, tm
     cache.close()
     _, stats = ocr_status()
     assert [(e.engine, e.pages) for e in stats.engines] == [("antigo", 1), ("windows", 1)]
+
+
+# -- 011 US3: spdf ocr clear (research R10, R11) -----------------------------------------------
+def _kept(cache_dir, tmp_path, *engines):
+    path = tmp_path / "a.pdf"
+    path.write_bytes(b"%PDF-1.4")
+    pdf = PdfFile(path, Path("a.pdf"), path.stat().st_size)
+    cache = OcrCache(cache_dir)
+    for page, engine in enumerate(engines, start=1):
+        cache.put(pdf, page, engine, 300, "texto " * 100)
+    cache.close()
+
+
+def test_clearable_engine_names_are_installed_or_kept(engines, isolated_ocr_cache, tmp_path):
+    from spdf.search.ocr_admin import clearable_engine_names
+
+    _kept(isolated_ocr_cache, tmp_path, "antigo", "windows")
+    assert clearable_engine_names() == ["antigo", "rapidocr", "velho", "windows"]
+
+
+def test_clear_ocr_cache_by_engine(engines, isolated_ocr_cache, tmp_path):
+    from spdf.search.ocr_admin import clear_ocr_cache
+
+    _kept(isolated_ocr_cache, tmp_path, "antigo", "windows", "windows")
+    result = clear_ocr_cache("windows")
+    assert (result.engine, result.pages) == ("windows", 2)
+    _, stats = ocr_status()
+    assert [e.engine for e in stats.engines] == ["antigo"]
+    assert clear_ocr_cache("rapidocr").pages == 0          # installed, nothing kept
+    with pytest.raises(ValueError, match="desconhecido: xyz.*antigo, rapidocr, velho, windows"):
+        clear_ocr_cache("xyz")
+    result = clear_ocr_cache()
+    assert (result.engine, result.pages) == (None, 1)

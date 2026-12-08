@@ -135,5 +135,5 @@ def test_unreadable_file_warns_in_extract_and_ocr_status(ocr_tree, run_spdf, wri
     assert r.code == 0 and "⚠ Configuração ignorada:" in r.stderr
     r = run_spdf("ocr")
     assert "⚠ Configuração ignorada:" in r.stderr and "de 1,0 GB" in r.stdout
-    r = run_spdf("clear-cache")
+    r = run_spdf("ocr", "clear")
     assert r.code == 0 and "Configuração" not in r.stdout + r.stderr

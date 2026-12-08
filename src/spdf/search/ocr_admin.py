@@ -12,7 +12,14 @@ from spdf.extraction import (
     installed_engine_names,
     load_engine,
 )
-from spdf.shared import CACHE_LIMIT_BYTES, DEFAULT_ENGINE, CacheStats, EngineStatus, ExtractOptions
+from spdf.shared import (
+    CACHE_LIMIT_BYTES,
+    DEFAULT_ENGINE,
+    CacheStats,
+    ClearResult,
+    EngineStatus,
+    ExtractOptions,
+)
 
 # Hints added to a refusal when the choice came from config.toml (contracts/cli-ocr-config.md).
 ENGINE_FROM_CONFIG_HINT = (
@@ -82,13 +89,45 @@ def ocr_cache_usage() -> int:
     return OcrCache(default_cache_dir()).file_size()
 
 
-def clear_ocr_cache() -> int:
-    """Delete all OCR text kept in the cache; return the bytes freed (`spdf clear-cache`)."""
-    return OcrCache(default_cache_dir()).clear()
+class CacheInUseError(RuntimeError):
+    """The text could not be deleted now (another program holds the cache file)."""
+
+
+def clearable_engine_names() -> list[str]:
+    """Names accepted by `spdf ocr clear --ocr-engine`: the installed engines (ready or not)
+    and those with text kept (011 research R10), by name."""
+    cache = OcrCache(default_cache_dir())
+    try:
+        kept = {usage.engine for usage in cache.stats().engines}
+    finally:
+        cache.close()
+    return sorted(set(installed_engine_names()) | kept)
+
+
+def clear_ocr_cache(engine: str | None = None) -> ClearResult:
+    """Delete the OCR text kept in the cache, all of it or one engine's (`spdf ocr clear`).
+
+    Raises ValueError for an engine that is neither installed nor in the cache, and
+    CacheInUseError when not even the rows can be deleted now.
+    """
+    if engine is not None:
+        names = clearable_engine_names()
+        if engine not in names:
+            raise ValueError(f"Motor de OCR desconhecido: {engine}. Motores com texto guardado "
+                             f"ou instalados: {', '.join(names)}.")
+    cache = OcrCache(default_cache_dir())
+    try:
+        return cache.clear() if engine is None else cache.clear_engine(engine)
+    except Exception as exc:  # noqa: BLE001 - locked file, no permission...
+        raise CacheInUseError(str(exc)) from exc
+    finally:
+        cache.close()
 
 
 __all__ = [
+    "CacheInUseError",
     "clear_ocr_cache",
+    "clearable_engine_names",
     "engine_name",
     "engine_problem",
     "installed_engine_names",

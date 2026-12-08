@@ -247,7 +247,7 @@ def _extra_warnings(key: ConfigKey, value: Value) -> list[str]:
         usage = ocr_cache_usage()
         if usage > int(value):
             return [f"O texto guardado ocupa {format_bytes(usage)}; o excesso será descartado na "
-                    "próxima busca com OCR (ou agora: spdf clear-cache)."]
+                    "próxima busca com OCR (ou agora: spdf ocr clear)."]
     return []
 
 

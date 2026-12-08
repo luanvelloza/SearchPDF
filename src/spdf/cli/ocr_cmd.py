@@ -24,9 +24,11 @@ from spdf.cli.common import (
 )
 from spdf.cli.config_cmd import warn
 from spdf.search import (
+    CacheInUseError,
     ConfigUsageError,
     ExtractRequest,
     FillUsageError,
+    clear_ocr_cache,
     effective_extract_settings,
     ocr_status,
     run_fill,
@@ -79,6 +81,48 @@ def show_status() -> int:
     typer.echo(f"  {stats.path}")
     typer.echo("  Contém texto de documentos (dados pessoais). Apague com: spdf ocr clear")
     return 0 if any(s.is_default and s.ready for s in statuses) else 1
+
+
+# -- spdf ocr clear ---------------------------------------------------------------------------
+@ocr_app.command("clear")
+def clear(
+    ocr_engine: Annotated[
+        str | None,
+        typer.Option("--ocr-engine", help="Apaga só o texto deste motor; o dos outros continua "
+                                          "guardado. O motor não precisa estar instalado."),
+    ] = None,
+) -> None:
+    r"""Apaga o texto guardado pelo OCR (contém dados pessoais): todo, ou só o de um motor.
+
+    Exemplos:
+      spdf ocr clear
+      spdf ocr clear --ocr-engine rapidocr
+    """
+    try:
+        result = clear_ocr_cache(ocr_engine)
+    except ValueError as exc:
+        usage_error(str(exc))
+    except CacheInUseError as exc:
+        typer.echo(f"✖ O texto guardado não pôde ser apagado agora: {exc}. Feche outros "
+                   "programas que o usem e rode de novo.", err=True)
+        raise typer.Exit(code=1) from None
+    of_engine = f" do motor {ocr_engine}" if ocr_engine else ""
+    if not result.compacted:
+        typer.echo(f"⚠ {format_int(result.pages)} páginas{of_engine} apagadas, mas o arquivo está "
+                   "em uso por outra execução do\n  spdf e não pôde ser compactado agora. "
+                   "Rode de novo depois para liberar o espaço.")
+        raise typer.Exit(code=1)
+    if ocr_engine is None:
+        if result.pages or result.freed_bytes:
+            typer.echo(f"✔ Texto guardado apagado: {format_bytes(result.freed_bytes)} liberados.")
+        else:
+            typer.echo("Nenhum texto guardado.")
+    elif result.pages:
+        typer.echo(f"✔ Texto do motor {ocr_engine} apagado: {format_int(result.pages)} páginas, "
+                   f"{format_bytes(result.freed_bytes)} liberados.")
+        typer.echo("  O texto dos outros motores continua guardado.")
+    else:
+        typer.echo(f"Nenhum texto guardado do motor {ocr_engine}.")
 
 
 # -- spdf ocr fill ----------------------------------------------------------------------------

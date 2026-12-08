@@ -28,7 +28,13 @@ from spdf.search.list_pipeline import (
     typed_engine,
 )
 from spdf.search.list_plan import ListPlan, ListUsageError, build_list_plan
-from spdf.search.ocr_admin import clear_ocr_cache, engine_name, ocr_status, validate_ocr
+from spdf.search.ocr_admin import (
+    CacheInUseError,
+    clear_ocr_cache,
+    engine_name,
+    ocr_status,
+    validate_ocr,
+)
 from spdf.shared import MatchMode
 
 
@@ -41,6 +47,7 @@ def validate_target(mode: MatchMode, target: str) -> None:
 
 
 __all__ = [
+    "CacheInUseError",
     "ConfigFileError",
     "ConfigUsageError",
     "ExtractRequest",

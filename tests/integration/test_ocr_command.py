@@ -47,9 +47,39 @@ def test_ocr_with_an_empty_cache_and_a_default_not_ready(run_spdf, write_config)
 
 
 def test_old_command_names_are_unknown(run_spdf):
-    for name in ("check-ocr",):
+    for name in ("check-ocr", "clear-cache"):
         r = run_spdf(name)
         assert r.code == 2 and "No such command" in r.stderr
+
+
+# -- spdf ocr clear (was clear-cache) ------------------------------------------------------
+def test_ocr_clear_everything(run_spdf, isolated_ocr_cache, tmp_path):
+    r = run_spdf("ocr", "clear")
+    assert r.code == 0 and "Nenhum texto guardado." in r.stdout
+    _fill_cache(isolated_ocr_cache, tmp_path)
+    r = run_spdf("ocr", "clear")
+    assert r.code == 0 and "✔ Texto guardado apagado:" in r.stdout and "liberados" in r.stdout
+    assert "0 páginas" in run_spdf("ocr").stdout
+
+
+def test_ocr_clear_one_engine(run_spdf, isolated_ocr_cache, tmp_path):
+    _fill_cache(isolated_ocr_cache, tmp_path, ("windows", "windows", "rapidocr", "velho"))
+    db = isolated_ocr_cache / "ocr-cache.sqlite3"
+    r = run_spdf("ocr", "clear", "--ocr-engine", "rapidocr")
+    assert r.code == 0, r.stdout + r.stderr
+    assert "✔ Texto do motor rapidocr apagado: 1 páginas," in r.stdout
+    assert "O texto dos outros motores continua guardado." in r.stdout
+    usage = [line.split()[0] for line in run_spdf("ocr").stdout.splitlines() if "páginas  ≈" in line]
+    assert usage == ["velho", "windows"]
+    r = run_spdf("ocr", "clear", "--ocr-engine", "rapidocr")
+    assert r.code == 0 and "Nenhum texto guardado do motor rapidocr." in r.stdout
+    r = run_spdf("ocr", "clear", "--ocr-engine", "velho")       # not installed, but kept
+    assert r.code == 0 and "Texto do motor velho apagado" in r.stdout
+    size = db.stat().st_size
+    r = run_spdf("ocr", "clear", "--ocr-engine", "xyz")
+    assert r.code == 2
+    assert "Motor de OCR desconhecido: xyz. Motores com texto guardado ou instalados:" in r.stderr
+    assert "windows" in r.stderr and db.stat().st_size == size
 
 
 # -- ocr fill: refused options and usage errors ---------------------------------------------

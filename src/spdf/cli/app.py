@@ -35,7 +35,6 @@ from spdf.search import (
     ListPlan,
     ListUsageError,
     build_list_plan,
-    clear_ocr_cache,
     effective_extract_settings,
     engine_name,
     list_engines,
@@ -58,7 +57,6 @@ from spdf.shared import (
     MatchMode,
     Verbosity,
     clean_user_path,
-    format_bytes,
     resolve,
     same_path,
     typed_as_folder,
@@ -396,13 +394,3 @@ def find(
             usage_error("--csv e --log não podem ser o mesmo arquivo.")
     options = FindOptions(**prepared.fields, csv_path=csv_path, files_only=files_only)
     _run_checked(options, run_find)
-
-
-@app.command("clear-cache")
-def clear_cache() -> None:
-    """Apaga o texto guardado pelo OCR (contém dados pessoais)."""
-    freed = clear_ocr_cache()
-    if freed:
-        typer.echo(f"✔ Texto guardado apagado: {format_bytes(freed)} liberados.")
-    else:
-        typer.echo("Nenhum texto guardado.")
