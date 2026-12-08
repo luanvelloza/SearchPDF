@@ -89,6 +89,7 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 - `spdf` como comando em qualquer terminal (PATH), instalado e atualizado com um comando (`pipx`/`uv tool`); guia de instalação, atualização e remoção; caso da pasta de scripts fora do PATH.
 - Executável empacotado (Python embutido) para máquinas sem Python, com os motores de OCR dentro.
 - Lista de licenças das dependências (publicação open source). `LICENSE` (MIT) e `README.md` ✅ já existem.
+- Versões das dependências travadas e testadas (arquivo de lock com hashes), atualizadas só de propósito.
 
 **Pontos já levantados:**
 - **Pastas de dados e MSIX:** apps da Store têm as gravações em `%APPDATA%` e `%LOCALAPPDATA%` redirecionadas para uma pasta privada do pacote. Um `spdf` instalado por `pip` não veria a configuração nem o cache do app da Store. Decidir aqui como a CLI e a futura janela compartilham os dados (provável: a CLI vai no mesmo pacote, por um alias de execução). Mudar a pasta depois exige migração.
@@ -97,11 +98,16 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 - **Workers:** o `ProcessPoolExecutor` relança o próprio executável; exige `multiprocessing.freeze_support()` na entrada e teste com `-w` no executável real.
 - **Tamanho:** o RapidOCR soma ~287 MB; decidir se o executável leva os dois motores, só o do Windows, ou se há duas versões.
 - **Sem assinatura:** o SmartScreen avisa na primeira execução; documentar. A Store resolve na 014 (assinatura e atualização).
+- **Dependências (decidido em 2026-12-08):** hoje o `pyproject.toml` só tem mínimos (`>=`) e não há lock, então cada instalação pega a versão mais nova de tudo, inclusive das dependências indiretas.
+  - **Lock com hashes** (versões exatas de todas as bibliotecas, diretas e indiretas) para o desenvolvimento, os testes e a geração do executável; o executável leva exatamente o que foi testado.
+  - **Tetos no `pyproject.toml`** para quem instala pelo Python (que não lê o lock); o `typer` (0.x, com partes internas usadas pelo spdf), o `pypdfium2` e os motores de OCR são os mais sensíveis.
+  - **Atualização deliberada:** um commit próprio que muda o lock, validado pelos testes; de preferência só versões publicadas há alguns dias.
+  - **Auditoria** de vulnerabilidades conhecidas (ex.: `pip-audit`) e conferência de nome, autor e origem antes de aceitar qualquer dependência nova (inclusive sugerida por IA).
 - **Espaço para a janela:** prever desde já um segundo ponto de entrada "sem console" (script de janela), para o atalho do menu Iniciar da 013.
 - **Validação só com a CLI,** num Windows sem Python (máquina virtual ou Windows Sandbox); se der, um primeiro MSIX de teste instalado localmente, sem publicar.
 
 **Entrada para o `/speckit-specify`:**
-> Permitir que o `spdf` seja instalado e atualizado com um único comando em uma máquina Windows, ficando disponível como `spdf` em qualquer terminal, e gerar um executável empacotado que funcione sem Python instalado, com os motores de OCR incluídos. Incluir guia de instalação, atualização e remoção e o tratamento da pasta de scripts fora do PATH. Definir onde ficam a configuração e o cache de forma compatível com um futuro pacote MSIX da Microsoft Store, em que a linha de comando e uma interface de janela compartilhem os mesmos dados. Gerar a lista de licenças das dependências.
+> Permitir que o `spdf` seja instalado e atualizado com um único comando em uma máquina Windows, ficando disponível como `spdf` em qualquer terminal, e gerar um executável empacotado que funcione sem Python instalado, com os motores de OCR incluídos. Incluir guia de instalação, atualização e remoção e o tratamento da pasta de scripts fora do PATH. Definir onde ficam a configuração e o cache de forma compatível com um futuro pacote MSIX da Microsoft Store, em que a linha de comando e uma interface de janela compartilhem os mesmos dados. Travar as versões de todas as dependências, diretas e indiretas, em versões exatas e conferidas, usadas no desenvolvimento, nos testes e no executável, com limites seguros para quem instala pelo Python; atualizar as dependências deve ser uma ação deliberada, validada pelos testes e com verificação de vulnerabilidades conhecidas. Gerar a lista de licenças das dependências.
 
 ---
 
