@@ -8,7 +8,7 @@ from spdf.extraction.ocr import (
     installed_engine_names,
     load_engine,
 )
-from spdf.extraction.ocr.context import OcrContext, OcrSettings
+from spdf.extraction.ocr.context import OcrContext, OcrSettings, needs_ocr
 from spdf.extraction.ocr.orientation import MODES as ROTATE_MODES
 from spdf.extraction.ocr.orientation import OrientationChooser
 from spdf.extraction.pdf_text import (
@@ -33,4 +33,5 @@ __all__ = [
     "iter_page_groups",
     "iter_page_texts",
     "load_engine",
+    "needs_ocr",
 ]

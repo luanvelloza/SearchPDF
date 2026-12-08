@@ -30,13 +30,23 @@ class PageImage:
 
 @dataclass(frozen=True, slots=True)
 class EngineStatus:
-    """What `spdf check-ocr` shows for one engine."""
+    """What `spdf ocr` shows for one engine."""
 
     name: str
     ready: bool
     reason: str = ""
     is_default: bool = False
     api_version: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class EngineUsage:
+    """Text kept in the cache by one engine (011 data-model, research R9)."""
+
+    engine: str  # as stored in the cache (installed or not)
+    pages: int
+    text_bytes: int  # sum of the stored texts
+    approx_bytes: int  # text_bytes scaled to the file size (shown with "≈")
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +57,17 @@ class CacheStats:
     size_bytes: int
     pages: int
     limit_bytes: int
+    engines: tuple[EngineUsage, ...] = ()  # one per engine with text, by name (011)
+
+
+@dataclass(frozen=True, slots=True)
+class ClearResult:
+    """Result of `spdf ocr clear` (011 data-model, research R10-R11)."""
+
+    engine: str | None  # None = everything
+    pages: int  # pages deleted (0 = nothing kept for that engine)
+    freed_bytes: int  # file size before - after
+    compacted: bool = True  # False when the cache was in use and could not be compacted
 
 
 @runtime_checkable

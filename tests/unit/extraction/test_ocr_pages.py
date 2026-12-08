@@ -62,3 +62,37 @@ def test_engine_failure_becomes_page_failure_and_other_pages_continue(tmp_path: 
     assert ctx.failures[0].relative_path == PurePath("b.pdf")
     assert "falha simulada" in ctx.failures[0].detail
     assert ctx.pages_ocr == 3
+
+
+def _first_page(path: Path):
+    import pypdfium2 as pdfium
+
+    doc = pdfium.PdfDocument(str(path))
+    page = doc[0]
+    textpage = page.get_textpage()
+    text = textpage.get_text_bounded()
+    textpage.close()
+    return doc, page, text
+
+
+def test_needs_ocr_function_follows_the_context_rule(tmp_path: Path):
+    """011 research R2: the rule is a function, shared by OcrContext and the fill survey."""
+    from spdf.extraction import needs_ocr
+
+    cases = [
+        (make_blank_pdf(tmp_path / "b.pdf", 1), {}, True),
+        (make_text_pdf(tmp_path / "s.pdf", [["Cabeçalho curto"]]), {"min_chars": 50}, True),
+        (make_text_pdf(tmp_path / "l.pdf", [filler(1)]), {"min_chars": 50}, False),
+        (make_scanned_pdf(tmp_path / "r.pdf", [scanned_receipt()], layer_text=BAD_LAYER), {}, False),
+        (tmp_path / "r.pdf", {"force": True}, True),
+    ]
+    for path, settings, expected in cases:
+        doc, page, text = _first_page(path)
+        try:
+            ocr = OcrSettings(engine_name="fake", **settings)
+            ctx = OcrContext(_pdf(path), FakeEngine(), ocr)
+            assert needs_ocr(page, text, ocr) is expected, path.name
+            assert ctx.needs_ocr(page, text) is expected
+        finally:
+            page.close()
+            doc.close()

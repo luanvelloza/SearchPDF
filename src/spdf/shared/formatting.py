@@ -17,3 +17,14 @@ def format_bytes(n: int) -> str:
             return f"{text.replace('.', ',')} {unit}"
         size /= 1024
     raise AssertionError("unreachable")
+
+
+def format_duration(seconds: float) -> str:
+    """Approximate duration: 'menos de 1 min', 'cerca de 25 min', 'cerca de 3 h 10 min'."""
+    if seconds < 60:
+        return "menos de 1 min"
+    minutes = round(seconds / 60)
+    hours, rest = divmod(minutes, 60)
+    if not hours:
+        return f"cerca de {rest} min"
+    return f"cerca de {hours} h" + (f" {rest} min" if rest else "")

@@ -56,6 +56,14 @@ class OcrSettings:
     rotate: str = "auto"
 
 
+def needs_ocr(page: pdfium.PdfPage, layer_text: str, settings: OcrSettings) -> bool:
+    """Whether a page goes through OCR: little text in the layer or, with ``force``, a page
+    mostly covered by an image. One rule for OcrContext and the fill survey (011 research R2)."""
+    if len(layer_text.strip()) < settings.min_chars:
+        return True
+    return settings.force and image_coverage(page) >= FORCE_COVERAGE
+
+
 class OcrContext:
     """OCR state for one PDF file: counters, failures and (optionally) the text cache.
 
@@ -75,9 +83,7 @@ class OcrContext:
         self.failures: list[OcrPageFailure] = []
 
     def needs_ocr(self, page: pdfium.PdfPage, layer_text: str) -> bool:
-        if len(layer_text.strip()) < self.settings.min_chars:
-            return True
-        return self.settings.force and image_coverage(page) >= FORCE_COVERAGE
+        return needs_ocr(page, layer_text, self.settings)
 
     def page_texts(self, page: pdfium.PdfPage, page_number: int, layer_text: str,
                    always: bool = False) -> list[PageText]:

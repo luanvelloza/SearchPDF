@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path, PurePath
 
+from spdf.shared.ocr import CacheStats
+
 
 class MatchMode(enum.Enum):
     """How the target is compared with the page text (ExtractOptions.mode)."""
@@ -367,3 +369,116 @@ class RunReport:
 def source_sort_key(relative_path: PurePath) -> tuple[str, ...]:
     """Deterministic, case-insensitive ordering by source path."""
     return tuple(part.casefold() for part in relative_path.parts)
+
+
+# -- spdf ocr fill (011 data-model) -------------------------------------------------------
+@dataclass(frozen=True, slots=True)
+class FillOptions:
+    """Validated configuration of one ``spdf ocr fill`` run.
+
+    Fields shared with ExtractOptions have the same names and defaults (a test checks it), so
+    the shared pipeline plumbing accepts it; ``ocr`` is always on.
+    """
+
+    input_dir: Path
+    recursive: bool = True
+    include: tuple[str, ...] = ()
+    exclude: tuple[str, ...] = ()
+    skip_cloud: bool = False
+    workers: int = 1
+    verbosity: Verbosity = Verbosity.NORMAL
+    log_file: Path | None = None
+    ocr: bool = True  # always on: OCR is what fill is for
+    ocr_engine: str | None = None
+    ocr_min_chars: int = 50
+    ocr_dpi: int = 300
+    ocr_force: bool = False
+    use_cache: bool = True  # False with --no-cache: stored pages are read again and replaced
+    ocr_rotate: str = "auto"
+    ocr_engine_source: str = "default"
+    ocr_cache_limit: int = 1 << 30
+    ocr_source: str | None = "fill"  # only for the log
+    config_warnings: tuple[str, ...] = ()
+    dry_run: bool = False  # estimate + time sample only
+
+
+@dataclass(frozen=True, slots=True)
+class SurveyResult:
+    """What the survey found in one PDF (no OCR, 011 research R2)."""
+
+    file: PdfFile
+    pages_total: int = 0
+    to_read: tuple[int, ...] = ()  # pages that will go through OCR, in order
+    stored: int = 0  # pages that need OCR and are already stored (and valid)
+    not_needed: int = 0  # pages with enough text
+    failure: FileFailure | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FillTask:
+    """Pages of one PDF to read in one worker task (sample or fill)."""
+
+    file: PdfFile
+    pages: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class FillFileResult:
+    """What the fill worker returns for one FillTask."""
+
+    file: PdfFile
+    pages_done: int = 0  # went through OCR now and were stored
+    pages_stored: int = 0  # stored meanwhile by another run (cache read before OCR)
+    ocr_seconds: float = 0.0  # time spent in OCR only (research R6)
+    text_bytes: int = 0  # bytes of the texts stored now
+    ocr_failures: tuple[OcrPageFailure, ...] = ()
+    failure: FileFailure | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FillEstimate:
+    """Volume and time estimate shown before the fill (and by --dry-run)."""
+
+    files: int
+    pages_total: int
+    pages_to_read: int
+    pages_stored: int
+    pages_redo: int  # stored pages read again (--no-cache)
+    pages_not_needed: int
+    bytes_estimated: int
+    limit_bytes: int
+    usage_bytes: int
+    fits: bool  # bytes_estimated <= 90% of the cap (research R5)
+    bytes_to_evict: int  # old text that will leave to make room (0 = none)
+    sample_pages: int = 0
+    seconds_per_page: float | None = None
+    seconds_estimated: float | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class FillReport:
+    """Consolidated result of one ``spdf ocr fill`` run."""
+
+    estimate: FillEstimate | None  # None when no PDF was found
+    files_found: int
+    elapsed: timedelta
+    cache_after: CacheStats
+    engine: str = ""
+    cloud_files: int = 0
+    cloud_bytes: int = 0
+    pages_done: int = 0  # read by OCR and stored (sample + fill)
+    pages_stored: int = 0  # already stored (survey + meanwhile)
+    ocr_failures: tuple[OcrPageFailure, ...] = ()
+    failures: tuple[FileFailure, ...] = ()
+    interrupted: bool = False
+    interrupted_in_survey: bool = False
+    dry_run: bool = False
+    evicted_from_run: int = 0  # pages of this fill evicted by the cap at the end
+
+    def exit_code(self) -> int:
+        """0 ok, 1 no PDF, 3 not verified / OCR failure / interrupted (2 is the CLI's)."""
+        if self.files_found == 0 and not self.failures:
+            return 1
+        if self.failures or self.ocr_failures or self.interrupted:
+            return 3
+        return 0

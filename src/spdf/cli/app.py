@@ -6,7 +6,6 @@ The CLI only knows ``spdf.search`` and ``spdf.shared`` (docs/ARQUITETURA.md §4)
 from __future__ import annotations
 
 import dataclasses
-import os
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -17,7 +16,17 @@ import typer
 from spdf import __version__
 from spdf.cli import options as opt
 from spdf.cli.aliases import AliasGroup
+from spdf.cli.common import (
+    check_parent,
+    check_quiet_verbose,
+    usage_error,
+    validated_input,
+    validated_log,
+    validated_workers,
+    verbosity,
+)
 from spdf.cli.config_cmd import config_app, warn
+from spdf.cli.ocr_cmd import ocr_app
 from spdf.search import (
     ConfigUsageError,
     ExtractRequest,
@@ -25,7 +34,6 @@ from spdf.search import (
     ListFormatError,
     ListPlan,
     ListUsageError,
-    blocking_file,
     build_list_plan,
     clear_ocr_cache,
     effective_extract_settings,
@@ -67,6 +75,7 @@ app = typer.Typer(
     context_settings={"help_option_names": ["-h", "--help"]},
 )
 app.add_typer(config_app, name="config")  # no one-letter alias (FR-012 of 009)
+app.add_typer(ocr_app, name="ocr")  # no one-letter alias (011 research R12)
 
 
 def _print_version(value: bool) -> None:
@@ -91,39 +100,16 @@ def root(
     """spdf: procura um termo em PDFs e separa as páginas encontradas."""
 
 
-def _usage_error(message: str) -> NoReturn:
-    typer.echo(f"✖ {message}", err=True)
-    raise typer.Exit(code=2)
-
-
 def _validated_target(values: list[str] | None) -> str:
     """ExtractOptions.target: exactly one non-empty value (FR-004)."""
     if not values:
-        _usage_error("--target é obrigatório. Ex.: spdf extract -t \"Maria Jose\" -i D:\\RH")
+        usage_error("--target é obrigatório. Ex.: spdf extract -t \"Maria Jose\" -i D:\\RH")
     if len(values) > 1:
-        _usage_error("Informe apenas um --target por execução.")
+        usage_error("Informe apenas um --target por execução.")
     target = values[0]
     if not target.strip():
-        _usage_error("O termo não pode ser vazio.")
+        usage_error("O termo não pode ser vazio.")
     return target
-
-
-def _check_parent(path: Path, what: str) -> None:
-    """Usage error if the folder of a file to write cannot exist (a file is in the way)."""
-    blocker = blocking_file(path)
-    if blocker is not None:
-        _usage_error(f"{what} não pode ser gravado em {path}: {blocker} é um arquivo, "
-                     "não uma pasta.")
-
-
-def _validated_input(raw: str | None) -> Path:
-    """ExtractOptions.input_dir: must exist and be a folder."""
-    path = resolve(clean_user_path(raw)) if raw else resolve(Path.cwd())
-    if not path.exists():
-        _usage_error(f"A pasta de entrada não existe: {path}")
-    if not path.is_dir():
-        _usage_error(f"A entrada precisa ser uma pasta: {path}")
-    return path
 
 
 @dataclass(frozen=True)
@@ -158,31 +144,21 @@ def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, e
     try:  # command line > config.toml > default; OCR on/off rules (specs/009-config)
         settings = effective_extract_settings(request)
     except ConfigUsageError as exc:
-        _usage_error(str(exc))
+        usage_error(str(exc))
     warn(w.message for w in settings.warnings)  # stderr, also with --quiet (FR-016 of 009)
     if exact and regex:
-        _usage_error("--exact e --regex não podem ser usados juntos.")
-    if quiet and verbose:
-        _usage_error("--quiet e --verbose não podem ser usados juntos.")
+        usage_error("--exact e --regex não podem ser usados juntos.")
+    check_quiet_verbose(quiet, verbose)
     mode = MatchMode.REGEX if regex else MatchMode.EXACT if exact else MatchMode.NORMALIZED
     try:
         validate_target(mode, term)
     except ValueError as exc:
-        _usage_error(str(exc))
-    input_path = _validated_input(input_dir)
+        usage_error(str(exc))
+    input_path = validated_input(input_dir)
     guard = guard or InputGuard(input_path)
-    try:
-        log_path = guard.validate_log_file(clean_user_path(log_file)) if log_file else None
-    except GuardViolation as exc:
-        _usage_error(str(exc))
-    if log_path is not None:
-        if log_path.is_dir() or typed_as_folder(log_file):
-            _usage_error(f"--log precisa ser um arquivo, não uma pasta: {log_path}")
-        _check_parent(log_path, "O arquivo de log")
-    if workers is not None and workers < 1:
-        _usage_error("--workers deve ser 1 ou mais.")
-    verbosity = Verbosity.QUIET if quiet else Verbosity.VERBOSE if verbose else Verbosity.NORMAL
-    n_workers = workers or os.cpu_count() or 1
+    log_path = validated_log(guard, log_file)
+    n_workers = validated_workers(workers)
+    level = verbosity(quiet, verbose)
     fields = dict(
         target=term,
         input_dir=input_path,
@@ -192,7 +168,7 @@ def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, e
         exclude=tuple(exclude or ()),
         skip_cloud=skip_cloud,
         workers=n_workers,
-        verbosity=verbosity,
+        verbosity=level,
         log_file=log_path,
         ocr=settings.ocr,
         ocr_engine=settings.engine,
@@ -210,8 +186,7 @@ def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, e
         fuzzy_source=settings.fuzzy_source,
         fuzzy_skipped=settings.fuzzy_skipped,
     )
-    return _Prepared(term, mode, input_path, guard, log_path, n_workers, verbosity, settings,
-                     fields)
+    return _Prepared(term, mode, input_path, guard, log_path, n_workers, level, settings, fields)
 
 
 _LIST_ONLY = (("--target", "target"), ("--input", "input_dir"),
@@ -226,14 +201,14 @@ def _list_plan(from_csv: str, given: dict, exact: bool, regex: bool) -> ListPlan
     for flag, name in _LIST_ONLY:
         if given[name]:
             comes = "o termo vem" if name == "target" else "os PDFs vêm"
-            _usage_error(f"{flag} não combina com --from-csv: {comes} da lista.")
+            usage_error(f"{flag} não combina com --from-csv: {comes} da lista.")
     if exact and regex:
-        _usage_error("--exact e --regex não podem ser usados juntos.")
+        usage_error("--exact e --regex não podem ser usados juntos.")
     path = resolve(clean_user_path(from_csv))
     try:
         return build_list_plan(read_list(path), exact=exact, regex=regex)
     except (ListFormatError, ListUsageError) as exc:
-        _usage_error(str(exc))
+        usage_error(str(exc))
 
 
 def _check_list_ocr(options: ExtractOptions, plan: ListPlan) -> None:
@@ -247,8 +222,8 @@ def _check_list_ocr(options: ExtractOptions, plan: ListPlan) -> None:
             validate_ocr(dataclasses.replace(options, ocr=True, ocr_engine=name))
         except ValueError as exc:
             if typed:
-                _usage_error(str(exc))
-            _usage_error(f"A lista tem páginas lidas pelo motor {name} (via_ocr={name}). {exc}\n"
+                usage_error(str(exc))
+            usage_error(f"A lista tem páginas lidas pelo motor {name} (via_ocr={name}). {exc}\n"
                          "  Instale o motor, escolha outro com --ocr-engine ou use --no-ocr "
                          "(essas páginas não serão conferidas).")
 
@@ -259,11 +234,11 @@ def _run_checked(options, runner) -> NoReturn:
         try:
             validate_ocr(options)
         except ValueError as exc:
-            _usage_error(str(exc))
+            usage_error(str(exc))
     try:
         report = runner(options)
     except GuardViolation as exc:  # e.g. SPDF_CACHE_DIR inside the input, or a last-moment refusal
-        _usage_error(str(exc))
+        usage_error(str(exc))
     raise typer.Exit(code=report.exit_code())
 
 
@@ -337,13 +312,13 @@ def extract(
     )
     if plan is not None and prepared.log_path is not None and same_path(plan.path,
                                                                          prepared.log_path):
-        _usage_error("--log não pode ser a própria lista: a lista é somente leitura.")
+        usage_error("--log não pode ser a própria lista: a lista é somente leitura.")
     try:
         output_path = prepared.guard.validate_output_dir(
             clean_user_path(output_dir) if output_dir else Path.cwd()
         )
     except GuardViolation as exc:
-        _usage_error(str(exc))
+        usage_error(str(exc))
     options = ExtractOptions(
         **prepared.fields,
         output_dir=output_path,
@@ -417,10 +392,10 @@ def find(
         try:
             csv_path = prepared.guard.validate_file_target(csv_path, "O arquivo da lista")
         except GuardViolation as exc:
-            _usage_error(str(exc))
-        _check_parent(csv_path, "O arquivo da lista")
+            usage_error(str(exc))
+        check_parent(csv_path, "O arquivo da lista")
         if prepared.log_path is not None and same_path(csv_path, prepared.log_path):
-            _usage_error("--csv e --log não podem ser o mesmo arquivo.")
+            usage_error("--csv e --log não podem ser o mesmo arquivo.")
     options = FindOptions(**prepared.fields, csv_path=csv_path, files_only=files_only)
     _run_checked(options, run_find)
 
