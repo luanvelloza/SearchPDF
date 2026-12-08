@@ -113,7 +113,8 @@ do cache e nenhuma passou pelo OCR de novo.
    `extract --ocr` (código 2).
 8. **Given** um volume de páginas a ler maior do que o teto do cache comporta, **When** o usuário
    roda o `fill`, **Then** o programa recusa antes de começar (código 2), com o volume estimado e o
-   teto em vigor, e sugere aumentar `ocr.cache_max` ou escolher menos pastas; nada é lido.
+   teto em vigor, e sugere aumentar `ocr.cache_max` ou escolher menos pastas; nenhuma página
+   passa pelo OCR.
 9. **Given** um volume estimado que cabe no teto, mas não no espaço livre (o cache já tem texto de
    outras pastas), **When** o usuário roda o `fill`, **Then** o programa avisa antes de começar
    quanto texto antigo vai sair (o usado há mais tempo) e segue.
@@ -280,8 +281,9 @@ clear` apaga tudo.
   pasta de saída ou relatório; os arquivos de entrada DEVEM ficar intactos (Princípio I).
 - **FR-015**: Antes de começar, o `fill` DEVE conferir se o motor está pronto (código 2 com a mesma
   mensagem do `extract --ocr`), avisar os arquivos do OneDrive que serão baixados (Princípio V) e
-  recusar (código 2) se o volume estimado do próprio `fill` passar do teto do cache (o teto
-  inteiro, não o espaço livre), mostrando a estimativa e o teto e sugerindo aumentar
+  recusar (código 2) se o volume estimado do próprio `fill` passar do que o teto do cache mantém
+  (o teto inteiro, não o espaço livre; o descarte deixa o cache em 90% do teto, plano R5),
+  mostrando a estimativa e o teto e sugerindo aumentar
   `ocr.cache_max` ou escolher menos pastas. Se o volume couber no teto mas não no espaço livre, o
   `fill` DEVE avisar antes de começar quanto texto antigo vai sair (o usado há mais tempo) e
   seguir.
