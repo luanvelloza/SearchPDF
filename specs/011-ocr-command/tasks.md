@@ -145,8 +145,8 @@ description: "Task list for feature 011 — spdf ocr (status, clear, fill)"
   - `docs/ARQUITETURA.md`: §3 (métodos novos do cache), §6 (linha do `ocr fill`), §9 (arquivos novos);
   - `README.md` (utilitários, privacidade) e `docs/ROADMAP.md` (011 implementada).
 - [X] T032 Versão `0.8.0` em `src/spdf/__init__.py` e entrada no `CHANGELOG.md` (Added: `spdf ocr fill`, uso por motor, `ocr clear --ocr-engine`; Changed: `check-ocr` → `spdf ocr`, `clear-cache` → `spdf ocr clear`, sem apelidos; `ocr clear` funciona com o cache em uso).
-- [ ] T033 Revisão dos Princípios I e III: buscar gravações (`open(`, `makedirs`, `mkdir`, `os.remove`, `check_write_target`, `put`, `DELETE`) nos arquivos novos e alterados e confirmar que o `fill` só grava no cache e no `--log`, e que toda falha aparece no resumo; registrar em `specs/011-ocr-command/checklists/validation.md`.
-- [ ] T034 Validação final em `specs/011-ocr-command/checklists/validation.md`: `pytest` inteiro, `lint-imports`, `compileall -W error` em `src`, `tests` e `scripts`, e os cenários Q1 a Q16 do [quickstart](quickstart.md), com o resultado de cada um, incluindo o tempo da amostra com os dois motores (SC-005a: ≤ 1 min).
+- [X] T033 Revisão dos Princípios I e III: buscar gravações (`open(`, `makedirs`, `mkdir`, `os.remove`, `check_write_target`, `put`, `DELETE`) nos arquivos novos e alterados e confirmar que o `fill` só grava no cache e no `--log`, e que toda falha aparece no resumo; registrar em `specs/011-ocr-command/checklists/validation.md`.
+- [X] T034 Validação final em `specs/011-ocr-command/checklists/validation.md`: `pytest` inteiro, `lint-imports`, `compileall -W error` em `src`, `tests` e `scripts`, e os cenários Q1 a Q16 do [quickstart](quickstart.md), com o resultado de cada um, incluindo o tempo da amostra com os dois motores (SC-005a: ≤ 1 min).
 
 ---
 

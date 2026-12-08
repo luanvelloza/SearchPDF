@@ -27,8 +27,8 @@ RapidOCR.
 | Q1 | `spdf --help` | Comandos `extract`, `find`, `config` e `ocr`; nem `check-ocr` nem `clear-cache` |
 | Q2 | `spdf check-ocr` e `spdf clear-cache` | Comando desconhecido (código 2) |
 | Q3 | `spdf ocr` com o cache vazio | Motores e situação (como o antigo `check-ocr`); "0 páginas"; nenhuma linha de motor; aviso cita `spdf ocr clear`; código 0 |
-| Q4 | `spdf ocr fill -i .\RH11 --dry-run` | Levantamento; linhas da estimativa (páginas, volume, teto, tempo com a amostra); "Simulação: só as N páginas da amostra..."; código 0. `spdf ocr` mostra N páginas do `windows` |
-| Q5 | `spdf ocr fill -i .\RH11` | As N páginas da amostra do Q4 contam como "já guardadas"; estimativa com uma amostra nova, barra por página com tempo restante; resumo "61 − N páginas passaram pelo OCR" (61 = 60 de `escaneados\` + a escaneada da massa); nenhum arquivo criado em `RH11` nem fora do cache; código 0 |
+| Q4 | `spdf ocr fill -i .\RH11 --dry-run` | Levantamento; linhas da estimativa (páginas, volume, teto, tempo com a amostra); "Simulação: só as N páginas da amostra..."; código 3 (a massa tem 1 PDF com senha e 1 corrompido, não verificados, como no `extract`). `spdf ocr` mostra N páginas do `windows` |
+| Q5 | `spdf ocr fill -i .\RH11` | As N páginas da amostra do Q4 contam como "já guardadas"; estimativa com uma amostra nova, barra por página com tempo restante; resumo "65 − N páginas passaram pelo OCR" (65 = 60 de `escaneados\` + as 5 escaneadas da massa); nenhum arquivo criado em `RH11` nem fora do cache; código 3 (os 2 PDFs com problema da massa) |
 | Q6 | `spdf find -t "maria jose" -i .\RH11 --ocr` | Nenhuma página passa pelo OCR: todas as escaneadas vêm do cache (SC-001) |
 | Q7 | `spdf ocr fill -i .\RH11` de novo, cronometrado, e `spdf find -t zzqqxx -i .\RH11` (sem OCR), cronometrado | "Nenhuma página precisava de OCR"; tempo ≤ 2 × o do `find` (SC-002) |
 | Q8 | `spdf ocr fill -i .\RH11 --no-cache` e apertar Ctrl+C no meio | "Interrompido: o texto das páginas já lidas ficou guardado"; código 3. Rodar `spdf ocr fill -i .\RH11 --no-cache` de novo refaz todas (é o `--no-cache`); rodar sem `--no-cache` não lê nada (SC-003) |
