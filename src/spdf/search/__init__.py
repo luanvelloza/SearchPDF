@@ -18,6 +18,7 @@ from spdf.search.config_admin import (
     update_setting,
 )
 from spdf.search.extract_pipeline import run_extract
+from spdf.search.fill_pipeline import FillCapacityError, FillUsageError, run_fill
 from spdf.search.find_pipeline import blocking_file, list_file, run_find
 from spdf.search.list_pipeline import (
     list_engines,
@@ -44,6 +45,8 @@ __all__ = [
     "ConfigUsageError",
     "ExtractRequest",
     "ExtractSettings",
+    "FillCapacityError",
+    "FillUsageError",
     "ListFormatError",
     "ListPlan",
     "ListUsageError",
@@ -68,6 +71,7 @@ __all__ = [
     "reset_setting",
     "run_extract",
     "run_extract_list",
+    "run_fill",
     "run_find",
     "update_setting",
     "validate_ocr",

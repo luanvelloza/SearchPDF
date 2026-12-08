@@ -136,6 +136,40 @@ class OcrCache:
              time.time()),
         )
 
+    def stored_pages(self, pdf_file: PdfFile, engine: str, dpi: int,
+                     rotate: str = "auto") -> set[int]:
+        """Pages of one PDF whose text is kept and valid (same rule as ``get``), without
+        touching last_used: the fill survey only looks (011 research R2)."""
+        key, size, mtime_ns = self._file_meta(pdf_file)
+        rows = self._db().execute(
+            "SELECT page FROM ocr_text WHERE path=? AND engine=? AND size=? AND mtime_ns=? "
+            "AND dpi=? AND rotate=?",
+            (key, engine, size, mtime_ns, dpi, rotate),
+        ).fetchall()
+        return {row[0] for row in rows}
+
+    def _scalar(self, sql: str, args: tuple = ()) -> tuple:
+        """One row of an aggregate query; zeros when there is no cache file (nothing created)."""
+        if not self._files():
+            return (0, 0)
+        return self._db().execute(sql, args).fetchone()
+
+    def average_page_bytes(self, engine: str) -> tuple[int, int]:
+        """(average text bytes per page, pages) of one engine (fill volume, 011 research R4)."""
+        average, count = self._scalar(
+            "SELECT COALESCE(AVG(bytes),0), COUNT(*) FROM ocr_text WHERE engine=?", (engine,))
+        return round(average), count
+
+    def text_bytes(self) -> int:
+        """Sum of every text kept (file factor of the estimate and of the per-engine usage)."""
+        return self._scalar("SELECT COALESCE(SUM(bytes),0), 0 FROM ocr_text")[0]
+
+    def count_since(self, timestamp: float) -> int:
+        """Rows used or written since ``timestamp``: counted before and after the eviction at
+        the end of a fill, they give the pages of that fill that left (011 research R5)."""
+        return self._scalar("SELECT COUNT(*), 0 FROM ocr_text WHERE last_used>=?",
+                            (timestamp,))[0]
+
     def flush_touches(self) -> None:
         """Update last_used of the entries read since the last flush (one transaction)."""
         if self._touched and self._con is not None:

@@ -136,3 +136,53 @@ def test_stats_reports_the_limit_in_effect(tmp_path: Path):
     cache = OcrCache(tmp_path / "c")
     assert cache.stats().limit_bytes == 1 << 30
     assert cache.stats(100 * 1024 ** 2).limit_bytes == 100 * 1024 ** 2
+
+
+# -- 011: queries for the fill (data-model.md: OcrCache; research R2, R4, R5) ---------------
+def test_stored_pages_follows_the_validity_of_get_and_does_not_touch(tmp_path: Path):
+    cache = OcrCache(tmp_path / "c")
+    path = tmp_path / "a.pdf"
+    pdf = _pdf(path)
+    cache.put(pdf, 1, "windows", 300, "um", "auto")
+    cache.put(pdf, 3, "windows", 300, "tres", "auto")
+    cache.put(pdf, 2, "rapidocr", 300, "dois", "auto")     # other engine
+    cache.put(pdf, 4, "windows", 200, "quatro", "auto")    # other dpi
+    cache.put(pdf, 5, "windows", 300, "cinco", "none")     # other orientation
+    before = cache._db().execute("SELECT page, last_used FROM ocr_text ORDER BY page").fetchall()
+    assert cache.stored_pages(pdf, "windows", 300, "auto") == {1, 3}
+    assert cache.stored_pages(pdf, "rapidocr", 300, "auto") == {2}
+    cache.flush_touches()
+    after = cache._db().execute("SELECT page, last_used FROM ocr_text ORDER BY page").fetchall()
+    assert after == before                                   # last_used untouched
+    time.sleep(0.01)
+    make_text_pdf(path, [filler(1), filler(2)])              # the PDF changed
+    cache.forget_file_meta()
+    changed = PdfFile(path, PurePath(path.name), path.stat().st_size)
+    assert cache.stored_pages(changed, "windows", 300, "auto") == set()
+
+
+def test_average_page_bytes_text_bytes_and_count_since(tmp_path: Path):
+    cache = OcrCache(tmp_path / "c")
+    assert cache.average_page_bytes("windows") == (0, 0)
+    assert cache.text_bytes() == 0
+    pdf = _pdf(tmp_path / "a.pdf")
+    cache.put(pdf, 1, "windows", 300, "a" * 100)
+    cache.put(pdf, 2, "windows", 300, "b" * 300)
+    cache.put(pdf, 3, "rapidocr", 300, "ç" * 10)             # 20 bytes in UTF-8
+    assert cache.average_page_bytes("windows") == (200, 2)
+    assert cache.average_page_bytes("rapidocr") == (20, 1)
+    assert cache.text_bytes() == 420
+    mark = time.time()
+    time.sleep(0.01)
+    assert cache.count_since(mark) == 0
+    cache.put(pdf, 4, "windows", 300, "novo")
+    assert cache.count_since(mark) == 1
+    assert cache.count_since(0) == 4
+
+
+def test_queries_without_a_cache_file_create_nothing(tmp_path: Path):
+    cache = OcrCache(tmp_path / "c")
+    assert cache.average_page_bytes("windows") == (0, 0)
+    assert cache.text_bytes() == 0
+    assert cache.count_since(0) == 0
+    assert not (tmp_path / "c").exists()

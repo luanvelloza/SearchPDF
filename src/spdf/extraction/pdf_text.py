@@ -6,7 +6,7 @@ from collections.abc import Iterable, Iterator, Mapping
 
 import pypdfium2 as pdfium
 
-from spdf.extraction.ocr.context import OcrContext
+from spdf.extraction.ocr.context import OcrContext, OcrSettings, needs_ocr
 from spdf.shared import FailureReason, FileFailure, PageText, PdfFile, TextSource, to_extended
 
 
@@ -86,6 +86,31 @@ def iter_listed_pages(pdf_file: PdfFile, pages: Iterable[int], ocr: OcrContext |
             doc.close()
             for context in contexts:
                 context.finish()
+
+
+def survey_pages(pdf_file: PdfFile, settings: OcrSettings) -> tuple[int, list[int]]:
+    """(pages of the PDF, pages that need OCR) by the rule of the OCR context, without OCR
+    and without an engine (011 research R2); the file is opened read-only."""
+    needing: list[int] = []
+    with open(to_extended(pdf_file.path), "rb") as fh:
+        doc = pdfium.PdfDocument(fh)
+        try:
+            total = len(doc)
+            for index in range(total):
+                page = doc[index]
+                try:
+                    textpage = page.get_textpage()
+                    try:
+                        text = textpage.get_text_bounded()
+                    finally:
+                        textpage.close()
+                    if needs_ocr(page, text, settings):
+                        needing.append(index + 1)
+                finally:
+                    page.close()
+        finally:
+            doc.close()
+    return total, needing
 
 
 def classify_failure(exc: BaseException, pdf_file: PdfFile) -> FileFailure:

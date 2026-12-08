@@ -1,9 +1,11 @@
-"""Work done for one PDF inside a worker process: extraction (+ OCR) -> matching."""
+"""Work done for one PDF inside a worker process: extraction (+ OCR) -> matching, and the
+survey and fill of `spdf ocr fill` (011)."""
 
 from __future__ import annotations
 
 import dataclasses
 import signal
+import time
 from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
@@ -18,18 +20,23 @@ from spdf.extraction import (
     iter_listed_pages,
     iter_page_groups,
     load_engine,
+    survey_pages,
 )
 from spdf.matching import FuzzyMatcher, Matcher, build_fuzzy_matcher, build_matcher
 from spdf.matching.normalize import NormalizedText
 from spdf.shared import (
     FileResult,
+    FillFileResult,
+    FillTask,
     ListedFile,
     ListedPage,
     Match,
     MatchMode,
     OcrEngine,
+    OcrPageFailure,
     PageText,
     PdfFile,
+    SurveyResult,
     UnconfirmedPage,
     UnconfirmedReason,
 )
@@ -287,3 +294,77 @@ def process_listed(listed: ListedFile, mode: MatchMode, target: str,
         unconfirmed=tuple(unconfirmed),
         out_of_range=out_of_range,
     )
+
+
+# -- spdf ocr fill (specs/011-ocr-command, research R2, R3 and R6) ----------------------------
+def survey_file(pdf_file: PdfFile, settings: OcrSettings) -> SurveyResult:
+    """Which pages of one PDF the fill will read: the text layer and the OCR rule, plus what is
+    already kept. The engine is never loaded. Never raises for a bad file."""
+    try:
+        total, needing = survey_pages(pdf_file, settings)
+        stored: set[int] = set()
+        cache = _cache(settings)
+        if needing and cache is not None:
+            try:
+                stored = cache.stored_pages(pdf_file, settings.engine_name, settings.dpi,
+                                            settings.rotate)
+            except Exception:  # noqa: BLE001 - the fill checks the cache again before OCR
+                stored = set()
+            finally:
+                cache.forget_file_meta()
+    except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
+        return SurveyResult(file=pdf_file, failure=classify_failure(exc, pdf_file))
+    kept = stored.intersection(needing)
+    to_read = needing if not settings.use_cache else [n for n in needing if n not in kept]
+    return SurveyResult(file=pdf_file, pages_total=total, to_read=tuple(to_read),
+                        stored=len(kept), not_needed=total - len(needing))
+
+
+class _FillContext(OcrContext):
+    """The OCR context of extract, plus what the fill reports: time spent in OCR only and the
+    texts actually kept (a text that could not be kept is a page failure, principle III)."""
+
+    def __init__(self, *args, **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.ocr_seconds = 0.0
+        self.kept = 0
+        self.kept_bytes = 0
+
+    def _recognize(self, page) -> str:
+        started = time.perf_counter()
+        try:
+            return super()._recognize(page)
+        finally:
+            self.ocr_seconds += time.perf_counter() - started
+
+    def _store(self, page_number: int, text: str) -> None:
+        try:
+            self.cache.put(self.pdf_file, page_number, self.settings.engine_name,
+                           self.settings.dpi, text, self.settings.rotate)
+        except Exception as exc:  # noqa: BLE001 - reported, never fails the file
+            self.failures.append(OcrPageFailure(
+                self.pdf_file.relative_path, page_number,
+                f"texto não guardado: {type(exc).__name__}: {exc}"[:200]))
+            return
+        self.kept += 1
+        self.kept_bytes += len(text.encode("utf-8"))
+
+
+def fill_file(task: FillTask, settings: OcrSettings) -> FillFileResult:
+    """OCR the pages of one task with the reader and the OCR context of extract (the same
+    text and cache key) and keep their text. Never raises for a bad file."""
+    context = _FillContext(task.file, _engine(settings.engine_name), settings,
+                           cache=_cache(settings), chooser=_chooser(settings))
+    forced = dict.fromkeys(task.pages, context)
+    try:
+        with closing(iter_listed_pages(task.file, task.pages, None, forced, False)) as items:
+            next(items)
+            for _ in items:
+                pass
+    except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
+        return FillFileResult(file=task.file, pages_done=context.kept,
+                              ocr_seconds=context.ocr_seconds, text_bytes=context.kept_bytes,
+                              failure=classify_failure(exc, task.file))
+    return FillFileResult(file=task.file, pages_done=context.kept,
+                          pages_stored=context.pages_cached, ocr_seconds=context.ocr_seconds,
+                          text_bytes=context.kept_bytes, ocr_failures=tuple(context.failures))

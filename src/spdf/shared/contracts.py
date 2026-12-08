@@ -453,6 +453,7 @@ class FillEstimate:
     sample_pages: int = 0
     seconds_per_page: float | None = None
     seconds_estimated: float | None = None
+    files_to_read: int = 0  # PDFs with at least one page to read (line of the estimate)
 
 
 @dataclass(frozen=True, slots=True)

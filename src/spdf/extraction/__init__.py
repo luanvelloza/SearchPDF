@@ -16,6 +16,7 @@ from spdf.extraction.pdf_text import (
     iter_listed_pages,
     iter_page_groups,
     iter_page_texts,
+    survey_pages,
 )
 
 __all__ = [
@@ -34,4 +35,5 @@ __all__ = [
     "iter_page_texts",
     "load_engine",
     "needs_ocr",
+    "survey_pages",
 ]
