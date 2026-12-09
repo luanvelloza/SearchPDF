@@ -98,3 +98,15 @@ desenvolvimento, na pasta de `make_sample.py --scanned 6`, cada um com o seu cac
 - **Q10:** `instalar.cmd` e `remover.cmd` com clique duplo, no PATH real do usuário: atualizar,
   `spdf` em uso, remover, remover de novo; comparar o PATH com uma cópia de antes.
 - **Q11:** passos 1 (usuário `João Silva`), 3 (sem internet) e 4 (no Registro real).
+
+## Q12. Partida e dados compartilhados (SC-006, US4) — T043
+
+Com o executável do Q5 e o ambiente de desenvolvimento (instalação pelo Python) ao mesmo tempo,
+cada um chamado pelo caminho completo, num perfil simulado (`APPDATA` e `LOCALAPPDATA` numa pasta
+de teste, sem `SPDF_CONFIG_DIR` nem `SPDF_CACHE_DIR`).
+
+| Passo | Resultado |
+|---|---|
+| 1. `spdf.exe --version` duas vezes | ✅ 0,20 s e 0,20 s (SC-006: ≤ 2 s) |
+| 2. Preferência gravada por um, lida pelo outro | ✅ `config set ocr.dpi 200` pelo Python → o executável mostra `200 alterado`; `config set ocr.rotate cw` pelo executável → o Python mostra `cw alterado`. `ocr fill` pelo executável (6 páginas) → os dois mostram o mesmo uso do cache (12,0 KB, 6 páginas). Só dois arquivos no perfil: `Roaming\spdf\config.toml` e `Local\spdf\ocr-cache.sqlite3` |
+| 3. ADR 0016 | ✅ tabela por forma de instalação; para a Store, `ExcludedDirectories` + `unvirtualizedResources`, a reserva e o caso de recusa |

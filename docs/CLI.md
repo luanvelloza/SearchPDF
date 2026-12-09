@@ -162,7 +162,7 @@ A página entra se o termo estiver no texto original **ou** no do OCR. Quando el
 **Motor indisponível:** o `spdf` recusa antes de começar e explica o que falta (instalar o plugin ou o idioma Português no Windows). Ele **nunca troca de motor sozinho**.
 
 **Texto guardado (cache):**
-- **O que é:** o texto lido pelo OCR, guardado em `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`, no perfil local, fora da entrada e não sincronizado.
+- **O que é:** o texto lido pelo OCR, guardado em `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`, no perfil local, fora da entrada e não sincronizado. O lugar é o mesmo em todas as formas de instalação (pelo Python, executável), sem migração ([ADR 0016](adr/0016-lugar-dos-dados-e-msix.md)).
 - **Reaproveitamento:** a segunda busca não refaz o OCR. Um PDF alterado tem o OCR refeito, e o texto novo substitui o antigo.
 - **Teto:** 1 GB, com descarte automático do que foi usado há mais tempo. Pode ser mudado com `spdf config set ocr.cache_max 500MB` (de 100 MB a 100 GB).
 - ⚠️ **Contém texto de documentos (dados pessoais) e não é cifrado.** Veja o uso (no total e por motor) com `spdf ocr` e apague com `spdf ocr clear` (tudo ou só um motor).
@@ -453,7 +453,7 @@ A linha de comando sempre vence a configuração. Voltar ao padrão: spdf config
 
 **Regras:**
 - **Prioridade:** opção digitada → `config.toml` → padrão do programa. As chaves gravadas não ligam o OCR sozinhas (exceto `ocr.enabled`) e nunca dão erro numa busca sem OCR.
-- **Local:** `%APPDATA%\spdf\config.toml`. Só preferências, sem dados pessoais, termos ou caminhos. O texto do OCR continua em `%LOCALAPPDATA%`.
+- **Local:** `%APPDATA%\spdf\config.toml`. Só preferências, sem dados pessoais, termos ou caminhos. O texto do OCR continua em `%LOCALAPPDATA%`. Os dois lugares são os mesmos em todas as formas de instalação ([ADR 0016](adr/0016-lugar-dos-dados-e-msix.md)).
 - **Editar à mão:** é permitido. Comentários escritos à mão se perdem no próximo `set` ou `reset`, porque o `spdf` reescreve o arquivo inteiro.
 - **Arquivo com problema nunca trava a busca:** arquivo ilegível, chave desconhecida ou valor inválido geram um aviso `⚠ Configuração...` no `extract`, no `spdf ocr` e no `config`, também com `-q` e no `--log`, e o programa usa os padrões. Um motor gravado que não está instalado recusa a busca com OCR e explica como mudar.
 - **Arquivo ilegível:** o `set` e o `reset <chave>` recusam (código 1) para não perder o que você escreveu. O `reset --all` guarda o arquivo como `config.toml.bak` (ou `.2.bak`...), e o `reset --all` seguinte apaga as cópias.

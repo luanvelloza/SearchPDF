@@ -199,7 +199,27 @@ Se um motor não estiver pronto, o `spdf ocr` diz o que falta.
 
 ## 5. Onde ficam os seus dados
 
-*Em preparação: chega na versão 0.9.0.*
+O `spdf` guarda dois arquivos no seu perfil do Windows:
+
+| O quê | Onde | Conteúdo |
+|---|---|---|
+| Configuração | `%APPDATA%\spdf\config.toml` | Suas preferências (`spdf config`). Sem dados pessoais |
+| Texto guardado do OCR | `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` | O texto lido das páginas escaneadas. **Contém dados pessoais** e não é cifrado |
+
+**Os lugares são os mesmos em todas as formas de instalação.** Se você trocar o executável pela
+instalação pelo Python, ou o contrário, as preferências e o texto guardado continuam valendo.
+Nada é guardado na pasta do programa nem na pasta dos seus PDFs.
+
+**Remover o `spdf` não apaga esses arquivos.** Para apagá-los:
+
+- **O texto guardado do OCR:** rode `spdf ocr clear` **antes** de remover o `spdf`. Depois de
+  remover, apague a pasta `%LOCALAPPDATA%\spdf`.
+- **A configuração:** `spdf config reset --all`, ou apague a pasta `%APPDATA%\spdf`.
+
+Para abrir uma dessas pastas, cole o caminho (por exemplo, `%LOCALAPPDATA%\spdf`) na barra de
+endereço do Explorador de Arquivos.
+
+Para ver o tamanho do texto guardado e onde ele está: `spdf ocr`.
 
 ## 6. Qual `spdf` está rodando
 

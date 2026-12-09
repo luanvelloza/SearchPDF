@@ -19,6 +19,7 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0013](0013-algoritmo-da-busca-aproximada.md) | Algoritmo da busca aproximada (validação por palavra, conectivos, iscas); RapidFuzz | Aceito |
 | [0014](0014-comando-ocr.md) | Comando `spdf ocr` agrupa os utilitários do OCR (situação, `clear` por motor, `fill`) | Aceito |
 | [0015](0015-empacotamento-e-distribuicao.md) | Empacotamento e distribuição: uv a partir de tags; executável cx_Freeze em pasta, `.zip` com scripts, só o motor do Windows | Aceito |
+| [0016](0016-lugar-dos-dados-e-msix.md) | Lugar dos dados: as mesmas pastas em todas as formas de instalação; exclusão da virtualização no MSIX (014) | Aceito |
 | [0017](0017-dependencias-travadas.md) | Dependências travadas: `uv.lock` com hashes, faixas testadas, quarentena de 7 dias, pip-audit e lista de licenças | Aceito |
 
 Modelo para novos ADRs: copie qualquer um deles e mantenha as seções.

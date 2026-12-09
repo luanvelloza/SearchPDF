@@ -56,7 +56,7 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 | `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza. Contém também as **regras de configuração** (`search/config_admin.py`): prioridade, OCR ligado ou não, validações do `spdf config`; e as **regras da lista** do `extract --from-csv` (`search/list_plan.py`): linhas válidas, termo e modo únicos, repetidas; e as do OCR (`search/ocr_admin.py`, `search/fill_pipeline.py`): motores aceitos no `ocr clear`, teto e amostra do `ocr fill` | — |
 | `config` | Serviço (fora do pipeline) | Chaves declaradas, conversão e validação de valores, leitura tolerante e gravação atômica do `config.toml` (009, [ADR 0012](adr/0012-configuracao-permanente.md)) | `config.toml` → valores e avisos |
 | `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída. Só apresentação: as regras ficam no `search`, para que outra interface (ex.: uma futura janela) use as mesmas funções | — |
-| `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), formatação e a trava da entrada (`InputGuard`) | — |
+| `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), formatação, a trava da entrada (`InputGuard`) e a edição da instalação (`shared/edition.py`, [§11](#11-distribuição)) | — |
 
 Cada módulo é um pacote Python com uma **API pública** (o que o `__init__.py` exporta). Todo o resto é interno e não pode ser importado de fora.
 
@@ -190,6 +190,7 @@ Uma funcionalidade só está pronta com as duas primeiras passando (Princípio V
 ```
 searchPdf/
 ├── pyproject.toml           (projeto, dependências, script "spdf", contratos do import-linter)
+├── uv.lock                  (versões exatas e hashes de todas as dependências)
 ├── src/
 │   └── spdf/
 │       ├── __main__.py
@@ -207,7 +208,10 @@ searchPdf/
 │   ├── unit/                (um diretório por módulo)
 │   ├── integration/         (PDFs de teste gerados nos fixtures)
 │   ├── architecture/        (import-linter)
-│   └── benchmark/
+│   ├── benchmark/
+│   └── packaging/           (scripts do PATH; pacote do executável, marcador packaging)
+├── scripts/                 (build_exe, update_deps, audit_deps, licenses, amostras)
+├── packaging/               (windows/: freeze.py, instalar.cmd, remover.cmd, spdf-path.ps1, LEIA-ME.txt; exceções e licenças)
 ├── docs/
 └── specs/
 ```
@@ -218,7 +222,7 @@ searchPdf/
 
 | Necessidade | Escolha | Observação |
 |---|---|---|
-| Linguagem | Python | Desenvolvimento em `.venv` com `pip` |
+| Linguagem | Python 3.14 | Desenvolvimento em `.venv`, criado pelo uv a partir do `uv.lock` ([ADR 0017](adr/0017-dependencias-travadas.md)) |
 | CLI | Typer | Subcomandos e `--help` automáticos |
 | Saída no console | Rich | Progresso, tabelas, resumo |
 | Ler texto e montar PDFs | pypdfium2 | PDFium (motor do Chrome); lê texto, copia páginas para documento novo e renderiza para OCR. Licença compatível com MIT ([ADR 0009](adr/0009-licenca-mit-e-pypdfium2.md)). Não é thread-safe: paralelismo só por processos |
@@ -231,4 +235,51 @@ searchPdf/
 
 **Licença do projeto:** MIT. Toda dependência precisa ter licença compatível (constituição, "Restrições de Arquitetura e Tecnologia").
 
-**Python:** desenvolvido e testado no 3.14 (`requires-python >= 3.12`). Todas as dependências, inclusive as de OCR, têm wheels para o 3.14.
+**Python:** desenvolvido e testado no 3.14 (`requires-python >= 3.14`). Todas as dependências, inclusive as de OCR, têm wheels para o 3.14. As versões ficam travadas no `uv.lock`, com hashes, e as faixas testadas no `pyproject.toml` ([ADR 0017](adr/0017-dependencias-travadas.md)).
+
+---
+
+## 11. Distribuição
+
+Desde a 0.9.0 (etapa 005). Decisões nas ADRs [0015](adr/0015-empacotamento-e-distribuicao.md),
+[0016](adr/0016-lugar-dos-dados-e-msix.md) e [0017](adr/0017-dependencias-travadas.md); guia em
+[INSTALACAO.md](INSTALACAO.md).
+
+**Formas de instalação:**
+
+| Forma | Como | Motores de OCR |
+|---|---|---|
+| Pelo Python | `uv tool install` a partir de uma tag do GitHub; o uv instala o Python 3.14 se faltar | Os extras escolhidos (`windows-ocr`, `rapidocr`, `ocr`) e plugins de terceiros |
+| Executável | `spdf-X.Y.Z-windows-x64.zip`: pasta do cx_Freeze + `instalar.cmd`/`remover.cmd` | Só o `windows` |
+| Desenvolvimento | `uv sync --locked --all-extras` (`.venv`) | Todos |
+
+**Edição:** o executável traz `spdf/shared/edition.json` (`{"name": "executável", "engines":
+["windows"]}`), lido por `spdf.shared.current_edition()`. Sem o arquivo, a edição é `None` e
+nada muda. Com ele:
+- `discover_engines()` (microkernel do OCR) só vê os motores da edição;
+- `spdf --version` diz `(executável)`;
+- o `spdf ocr` e a mensagem de motor desconhecido apontam o guia para os outros motores.
+
+A edição fica no `shared`, sem importar nada do projeto; os testes a simulam com
+`SPDF_EDITION_FILE`.
+
+**Processos no executável:** `spdf.cli.main()` chama `multiprocessing.freeze_support()` antes de
+tudo, para os workers (`-w`) funcionarem no `spdf.exe`. Um teste de arquitetura confere.
+
+**Pacote:** gerado só por `scripts/build_exe.py`, a partir do `uv.lock`, num ambiente novo
+(`build/exe-env`):
+1. cx_Freeze (`packaging/windows/freeze.py`);
+2. `edition.json`;
+3. licenças (`scripts/licenses.py --bundle`);
+4. teste rápido;
+5. `.zip` e `.sha256`.
+
+O `instalar.cmd` copia o programa para `%LOCALAPPDATA%\Programs\spdf` e edita o PATH do usuário
+(`packaging/windows/spdf-path.ps1`). Nada é descompactado no Temp.
+
+**Lugar dos dados:** a configuração (`%APPDATA%\spdf\config.toml`) e o cache do OCR
+(`%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`) são os mesmos em todas as formas, sem migração. Nada
+fica na pasta do programa.
+
+**Previsto:** a janela (013) acrescenta `spdf-gui` ao `freeze.py`, na mesma pasta; a Store (014)
+exclui as duas pastas de dados da virtualização do MSIX.

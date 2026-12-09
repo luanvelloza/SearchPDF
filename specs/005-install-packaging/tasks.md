@@ -407,7 +407,7 @@ a Store.
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T040 [P] [US4] Criar `tests/unit/test_data_locations.py`: com e sem `SPDF_EDITION_FILE`,
+- [X] T040 [P] [US4] Criar `tests/unit/test_data_locations.py`: com e sem `SPDF_EDITION_FILE`,
   as pastas padrão da configuração (`src/spdf/config/store.py`) e do cache
   (`default_cache_dir`) são `%APPDATA%\spdf` e `%LOCALAPPDATA%\spdf`
   (`data-model.md: Lugar dos dados`), com `APPDATA`/`LOCALAPPDATA` simulados e sem as variáveis
@@ -415,7 +415,7 @@ a Store.
 
 ### Implementation for User Story 4
 
-- [ ] T041 [P] [US4] Criar `docs/adr/0016-lugar-dos-dados-e-msix.md`
+- [X] T041 [P] [US4] Criar `docs/adr/0016-lugar-dos-dados-e-msix.md`
   ([R13](research.md#r13-lugar-dos-dados-e-o-pacote-msix); `data-model.md: Lugar dos dados`):
   - as pastas não mudam;
   - tabela por forma de instalação;
@@ -423,13 +423,13 @@ a Store.
     (`FileSystemWriteVirtualization` desligada) e o que acontece se a Store recusar.
 
   Pôr no índice em `docs/adr/README.md`.
-- [ ] T042 [US4] Documentação dos dados:
+- [X] T042 [US4] Documentação dos dados:
   - `docs/INSTALACAO.md`, seção 5 ("Onde ficam os seus dados": iguais em todas as formas e como
     apagar);
   - `docs/CLI.md` (onde ficam a configuração e o cache, citando a ADR 0016);
   - `docs/ARQUITETURA.md` (seção nova "Distribuição": formas de instalação, edição, pacote,
     lugar dos dados).
-- [ ] T043 [US4] Validar o
+- [X] T043 [US4] Validar o
   [Q12](quickstart.md#q12-partida-e-dados-compartilhados-sc-006-us4) e anotar em
   `specs/005-install-packaging/checklists/validation.md`.
 
