@@ -255,11 +255,11 @@ os mesmos resultados da instalação pelo Python.
 
 ### Protótipo (antes dos testes)
 
-- [ ] T023 [US3] Protótipo do cx_Freeze ([R8](research.md#r8-empacotador-cx_freeze-em-pasta),
+- [X] T023 [US3] Protótipo do cx_Freeze ([R8](research.md#r8-empacotador-cx_freeze-em-pasta),
   "verificar no protótipo"):
   - grupo `build = ["cx_Freeze"]` no `pyproject.toml`, `uv lock`;
   - `packaging/windows/freeze.py` mínimo, gerado à mão num ambiente
-    `uv sync --locked --no-dev --no-editable --extra windows-ocr --group build`.
+    `uv sync --locked --no-default-groups --no-editable --extra windows-ocr --group build`.
 
   Conferir no `spdf.exe`:
   - `spdf ocr` lista o windows (metadados e *entry points* presentes; se não, copiar a

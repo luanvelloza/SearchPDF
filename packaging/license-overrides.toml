@@ -11,3 +11,7 @@ OpenJPEG...) vêm em pypdfium2-*.dist-info/licenses/BUILD_LICENSES e vão para a
 [packages.protobuf]
 license = "BSD-3-Clause"
 source = "protobuf-*.dist-info/LICENSE (texto BSD 3-Clause; metadados: \"3-Clause BSD License\")"
+
+[packages.lief]
+license = "Apache-2.0"
+source = "Metadados: \"Apache License 2.0\" (fora do formato SPDX); lief.re e repositório lief-project/LIEF. Ferramenta do grupo build (dependência do cx_Freeze), não vai no pacote."

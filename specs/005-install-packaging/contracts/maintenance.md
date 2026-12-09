@@ -89,8 +89,9 @@ uv run python scripts/licenses.py [--output THIRD_PARTY_LICENSES.md] [--texts PA
 - **Escopo:** só as distribuições necessárias ao `spdf` (dependências do programa e dos extras
   instalados), nunca as ferramentas (`dev`, `build`, `audit`). O cx_Freeze entra só com a licença
   do executável-base que vai dentro do pacote.
-- **`--bundle`:** para o pacote do executável: acrescenta à lista e aos textos o Python e o
-  executável-base do cx_Freeze, que são copiados para dentro do pacote.
+- **`--bundle`:** para o pacote do executável: acrescenta à lista e aos textos o Python, o
+  executável-base (freeze-core) e o código de inicialização do cx_Freeze, que são copiados para
+  dentro do pacote.
 - **`--tools`:** confere só as ferramentas (os grupos e suas dependências que não são do
   programa), pela regra da constituição 2.3.0 para ferramentas: copyleft fraco (LGPL, MPL)
   aceito; GPL e AGPL → código 1.
@@ -104,7 +105,7 @@ uv run python scripts/build_exe.py [--output dist]
 1. Confere que a árvore está limpa e em uma tag `vX.Y.Z` igual a `spdf.__version__`. Fora disso,
    avisa: "pacote de teste, não distribuir"; o nome ganha `-dev`.
 2. Cria o ambiente novo `build/exe-env` (`UV_PROJECT_ENVIRONMENT`) com
-   `uv sync --locked --no-dev --no-editable --extra windows-ocr --group build`.
+   `uv sync --locked --no-default-groups --no-editable --extra windows-ocr --group build`.
 3. Roda o cx_Freeze com `packaging/windows/freeze.py`.
 4. Grava `edition.json` com `{"name": "executável", "engines": ["windows"]}`.
 5. Roda `licenses.py --check --bundle`, `--output LICENCAS.txt` e `--texts licencas` no ambiente

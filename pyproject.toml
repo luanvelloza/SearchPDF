@@ -45,6 +45,7 @@ dev = [
     "psutil>=7",
 ]
 audit = ["pip-audit>=2.9"]  # scripts/audit_deps.py (research R6)
+build = ["cx_Freeze>=8.5"]  # scripts/build_exe.py: the executable package (research R8)
 
 # The registry (uv.lock) is the only source of versions (specs/005-install-packaging, R3, R5).
 [tool.uv]
@@ -52,7 +53,7 @@ audit = ["pip-audit>=2.9"]  # scripts/audit_deps.py (research R6)
 # moves it to today - 7 days; never a relative duration (it would change every day).
 exclude-newer = "2026-12-01T00:00:00Z"
 required-version = ">=0.13.13"
-# uv sync installs every group (dev, audit and, later, build): one environment for all tools.
+# uv sync installs every group (dev, audit, build): one environment for all tools.
 default-groups = "all"
 
 [project.scripts]

@@ -216,9 +216,10 @@ ambiente de geração do executável (R8) e no ambiente de desenvolvimento.
   - `excludes` para o que não vai: `rapidocr`, `onnxruntime`, `numpy`, `tkinter`, `unittest`;
   - `include_msvcr = True`, para não depender do Visual C++ Redistributable.
 - **Gerado só a partir do registro**, por `scripts/build_exe.py` (R11 descreve o pacote final):
-  1. cria um ambiente novo em `build/exe-env` com `uv sync --locked --no-dev --extra windows-ocr
-     --group build` (`UV_PROJECT_ENVIRONMENT`), com o projeto instalado não editável
-     (`--no-editable`);
+  1. cria um ambiente novo em `build/exe-env` com `uv sync --locked --no-default-groups
+     --extra windows-ocr --group build` (`UV_PROJECT_ENVIRONMENT`), com o projeto instalado não
+     editável (`--no-editable`). O `--no-default-groups` é preciso porque o `pyproject.toml` liga
+     todos os grupos por padrão no desenvolvimento;
   2. roda o cx_Freeze;
   3. grava o arquivo de edição (R9);
   4. gera as licenças (R7);
@@ -240,6 +241,28 @@ ambiente de geração do executável (R8) e no ambiente de desenvolvimento.
 - partida ≤ 2 s (SC-006);
 - tamanho;
 - caminhos longos e perfil com acento.
+
+**Resultado do protótipo (T023, 2026-12-08):** aprovado, com cx_Freeze 8.7.4 e freeze-core
+0.8.1 a partir do `uv.lock`.
+- **Metadados e motores:** o `spdf.exe` lista o motor windows (pronto) sem copiar a
+  `dist-info` à mão; os *entry points* `spdf.ocr_engines` vão junto.
+- **`-w 4`:** sem `multiprocessing.freeze_support()`, os workers quebram (`BrokenProcessPool`),
+  como previsto na R10. Com a chamada, 4 workers `spdf.exe` processam o lote.
+- **Interrupção:** com CTRL_BREAK no meio do `ocr fill -w 4`, o processo sai e nenhum `spdf.exe`
+  sobra. O Ctrl+C real (resumo "Interrompido", código 3) não pôde ser enviado de dentro da
+  sessão automatizada nem ao `spdf` do ambiente de desenvolvimento; fica no Q9 (manual).
+- **Partida:** `spdf --version` em 0,20 s; `spdf ocr` em 0,33 s (SC-006: ≤ 2 s).
+- **Temp:** nada novo depois das execuções (FR-015).
+- **Tamanho:** pasta de 57 MB, 984 arquivos. Os maiores: pypdfium2 (7,6 MB), `python314.dll`
+  (6,5 MB), rapidfuzz e pydantic-core (5,8 MB cada; o pydantic é dependência obrigatória do typer
+  0.29), OpenSSL (5,8 MB).
+- **Ajuste encontrado:** o rich importa as tabelas de Unicode pelo nome
+  (`rich._unicode_data.unicode17-0-0`), o que o cx_Freeze não acha sozinho: sem `rich` em
+  `packages`, o `--help` quebrava. O `--help` de todos os comandos passou depois disso.
+- **Licenças das ferramentas:** `licenses.py --tools` sem GPL/AGPL. O cabarchive (LGPL-2.0+,
+  dependência do freeze-core para gerar MSI) é aceito pela regra das ferramentas (2.3.0); o lief
+  entrou no `license-overrides.toml` (Apache-2.0). O executável-base vem do freeze-core (MIT) e
+  vai no pacote com a licença, junto com a do cx_Freeze (PSF-2.0).
 
 **Alternativas:**
 

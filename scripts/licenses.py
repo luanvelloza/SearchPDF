@@ -9,8 +9,9 @@ Reads the distributions of the environment it runs in (development or the execut
   followed transitively. The tools (dev, build and audit groups) are left out.
 - --output: the list; Markdown (THIRD_PARTY_LICENSES.md) or plain text (.txt, the package).
 - --texts: copies each library's license files into PASTA/<name>-<version>/.
-- --bundle: for the executable package: adds the Python runtime and the cx_Freeze base
-  executable (copied into the package) to the list and to the texts.
+- --bundle: for the executable package: adds the Python runtime, the cx_Freeze base
+  executable (freeze-core) and cx_Freeze's startup code, copied into the package, to the list
+  and to the texts.
 - --check: exit code 1 if a license is forbidden or unknown (constitution, "Licença").
 - --tools: checks only the tools, by the tools rule (constitution 2.3.0): weak copyleft
   (LGPL, MPL) accepted; GPL, AGPL or unknown -> exit code 1.
@@ -351,12 +352,14 @@ def bundle_items(dists: list[Dist], overrides: dict[str, str]) -> list[Item]:
     items = [Item("Python", version, "PSF-2.0", "python.org", "executável",
                   program_status("PSF-2.0", "direta"),
                   (python_license,) if python_license.exists() else ())]
-    freezer = next((d for d in dists if normalize(d.name) == "cx-freeze"), None)
-    if freezer:
-        expression, origin = license_of(freezer, overrides)
-        items.append(Item("cx_Freeze (executável-base)", freezer.version, expression, origin,
-                          "executável", program_status(expression, "direta"),
-                          freezer.license_files))
+    labels = {"freeze-core": "freeze-core (executável-base)",   # bases/console-*.exe
+              "cx-freeze": "cx_Freeze (inicialização do executável)"}
+    for dist in dists:
+        label = labels.get(normalize(dist.name))
+        if label:
+            expression, origin = license_of(dist, overrides)
+            items.append(Item(label, dist.version, expression, origin, "executável",
+                              program_status(expression, "direta"), dist.license_files))
     return items
 
 
@@ -389,7 +392,8 @@ def copy_texts(items: list[Item], folder: Path) -> list[str]:
         if not item.files:
             missing.append(item.name)
             continue
-        target = folder / re.sub(r"[^\w.+-]+", "_", f"{item.name}-{item.version}")
+        library = item.name.split(" (")[0]  # "freeze-core (executável-base)" -> "freeze-core"
+        target = folder / re.sub(r"[^\w.+-]+", "_", f"{library}-{item.version}")
         for path in item.files:
             parts = path.parts
             relative = Path(*parts[parts.index("licenses") + 1:]) if "licenses" in parts \
