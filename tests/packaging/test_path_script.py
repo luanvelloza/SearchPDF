@@ -84,3 +84,11 @@ def test_unexpanded_form_of_ours_is_recognized():
     path = r"C:\Windows;%LOCALAPPDATA%\Programs\spdf"
     assert call("Remove-SpdfPathEntry", path, entry) == r"C:\Windows"
     assert call("Add-SpdfPathEntry", path, entry) == rf"C:\Windows;{entry}"
+
+
+def test_script_encodings():
+    """Windows PowerShell 5.1 reads a .ps1 without BOM as ANSI; cmd.exe reads OEM: keep the
+    .cmd files ASCII and the messages in the .ps1."""
+    assert SCRIPT.read_bytes().startswith(b"\xef\xbb\xbf")
+    for name in ("instalar.cmd", "remover.cmd"):
+        (SCRIPT.parent / name).read_bytes().decode("ascii")

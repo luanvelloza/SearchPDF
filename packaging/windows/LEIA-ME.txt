@@ -1,0 +1,82 @@
+spdf - busca de nomes em PDFs (executável para Windows 10 e 11)
+=================================================================
+
+Este pacote traz o spdf e o motor de OCR do Windows. Não precisa de Python nem de
+administrador.
+
+Guia completo (outras formas de instalar, motores de OCR, problemas comuns):
+docs/INSTALACAO.md no repositório do spdf
+https://github.com/luanvelloza/SearchPDF/blob/main/docs/INSTALACAO.md
+
+
+INSTALAR
+--------
+
+1. Confira o pacote. Num terminal (PowerShell), na pasta do .zip:
+
+       Get-FileHash .\spdf-<versão>-windows-x64.zip
+
+   O "Hash" mostrado deve ser igual ao do arquivo .sha256 que veio junto. Se for diferente,
+   não use o pacote: peça outro a quem enviou.
+
+2. Botão direito no .zip -> Propriedades -> marque "Desbloquear" -> OK.
+   Isso evita o aviso do Windows em cada arquivo.
+
+3. Descompacte o .zip e dê clique duplo em instalar.cmd.
+
+4. Abra um terminal NOVO e digite:
+
+       spdf --version
+
+   A resposta é "spdf <versão> (executável)".
+
+5. A pasta descompactada e o .zip podem ser apagados. O spdf fica em
+   %LOCALAPPDATA%\Programs\spdf.
+
+
+ATUALIZAR
+---------
+
+Faça os mesmos passos com o pacote da versão nova: o instalar.cmd troca a versão anterior.
+Feche antes os terminais que estiverem usando o spdf.
+
+
+REMOVER
+-------
+
+Dê clique duplo em remover.cmd (o de qualquer versão serve). Ele tira o spdf do PATH e apaga
+%LOCALAPPDATA%\Programs\spdf.
+
+
+ONDE FICAM OS SEUS DADOS
+------------------------
+
+- Configuração: %APPDATA%\spdf\config.toml
+- Texto guardado do OCR: %LOCALAPPDATA%\spdf\ocr-cache.sqlite3
+
+São os mesmos lugares em qualquer forma de instalação, e ficam no seu perfil quando o spdf é
+removido. O texto guardado do OCR pode conter dados pessoais: para apagá-lo, rode
+"spdf ocr clear" antes de remover, ou apague essas pastas.
+
+
+AVISO DO WINDOWS E ANTIVÍRUS
+----------------------------
+
+O spdf ainda não tem assinatura digital. Se o Windows mostrar "O Windows protegeu o computador",
+confira o hash (passo 1) e só então clique em "Mais informações" -> "Executar assim mesmo".
+Se o antivírus bloquear um arquivo, confira o hash e fale com quem enviou o pacote.
+
+
+OUTROS MOTORES DE OCR
+---------------------
+
+O executável traz só o motor do Windows (comando "spdf ocr" mostra se está pronto). Para usar
+outros motores, como o rapidocr, instale o spdf pelo Python: veja "Motores de OCR" no guia
+completo.
+
+
+LICENÇAS
+--------
+
+LICENCAS.txt lista as bibliotecas que vêm no pacote e as licenças delas; os textos completos
+ficam na pasta licencas.

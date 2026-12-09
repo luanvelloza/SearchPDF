@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -140,3 +141,74 @@ def test_interrupt_leaves_no_process(package, run_exe, tmp_path):
         time.sleep(0.5)
     assert not left, f"spdf.exe sobrando: {[p.pid for p in left]}"
     assert not any(run_exe.temp.iterdir())
+
+
+def run_path_script(folder: Path, action: str, local: Path, user_path: str) -> tuple[int, str, str]:
+    """Run Invoke-SpdfInstall/Uninstall of the package's spdf-path.ps1 with LOCALAPPDATA in a
+    temporary folder and the Registry replaced by a variable: the real PATH is never touched."""
+    command = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; "
+               "$env:LOCALAPPDATA = $env:T_LOCAL; "
+               f". '{folder / 'spdf-path.ps1'}'; "
+               "$global:FakePath = $env:T_PATH; "
+               "function Get-UserPath { return [string]$global:FakePath }; "
+               "function Set-UserPath { param([string]$Value) $global:FakePath = $Value }; "
+               f"$code = Invoke-Spdf{action}; "
+               "Write-Host \"PATH=$global:FakePath\"; exit $code")
+    env = dict(os.environ, T_LOCAL=str(local), T_PATH=user_path)
+    proc = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy",
+                           "Bypass", "-Command", command], env=env, capture_output=True,
+                          timeout=300)
+    out = proc.stdout.decode("utf-8", "replace")
+    message, _, path = out.rpartition("PATH=")
+    return proc.returncode, message.strip(), path.strip()
+
+
+def test_install_update_and_remove(package, tmp_path):
+    folder = package[1]
+    local = tmp_path / "Local Ação"
+    target = local / "Programs" / "spdf"
+    windows = r"C:\Windows;%USERPROFILE%\bin"
+
+    code, message, path = run_path_script(folder, "Install", local, windows)
+    assert code == 0, message
+    assert message.startswith(f"✔ spdf {__version__} instalado em {target}. Abra um terminal novo")
+    assert path == f"{windows};{target}"
+    assert (target / "spdf.exe").is_file()
+    installed = snapshot(target)
+    assert installed == program_files(folder)
+
+    code, message, path = run_path_script(folder, "Install", local, path)  # same version again
+    assert code == 0 and "substituiu" not in message, message
+    assert path == f"{windows};{target}"
+    assert sorted(p.name for p in (local / "Programs").iterdir()) == ["spdf"]
+
+    with open(target / "spdf.exe", "rb"):  # in use: nothing changes
+        code, message, path = run_path_script(folder, "Install", local, path)
+        assert code == 1
+        assert message == ("✖ O spdf está aberto. Feche os terminais que estão usando o spdf e "
+                           "rode de novo.")
+        code, message, _ = run_path_script(folder, "Uninstall", local, path)
+        assert code == 1 and "está aberto" in message
+    assert snapshot(target) == installed
+    assert sorted(p.name for p in (local / "Programs").iterdir()) == ["spdf"]
+
+    code, message, path = run_path_script(folder, "Uninstall", local, path)
+    assert code == 0 and message.startswith("✔ spdf removido."), message
+    assert "spdf ocr clear" in message
+    assert path == windows and not target.exists()
+
+    code, message, path = run_path_script(folder, "Uninstall", local, path)
+    assert (code, message, path) == (0, "Nada a remover.", windows)
+
+    code, message, path = run_path_script(folder, "Uninstall", local, f"{windows};{target}")
+    assert code == 0 and message.startswith("✔ spdf removido.")  # folder deleted by hand
+    assert path == windows
+
+
+def test_install_needs_the_unzipped_program(package, tmp_path):
+    lone = tmp_path / "sozinho"
+    lone.mkdir()
+    shutil.copy2(package[1] / "spdf-path.ps1", lone / "spdf-path.ps1")
+    code, message, path = run_path_script(lone, "Install", tmp_path / "local", r"C:\Windows")
+    assert code == 1 and "Descompacte o .zip inteiro" in message
+    assert path == r"C:\Windows"

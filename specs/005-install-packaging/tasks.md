@@ -341,7 +341,7 @@ os mesmos resultados da instalação pelo Python.
     instrução.
 
   Faz passar a T026 e a T027.
-- [ ] T033 [US3] Finalizar `packaging/windows/freeze.py`
+- [X] T033 [US3] Finalizar `packaging/windows/freeze.py`
   ([R8](research.md#r8-empacotador-cx_freeze-em-pasta),
   [R14](research.md#r14-segundo-ponto-de-entrada-janela-013)):
   - lista de executáveis com um item (`spdf`, base `console`) e o comentário do `spdf-gui` da 013;
@@ -349,7 +349,7 @@ os mesmos resultados da instalação pelo Python.
   - `excludes` (rapidocr, onnxruntime, numpy, tkinter, unittest);
   - `include_msvcr`;
   - cópia da `dist-info` se o protótipo mostrou que é preciso.
-- [ ] T034 [US3] Criar `packaging/windows/spdf-path.ps1` (funções puras do PATH; `-Install` e
+- [X] T034 [US3] Criar `packaging/windows/spdf-path.ps1` (funções puras do PATH; `-Install` e
   `-Uninstall`), `packaging/windows/instalar.cmd` e `packaging/windows/remover.cmd`, conforme
   [R11](research.md#r11-pacote-e-scripts-de-instalação) e o
   [contrato](contracts/distribution.md#instalarcmd):
@@ -358,10 +358,10 @@ os mesmos resultados da instalação pelo Python.
   - mensagens, lembrete dos dados e pausa no fim.
 
   Faz passar a T028.
-- [ ] T035 [P] [US3] Criar `packaging/windows/LEIA-ME.txt`: o guia curto do executável (os
+- [X] T035 [P] [US3] Criar `packaging/windows/LEIA-ME.txt`: o guia curto do executável (os
   passos de [distribution §2](contracts/distribution.md#passos-do-guia), atualizar, remover, onde
   ficam os dados, aviso do Windows) e o endereço do guia completo.
-- [ ] T036 [US3] Criar `scripts/build_exe.py` conforme
+- [X] T036 [US3] Criar `scripts/build_exe.py` conforme
   [contracts/maintenance.md](contracts/maintenance.md#scriptsbuild_exepy):
   - tag × versão (`-dev` fora da tag);
   - ambiente novo a partir do registro (`data-model.md: Pacote do executável.origem`);
