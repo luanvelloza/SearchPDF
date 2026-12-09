@@ -439,12 +439,12 @@ a Store.
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T044 [P] Documentação restante:
+- [X] T044 [P] Documentação restante:
   - `docs/CLI.md`: `--version` com a edição, a linha de outros motores no `spdf ocr`, a mensagem
     de motor desconhecido e as dicas novas ([cli-changes](contracts/cli-changes.md)); a instalação
     dos motores (linhas 134–135) aponta `docs/INSTALACAO.md`;
   - `docs/ROADMAP.md`: 005 implementada (v0.9.0); próxima: 012.
-- [ ] T045 Versão `0.9.0` em `src/spdf/__init__.py` e entrada no `CHANGELOG.md`:
+- [X] T045 Versão `0.9.0` em `src/spdf/__init__.py` e entrada no `CHANGELOG.md`:
   - **Added:** instalação pelo Python com um comando, executável, `uv.lock`, scripts de
     manutenção, guia de instalação;
   - **Changed:** Python 3.14 mínimo, faixas de versão, `dev` como grupo, dicas dos motores
@@ -452,13 +452,13 @@ a Store.
   - links de comparação.
 
   Conferir que o teste de `--version` usa `__version__`.
-- [ ] T046 Revisão dos Princípios I e II:
+- [X] T046 Revisão dos Princípios I e II:
   - nos scripts e no programa, nada grava na pasta de entrada nem na pasta do programa;
   - os scripts do PATH só tocam `HKCU\Environment\Path` e `%LOCALAPPDATA%\Programs\spdf`;
   - a verificação de vulnerabilidades manda só nomes e versões de pacotes.
 
   Registrar em `specs/005-install-packaging/checklists/validation.md`.
-- [ ] T047 Validação final em `specs/005-install-packaging/checklists/validation.md`:
+- [X] T047 Validação final em `specs/005-install-packaging/checklists/validation.md`:
   - `uv run pytest`, `uv run lint-imports`, `uv run python -W error -m compileall -q src tests
     scripts`;
   - `uv run pytest -m packaging`;

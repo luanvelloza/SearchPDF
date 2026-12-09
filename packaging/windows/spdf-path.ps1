@@ -84,7 +84,12 @@ $script:DataReminder = 'A configuração (%APPDATA%\spdf) e o texto guardado do 
     'pessoais), rode "spdf ocr clear" antes de remover, ou apague essas pastas.'
 
 function Get-SpdfTarget {
-    return (Join-Path $env:LOCALAPPDATA 'Programs\spdf')
+    # Nunca um caminho relativo: sem LOCALAPPDATA, a cópia e a remoção cairiam na pasta atual.
+    $local = $env:LOCALAPPDATA
+    if (-not $local -or -not [System.IO.Path]::IsPathRooted($local)) {
+        throw 'a variável LOCALAPPDATA não aponta para uma pasta do seu perfil.'
+    }
+    return (Join-Path $local 'Programs\spdf')
 }
 
 function Test-SpdfInUse {

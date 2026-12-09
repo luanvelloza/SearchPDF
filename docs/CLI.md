@@ -32,7 +32,7 @@ spdf <subcomando> [opções]
 
 | Opção raiz | Descrição | Etapa |
 |---|---|---|
-| `-V, --version` | Mostra a versão instalada | 001 |
+| `-V, --version` | Mostra a versão instalada (`spdf 0.9.0`); no executável, com a edição: `spdf 0.9.0 (executável)` | 001 (edição: 005) |
 | `-h, --help` | Mostra a ajuda geral. `spdf <subcomando> --help` mostra a ajuda do subcomando | 001 |
 
 ---
@@ -128,12 +128,7 @@ spdf extract -t "Maria Jose" -i "D:\RH" --ocr --fuzzy
 
 ### OCR: páginas escaneadas (desde 0.3.0)
 
-O OCR é um **plugin opcional**. Instale o motor uma vez:
-
-```powershell
-pip install spdf[windows-ocr]   # motor padrão, ~2 MB (usa o OCR do próprio Windows)
-pip install spdf[rapidocr]      # alternativa para escaneados difíceis, ~287 MB
-```
+O OCR é um **plugin opcional**: `windows` (padrão, ~2 MB, usa o OCR do próprio Windows) e `rapidocr` (alternativa para escaneados difíceis, ~287 MB). O executável traz só o `windows`; na instalação pelo Python, os motores são escolhidos no comando de instalação. Veja "Motores de OCR" no [guia de instalação](INSTALACAO.md#4-motores-de-ocr).
 
 | Opção | Padrão | Descrição |
 |---|---|---|
@@ -159,7 +154,7 @@ Todas as opções `--ocr-*` e `--no-cache` exigem o **OCR ligado** nesta busca, 
 
 A página entra se o termo estiver no texto original **ou** no do OCR. Quando ela foi encontrada só pelo OCR, o relatório traz em `via_ocr` o nome do motor que a leu (`windows` ou `rapidocr`, desde 0.7.0; antes, `sim`).
 
-**Motor indisponível:** o `spdf` recusa antes de começar e explica o que falta (instalar o plugin ou o idioma Português no Windows). Ele **nunca troca de motor sozinho**.
+**Motor indisponível:** o `spdf` recusa antes de começar e explica o que falta (instalar o plugin ou o idioma Português no Windows). Ele **nunca troca de motor sozinho**. Um motor não instalado aponta o guia: `não está instalado. Veja "Motores de OCR" no guia de instalação (INSTALACAO.md).` No executável, pedir um motor que não vem nele (`--ocr-engine rapidocr`, ou `ocr.engine = rapidocr` com `--ocr`) recusa com código `2`: `✖ Motor de OCR desconhecido: rapidocr. Disponíveis: windows. Outros motores de OCR (ex.: rapidocr) não vêm no executável: veja "Motores de OCR" no guia de instalação (INSTALACAO.md).`
 
 **Texto guardado (cache):**
 - **O que é:** o texto lido pelo OCR, guardado em `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`, no perfil local, fora da entrada e não sincronizado. O lugar é o mesmo em todas as formas de instalação (pelo Python, executável), sem migração ([ADR 0016](adr/0016-lugar-dos-dados-e-msix.md)).
@@ -486,6 +481,8 @@ Texto guardado: 48,2 MB de 1,0 GB · 24.310 páginas
 
 - O "padrão" é o motor em vigor: com `ocr.engine` gravado, ele aparece como `(padrão, da configuração)`. O teto mostrado é o de `ocr.cache_max`.
 - Uma linha por motor com texto guardado, em ordem de nome, inclusive motores que não estão mais instalados. O espaço de cada motor é aproximado (`≈`): a parte dele no texto guardado aplicada ao tamanho do arquivo.
+- **Nenhum motor instalado** (instalação pelo Python sem extra de OCR): `nenhum motor instalado. Veja "Motores de OCR" no guia de instalação (INSTALACAO.md).`
+- **No executável** (desde 0.9.0), o `rapidocr` não aparece na lista, e uma linha única vem depois dos motores: `ℹ Outros motores de OCR (ex.: rapidocr) não vêm no executável: veja "Motores de OCR" no guia de instalação (INSTALACAO.md).` Ela aparece só no `spdf ocr`, nunca no `extract`, no `find`, no `ocr fill`, no `ocr clear` nem no `config`.
 - **Código de saída:** `0` se o motor em vigor estiver pronto; `1` caso contrário.
 
 ### `spdf ocr clear`: apagar o texto guardado

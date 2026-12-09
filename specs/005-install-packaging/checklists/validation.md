@@ -110,3 +110,43 @@ de teste, sem `SPDF_CONFIG_DIR` nem `SPDF_CACHE_DIR`).
 | 1. `spdf.exe --version` duas vezes | ✅ 0,20 s e 0,20 s (SC-006: ≤ 2 s) |
 | 2. Preferência gravada por um, lida pelo outro | ✅ `config set ocr.dpi 200` pelo Python → o executável mostra `200 alterado`; `config set ocr.rotate cw` pelo executável → o Python mostra `cw alterado`. `ocr fill` pelo executável (6 páginas) → os dois mostram o mesmo uso do cache (12,0 KB, 6 páginas). Só dois arquivos no perfil: `Roaming\spdf\config.toml` e `Local\spdf\ocr-cache.sqlite3` |
 | 3. ADR 0016 | ✅ tabela por forma de instalação; para a Store, `ExcludedDirectories` + `unvirtualizedResources`, a reserva e o caso de recusa |
+
+## Revisão dos Princípios I e II — T046
+
+| Ponto | Resultado |
+|---|---|
+| O programa não grava na pasta de entrada | ✅ hash da entrada igual antes e depois no teste de pacote (`find -w 2`) e no Q8 (`find`, `extract`, `ocr fill`) |
+| O programa não grava na pasta do programa nem no Temp | ✅ lista de arquivos de `programa\` igual antes e depois dos comandos; Temp privado vazio (teste de pacote e teste rápido do `build_exe.py`) |
+| Os scripts de manutenção | ✅ gravam só no projeto (`pyproject.toml`, `uv.lock`, `THIRD_PARTY_LICENSES.md`), em `build\` e na pasta de saída do pacote; o `audit_deps.py` usa uma pasta temporária própria, apagada no fim |
+| Os scripts do PATH | ✅ só `HKCU\Environment\Path` e `%LOCALAPPDATA%\Programs\spdf` (com as irmãs `spdf.new` e `spdf.old` da troca). Corrigido na revisão: sem `LOCALAPPDATA` (ou com um caminho relativo), o script recusa, em vez de copiar e apagar a partir da pasta atual (teste novo em `test_path_script.py`). Observação: o aviso `WM_SETTINGCHANGE` usa `Add-Type`, que o próprio PowerShell compila com arquivos temporários no Temp e apaga |
+| A verificação de vulnerabilidades | ✅ o pip-audit recebe a lista exportada do `uv.lock` (nomes, versões e hashes) e consulta a base pública só com nomes e versões; nenhum dado do usuário sai da máquina |
+
+## Validação final — T047
+
+Commit da 0.9.0, máquina do mantenedor.
+
+| Verificação | Resultado |
+|---|---|
+| `uv run pytest` | ✅ 710 passaram (12 fora: benchmark e packaging) |
+| `uv run lint-imports` | ✅ 2 contratos mantidos |
+| `python -W error -m compileall -q src tests scripts` | ✅ |
+| `uv run pytest -m packaging` | ✅ 6 passaram (pacote `spdf-0.9.0-dev`, gerado do `uv.lock`) |
+| `scripts/audit_deps.py` | ✅ nenhuma vulnerabilidade conhecida (75 pacotes) |
+| `scripts/licenses.py --check` | ✅ 42 bibliotecas compatíveis; `--tools`: 33 ferramentas aceitas |
+
+**Resumo do Q1 ao Q12:**
+
+| Cenário | Resultado |
+|---|---|
+| Q1 Registro de versões | ✅ |
+| Q2 Atualização deliberada | ✅ |
+| Q3 Vulnerabilidades e licenças | ✅ (exceção vencida: coberta por teste de unidade) |
+| Q4 Instalação pelo Python | ✅ a partir do repositório local; ⏳ falta pelo GitHub, na tag |
+| Q5 Gerar o executável | ✅ |
+| Q6 Executável num Windows limpo | ⏳ manual |
+| Q7 Motores no executável | ✅ |
+| Q8 Mesmos resultados | ✅ na máquina do mantenedor; ⏳ repetir no Windows limpo |
+| Q9 Ctrl+C no executável | ✅ CTRL_BREAK no teste de pacote; ⏳ Ctrl+C de verdade, manual |
+| Q10 Atualizar e remover | ✅ com o Registro simulado no teste de pacote; ⏳ com clique duplo e o PATH real |
+| Q11 Ambiente difícil | ✅ caminho longo; ➖ acento parcial; ⏳ sem internet e `%USERPROFILE%` no Registro real |
+| Q12 Partida e dados compartilhados | ✅ |

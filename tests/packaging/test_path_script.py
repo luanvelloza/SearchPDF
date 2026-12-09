@@ -92,3 +92,13 @@ def test_script_encodings():
     assert SCRIPT.read_bytes().startswith(b"\xef\xbb\xbf")
     for name in ("instalar.cmd", "remover.cmd"):
         (SCRIPT.parent / name).read_bytes().decode("ascii")
+
+
+@pytest.mark.parametrize("local", ["", r"relativa\Local"])
+def test_target_is_never_relative(local):
+    command = (f". '{SCRIPT}'; try {{ Get-SpdfTarget; exit 0 }} catch {{ exit 7 }}")
+    env = dict(os.environ, LOCALAPPDATA=local)
+    proc = subprocess.run(
+        ["powershell", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass",
+         "-Command", command], env=env, capture_output=True, timeout=60)
+    assert proc.returncode == 7

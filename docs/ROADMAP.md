@@ -10,7 +10,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 002 | OCR plugável + cache | ✅ Implementada (v0.3.0) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
 | 003 | Busca aproximada | ✅ Implementada (v0.5.0; aprovada em casos reais) | [specs/003-fuzzy-search](../specs/003-fuzzy-search/spec.md) |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
-| 005 | Instalação e empacotamento | ⏳ Planejada (**próxima**) | — |
+| 005 | Instalação e empacotamento | ✅ Implementada (v0.9.0; validação num Windows limpo pendente) | [specs/005-install-packaging](../specs/005-install-packaging/spec.md) |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
 | 007 | Modo pesquisa (`spdf find`) | ✅ Implementada (v0.6.0) | [specs/007-find](../specs/007-find/spec.md) |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
@@ -21,7 +21,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 013 | Interface de janela (`spdf gui`) | ⏳ Planejada | — |
 | 014 | Publicação na Microsoft Store | ⏳ Planejada | — |
 
-**Próxima:** 005 (instalação e empacotamento). Ordem prevista: 005 → 012 → 013 → 014; cada uma é útil sozinha e nenhuma obriga a seguinte.
+**Próxima:** 012 (eventos e cancelamento nos pipelines). Ordem prevista: 012 → 013 → 014; cada uma é útil sozinha e nenhuma obriga a seguinte.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -82,6 +82,15 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 ---
 
 ## 005 — Instalação e empacotamento
+
+**Entregue na 0.9.0** ([spec](../specs/005-install-packaging/spec.md), [guia](INSTALACAO.md), ADRs [0015](adr/0015-empacotamento-e-distribuicao.md), [0016](adr/0016-lugar-dos-dados-e-msix.md) e [0017](adr/0017-dependencias-travadas.md)):
+- Instalação pelo Python com um comando (`uv tool install` a partir de uma tag; o uv instala o Python 3.14 se faltar).
+- Executável em pasta (cx_Freeze), só com o motor do Windows: `.zip` com `instalar.cmd` e `remover.cmd`, sem administrador, e o `.sha256` para conferir.
+- `uv.lock` com hashes, faixas testadas no `pyproject.toml`, atualização com quarentena de 7 dias, verificação de vulnerabilidades e lista de licenças.
+- Configuração e cache nas mesmas pastas em todas as formas; o plano para a Store (014) está na ADR 0016.
+- Falta: a validação num Windows limpo e com o PATH real (Q6, Q9 a Q11 da [validação](../specs/005-install-packaging/checklists/validation.md)).
+
+O texto abaixo é o planejamento original.
 
 **Origem:** planejada desde o início; foco revisto em 2026-12-07, com o plano de publicar uma versão com interface na Microsoft Store (013, 014).
 

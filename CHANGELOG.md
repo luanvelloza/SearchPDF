@@ -6,6 +6,32 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-08
+
+Funcionalidade 005, instalação e empacotamento ([spec](specs/005-install-packaging/spec.md), [guia](docs/INSTALACAO.md), ADRs [0015](docs/adr/0015-empacotamento-e-distribuicao.md), [0016](docs/adr/0016-lugar-dos-dados-e-msix.md) e [0017](docs/adr/0017-dependencias-travadas.md)).
+
+### Added
+- **Instalação pelo Python com um comando:** `uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.9.0"`. O uv instala o Python 3.14 se faltar; os extras escolhem os motores de OCR; atualizar é o mesmo comando com a tag nova e `--force`.
+- **Executável para Windows, sem Python:** `spdf-0.9.0-windows-x64.zip`, com o `.sha256` para conferir.
+  - **Instalação sem administrador:** o `instalar.cmd` copia o programa para `%LOCALAPPDATA%\Programs\spdf` e acrescenta essa pasta ao PATH do usuário, sem mudar as outras entradas. O `remover.cmd` desfaz os dois.
+  - **Atualização:** o `instalar.cmd` de uma versão nova troca a anterior. Com o `spdf` aberto, recusa e não muda nada.
+  - **Motores:** traz só o motor de OCR do Windows. `spdf --version` diz `(executável)`, e o `spdf ocr` aponta o guia para os outros motores.
+  - **Pasta temporária:** nada é descompactado nela.
+- **Guia de instalação** ([docs/INSTALACAO.md](docs/INSTALACAO.md)): qual forma escolher, executável, instalação pelo Python, motores de OCR, onde ficam os dados, qual `spdf` está rodando e problemas comuns.
+- **Versões travadas:** `uv.lock`, com a versão exata e o hash de cada biblioteca, usado no desenvolvimento, nos testes e no executável.
+- **Scripts de manutenção** (`scripts/`):
+  - `update_deps.py`: atualização deliberada, com quarentena de 7 dias;
+  - `audit_deps.py`: vulnerabilidades conhecidas, com exceções que vencem;
+  - `licenses.py`: lista de licenças e conferência;
+  - `build_exe.py`: geração do executável.
+- `THIRD_PARTY_LICENSES.md` com as licenças das bibliotecas distribuídas.
+
+### Changed
+- **Python 3.14 ou mais novo** (antes, 3.12). A instalação com um Python mais antigo é recusada antes de instalar qualquer coisa.
+- **Faixas de versão testadas:** cada dependência direta tem um mínimo e um teto no `pyproject.toml` (ex.: `typer>=0.29.3,<0.30`).
+- **Ferramentas de desenvolvimento num grupo:** `dev` é um grupo do uv, não mais um extra (`spdf[dev]` deixou de existir). O ambiente de desenvolvimento é criado com `uv sync --locked --all-extras` ([CONTRIBUTING.md](CONTRIBUTING.md)).
+- **Dicas dos motores de OCR:** apontam o guia de instalação ("Veja \"Motores de OCR\" no guia de instalação (INSTALACAO.md).") em vez de um comando `pip install`.
+
 ## [0.8.0] - 2026-12-07
 
 Funcionalidade 011, comando `spdf ocr` ([spec](specs/011-ocr-command/spec.md), [ADR 0014](docs/adr/0014-comando-ocr.md)).
@@ -179,7 +205,8 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
 
-[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.5.0...v0.6.0
