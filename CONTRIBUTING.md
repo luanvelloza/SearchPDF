@@ -20,7 +20,7 @@ As próximas funcionalidades e o texto de entrada de cada uma estão no [ROADMAP
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pip install -e ".[ocr]" --group dev
 .venv\Scripts\python -m pytest
 .venv\Scripts\lint-imports
 ```

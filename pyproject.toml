@@ -30,8 +30,11 @@ rapidocr = [
     "onnxruntime>=1.32",
 ]
 ocr = ["spdf[windows-ocr,rapidocr]"]
+
+# Development tools (PEP 735): not offered to people who install spdf.
+# The OCR engines come from the extras (--all-extras), not from this group.
+[dependency-groups]
 dev = [
-    "spdf[ocr]",
     "pytest>=9",
     "import-linter>=2.17",
     "reportlab>=5.1",
@@ -53,9 +56,10 @@ packages = ["src/spdf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-m 'not benchmark'"
+addopts = "-m 'not benchmark and not packaging'"
 markers = [
     "benchmark: performance measurements (excluded by default; run with -m benchmark)",
+    "packaging: builds and tests the executable package (excluded by default; run with -m packaging)",
 ]
 
 # Architecture rules (docs/ARQUITETURA.md §4), checked by tests/architecture.

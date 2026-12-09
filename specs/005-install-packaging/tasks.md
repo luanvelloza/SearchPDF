@@ -50,7 +50,7 @@ devem falhar antes da implementação.
     MPL). Copyleft forte (GPL, AGPL) continua proibido também nelas."
   - O *Sync Impact Report* lista os follow-ups: `CONTRIBUTING.md`, ADR 0017.
   - Nenhum outro princípio muda.
-- [ ] T002 Instalar o uv na máquina do mantenedor (`winget install --id=astral-sh.uv -e`),
+- [X] T002 Instalar o uv na máquina do mantenedor (`winget install --id=astral-sh.uv -e`),
   conferir `uv --version` (≥ 0.9.17, por causa do `exclude-newer` e do `uv tool`) e anotar a
   versão para a T018 (`required-version`).
 
@@ -60,13 +60,13 @@ devem falhar antes da implementação.
 
 **⚠️ CRITICAL**: nenhuma história começa antes desta fase. O comportamento do programa não muda.
 
-- [ ] T003 Em `pyproject.toml`, mover `dev` de `[project.optional-dependencies]` para
+- [X] T003 Em `pyproject.toml`, mover `dev` de `[project.optional-dependencies]` para
   `[dependency-groups]` (PEP 735) com o mesmo conteúdo. O `dev` não inclui mais o
   `spdf[ocr]`: os motores vêm de `--all-extras`
   ([R3](research.md#r3-registro-de-versões-uvlock)). Registrar o marcador `packaging` em
   `[tool.pytest.ini_options]` (`markers`; `addopts = "-m 'not benchmark and not packaging'"`) e
   criar `tests/packaging/__init__.py`.
-- [ ] T004 Atualizar os comandos do ambiente de desenvolvimento em `CONTRIBUTING.md` ("Ambiente
+- [X] T004 Atualizar os comandos do ambiente de desenvolvimento em `CONTRIBUTING.md` ("Ambiente
   de desenvolvimento") e `README.md` (fim do arquivo) para
   `python -m pip install -e . --group dev` mais os extras de OCR (provisório até a T018, que troca
   pelo `uv sync`). Recriar o `.venv` e conferir a suíte verde (`pytest`, `lint-imports`).

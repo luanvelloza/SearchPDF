@@ -245,7 +245,7 @@ O projeto é desenvolvido com **desenvolvimento guiado por especificação**, us
 
 ```powershell
 python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[dev]"
+.venv\Scripts\python -m pip install -e ".[ocr]" --group dev
 
 .venv\Scripts\python -m pytest              # unidade, integração e arquitetura
 .venv\Scripts\lint-imports                  # regras de dependência entre os módulos
