@@ -277,20 +277,20 @@ os mesmos resultados da instalação pelo Python.
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T024 [P] [US3] Criar `tests/unit/shared/test_edition.py`:
+- [X] T024 [P] [US3] Criar `tests/unit/shared/test_edition.py`:
   - sem arquivo → `None`;
   - `SPDF_EDITION_FILE` com `{"name": "executável", "engines": ["windows"]}` → `Edition`
     (`data-model.md: Edição.name`, `Edição.engines`);
   - JSON inválido, campo faltando ou lista vazia → `RuntimeError` com mensagem clara;
   - `OTHER_ENGINES_HINT` com o texto do
     [contrato](contracts/cli-changes.md#spdf-ocr).
-- [ ] T025 [P] [US3] Criar `tests/unit/extraction/ocr/test_registry_edition.py`, com a edição
+- [X] T025 [P] [US3] Criar `tests/unit/extraction/ocr/test_registry_edition.py`, com a edição
   simulada:
   - `discover_engines()` só devolve os motores de `Edição.engines`;
   - `load_engine("rapidocr")` → `ValueError` "Motor de OCR desconhecido: rapidocr. Disponíveis:
     windows." + dica;
   - sem edição, tudo como hoje.
-- [ ] T026 [P] [US3] Integração com `SPDF_EDITION_FILE` (fixture nova em `tests/conftest.py`):
+- [X] T026 [P] [US3] Integração com `SPDF_EDITION_FILE` (fixture nova em `tests/conftest.py`):
   - `tests/integration/test_ocr_command.py`: a linha de outros motores aparece **uma vez** no
     `spdf ocr`, sem linha do rapidocr, e não aparece no `find` nem no `ocr fill`;
   - `--ocr-engine rapidocr` no `find` → código 2 com a dica;
@@ -298,10 +298,10 @@ os mesmos resultados da instalação pelo Python.
   - `ocr.engine = rapidocr` na configuração e `find --ocr` → código 2 com a dica;
   - `tests/integration/test_root_cli.py`: `--version` → `spdf {__version__} (executável)` com a
     edição e `spdf {__version__}` sem (sem número fixo no teste).
-- [ ] T027 [P] [US3] Em `tests/architecture/test_packaging_rules.py`: a primeira instrução de
+- [X] T027 [P] [US3] Em `tests/architecture/test_packaging_rules.py`: a primeira instrução de
   `spdf.cli.main()` é `multiprocessing.freeze_support()` (AST)
   ([R10](research.md#r10-processos-e-ctrlc-no-executável)).
-- [ ] T028 [P] [US3] Criar `tests/packaging/test_path_script.py`, chamando as funções puras de
+- [X] T028 [P] [US3] Criar `tests/packaging/test_path_script.py`, chamando as funções puras de
   `packaging/windows/spdf-path.ps1` pelo PowerShell (`-NoProfile -Command`, com dot-source), sem
   tocar o Registro:
   - acrescenta no fim sem duplicar;
@@ -313,7 +313,7 @@ os mesmos resultados da instalação pelo Python.
   - comparação sem diferenciar maiúsculas e minúsculas e com barra final.
 
   Os casos vêm do [contrato](contracts/distribution.md#instalarcmd).
-- [ ] T029 [US3] Criar `tests/packaging/test_exe.py` (marcador `packaging`): roda
+- [X] T029 [US3] Criar `tests/packaging/test_exe.py` (marcador `packaging`): roda
   `scripts/build_exe.py --output <tmp>`, descompacta e confere:
   - o conteúdo (`data-model.md: Pacote do executável.conteúdo`);
   - o `.sha256` (`data-model.md: Pacote do executável.impressão digital`);
@@ -327,13 +327,13 @@ os mesmos resultados da instalação pelo Python.
 
 ### Implementation for User Story 3
 
-- [ ] T030 [US3] Criar `src/spdf/shared/edition.py` (`Edition`, `current_edition()` com cache e
+- [X] T030 [US3] Criar `src/spdf/shared/edition.py` (`Edition`, `current_edition()` com cache e
   `SPDF_EDITION_FILE`, `OTHER_ENGINES_HINT`) e exportar em `src/spdf/shared/__init__.py`
   ([R9](research.md#r9-edição-do-executável-e-motores);
   `data-model.md: Edição.name`, `Edição.engines`). Faz passar a T024.
-- [ ] T031 [US3] Em `src/spdf/extraction/ocr/registry.py`: filtro de `discover_engines()` pela
+- [X] T031 [US3] Em `src/spdf/extraction/ocr/registry.py`: filtro de `discover_engines()` pela
   edição e a dica na mensagem de motor desconhecido. Faz passar a T025.
-- [ ] T032 [US3] Mudanças na CLI:
+- [X] T032 [US3] Mudanças na CLI:
   - `src/spdf/cli/ocr_cmd.py` (`show_status`): a linha `ℹ` com `OTHER_ENGINES_HINT` depois dos
     motores, só com edição;
   - `src/spdf/cli/app.py` (`_print_version`): sufixo `(executável)`;

@@ -57,6 +57,7 @@ from spdf.shared import (
     MatchMode,
     Verbosity,
     clean_user_path,
+    current_edition,
     resolve,
     same_path,
     typed_as_folder,
@@ -76,7 +77,9 @@ app.add_typer(ocr_app, name="ocr")  # no one-letter alias (011 research R12)
 
 def _print_version(value: bool) -> None:
     if value:
-        typer.echo(f"spdf {__version__}")
+        edition = current_edition()
+        suffix = f" ({edition.name})" if edition is not None else ""  # 005: which spdf runs
+        typer.echo(f"spdf {__version__}{suffix}")
         raise typer.Exit()
 
 

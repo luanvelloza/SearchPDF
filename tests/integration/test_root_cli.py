@@ -10,6 +10,14 @@ def test_version_long_and_short(run_spdf):
         assert r.stdout.strip() == f"spdf {__version__}"
 
 
+def test_version_of_the_executable(run_spdf, executable_edition):
+    """005 contract (cli-changes.md): the executable says so in --version."""
+    for flag in ("--version", "-V"):
+        r = run_spdf(flag)
+        assert r.code == 0
+        assert r.stdout.strip() == f"spdf {__version__} (executável)"
+
+
 def test_help_without_arguments_exits_zero(run_spdf):
     for args in (("--help",), ("-h",), ()):
         r = run_spdf(*args)

@@ -34,7 +34,15 @@ from spdf.search import (
     run_fill,
     validate_ocr,
 )
-from spdf.shared import FillOptions, GuardViolation, InputGuard, format_bytes, format_int
+from spdf.shared import (
+    OTHER_ENGINES_HINT,
+    FillOptions,
+    GuardViolation,
+    InputGuard,
+    current_edition,
+    format_bytes,
+    format_int,
+)
 
 ocr_app = typer.Typer(
     name="ocr",
@@ -71,6 +79,8 @@ def show_status() -> int:
         state = "pronto" if status.ready else status.reason
         default = default_label if status.is_default else ""
         typer.echo(f"  {mark} {status.name:<10} {state}{default}")
+    if current_edition() is not None:  # the executable ships one engine (005, FR-021)
+        typer.echo(f"  ℹ {OTHER_ENGINES_HINT}")
     typer.echo(
         f"Texto guardado: {format_bytes(stats.size_bytes)} de {format_bytes(stats.limit_bytes)} · "
         f"{format_int(stats.pages)} páginas"

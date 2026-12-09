@@ -62,6 +62,56 @@ def test_no_engine_installed_points_to_the_guide(monkeypatch):
     assert "pip install" not in r.output
 
 
+# -- the executable's edition (005, contracts/cli-changes.md) ------------------------------------
+HINT = ('Outros motores de OCR (ex.: rapidocr) não vêm no executável: veja "Motores de OCR" no '
+        "guia de instalação (INSTALACAO.md).")
+
+
+@needs_windows_ocr
+def test_executable_shows_the_other_engines_line_once(run_spdf, executable_edition):
+    r = run_spdf("ocr")
+    assert r.code == 0, r.stdout + r.stderr
+    assert r.stdout.count(HINT) == 1
+    assert f"  ℹ {HINT}" in r.stdout.splitlines()
+    assert "rapidocr" not in r.stdout.replace(HINT, "")
+    lines = r.stdout.splitlines()
+    assert lines.index(f"  ℹ {HINT}") == next(
+        i for i, line in enumerate(lines) if "✔ windows " in line) + 1
+
+
+def test_python_install_has_no_other_engines_line(run_spdf):
+    assert HINT not in run_spdf("ocr").stdout
+
+
+@needs_windows_ocr
+def test_the_line_is_not_shown_by_find_nor_fill(run_spdf, executable_edition, ocr_tree, tmp_path):
+    r = run_spdf("find", "-t", "MARIA", "-i", str(ocr_tree.root), "--ocr", "-w", "1")
+    assert r.code in (0, 1), r.stdout + r.stderr
+    assert HINT not in r.stdout + r.stderr
+    r = run_spdf("ocr", "fill", "-i", str(ocr_tree.root), "-w", "1")
+    assert HINT not in r.stdout + r.stderr
+
+
+def test_engine_left_out_of_the_executable_is_refused(run_spdf, executable_edition, ocr_tree):
+    r = run_spdf("find", "-t", "MARIA", "-i", str(ocr_tree.root), "--ocr", "--ocr-engine",
+                 "rapidocr")
+    assert r.code == 2
+    assert "Motor de OCR desconhecido: rapidocr. Disponíveis: windows." in r.stderr
+    assert HINT in r.stderr
+
+
+def test_engine_from_config_left_out_of_the_executable(run_spdf, executable_edition, ocr_tree,
+                                                       write_config):
+    write_config('[ocr]\nengine = "rapidocr"\n')
+    r = run_spdf("ocr")
+    assert r.code == 1
+    assert "  ✖ rapidocr   não está instalado   (padrão, da configuração)" in r.stdout
+    assert r.stdout.count(HINT) == 1
+    r = run_spdf("find", "-t", "MARIA", "-i", str(ocr_tree.root), "--ocr")
+    assert r.code == 2
+    assert "Motor de OCR desconhecido: rapidocr" in r.stderr and HINT in r.stderr
+
+
 def test_old_command_names_are_unknown(run_spdf):
     for name in ("check-ocr", "clear-cache"):
         r = run_spdf(name)

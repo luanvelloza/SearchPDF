@@ -1,9 +1,9 @@
-"""Entry script of the executable: cx_Freeze turns it into spdf.exe (research R8)."""
+"""Entry script of the executable: cx_Freeze turns it into spdf.exe (research R8).
 
-import multiprocessing
+spdf.cli.main() calls multiprocessing.freeze_support() first (research R10).
+"""
 
 from spdf.cli import main
 
 if __name__ == "__main__":
-    multiprocessing.freeze_support()  # provisional (T023 prototype); moves into main() in T032
     main()

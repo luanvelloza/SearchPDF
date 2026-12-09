@@ -84,3 +84,16 @@ def test_quarantine_is_an_absolute_date():
     value = PYPROJECT["tool"]["uv"]["exclude-newer"]
     assert isinstance(value, str)
     datetime.fromisoformat(value.replace("Z", "+00:00"))  # raises on "7 days" and the like
+
+
+# -- the executable starts its worker processes through main() (US3, research R10) -------------
+def test_freeze_support_is_the_first_statement_of_main():
+    import ast
+
+    tree = ast.parse((ROOT / "src" / "spdf" / "cli" / "__init__.py").read_text(encoding="utf-8"))
+    main = next(n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "main")
+    body = [n for n in main.body
+            if not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]  # docstring
+    first = body[0]
+    assert isinstance(first, ast.Expr) and isinstance(first.value, ast.Call)
+    assert ast.unparse(first.value.func) == "multiprocessing.freeze_support"

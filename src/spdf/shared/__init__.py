@@ -31,6 +31,7 @@ from spdf.shared.contracts import (
     fold,
     source_sort_key,
 )
+from spdf.shared.edition import OTHER_ENGINES_HINT, Edition, current_edition
 from spdf.shared.formatting import format_bytes, format_duration, format_int
 from spdf.shared.guard import GuardViolation, InputGuard
 from spdf.shared.ocr import (
@@ -64,9 +65,11 @@ __all__ = [
     "ENTRY_POINT_GROUP",
     "MAX_IMAGE_SIDE",
     "OCR_API_VERSION",
+    "OTHER_ENGINES_HINT",
     "ROTATE_CHOICES",
     "CacheStats",
     "ClearResult",
+    "Edition",
     "EngineStatus",
     "EngineUsage",
     "ExportResult",
@@ -102,6 +105,7 @@ __all__ = [
     "Verbosity",
     "candidates",
     "clean_user_path",
+    "current_edition",
     "fold",
     "format_bytes",
     "format_duration",

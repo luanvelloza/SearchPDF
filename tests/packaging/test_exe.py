@@ -1,0 +1,142 @@
+"""The executable package, built from the registry and run for real (005, US3, research R16).
+
+Marker `packaging`: excluded from the default run (it builds the package; takes minutes).
+Run with:  uv run pytest -m packaging
+
+data-model.md: Pacote do executável.conteúdo, Pacote do executável.impressão digital.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import os
+import subprocess
+import sys
+import time
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from spdf import __version__
+from tests.conftest import snapshot
+from tests.pdf_factory import filler, make_scanned_pdf, make_tree, maria, scanned_receipt
+
+pytestmark = pytest.mark.packaging
+
+ROOT = Path(__file__).resolve().parents[2]
+HINT = ('Outros motores de OCR (ex.: rapidocr) não vêm no executável: veja "Motores de OCR" no '
+        "guia de instalação (INSTALACAO.md).")
+CONTENT = {"programa", "licencas", "instalar.cmd", "remover.cmd", "spdf-path.ps1", "LEIA-ME.txt",
+           "LICENCAS.txt"}
+
+
+@pytest.fixture(scope="module")
+def package(tmp_path_factory):
+    """Build the package once (scripts/build_exe.py) and unzip it."""
+    out = tmp_path_factory.mktemp("dist")
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "build_exe.py"), "--output",
+                           str(out)], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
+                          errors="replace", timeout=1800)
+    assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
+    [zip_path] = out.glob("spdf-*-windows-x64.zip")
+    unzipped = tmp_path_factory.mktemp("unzipped")
+    with zipfile.ZipFile(zip_path) as archive:
+        archive.extractall(unzipped)
+    [folder] = unzipped.iterdir()
+    return zip_path, folder
+
+
+@pytest.fixture
+def run_exe(package, tmp_path):
+    """Run spdf.exe with an empty TEMP of its own (FR-015: nothing may be written there)."""
+    exe = package[1] / "programa" / "spdf.exe"
+    temp = tmp_path / "temp-vazio"
+    temp.mkdir()
+
+    def _run(*args: str, timeout: int = 300) -> subprocess.CompletedProcess:
+        env = dict(os.environ, TEMP=str(temp), TMP=str(temp), PYTHONIOENCODING="utf-8",
+                   COLUMNS="200")
+        return subprocess.run([str(exe), *args], env=env, capture_output=True, text=True,
+                              encoding="utf-8", errors="replace", timeout=timeout)
+
+    _run.exe = exe
+    _run.temp = temp
+    return _run
+
+
+def program_files(folder: Path) -> dict[str, str]:
+    return snapshot(folder / "programa")
+
+
+def test_package_name_content_and_fingerprint(package):
+    zip_path, folder = package
+    version = __version__
+    assert zip_path.name in (f"spdf-{version}-windows-x64.zip",
+                             f"spdf-{version}-dev-windows-x64.zip")
+    assert folder.name == zip_path.name.removesuffix(".zip")
+    assert {p.name for p in folder.iterdir()} == CONTENT
+    assert (folder / "programa" / "spdf.exe").is_file()
+    assert any((folder / "licencas").iterdir())
+    listing = (folder / "LICENCAS.txt").read_text(encoding="utf-8")
+    assert "pypdfium2" in listing and "Python" in listing and "rapidocr" not in listing
+    line = zip_path.with_name(zip_path.name + ".sha256").read_text(encoding="utf-8")
+    digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+    assert line == f"{digest}  {zip_path.name}\n"
+
+
+def test_version_status_and_speed(package, run_exe):
+    before = program_files(package[1])
+    r = run_exe("--version")
+    assert r.returncode == 0 and r.stdout.strip() == f"spdf {__version__} (executável)"
+    r = run_exe("ocr")
+    assert "✔ windows " in r.stdout or "✖ windows " in r.stdout, r.stdout + r.stderr
+    assert r.stdout.count(HINT) == 1 and "rapidocr " not in r.stdout
+    start = time.perf_counter()
+    run_exe("--version")
+    assert time.perf_counter() - start <= 2.0  # SC-006, second run
+    assert program_files(package[1]) == before
+    assert not any(run_exe.temp.iterdir())
+
+
+def test_find_with_workers_keeps_the_input_intact(package, run_exe, tmp_path):
+    root = tmp_path / "RH"
+    make_tree(root, {
+        "2025/03/folha.pdf": ([maria(1), filler(2), maria(3)], [1, 3]),
+        "2025/04/folha.pdf": ([filler(1), maria(2)], [2]),
+        "2025/04/ponto.pdf": ([filler(1)], []),
+    })
+    before_input, before_program = snapshot(root), program_files(package[1])
+    r = run_exe("find", "-t", "MARIA JOSÉ", "-i", str(root), "-w", "2",
+                "--csv", str(tmp_path / "lista.csv"))
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert (tmp_path / "lista.csv").read_text(encoding="utf-8-sig").count("folha.pdf") == 3
+    assert snapshot(root) == before_input
+    assert program_files(package[1]) == before_program
+    assert not any(run_exe.temp.iterdir())
+
+
+def test_interrupt_leaves_no_process(package, run_exe, tmp_path):
+    psutil = pytest.importorskip("psutil")
+    root = tmp_path / "escaneados"
+    for n in range(12):
+        make_scanned_pdf(root / f"lote_{n:02d}.pdf", [scanned_receipt()] * 10)
+    env = dict(os.environ, TEMP=str(run_exe.temp), TMP=str(run_exe.temp))
+    proc = subprocess.Popen([str(run_exe.exe), "ocr", "fill", "-i", str(root), "-w", "2", "-q"],
+                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline and not psutil.Process(proc.pid).children():
+        time.sleep(0.2)
+    assert psutil.Process(proc.pid).children(), "os workers não começaram"
+    proc.send_signal(subprocess.signal.CTRL_BREAK_EVENT)
+    proc.wait(timeout=60)
+    exe = str(run_exe.exe).lower()
+    deadline = time.monotonic() + 15
+    while time.monotonic() < deadline:
+        left = [p for p in psutil.process_iter(["exe"]) if (p.info["exe"] or "").lower() == exe]
+        if not left:
+            break
+        time.sleep(0.5)
+    assert not left, f"spdf.exe sobrando: {[p.pid for p in left]}"
+    assert not any(run_exe.temp.iterdir())

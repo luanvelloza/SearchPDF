@@ -202,6 +202,22 @@ def write_config(isolated_config):
     return _write
 
 
+@pytest.fixture
+def executable_edition(tmp_path_factory, monkeypatch):
+    """Simulate the executable (005, research R9): an edition.json with only the Windows engine,
+    pointed to by SPDF_EDITION_FILE. The run_spdf subprocess inherits it via os.environ."""
+    import json
+
+    from spdf.shared import current_edition
+
+    path = tmp_path_factory.mktemp("edition") / "edition.json"
+    path.write_text(json.dumps({"name": "executável", "engines": ["windows"]}), encoding="utf-8")
+    monkeypatch.setenv("SPDF_EDITION_FILE", str(path))
+    current_edition.cache_clear()
+    yield path
+    current_edition.cache_clear()
+
+
 def windows_ocr_ready() -> bool:
     try:
         from spdf.extraction.ocr.engines.windows import WindowsOcrEngine

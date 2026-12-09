@@ -8,12 +8,25 @@ from __future__ import annotations
 
 from importlib.metadata import EntryPoint, entry_points
 
-from spdf.shared import DEFAULT_ENGINE, ENTRY_POINT_GROUP, OCR_API_VERSION, EngineStatus, OcrEngine
+from spdf.shared import (
+    DEFAULT_ENGINE,
+    ENTRY_POINT_GROUP,
+    OCR_API_VERSION,
+    OTHER_ENGINES_HINT,
+    EngineStatus,
+    OcrEngine,
+    current_edition,
+)
 
 
 def discover_engines() -> dict[str, EntryPoint]:
-    """Installed engine entry points by name."""
-    return {ep.name: ep for ep in entry_points(group=ENTRY_POINT_GROUP)}
+    """Installed engine entry points by name. In the executable, only its edition's engines
+    (005, research R9): the others are not shipped and do not appear."""
+    engines = {ep.name: ep for ep in entry_points(group=ENTRY_POINT_GROUP)}
+    edition = current_edition()
+    if edition is not None:
+        engines = {name: ep for name, ep in engines.items() if name in edition.engines}
+    return engines
 
 
 def _ordered(names, default: str = DEFAULT_ENGINE) -> list[str]:
@@ -31,7 +44,10 @@ def load_engine(name: str) -> OcrEngine:
     engines = discover_engines()
     if name not in engines:
         available = ", ".join(_ordered(engines)) or "nenhum"
-        raise ValueError(f"Motor de OCR desconhecido: {name}. Disponíveis: {available}.")
+        message = f"Motor de OCR desconhecido: {name}. Disponíveis: {available}."
+        if current_edition() is not None:
+            message += f" {OTHER_ENGINES_HINT}"
+        raise ValueError(message)
     try:
         engine = engines[name].load()()
     except Exception as exc:  # noqa: BLE001 - a broken plugin must not crash spdf
