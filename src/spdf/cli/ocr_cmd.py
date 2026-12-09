@@ -62,7 +62,8 @@ def show_status() -> int:
     default_label = "   (padrão, da configuração)" if from_config else "   (padrão)"
     typer.echo("Motores de OCR:")
     if not statuses:
-        typer.echo("  nenhum motor instalado. Instale com: pip install spdf[windows-ocr]")
+        typer.echo('  nenhum motor instalado. Veja "Motores de OCR" no guia de instalação '
+                   "(INSTALACAO.md).")
     if not any(s.is_default for s in statuses):  # engine from config.toml that is not installed
         typer.echo(f"  ✖ {settings.engine:<10} não está instalado{default_label}")
     for status in statuses:

@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 import pypdfium2 as pdfium
@@ -21,6 +22,13 @@ def test_recognizes_a_scanned_page(tmp_path: Path):
     text = WindowsOcrEngine().recognize(render_page(doc[0], dpi=300, max_dimension=10_000))
     doc.close()
     assert "MARIA JOSÉ DA SILVA" in text or "MARIA JOSE DA SILVA" in text
+
+
+def test_not_installed_points_to_the_guide(monkeypatch):
+    monkeypatch.setitem(sys.modules, "winrt.windows.graphics.imaging", None)  # import fails
+    ready, reason = WindowsOcrEngine().check()
+    assert not ready
+    assert reason == 'não está instalado. Veja "Motores de OCR" no guia de instalação (INSTALACAO.md).'
 
 
 def test_missing_portuguese_language_is_explained(monkeypatch):

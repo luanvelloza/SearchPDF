@@ -111,7 +111,7 @@ precisa de emenda (ver o plano, *Complexity Tracking*).
 | rich | `>=15` | `>=15,<16` | SemVer |
 | pypdfium2 | `>=5.15` | `>=5.15,<6` | Já mudou de interface entre versões principais |
 | rapidfuzz | `>=3.14` | `>=3.14,<4` | SemVer |
-| winrt-* (5) | `>=3.0` | `>=3.0,<4` | Projeção gerada; versão principal muda a interface |
+| winrt-* (5) | `>=3.0` | `>=4!10.0.28000.2957,<5!0` | Projeção gerada; versão principal muda a interface. As versões têm época: `4!10.0.x` é o pywinrt 4 (exige `winrt-runtime>=4,<5`), então o teto é a época seguinte (conferido na T007; o `<4` previsto excluiria a versão instalada) |
 | rapidocr | `>=3.10` | `>=3.10,<4` | Modelos e interface mudam entre versões principais |
 | onnxruntime | `>=1.32` | `>=1.32,<2` | SemVer |
 

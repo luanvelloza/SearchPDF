@@ -87,12 +87,12 @@ reinstalação mantém a configuração e o cache.
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T005 [P] [US1] Criar `tests/architecture/test_packaging_rules.py` com:
+- [X] T005 [P] [US1] Criar `tests/architecture/test_packaging_rules.py` com:
   - `requires-python == ">=3.14"` ([R2](research.md#r2-python-314-como-mínimo));
   - toda dependência direta (do `[project]` e de cada extra) tem mínimo e teto
     (`data-model.md: Faixa testada.mínimo`, `Faixa testada.teto`);
   - nenhum extra se chama `dev`.
-- [ ] T006 [P] [US1] Ajustar os testes das dicas de instalação para o texto do contrato
+- [X] T006 [P] [US1] Ajustar os testes das dicas de instalação para o texto do contrato
   ([cli-changes](contracts/cli-changes.md#dica-de-instalação-dos-motores)):
   - `tests/unit/extraction/ocr/test_rapidocr_engine.py` (razão "não está instalado. Veja ...");
   - um teste equivalente para o motor do Windows simulando a ausência do `winrt`;
@@ -101,7 +101,7 @@ reinstalação mantém a configuração e o cache.
 
 ### Implementation for User Story 1
 
-- [ ] T007 [US1] Em `pyproject.toml`, aplicar as faixas de
+- [X] T007 [US1] Em `pyproject.toml`, aplicar as faixas de
   [R4](research.md#r4-faixas-testadas-no-pyprojecttoml)
   (`data-model.md: Faixa testada.mínimo`, `Faixa testada.teto`):
   - o mínimo de cada uma é a versão hoje instalada no `.venv`;
@@ -110,20 +110,20 @@ reinstalação mantém a configuração e o cache.
 
   Faz passar a T005. Atualizar `CORE_DEPENDENCIES` em
   `tests/architecture/test_core_dependencies.py` só se algum nome mudar.
-- [ ] T008 [US1] Trocar as dicas de instalação
+- [X] T008 [US1] Trocar as dicas de instalação
   ([R15](research.md#r15-mensagens-que-citavam-pip-install)):
   - `INSTALL_HINT` em `src/spdf/extraction/ocr/engines/windows.py` e
     `src/spdf/extraction/ocr/engines/rapidocr.py`;
   - a linha "nenhum motor instalado" em `src/spdf/cli/ocr_cmd.py`.
 
   Faz passar a T006.
-- [ ] T009 [US1] Criar `docs/INSTALACAO.md` com as seções 1, 3, 4, 6 e 7 do
+- [X] T009 [US1] Criar `docs/INSTALACAO.md` com as seções 1, 3, 4, 6 e 7 do
   [contrato](contracts/distribution.md#3-guia-docsinstalacaomd): qual forma escolher, instalação
   pelo Python (uv, motores, atualizar com a tag, `uv tool update-shell`, remover, repositório
   privado com Git e login, "Versão testada: Python 3.14"; só o uv, sem alternativa com pipx),
   motores de OCR, qual `spdf` está rodando e problemas comuns (Python antigo, `spdf` não
   reconhecido). As seções 2 e 5 ficam marcadas para a US3 e a US4.
-- [ ] T010 [US1] Em `README.md`, trocar a seção "Instalação" por um resumo de duas formas, com
+- [X] T010 [US1] Em `README.md`, trocar a seção "Instalação" por um resumo de duas formas, com
   requisitos (Windows 10/11; Python 3.14 só na instalação pelo Python), apontando
   `docs/INSTALACAO.md`; a instalação para desenvolvimento passa para o fim, em "Desenvolvimento".
 - [ ] T011 [US1] Validar o [Q4](quickstart.md#q4-instalação-pelo-python-us1-sc-001) com a branch

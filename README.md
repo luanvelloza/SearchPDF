@@ -91,27 +91,23 @@ O `spdf` foi feito para lidar com documentos que podem virar prova num processo.
 
 ## Instalação
 
-**Requisitos:** Windows 10 ou 11 e Python 3.12 ou mais novo.
+Duas formas, no Windows 10 ou 11:
+
+| Forma | Requisitos | Motores de OCR |
+|---|---|---|
+| **Executável** | Nenhum: não precisa de Python | O do Windows |
+| **Pelo Python** | O [uv](https://docs.astral.sh/uv/), que instala o Python 3.14 se faltar | Os que você escolher |
+
+Pelo Python, com o motor de OCR do Windows:
 
 ```powershell
-git clone https://github.com/luanvelloza/SearchPDF.git
-cd SearchPDF
-python -m venv .venv
-.venv\Scripts\python -m pip install -e .
-.venv\Scripts\spdf --version
+uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.9.0"
+spdf --version
 ```
 
-**OCR (opcional).** Para ler páginas escaneadas, instale um motor:
-
-```powershell
-.venv\Scripts\python -m pip install -e ".[windows-ocr]"   # padrão, ~2 MB (usa o OCR do Windows)
-.venv\Scripts\python -m pip install -e ".[rapidocr]"      # alternativa, ~287 MB
-.venv\Scripts\spdf ocr                                     # mostra se os motores estão prontos
-```
-
-O motor do Windows precisa do idioma Português instalado no Windows, o que é normal num Windows em português. O `spdf ocr` diz o que falta.
-
-Para usar `spdf` de qualquer terminal, ative o ambiente (`.venv\Scripts\Activate.ps1`) ou adicione `.venv\Scripts` ao PATH. Uma forma de instalação mais simples está no [roadmap](docs/ROADMAP.md).
+O passo a passo das duas formas, os motores de OCR, como atualizar e remover estão no
+[guia de instalação](docs/INSTALACAO.md). Para desenvolver o `spdf`, veja
+[Desenvolvimento](#desenvolvimento).
 
 ## Uso
 
@@ -233,7 +229,7 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 002: OCR opcional para páginas escaneadas (plugins, cache de 1 GB) | ✅ v0.3.0 |
 | 009: Preferências guardadas (`spdf config`), inclusive OCR sempre ligado | ✅ v0.4.0 |
 | 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ✅ v0.5.0 |
-| 005: Instalação simplificada | ⏳ Planejada |
+| 005: Instalação e empacotamento (executável, instalação pelo Python) | ⏳ Em andamento |
 | 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ✅ v0.6.0 |
 | 010: Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ v0.7.0 |
 
@@ -244,6 +240,8 @@ Detalhes e próximas melhorias em [docs/ROADMAP.md](docs/ROADMAP.md).
 O projeto é desenvolvido com **desenvolvimento guiado por especificação**, usando o [Spec Kit](https://github.com/github/spec-kit). Cada funcionalidade tem spec, plano, pesquisa, contratos e tarefas em [`specs/`](specs/) antes de qualquer código.
 
 ```powershell
+git clone https://github.com/luanvelloza/SearchPDF.git
+cd SearchPDF
 python -m venv .venv
 .venv\Scripts\python -m pip install -e ".[ocr]" --group dev
 

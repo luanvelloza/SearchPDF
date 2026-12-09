@@ -7,27 +7,31 @@ name = "spdf"
 dynamic = ["version"]
 description = "Search PDFs recursively for a term and extract the matching pages into new PDFs."
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.14"
 license = "MIT"
+# Tested ranges (specs/005-install-packaging, research R4): the minimum is the version in
+# uv.lock at delivery; the ceiling is the next release that may break (next minor in 0.x).
 dependencies = [
-    "pypdfium2>=5.15",
-    "typer>=0.29",
-    "rich>=15",
-    "rapidfuzz>=3.14",  # fuzzy search (specs/003-fuzzy-search, research R1)
+    "pypdfium2>=5.15.2,<6",
+    "typer>=0.29.2,<0.30",  # 0.x; spdf uses Typer internals (TyperCommand, vendored Click)
+    "rich>=15.0.0,<16",
+    "rapidfuzz>=3.14.7,<4",  # fuzzy search (specs/003-fuzzy-search, research R1)
 ]
 
 [project.optional-dependencies]
 # OCR engines are optional plugins (specs/002-ocr-cache, ADR 0011).
+# winrt versions carry an epoch: 4!10.0.x is pywinrt 4 (it requires winrt-runtime>=4,<5), so
+# the ceiling is the next epoch, 5!0.
 windows-ocr = [
-    "winrt-Windows.Media.Ocr>=3.0; sys_platform == 'win32'",
-    "winrt-Windows.Graphics.Imaging>=3.0; sys_platform == 'win32'",
-    "winrt-Windows.Storage.Streams>=3.0; sys_platform == 'win32'",
-    "winrt-Windows.Foundation>=3.0; sys_platform == 'win32'",
-    "winrt-Windows.Globalization>=3.0; sys_platform == 'win32'",
+    "winrt-Windows.Media.Ocr>=4!10.0.28000.2957,<5!0; sys_platform == 'win32'",
+    "winrt-Windows.Graphics.Imaging>=4!10.0.28000.2957,<5!0; sys_platform == 'win32'",
+    "winrt-Windows.Storage.Streams>=4!10.0.28000.2957,<5!0; sys_platform == 'win32'",
+    "winrt-Windows.Foundation>=4!10.0.28000.2957,<5!0; sys_platform == 'win32'",
+    "winrt-Windows.Globalization>=4!10.0.28000.2957,<5!0; sys_platform == 'win32'",
 ]
 rapidocr = [
-    "rapidocr>=3.10",
-    "onnxruntime>=1.32",
+    "rapidocr>=3.10.0,<4",
+    "onnxruntime>=1.32.0,<2",
 ]
 ocr = ["spdf[windows-ocr,rapidocr]"]
 

@@ -46,6 +46,22 @@ def test_ocr_with_an_empty_cache_and_a_default_not_ready(run_spdf, write_config)
     assert "0 páginas" in r.stdout and "≈" not in r.stdout
 
 
+def test_no_engine_installed_points_to_the_guide(monkeypatch):
+    """In process, so the installed engines can be faked (005, contracts/cli-changes.md)."""
+    import importlib
+
+    from typer.testing import CliRunner
+
+    registry = importlib.import_module("spdf.extraction.ocr.registry")
+    monkeypatch.setattr(registry, "discover_engines", lambda: {})
+    cli = importlib.import_module("spdf.cli.app")
+    r = CliRunner().invoke(cli.app, ["ocr"])
+    assert r.exit_code == 1, r.output
+    assert ('  nenhum motor instalado. Veja "Motores de OCR" no guia de instalação '
+            "(INSTALACAO.md).") in r.output
+    assert "pip install" not in r.output
+
+
 def test_old_command_names_are_unknown(run_spdf):
     for name in ("check-ocr", "clear-cache"):
         r = run_spdf(name)

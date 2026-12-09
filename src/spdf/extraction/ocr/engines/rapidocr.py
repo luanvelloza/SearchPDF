@@ -8,7 +8,7 @@ import os
 
 from spdf.shared import OCR_API_VERSION, PageImage
 
-INSTALL_HINT = "não está instalado. Instale com: pip install spdf[rapidocr]"
+INSTALL_HINT = 'não está instalado. Veja "Motores de OCR" no guia de instalação (INSTALACAO.md).'
 
 
 class RapidOcrEngine:

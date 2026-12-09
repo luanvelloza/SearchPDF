@@ -18,7 +18,8 @@ def test_declared_limits():
 def test_not_installed_is_explained(monkeypatch):
     monkeypatch.setitem(sys.modules, "rapidocr", None)  # makes "import rapidocr" fail
     ready, reason = RapidOcrEngine().check()
-    assert not ready and "pip install spdf[rapidocr]" in reason
+    assert not ready
+    assert reason == 'não está instalado. Veja "Motores de OCR" no guia de instalação (INSTALACAO.md).'
 
 
 @needs_rapidocr

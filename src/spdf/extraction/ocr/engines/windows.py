@@ -6,7 +6,7 @@ import asyncio
 
 from spdf.shared import OCR_API_VERSION, PageImage
 
-INSTALL_HINT = "não está instalado. Instale com: pip install spdf[windows-ocr]"
+INSTALL_HINT = 'não está instalado. Veja "Motores de OCR" no guia de instalação (INSTALACAO.md).'
 LANGUAGE_HINT = (
     "não está pronto: falta o idioma Português (Brasil) para OCR no Windows. Instale em "
     "Configurações → Hora e idioma → Idioma e região → Português (Brasil) → Opções de idioma "
