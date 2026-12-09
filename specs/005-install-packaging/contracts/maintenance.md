@@ -53,7 +53,10 @@ uv run python scripts/audit_deps.py
 
 1. `uv export --format requirements-txt --all-extras --all-groups --no-emit-project` para um
    arquivo temporário.
-2. `pip-audit -r <arquivo> --require-hashes --disable-pip --ignore-vuln <exceções válidas>`.
+2. `pip-audit -r <arquivo> --require-hashes --disable-pip --format json`. O script classifica cada
+   vulnerabilidade: `aceita` se uma exceção válida cobre o pacote e o id (ou um alias), senão
+   `bloqueia`. Assim a saída mostra também as exceções aceitas (em vez de escondê-las com
+   `--ignore-vuln`).
 3. Saída:
 
    ```text
@@ -74,7 +77,7 @@ uv run python scripts/audit_deps.py
 ## `scripts/licenses.py`
 
 ```text
-uv run python scripts/licenses.py [--output THIRD_PARTY_LICENSES.md] [--texts PASTA] [--check] [--tools]
+uv run python scripts/licenses.py [--output THIRD_PARTY_LICENSES.md] [--texts PASTA] [--check] [--tools] [--bundle]
 ```
 
 - Lê as distribuições do ambiente em que roda (desenvolvimento ou o do executável).
@@ -86,6 +89,8 @@ uv run python scripts/licenses.py [--output THIRD_PARTY_LICENSES.md] [--texts PA
 - **Escopo:** só as distribuições necessárias ao `spdf` (dependências do programa e dos extras
   instalados), nunca as ferramentas (`dev`, `build`, `audit`). O cx_Freeze entra só com a licença
   do executável-base que vai dentro do pacote.
+- **`--bundle`:** para o pacote do executável: acrescenta à lista e aos textos o Python e o
+  executável-base do cx_Freeze, que são copiados para dentro do pacote.
 - **`--tools`:** confere só as ferramentas (os grupos e suas dependências que não são do
   programa), pela regra da constituição 2.3.0 para ferramentas: copyleft fraco (LGPL, MPL)
   aceito; GPL e AGPL → código 1.
@@ -102,7 +107,8 @@ uv run python scripts/build_exe.py [--output dist]
    `uv sync --locked --no-dev --no-editable --extra windows-ocr --group build`.
 3. Roda o cx_Freeze com `packaging/windows/freeze.py`.
 4. Grava `edition.json` com `{"name": "executável", "engines": ["windows"]}`.
-5. Roda `licenses.py --check`, `--output LICENCAS.txt` e `--texts licencas` no ambiente do pacote.
+5. Roda `licenses.py --check --bundle`, `--output LICENCAS.txt` e `--texts licencas` no ambiente
+   do pacote.
 6. Teste rápido do `spdf.exe` gerado:
    - `--version` deve dizer `(executável)`;
    - `ocr` deve listar o windows;

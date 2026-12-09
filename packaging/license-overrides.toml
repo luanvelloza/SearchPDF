@@ -1,0 +1,13 @@
+# Licenças preenchidas à mão, para bibliotecas sem License-Expression, classificador ou campo
+# License em formato SPDX (scripts/licenses.py; specs/005-install-packaging, R7).
+# Cada entrada diz de onde a licença foi conferida.
+
+[packages.pypdfium2]
+license = "Apache-2.0 OR BSD-3-Clause"
+source = """Metadados: "BSD-3-Clause, Apache-2.0, dependency licenses"; README do pypdfium2 e
+ADR 0009. As licenças do PDFium e das bibliotecas embutidas (FreeType, ICU, libjpeg-turbo, lcms,
+OpenJPEG...) vêm em pypdfium2-*.dist-info/licenses/BUILD_LICENSES e vão para a pasta licencas."""
+
+[packages.protobuf]
+license = "BSD-3-Clause"
+source = "protobuf-*.dist-info/LICENSE (texto BSD 3-Clause; metadados: \"3-Clause BSD License\")"

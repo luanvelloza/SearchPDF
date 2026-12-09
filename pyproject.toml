@@ -13,9 +13,9 @@ license = "MIT"
 # uv.lock at delivery; the ceiling is the next release that may break (next minor in 0.x).
 dependencies = [
     "pypdfium2>=5.15.2,<6",
-    "typer>=0.29.2,<0.30",  # 0.x; spdf uses Typer internals (TyperCommand, vendored Click)
+    "typer>=0.29.3,<0.30",  # 0.x; spdf uses Typer internals (TyperCommand, vendored Click)
     "rich>=15.0.0,<16",
-    "rapidfuzz>=3.14.7,<4",  # fuzzy search (specs/003-fuzzy-search, research R1)
+    "rapidfuzz>=3.14.6,<4",  # fuzzy search (specs/003-fuzzy-search, research R1)
 ]
 
 [project.optional-dependencies]
@@ -44,6 +44,16 @@ dev = [
     "reportlab>=5.1",
     "psutil>=7",
 ]
+audit = ["pip-audit>=2.9"]  # scripts/audit_deps.py (research R6)
+
+# The registry (uv.lock) is the only source of versions (specs/005-install-packaging, R3, R5).
+[tool.uv]
+# Quarantine: versions published after this date are not picked up. scripts/update_deps.py
+# moves it to today - 7 days; never a relative duration (it would change every day).
+exclude-newer = "2026-12-01T00:00:00Z"
+required-version = ">=0.13.13"
+# uv sync installs every group (dev, audit and, later, build): one environment for all tools.
+default-groups = "all"
 
 [project.scripts]
 spdf = "spdf.cli:main"

@@ -18,12 +18,19 @@ As próximas funcionalidades e o texto de entrada de cada uma estão no [ROADMAP
 
 ## Ambiente de desenvolvimento
 
+O ambiente é criado pelo [uv](https://docs.astral.sh/uv/) a partir do registro de versões
+(`uv.lock`), com o Python do `.python-version` (3.14):
+
 ```powershell
-python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[ocr]" --group dev
-.venv\Scripts\python -m pytest
-.venv\Scripts\lint-imports
+uv sync --locked --all-extras     # cria ou atualiza o .venv (motores de OCR e todas as ferramentas)
+uv run pytest                     # unidade, integração e arquitetura
+uv run lint-imports               # regras de dependência entre os módulos
+uv run pytest -m packaging        # gera e testa o executável (leva minutos)
 ```
+
+O ambiente de desenvolvimento é sempre criado pelo uv; outros jeitos (pip direto) não são
+suportados. O `--locked` recusa um registro desatualizado em relação ao `pyproject.toml` e um
+arquivo com hash diferente.
 
 Dependências novas precisam ter licença compatível com MIT (MIT, BSD, Apache-2.0). GPL e AGPL não são aceitas.
 

@@ -242,13 +242,12 @@ O projeto é desenvolvido com **desenvolvimento guiado por especificação**, us
 ```powershell
 git clone https://github.com/luanvelloza/SearchPDF.git
 cd SearchPDF
-python -m venv .venv
-.venv\Scripts\python -m pip install -e ".[ocr]" --group dev
+uv sync --locked --all-extras                # o .venv a partir do uv.lock (instala o Python 3.14 se faltar)
 
-.venv\Scripts\python -m pytest              # unidade, integração e arquitetura
-.venv\Scripts\lint-imports                  # regras de dependência entre os módulos
-.venv\Scripts\python -m pytest -m benchmark -s
-.venv\Scripts\python scripts\make_sample.py C:\spdf-teste\RH   # massa de teste manual
+uv run pytest                                # unidade, integração e arquitetura
+uv run lint-imports                          # regras de dependência entre os módulos
+uv run pytest -m benchmark -s
+uv run python scripts\make_sample.py C:\spdf-teste\RH   # massa de teste manual
 ```
 
 | Documento | Conteúdo |

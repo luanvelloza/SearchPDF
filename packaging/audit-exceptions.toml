@@ -1,0 +1,10 @@
+# Vulnerabilidades aceitas pela verificação (scripts/audit_deps.py; specs/005-install-packaging, R6).
+#
+# Cada exceção precisa de justificativa e de uma data de revisão. Depois de review_by, a exceção
+# deixa de valer e a verificação volta a falhar. Formato:
+#
+# [[exception]]
+# id = "GHSA-xxxx-xxxx-xxxx"      # GHSA, PYSEC ou CVE (vale também um alias do relatório)
+# package = "nome-do-pacote"
+# reason = "o código afetado não é usado pelo spdf"
+# review_by = 2027-01-31

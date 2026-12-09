@@ -160,7 +160,8 @@ em horas ou dias.
 2. `pip-audit -r <lista> --require-hashes --disable-pip`, contra a base pública de
    vulnerabilidades do Python (PyPI/OSV);
 3. as exceções aceitas ficam em `packaging/audit-exceptions.toml`, cada uma com id,
-   justificativa e data de revisão; passam como `--ignore-vuln`;
+   justificativa e data de revisão; o script classifica cada vulnerabilidade como `aceita` ou
+   `bloqueia` (na implementação, em vez de `--ignore-vuln`, para a saída mostrar as aceitas);
 4. saída: biblioteca, versão, vulnerabilidade, versão que corrige. Código ≠ 0 com qualquer
    vulnerabilidade não justificada.
 

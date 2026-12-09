@@ -41,3 +41,46 @@ def test_every_direct_dependency_has_a_minimum_and_a_ceiling():
 def test_dev_is_a_dependency_group_not_an_extra():
     assert "dev" not in PROJECT.get("optional-dependencies", {})
     assert "dev" in PYPROJECT["dependency-groups"]
+
+
+# -- dependency registry (US2; data-model.md: Registro de versões, Quarentena.exclude-newer) --
+LOCK_PATH = ROOT / "uv.lock"
+
+
+def _normalize(name: str) -> str:
+    import re
+
+    return re.sub(r"[-_.]+", "-", name).lower()
+
+
+def _lock_packages() -> list[dict]:
+    return tomllib.loads(LOCK_PATH.read_text(encoding="utf-8"))["package"]
+
+
+def test_the_registry_exists():
+    assert LOCK_PATH.is_file(), "uv.lock não existe: rode `uv lock`"
+
+
+def test_every_external_package_has_a_sha256_hash():
+    offenders = []
+    for package in _lock_packages():
+        if "registry" not in package.get("source", {}):
+            continue  # spdf itself (editable/virtual)
+        files = [package.get("sdist", {}), *package.get("wheels", [])]
+        if not any(f.get("hash", "").startswith("sha256:") for f in files):
+            offenders.append(f"{package['name']} {package.get('version')}")
+    assert not offenders, "pacotes sem hash sha256 no uv.lock:\n" + "\n".join(offenders)
+
+
+def test_every_direct_dependency_is_in_the_registry():
+    locked = {_normalize(p["name"]) for p in _lock_packages()}
+    missing = sorted({_normalize(r.name) for r in _direct_requirements()} - locked)
+    assert not missing, f"dependências diretas fora do uv.lock: {missing}"
+
+
+def test_quarantine_is_an_absolute_date():
+    from datetime import datetime
+
+    value = PYPROJECT["tool"]["uv"]["exclude-newer"]
+    assert isinstance(value, str)
+    datetime.fromisoformat(value.replace("Z", "+00:00"))  # raises on "7 days" and the like

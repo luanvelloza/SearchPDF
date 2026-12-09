@@ -146,13 +146,13 @@ auditoria e as licenças rodam com os códigos do contrato.
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T012 [P] [US2] Em `tests/architecture/test_packaging_rules.py`, acrescentar
+- [X] T012 [P] [US2] Em `tests/architecture/test_packaging_rules.py`, acrescentar
   (`data-model.md: Registro de versões`, `data-model.md: Quarentena.exclude-newer`):
   - `uv.lock` existe;
   - todo pacote externo tem pelo menos um arquivo com hash `sha256`;
   - todo nome de dependência direta do `pyproject.toml` aparece nele;
   - `[tool.uv] exclude-newer` é uma data ISO-8601 absoluta (não uma duração).
-- [ ] T013 [P] [US2] Criar `tests/unit/scripts/__init__.py` e
+- [X] T013 [P] [US2] Criar `tests/unit/scripts/__init__.py` e
   `tests/unit/scripts/test_licenses.py`, com distribuições falsas (carregar `scripts/licenses.py`
   por caminho):
   - origem da licença, por ordem: `License-Expression`, classificador, `license-overrides.toml`
@@ -163,7 +163,7 @@ auditoria e as licenças rodam com os códigos do contrato.
   - `--check` dá código 1 com proibida ou desconhecida;
   - as ferramentas (`dev`, `build`, `audit`) ficam fora da lista;
   - `--tools` confere só as ferramentas: LGPL e MPL aceitas, GPL e AGPL dão código 1.
-- [ ] T014 [P] [US2] Criar `tests/unit/scripts/test_audit_deps.py`, com a saída JSON do
+- [X] T014 [P] [US2] Criar `tests/unit/scripts/test_audit_deps.py`, com a saída JSON do
   pip-audit simulada:
   - leitura de `packaging/audit-exceptions.toml` (`data-model.md: Exceção de vulnerabilidade.id`,
     `.package`, `.reason`, `.review_by`); exceção vencida vira bloqueio;
@@ -171,7 +171,7 @@ auditoria e as licenças rodam com os códigos do contrato.
     vulnerabilidades.situação`);
   - códigos 0, 1 e 2 e as mensagens do
     [contrato](contracts/maintenance.md#scriptsaudit_depspy).
-- [ ] T015 [P] [US2] Criar `tests/unit/scripts/test_update_deps.py`:
+- [X] T015 [P] [US2] Criar `tests/unit/scripts/test_update_deps.py`:
   - a data da quarentena é hoje − 7 dias em UTC (`data-model.md: Quarentena.exclude-newer`);
   - `--security NOME=DATA` grava `exclude-newer-package`
     (`data-model.md: Quarentena.exclude-newer-package`);
@@ -180,20 +180,20 @@ auditoria e as licenças rodam com os códigos do contrato.
 
 ### Implementation for User Story 2
 
-- [ ] T016 [US2] Criar `scripts/update_deps.py` conforme
+- [X] T016 [US2] Criar `scripts/update_deps.py` conforme
   [contracts/maintenance.md](contracts/maintenance.md#scriptsupdate_depspy) e
   [R5](research.md#r5-atualização-deliberada-e-quarentena-de-7-dias): só biblioteca padrão
   (`tomllib`, `subprocess`), editando o `pyproject.toml` sem perder comentários (substituição da
   linha `exclude-newer`), com `data-model.md: Quarentena.exclude-newer` e
   `Quarentena.exclude-newer-package`. Faz passar a T015.
-- [ ] T017 [US2] Criar `scripts/audit_deps.py` e `packaging/audit-exceptions.toml` (vazio, com
+- [X] T017 [US2] Criar `scripts/audit_deps.py` e `packaging/audit-exceptions.toml` (vazio, com
   comentário de formato), conforme
   [contracts/maintenance.md](contracts/maintenance.md#scriptsaudit_depspy) e
   [R6](research.md#r6-verificação-de-vulnerabilidades): `uv export` com hashes para um arquivo
   temporário, pip-audit com `--format json`, exceções válidas como `--ignore-vuln`
   (`data-model.md: Exceção de vulnerabilidade.id`, `.package`, `.reason`, `.review_by`;
   `data-model.md: Resultado da verificação de vulnerabilidades.situação`). Faz passar a T014.
-- [ ] T018 [US2] Gerar o registro:
+- [X] T018 [US2] Gerar o registro:
   - em `pyproject.toml`: `[dependency-groups] audit = ["pip-audit"]`;
     `[tool.uv] exclude-newer = "<hoje − 7 dias>"` (`data-model.md: Quarentena.exclude-newer`) e
     `required-version = ">=<versão da T002>"`;
@@ -206,7 +206,7 @@ auditoria e as licenças rodam com os códigos do contrato.
     [contrato](contracts/maintenance.md#ambiente-de-desenvolvimento).
 
   Faz passar a T012.
-- [ ] T019 [US2] Criar `scripts/licenses.py` e `packaging/license-overrides.toml` conforme
+- [X] T019 [US2] Criar `scripts/licenses.py` e `packaging/license-overrides.toml` conforme
   [contracts/maintenance.md](contracts/maintenance.md#scriptslicensespy) e
   [R7](research.md#r7-lista-de-licenças) (`data-model.md: Item da lista de licenças.licença`,
   `.relação`, `.situação`), com o modo `--tools` para as ferramentas. Gerar
