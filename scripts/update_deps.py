@@ -111,7 +111,11 @@ def _requirements(pyproject_text: str) -> list[str]:
 
 
 def direct_names(pyproject_text: str) -> set[str]:
-    return {normalize(_NAME.match(line).group(1)) for line in _requirements(pyproject_text)}
+    """Declared dependencies: of the program, of the extras and of the groups (tools)."""
+    lines = _requirements(pyproject_text)
+    for group in tomllib.loads(pyproject_text).get("dependency-groups", {}).values():
+        lines.extend(item for item in group if isinstance(item, str))  # skip include-group
+    return {normalize(_NAME.match(line).group(1)) for line in lines}
 
 
 def version_key(version: str) -> tuple[int, tuple[int, ...]]:

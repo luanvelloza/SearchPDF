@@ -18,5 +18,6 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0012](0012-configuracao-permanente.md) | Configuração permanente em TOML (`%APPDATA%`), com as regras no `search` | Aceito |
 | [0013](0013-algoritmo-da-busca-aproximada.md) | Algoritmo da busca aproximada (validação por palavra, conectivos, iscas); RapidFuzz | Aceito |
 | [0014](0014-comando-ocr.md) | Comando `spdf ocr` agrupa os utilitários do OCR (situação, `clear` por motor, `fill`) | Aceito |
+| [0017](0017-dependencias-travadas.md) | Dependências travadas: `uv.lock` com hashes, faixas testadas, quarentena de 7 dias, pip-audit e lista de licenças | Aceito |
 
 Modelo para novos ADRs: copie qualquer um deles e mantenha as seções.

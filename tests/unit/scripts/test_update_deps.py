@@ -19,6 +19,10 @@ dependencies = [
 rapidocr = ["onnxruntime>=1.32.0,<2"]
 windows-ocr = ["winrt-Windows.Foundation>=4!10.0.28000.2957,<5!0; sys_platform == 'win32'"]
 
+[dependency-groups]
+dev = ["reportlab>=5.1", {include-group = "audit"}]
+audit = ["pip-audit>=2.9"]
+
 [tool.uv]
 # Quarantine: never versions newer than this date (research R5).
 exclude-newer = "2026-11-01T00:00:00Z"
@@ -74,11 +78,14 @@ def test_security_argument_is_validated(update_deps, value):
 
 # -- summary of what changed ------------------------------------------------------------------
 def test_summary_between_two_locks(update_deps):
-    old = lock(("rich", "15.0.0"), ("typer", "0.29.2"), ("markdown-it-py", "4.0.0"), ("gone", "1"))
-    new = lock(("rich", "15.1.0"), ("typer", "0.29.2"), ("markdown-it-py", "4.0.1"), ("new", "2"))
+    old = lock(("rich", "15.0.0"), ("typer", "0.29.2"), ("markdown-it-py", "4.0.0"), ("gone", "1"),
+               ("reportlab", "5.1.2"))
+    new = lock(("rich", "15.1.0"), ("typer", "0.29.2"), ("markdown-it-py", "4.0.1"), ("new", "2"),
+               ("reportlab", "5.1.3"))
     lines = update_deps.summarize(update_deps.parse_lock(old), update_deps.parse_lock(new),
                                   update_deps.direct_names(PYPROJECT))
-    assert lines[0] == "Atualizadas: 2"
+    assert lines[0] == "Atualizadas: 3"
+    assert any(line.split() == ["reportlab", "5.1.2", "→", "5.1.3"] for line in lines)  # a tool
     assert any(line.split() == ["rich", "15.0.0", "→", "15.1.0"] for line in lines)
     assert any(line.split() == ["markdown-it-py", "4.0.0", "→", "4.0.1", "(indireta)"]
                for line in lines)

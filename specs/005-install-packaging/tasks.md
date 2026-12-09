@@ -211,7 +211,7 @@ auditoria e as licenças rodam com os códigos do contrato.
   [R7](research.md#r7-lista-de-licenças) (`data-model.md: Item da lista de licenças.licença`,
   `.relação`, `.situação`), com o modo `--tools` para as ferramentas. Gerar
   `THIRD_PARTY_LICENSES.md` com todos os extras. Faz passar a T013.
-- [ ] T020 [US2] `CONTRIBUTING.md`: seções "Dependências" e "Roteiro de uma versão", conforme
+- [X] T020 [US2] `CONTRIBUTING.md`: seções "Dependências" e "Roteiro de uma versão", conforme
   [contracts/maintenance.md](contracts/maintenance.md#roteiro-de-uma-versão-contributing):
   - atualizar com quarentena;
   - correção de segurança;
@@ -232,10 +232,10 @@ auditoria e as licenças rodam com os códigos do contrato.
 
   Incluir a frase "O ambiente de desenvolvimento é sempre criado pelo uv; outros jeitos não são
   suportados." Trocar a frase de licenças da seção de ambiente pela referência ao script.
-- [ ] T021 [P] [US2] Criar `docs/adr/0017-dependencias-travadas.md`: `uv.lock`, faixas, quarentena
+- [X] T021 [P] [US2] Criar `docs/adr/0017-dependencias-travadas.md`: `uv.lock`, faixas, quarentena
   com data absoluta, pip-audit, lista de licenças e alternativas (pip-tools, `pylock.toml`). Pôr
   no índice em `docs/adr/README.md`.
-- [ ] T022 [US2] Validar o [Q1–Q3](quickstart.md#q1-registro-de-versões-us2-sc-004) e anotar em
+- [X] T022 [US2] Validar o [Q1–Q3](quickstart.md#q1-registro-de-versões-us2-sc-004) e anotar em
   `specs/005-install-packaging/checklists/validation.md`; rodar
   `scripts/audit_deps.py` e resolver ou justificar o que aparecer.
 

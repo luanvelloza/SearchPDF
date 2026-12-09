@@ -32,9 +32,132 @@ O ambiente de desenvolvimento é sempre criado pelo uv; outros jeitos (pip diret
 suportados. O `--locked` recusa um registro desatualizado em relação ao `pyproject.toml` e um
 arquivo com hash diferente.
 
-Dependências novas precisam ter licença compatível com MIT (MIT, BSD, Apache-2.0). GPL e AGPL não são aceitas.
+### Começar numa máquina nova
+
+1. Instale o uv (`winget install --id=astral-sh.uv -e`) e o Git (`winget install --id=Git.Git -e`).
+2. `git clone https://github.com/luanvelloza/SearchPDF.git` e entre na pasta.
+3. `uv sync --locked --all-extras`: o uv instala o Python 3.14 se faltar e cria o `.venv` com as
+   versões do registro.
+4. `uv run pytest`.
+
+As licenças das dependências são conferidas por `scripts/licenses.py` (seção
+[Dependências](#dependências)).
 
 Os testes nunca usam a configuração nem o cache reais: as fixtures `isolated_config` e `isolated_ocr_cache` apontam `SPDF_CONFIG_DIR` e `SPDF_CACHE_DIR` para pastas temporárias.
+
+## Dependências
+
+As versões vêm sempre do registro (`uv.lock`), com o hash de cada arquivo. O `pyproject.toml`
+declara as faixas testadas: um mínimo (a versão do registro na entrega) e um teto (a próxima
+versão que pode quebrar). Nada muda de versão sem uma atualização deliberada
+([constituição](.specify/memory/constitution.md), "Restrições de Arquitetura e Tecnologia";
+[ADR 0017](docs/adr/0017-dependencias-travadas.md)).
+
+### Atualizar (com quarentena)
+
+```powershell
+uv run python scripts/update_deps.py              # tudo
+uv run python scripts/update_deps.py --package rich   # só um pacote (pode repetir)
+```
+
+O script põe em `[tool.uv] exclude-newer` a data de hoje − 7 dias (quarentena: uma versão
+maliciosa costuma ser descoberta e retirada em horas ou dias), roda `uv lock --upgrade` e mostra o
+que mudou e as dependências diretas com versão nova **fora da faixa testada**. Depois:
+
+1. `uv sync --locked --all-extras`;
+2. `uv run pytest`, `uv run lint-imports` e `uv run python scripts/audit_deps.py`;
+3. se uma série nova passou nos testes, subir o teto no `pyproject.toml` e travar de novo;
+4. commit `build(deps): ...` com o `pyproject.toml` e o `uv.lock`.
+
+Quando revisar: antes de cada versão do `spdf` e imediatamente diante de um alerta de segurança.
+
+### Correção de segurança dentro da quarentena
+
+```powershell
+uv run python scripts/update_deps.py --package NOME --security NOME=AAAA-MM-DD
+```
+
+O `--security` grava `exclude-newer-package` só para esse pacote, aceitando versões publicadas até
+a data informada. Explique o motivo no commit (o id da vulnerabilidade).
+
+### Vulnerabilidades
+
+```powershell
+uv run python scripts/audit_deps.py
+```
+
+Confere o registro inteiro (todos os extras e grupos) na base pública de vulnerabilidades do
+Python, com o pip-audit. Só nomes e versões de pacotes saem da máquina. Códigos: 0 (nada
+bloqueia), 1 (vulnerabilidade sem correção ou justificativa), 2 (a ferramenta falhou, ex.: sem
+internet).
+
+Se uma vulnerabilidade não tem correção e não afeta o `spdf`, registre uma exceção em
+[`packaging/audit-exceptions.toml`](packaging/audit-exceptions.toml), com justificativa e data de
+revisão (`review_by`). Depois da data, a exceção deixa de valer.
+
+**Fontes de alerta:**
+- os alertas do Dependabot no GitHub (Settings → Code security → **Dependabot alerts**, sem PRs
+  automáticos de atualização);
+- `audit_deps.py` no início de cada funcionalidade e antes de cada versão.
+
+### Licenças
+
+```powershell
+uv run python scripts/licenses.py --check --output THIRD_PARTY_LICENSES.md
+uv run python scripts/licenses.py --tools
+```
+
+- O primeiro gera a lista do que é distribuído com o `spdf` (o programa e os extras) e falha com
+  uma licença proibida ou desconhecida: GPL, AGPL, LGPL ou MPL-2.0 numa dependência direta.
+  MPL-2.0 só é aceita em dependência indireta e não modificada.
+- O segundo confere as ferramentas (grupos `dev`, `build` e `audit`), que não vão no pacote:
+  copyleft fraco (LGPL, MPL) é aceito nelas; GPL e AGPL não.
+- Uma biblioteca sem licença nos metadados é preenchida à mão em
+  [`packaging/license-overrides.toml`](packaging/license-overrides.toml), com a origem.
+
+### Aceitar uma dependência nova
+
+Antes de acrescentar uma biblioteca (do programa, de um extra ou de um grupo), confira e registre
+no plano da funcionalidade (`specs/NNN-.../plan.md` ou `research.md`):
+
+1. **Nome exato** no PyPI. Cuidado com nomes parecidos e com nomes sugeridos por IA, que podem
+   não existir ou ser imitações maliciosas;
+2. **Autor e origem:** quem mantém, repositório oficial, se o projeto é ativo;
+3. **Licença** compatível (seção anterior);
+4. **Necessidade:** por que a biblioteca padrão ou uma dependência atual não resolve.
+
+Depois, acrescente com faixa testada (mínimo e teto) e rode `uv lock`, os testes, a auditoria e
+as licenças.
+
+### Testes em cada versão do Python
+
+A versão testada é a do `.python-version` (3.14). Se o `requires-python` cobrir mais de uma
+versão, rode a suíte em cada uma declarada como testada:
+
+```powershell
+uv run --python 3.X pytest
+```
+
+De vez em quando, rode os testes com os avisos de descontinuação tratados como erro, para ver cedo
+o que vai quebrar numa versão nova de uma dependência ou do Python:
+
+```powershell
+uv run pytest -W error::DeprecationWarning
+```
+
+### Trocar a versão do Python
+
+É uma tarefa explícita, numa branch própria:
+
+1. `uv python install 3.X` (fica ao lado da atual);
+2. trocar o `.python-version` e rodar `uv run python scripts/update_deps.py`;
+3. rodar a suíte nas duas versões (`uv run --python 3.14 pytest` e `uv run --python 3.X pytest`);
+4. decidir entre **trocar** o mínimo (`requires-python = ">=3.X"`) ou **ampliar** a faixa (e então
+   testar sempre nas versões declaradas);
+5. registrar no guia de instalação ("Versão testada"), aqui e no CHANGELOG.
+
+Com o `--locked`, um ambiente novo numa versão do Python sem suporte das bibliotecas compiladas
+falha com erro claro; nada troca de versão em silêncio.
 
 ## Como acrescentar uma chave de configuração
 
@@ -111,3 +234,18 @@ O `spdf` segue [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`):
 - A versão é definida em **um único lugar**: `__version__` em `src/spdf/__init__.py`. O `pyproject.toml` a lê de lá.
 - Cada versão publicada recebe uma tag git `vX.Y.Z` e uma entrada no [CHANGELOG.md](CHANGELOG.md).
 - A constituição tem versionamento próprio, independente do programa.
+
+## Roteiro de uma versão
+
+1. `uv run python scripts/update_deps.py` → testes → commit `build(deps): ...` (se houver
+   atualização).
+2. Conferências:
+   - `uv run python scripts/audit_deps.py`;
+   - `uv run python scripts/licenses.py --check --output THIRD_PARTY_LICENSES.md` e
+     `uv run python scripts/licenses.py --tools`;
+   - a suíte em cada versão do Python declarada como testada (`uv run --python 3.X pytest`) e
+     `uv run pytest -m packaging`.
+3. Versão no `src/spdf/__init__.py`, entrada no CHANGELOG, merge na `main` (só com o pedido do
+   mantenedor) e a tag `vX.Y.Z`.
+4. Na tag: `uv run python scripts/build_exe.py` e distribuir o `.zip` com o `.sha256`.
+5. Atualizar no [guia de instalação](docs/INSTALACAO.md) a linha de instalação com a tag nova.
