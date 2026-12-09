@@ -373,12 +373,12 @@ os mesmos resultados da instalação pelo Python.
     `.conteúdo`), `.zip` e `.sha256` (`data-model.md: Pacote do executável.impressão digital`).
 
   Faz passar a T029 (`uv run pytest -m packaging`).
-- [ ] T037 [US3] `docs/INSTALACAO.md`, seção 2 (executável: onde buscar enquanto o repositório for
+- [X] T037 [US3] `docs/INSTALACAO.md`, seção 2 (executável: onde buscar enquanto o repositório for
   privado, `Get-FileHash`, Desbloquear, instalar, atualizar, remover, aviso do Windows,
   antivírus) e seção 4 (o que o executável traz e a dica de outros motores), conforme
   [R12](research.md#r12-conferência-do-pacote-e-aviso-do-windows) e
   [R17](research.md#r17-distribuição-enquanto-o-repositório-é-privado).
-- [ ] T038 [P] [US3] Criar `docs/adr/0015-empacotamento-e-distribuicao.md`:
+- [X] T038 [P] [US3] Criar `docs/adr/0015-empacotamento-e-distribuicao.md`:
   - uv a partir de tags;
   - cx_Freeze em pasta (PyInstaller recusado pela licença; Nuitka, Briefcase e embeddable);
   - edição;

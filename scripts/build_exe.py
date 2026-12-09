@@ -175,8 +175,9 @@ def quick_test(program: Path, scratch: Path) -> None:
 
 
 def assemble(folder: Path, version: str, zip_name: str) -> None:
-    for name in SCRIPTS:
-        shutil.copy2(WINDOWS / name, folder / name)
+    for name in SCRIPTS:  # cmd.exe and Windows PowerShell expect CRLF, whatever the checkout has
+        data = (WINDOWS / name).read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n")
+        (folder / name).write_bytes(data)
     guide = (WINDOWS / "LEIA-ME.txt").read_text(encoding="utf-8")
     guide = (guide.replace("spdf-<versão>-windows-x64.zip", zip_name)
                   .replace("spdf <versão> (executável)", f"spdf {version} (executável)"))

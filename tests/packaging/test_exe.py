@@ -79,6 +79,9 @@ def test_package_name_content_and_fingerprint(package):
     assert {p.name for p in folder.iterdir()} == CONTENT
     assert (folder / "programa" / "spdf.exe").is_file()
     assert any((folder / "licencas").iterdir())
+    for script in ("instalar.cmd", "remover.cmd", "spdf-path.ps1"):
+        data = (folder / script).read_bytes()
+        assert data.count(b"\n") == data.count(b"\r\n"), f"{script} sem CRLF"
     listing = (folder / "LICENCAS.txt").read_text(encoding="utf-8")
     assert "pypdfium2" in listing and "Python" in listing and "rapidocr" not in listing
     line = zip_path.with_name(zip_path.name + ".sha256").read_text(encoding="utf-8")
@@ -176,6 +179,9 @@ def test_install_update_and_remove(package, tmp_path):
     assert (target / "spdf.exe").is_file()
     installed = snapshot(target)
     assert installed == program_files(folder)
+    r = subprocess.run([str(target / "spdf.exe"), "--version"], capture_output=True, text=True,
+                       encoding="utf-8", env=dict(os.environ, PYTHONIOENCODING="utf-8"))
+    assert r.stdout.strip() == f"spdf {__version__} (executável)"  # path with accent and space
 
     code, message, path = run_path_script(folder, "Install", local, path)  # same version again
     assert code == 0 and "substituiu" not in message, message
