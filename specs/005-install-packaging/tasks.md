@@ -126,7 +126,7 @@ reinstalação mantém a configuração e o cache.
 - [X] T010 [US1] Em `README.md`, trocar a seção "Instalação" por um resumo de duas formas, com
   requisitos (Windows 10/11; Python 3.14 só na instalação pelo Python), apontando
   `docs/INSTALACAO.md`; a instalação para desenvolvimento passa para o fim, em "Desenvolvimento".
-- [ ] T011 [US1] Validar o [Q4](quickstart.md#q4-instalação-pelo-python-us1-sc-001) com a branch
+- [X] T011 [US1] Validar o [Q4](quickstart.md#q4-instalação-pelo-python-us1-sc-001) com a branch
   publicada: `uv tool install --python 3.14 "spdf[windows-ocr] @ git+...@feat/005-install-packaging"`.
   Anotar o resultado em `specs/005-install-packaging/checklists/validation.md` (criar).
 
