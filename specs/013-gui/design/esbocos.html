@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>spdf 013 — Esboços da janela</title>
+<style>
+/* Esboço em preto e branco: estrutura, não aparência. Nada externo (FR-031). */
+:root {
+  --ink: #1f1f1f; --mid: #5f5f5f; --soft: #8a8a8a; --line: #b8b8b8; --fill: #ececec;
+  --fill2: #f6f6f6; --paper: #fff; --bg: #e9e9e9; --note: #b45309; --dim: rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; font: 14px/1.45 "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--bg); }
+a { color: inherit; }
+
+/* Documento */
+.doc { display: grid; grid-template-columns: 250px 1fr; min-height: 100vh; }
+nav.toc { position: sticky; top: 0; height: 100vh; overflow: auto; padding: 20px 16px; background: var(--paper); border-right: 1px solid var(--line); }
+nav.toc h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--mid); margin: 18px 0 6px; }
+nav.toc a { display: block; padding: 3px 6px; border-radius: 4px; text-decoration: none; font-size: 13px; }
+nav.toc a:hover { background: var(--fill); }
+main { padding: 28px 36px 80px; max-width: 1400px; }
+header.intro h1 { margin: 0 0 6px; font-size: 26px; }
+header.intro p { margin: 4px 0; max-width: 900px; color: var(--mid); }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; margin: 14px 0 0; font-size: 13px; color: var(--mid); }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+
+section.screen { margin-top: 44px; scroll-margin-top: 16px; }
+section.screen > h2 { font-size: 20px; margin: 0 0 4px; }
+section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
+.stage { display: grid; grid-template-columns: minmax(0, 960px) minmax(240px, 1fr); gap: 24px; align-items: start; }
+.notes { background: var(--paper); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; font-size: 13px; }
+.notes ol { margin: 0; padding-left: 0; list-style: none; display: grid; gap: 8px; }
+.notes li { display: grid; grid-template-columns: 22px 1fr; gap: 6px; }
+.notes .ref { color: var(--soft); font-size: 12px; }
+.notes h3 { margin: 0 0 8px; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--mid); }
+.n { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--note); color: #fff; font: 700 11px/1 "Segoe UI", sans-serif; flex: none; }
+.pin { position: absolute; transform: translate(-50%, -50%); z-index: 3; box-shadow: 0 0 0 2px var(--paper); }
+
+/* Janela */
+.window.tall { height: 690px; }
+.window { position: relative; background: var(--paper); border: 1px solid #8f8f8f; border-radius: 8px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,.12); width: 100%; height: 600px; display: flex; flex-direction: column; }
+.titlebar { height: 32px; flex: none; display: flex; align-items: center; justify-content: space-between; padding-left: 12px; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--mid); background: var(--fill2); }
+.titlebar .ctl { display: flex; height: 100%; }
+.titlebar .ctl span { width: 44px; display: grid; place-items: center; font-size: 12px; }
+.appnav { flex: none; display: flex; gap: 4px; padding: 8px 20px 0; border-bottom: 1px solid var(--line); }
+.appnav span { padding: 8px 12px; font-size: 13px; color: var(--mid); border-bottom: 3px solid transparent; }
+.appnav span.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+.content { flex: 1; overflow: hidden; padding: 22px 28px; position: relative; }
+.content h1 { font-size: 22px; margin: 0 0 2px; }
+.sub { color: var(--mid); margin: 0 0 18px; }
+
+/* Peças de interface (esboço) */
+.field { display: grid; gap: 5px; margin-bottom: 14px; position: relative; }
+.field > label, .lbl { font-weight: 600; font-size: 13px; }
+.hint { font-size: 12px; color: var(--mid); }
+.row { display: flex; gap: 8px; align-items: center; }
+.input { flex: 1; min-height: 34px; border: 1px solid var(--line); border-bottom: 2px solid var(--mid); border-radius: 4px; padding: 6px 10px; background: var(--paper); color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.input.ph { color: var(--soft); }
+.input.bad { border: 2px solid var(--ink); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 34px; padding: 6px 14px; border: 1px solid var(--mid); border-radius: 4px; background: var(--paper); font-size: 13px; white-space: nowrap; }
+.btn.primary { background: var(--ink); color: #fff; border-color: var(--ink); font-weight: 600; }
+.btn.big { min-height: 42px; padding: 8px 22px; font-size: 14px; }
+.btn.off { opacity: .45; }
+.btn.link { border: 0; padding: 0; min-height: 0; text-decoration: underline; background: none; }
+.drop { border: 1.5px dashed var(--line); border-radius: 6px; padding: 8px; text-align: center; font-size: 12px; color: var(--mid); }
+.toggle { display: inline-flex; align-items: center; gap: 10px; }
+.sw { width: 38px; height: 20px; border-radius: 10px; border: 1.5px solid var(--ink); position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 11px; height: 11px; border-radius: 50%; background: var(--ink); }
+.sw.on { background: var(--ink); }
+.sw.on::after { left: 21px; background: #fff; }
+.box { width: 16px; height: 16px; border: 1.5px solid var(--ink); border-radius: 3px; display: inline-grid; place-items: center; font-size: 11px; flex: none; }
+.box.on { background: var(--ink); color: #fff; }
+.box.on::after { content: "✓"; }
+.radio { width: 16px; height: 16px; border: 1.5px solid var(--ink); border-radius: 50%; display: inline-block; position: relative; flex: none; }
+.radio.on::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--ink); }
+.seg { justify-self: start; display: inline-flex; border: 1px solid var(--mid); border-radius: 4px; overflow: hidden; }
+.seg span { padding: 7px 14px; font-size: 13px; }
+.seg span.on { background: var(--ink); color: #fff; font-weight: 600; }
+.more { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 4px; font-size: 13px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--mid); }
+.chip.on { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+.actions { display: flex; gap: 10px; align-items: center; margin-top: 18px; }
+.err { font-size: 12px; display: flex; gap: 6px; align-items: flex-start; }
+.err b { font-weight: 700; }
+.menu { position: absolute; left: 0; right: 0; top: 100%; margin-top: 2px; background: var(--paper); border: 1px solid var(--mid); border-radius: 4px; box-shadow: 0 6px 16px rgba(0,0,0,.15); z-index: 2; font-size: 13px; }
+.menu div { padding: 7px 10px; display: flex; gap: 8px; align-items: center; }
+.menu div.sel { background: var(--fill); }
+.menu .foot { border-top: 1px solid var(--line); color: var(--mid); font-size: 12px; justify-content: space-between; }
+.bar { height: 8px; border-radius: 4px; background: var(--fill); border: 1px solid var(--line); overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--ink); }
+.bar.thin { height: 5px; }
+.steps { display: flex; gap: 0; margin: 4px 0 18px; font-size: 13px; }
+.steps > span:not(.n) { display: flex; align-items: center; gap: 6px; color: var(--soft); }
+.steps > span:not(.n) + span:not(.n)::before { content: ""; width: 34px; height: 1px; background: var(--line); margin: 0 10px; }
+.steps > span.done { color: var(--mid); }
+.steps > span.now { color: var(--ink); font-weight: 600; }
+.card { border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; background: var(--paper); }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.big-n { font-size: 26px; font-weight: 700; line-height: 1.1; }
+.warn { border: 1.5px solid var(--ink); border-radius: 6px; padding: 10px 12px; display: grid; gap: 4px; margin-bottom: 10px; background: var(--fill2); }
+.warn .t { font-weight: 600; display: flex; gap: 8px; }
+.list { font-size: 12.5px; color: var(--mid); margin: 0; padding-left: 26px; }
+.muted { color: var(--mid); }
+.small { font-size: 12px; }
+.mono { font-family: Consolas, monospace; font-size: 12px; }
+
+/* Lista + página */
+.split { display: grid; grid-template-columns: 1fr 330px; gap: 14px; height: 100%; }
+.tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.tbl th { text-align: left; font-weight: 600; color: var(--mid); border-bottom: 1px solid var(--line); padding: 5px 6px; font-size: 12px; }
+.tbl td { border-bottom: 1px solid var(--fill); padding: 6px; vertical-align: top; }
+.tbl tr.sel td { background: var(--fill); }
+.tbl tr.unchecked td { color: var(--soft); }
+.tbl tr.unchecked td.trecho { text-decoration: line-through; }
+.tag { font-size: 11px; border: 1px solid var(--ink); border-radius: 3px; padding: 0 4px; white-space: nowrap; }
+.tag.ex { border-color: var(--line); color: var(--mid); }
+.trecho { font-family: Consolas, monospace; font-size: 11.5px; }
+.preview { border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; background: var(--fill2); }
+.preview .ph { padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.page { margin: 12px auto; width: 210px; height: 297px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 2px 6px rgba(0,0,0,.1); padding: 16px 14px; display: grid; gap: 6px; align-content: start; position: relative; }
+.page i { display: block; height: 5px; background: var(--fill); border-radius: 2px; }
+.page .hl { justify-self: start; margin: 8px 0; padding: 2px 4px; border: 2px solid var(--ink); border-radius: 2px; font: 700 8px/1 Consolas, monospace; }
+.preview .pf { padding: 8px 10px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 6px; }
+
+/* Diálogo */
+.overlay { position: absolute; inset: 32px 0 0 0; background: var(--dim); display: grid; place-items: center; z-index: 4; }
+.dialog { width: 460px; background: var(--paper); border-radius: 8px; border: 1px solid var(--mid); padding: 20px 22px; box-shadow: 0 16px 40px rgba(0,0,0,.25); }
+.dialog h3 { margin: 0 0 8px; font-size: 17px; }
+.dialog p { margin: 6px 0; }
+.dialog .actions { justify-content: flex-end; }
+
+/* Fluxo */
+.flow { display: grid; gap: 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 18px; max-width: 1100px; }
+.flow .lane { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.flow .lane b { width: 150px; font-size: 13px; }
+.flow .st { border: 1px solid var(--ink); border-radius: 6px; padding: 6px 10px; font-size: 13px; background: var(--paper); text-decoration: none; }
+.flow .st.opt { border-style: dashed; }
+.flow .ar { color: var(--soft); }
+
+.test { background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; max-width: 1000px; }
+.test h3 { margin: 14px 0 6px; font-size: 15px; }
+.test ol, .test ul { margin: 4px 0; }
+</style>
+</head>
+<body>
+<div class="doc">
+<nav class="toc" aria-label="Telas">
+  <strong>spdf · esboços 013</strong>
+  <h2>Visão geral</h2>
+  <a href="#fluxo">Fluxo entre as telas</a>
+  <h2>Procurar (US1)</h2>
+  <a href="#principal-a">1A · Tela principal: dois botões</a>
+  <a href="#principal-b">1B · Tela principal: escolher o que fazer</a>
+  <a href="#sugestoes">2 · Sugestões ao digitar</a>
+  <a href="#opcoes">3 · Mais opções</a>
+  <a href="#campo">4 · Problema num campo</a>
+  <h2>Andamento (US2)</h2>
+  <a href="#nuvem">5 · Pergunta: arquivos na nuvem</a>
+  <a href="#andamento">6 · Andamento com OCR</a>
+  <a href="#parando">7 · Parando</a>
+  <a href="#fechar">8 · Fechar durante a busca</a>
+  <h2>Resultado (US1, US4)</h2>
+  <a href="#resumo">9 · Resumo da extração</a>
+  <a href="#resumo-vazio">10 · Nada encontrado · interrompida</a>
+  <h2>Revisar (US3, US4)</h2>
+  <a href="#lista">11 · Lista com a página ao lado</a>
+  <a href="#lista-excel">12 · Lista aberta do Excel</a>
+  <h2>Outros</h2>
+  <a href="#erro">13 · Erro inesperado</a>
+  <a href="#preferencias">14 · Preferências (esboço inicial)</a>
+  <a href="#roteiro">Roteiro do teste com colegas</a>
+</nav>
+
+<main>
+<header class="intro">
+  <h1>Interface de janela — esboços das telas</h1>
+  <p><strong>Esboço em preto e branco:</strong> mostra o que existe em cada tela, o que fica em destaque e a ordem das coisas. Cores, fontes e ícones ficam para o protótipo. Os nomes, arquivos e números são <strong>fictícios</strong>.</p>
+  <p>Referência: <span class="mono">specs/013-gui/spec.md</span> (US = história, FR = requisito, SC = critério de sucesso). A janela aparece num tamanho próximo de 1024 × 640; tudo precisa caber também em 1366 × 768 com escala de 150% (FR-030).</p>
+  <div class="legend">
+    <span><span class="n">1</span> nota sobre a tela, explicada ao lado</span>
+    <span><span class="btn primary" style="min-height:22px;padding:0 8px;font-size:11px">Botão</span> ação principal da tela</span>
+    <span><span class="btn" style="min-height:22px;padding:0 8px;font-size:11px">Botão</span> ação secundária</span>
+  </div>
+</header>
+
+<!-- FLUXO -->
+<section class="screen" id="fluxo">
+  <h2>Fluxo entre as telas</h2>
+  <p class="why">Dois caminhos saem da tela principal. O de todo dia extrai direto, sem perguntas (FR-019). O de revisão lista primeiro, e a colega desmarca o que não é da pessoa antes de extrair (US3). Os tracejados só aparecem quando acontecem.</p>
+  <div class="flow">
+    <div class="lane"><b>Extrair (todo dia)</b>
+      <a class="st" href="#principal-a">Tela principal</a><span class="ar">→</span>
+      <a class="st opt" href="#nuvem">Pergunta: nuvem</a><span class="ar">→</span>
+      <a class="st" href="#andamento">Andamento</a><span class="ar">→</span>
+      <a class="st" href="#resumo">Resumo</a><span class="ar">→</span>
+      <a class="st opt" href="#lista">Ver as páginas</a>
+    </div>
+    <div class="lane"><b>Revisar antes</b>
+      <a class="st" href="#principal-a">Tela principal</a><span class="ar">→</span>
+      <a class="st opt" href="#nuvem">Pergunta: nuvem</a><span class="ar">→</span>
+      <a class="st" href="#andamento">Andamento</a><span class="ar">→</span>
+      <a class="st" href="#lista">Lista + página</a><span class="ar">→</span>
+      <a class="st" href="#andamento">Andamento</a><span class="ar">→</span>
+      <a class="st" href="#resumo">Resumo</a>
+    </div>
+    <div class="lane"><b>Lista do Excel</b>
+      <a class="st" href="#lista-excel">Abrir lista…</a><span class="ar">→</span>
+      <a class="st" href="#lista">Lista + página</a><span class="ar">→</span>
+      <a class="st" href="#andamento">Andamento</a><span class="ar">→</span>
+      <a class="st" href="#resumo">Resumo</a>
+    </div>
+    <div class="lane"><b>A qualquer momento</b>
+      <a class="st" href="#parando">Parar</a>
+      <a class="st opt" href="#fechar">Fechar a janela</a>
+      <a class="st opt" href="#erro">Erro inesperado</a>
+    </div>
+  </div>
+</section>
+
+<!-- 1A -->
+<section class="screen" id="principal-a">
+  <h2>1A · Tela principal — variante A: dois botões</h2>
+  <p class="why">O essencial à vista: o que procurar, onde estão os PDFs, onde salvar e o OCR. "Extrair" é a ação principal; "Só listar" é o caminho da revisão.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>Procurar páginas</h1>
+        <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
+        <div class="field"><label>O que procurar</label>
+          <div class="input ph">Nome, CPF ou matrícula. Ex.: Maria José da Silva</div>
+          <span class="n pin" style="left:-14px;top:38px">1</span>
+        </div>
+        <div class="field"><label>Onde estão os PDFs</label>
+          <div class="row"><div class="input ph">Escolha a pasta ou arraste-a para esta janela</div><span class="btn">Escolher…</span></div>
+          <span class="n pin" style="left:-14px;top:38px">2</span>
+        </div>
+        <div class="field"><label>Onde salvar o resultado</label>
+          <div class="row"><div class="input">C:\Users\voce\Documents\spdf</div><span class="btn">Escolher…</span></div>
+          <span class="hint">Uma pasta nova é criada aqui a cada busca, com os PDFs encontrados e o relatório.</span>
+          <span class="n pin" style="left:-14px;top:38px">3</span>
+        </div>
+        <div class="field" style="margin-top:6px">
+          <span class="toggle"><span class="sw"></span><span><b>Ler páginas escaneadas (OCR)</b> <span class="hint">· mais lento; ligue para folhas de ponto escaneadas</span></span></span>
+          <span class="n pin" style="left:-14px;top:10px">4</span>
+        </div>
+        <div class="more"><span class="btn link">▸ Mais opções</span> <span class="hint">· busca tolerante · inclui subpastas · baixa da nuvem</span>
+          <span class="n pin" style="left:-14px;top:20px">5</span></div>
+        <div class="actions">
+          <span class="btn primary big">Extrair páginas</span>
+          <span class="btn big">Só listar para revisar</span>
+          <span class="n" style="margin-left:4px">6</span>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Ao digitar, sugere os últimos termos (tela 2). Enter = a ação principal. <span class="ref">FR-005, FR-025, FR-029</span></span></li>
+      <li><span class="n">2</span><span>Vem com a última pasta usada, se houver. Aceita arrastar a pasta para qualquer lugar da janela. <span class="ref">FR-005, FR-025</span></span></li>
+      <li><span class="n">3</span><span>Já preenchido: <span class="mono">Documentos\spdf</span> na primeira vez, depois a última pasta usada. <span class="ref">FR-005, clarify Q3</span></span></li>
+      <li><span class="n">4</span><span>OCR na tela principal, porque parte dos documentos é escaneada. Vem como estiver nas preferências. <span class="ref">FR-005, US1 #9</span></span></li>
+      <li><span class="n">5</span><span>Fechado por padrão; o resumo ao lado mostra as opções em vigor, para nada ficar escondido. <span class="ref">FR-006</span></span></li>
+      <li><span class="n">6</span><span><b>Para testar:</b> os colegas entendem a diferença entre os dois botões? Compare com a variante B. <span class="ref">US1, US3, FR-019</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 1B -->
+<section class="screen" id="principal-b">
+  <h2>1B · Tela principal — variante B: escolher o que fazer</h2>
+  <p class="why">A mesma tela, com a escolha entre extrair e listar antes do botão. Um botão só, cujo texto acompanha a escolha.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>Procurar páginas</h1>
+        <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
+        <div class="field"><label>O que procurar</label><div class="input">Maria José da Silva</div></div>
+        <div class="field"><label>Onde estão os PDFs</label><div class="row"><div class="input">D:\RH\2026</div><span class="btn">Escolher…</span></div></div>
+        <div class="field"><label>Onde salvar o resultado</label><div class="row"><div class="input">C:\Users\voce\Documents\spdf</div><span class="btn">Escolher…</span></div></div>
+        <div class="field"><span class="toggle"><span class="sw on"></span><b>Ler páginas escaneadas (OCR)</b></span></div>
+        <div class="field" style="margin-top:4px"><span class="lbl">O que fazer com as páginas encontradas</span>
+          <span class="seg"><span class="on">Extrair direto</span><span>Listar para revisar antes</span></span>
+          <span class="n pin" style="left:-14px;top:30px">1</span>
+        </div>
+        <div class="more"><span class="btn link">▸ Mais opções</span></div>
+        <div class="actions"><span class="btn primary big">Extrair páginas</span><span class="n">2</span></div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>A janela lembra a última escolha? Se lembrar "listar", a extração deixa de ser direta para quem esquecer. Sugestão: sempre volta para "Extrair direto". <span class="ref">FR-019</span></span></li>
+      <li><span class="n">2</span><span>O texto muda para "Listar páginas" quando a outra opção está escolhida. <b>Para testar:</b> A ou B é mais claro? A tem menos cliques; B deixa a escolha explícita.</span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section class="screen" id="sugestoes">
+  <h2>2 · Sugestões ao digitar</h2>
+  <p class="why">Quem extrai todo dia repete pastas e nomes. A janela sugere os 10 últimos de cada (FR-025), e tudo pode ser apagado (FR-027).</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>Procurar páginas</h1>
+        <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
+        <div class="field"><label>O que procurar</label>
+          <div class="input">mar▏</div>
+          <div class="menu">
+            <div class="sel"><span class="muted">↺</span> Maria José da Silva</div>
+            <div><span class="muted">↺</span> Marcos Antônio Ferreira</div>
+            <div><span class="muted">↺</span> Mariana Costa Lima</div>
+            <div class="foot"><span>Últimos termos procurados · só neste computador</span><span class="btn link">Apagar histórico</span></div>
+          </div>
+          <span class="n pin" style="left:-14px;top:38px">1</span>
+        </div>
+        <div style="height:150px"></div>
+        <div class="field"><label>Onde estão os PDFs</label><div class="row"><div class="input">D:\RH\2026</div><span class="btn">Escolher…</span><span class="btn">▾</span></div>
+          <span class="n pin" style="left:-14px;top:38px">2</span></div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Filtra pelo que foi digitado; setas e Enter escolhem. O rodapé lembra onde isso fica e como apagar. <span class="ref">FR-025 a FR-027, FR-029</span></span></li>
+      <li><span class="n">2</span><span>A seta ▾ ao lado da pasta abre as últimas pastas usadas. Uma pasta que não existe mais aparece como indisponível. <span class="ref">casos extremos</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="screen" id="opcoes">
+  <h2>3 · Mais opções (aberto)</h2>
+  <p class="why">Tudo o que a linha de comando permite, agrupado como no <span class="mono">docs/CLI.md</span>. Vale só para esta busca (FR-006).</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <div class="more" style="border:0;padding:0;margin:0 0 10px"><span class="btn link">▾ Mais opções</span> <span class="hint">· valem só para esta busca. Para mudar sempre: Preferências.</span><span class="n" style="margin-left:6px">1</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 28px">
+          <div class="card"><div class="lbl" style="margin-bottom:8px">Como comparar</div>
+            <div class="row small" style="margin-bottom:6px"><span class="radio on"></span> Tolerante <span class="hint">· ignora maiúsculas, acentos e espaços (padrão)</span></div>
+            <div class="row small" style="margin-bottom:6px"><span class="radio"></span> Exata <span class="hint">· letra por letra</span></div>
+            <div class="row small" style="margin-bottom:10px"><span class="radio"></span> Expressão regular <span class="hint">· para técnicos</span></div>
+            <div class="row small"><span class="box"></span> Aceitar erros de OCR (busca aproximada)<span class="n" style="margin-left:4px">2</span></div>
+            <div class="row small" style="margin:6px 0 0 24px">Similaridade mínima <span class="input" style="flex:none;width:60px;min-height:26px;padding:2px 8px">85</span> %</div>
+          </div>
+          <div class="card"><div class="lbl" style="margin-bottom:8px">Onde procurar</div>
+            <div class="row small" style="margin-bottom:6px"><span class="box on"></span> Incluir subpastas</div>
+            <div class="row small" style="margin-bottom:6px"><span class="box on"></span> Baixar os arquivos só na nuvem do OneDrive</div>
+            <div class="small" style="margin:8px 0 4px">Só caminhos com <span class="hint">(ex.: *2026*)</span></div><div class="input ph" style="min-height:28px">nenhum filtro</div>
+            <div class="small" style="margin:8px 0 4px">Ignorar caminhos com <span class="hint">(ex.: *backup*)</span></div><div class="input ph" style="min-height:28px">nenhum filtro</div>
+          </div>
+          <div class="card"><div class="lbl" style="margin-bottom:8px">Páginas escaneadas (OCR)</div>
+            <div class="row small" style="margin-bottom:6px">Motor <span class="input" style="min-height:26px;padding:2px 8px">windows ▾</span></div>
+            <div class="row small" style="margin-bottom:6px">Orientação do conteúdo <span class="input" style="min-height:26px;padding:2px 8px">automática ▾</span></div>
+            <div class="row small"><span class="box"></span> Ler também páginas que são quase só imagem</div>
+          </div>
+          <div class="card"><div class="lbl" style="margin-bottom:8px">Resultado</div>
+            <div class="row small" style="margin-bottom:6px"><span class="box on"></span> Gerar o relatório (relatorio.csv)</div>
+            <div class="row small" style="margin-bottom:6px"><span class="box"></span> Um PDF por página encontrada</div>
+            <div class="row small"><span class="box"></span> Usar vários processos: <span class="input" style="flex:none;width:60px;min-height:26px;padding:2px 8px">auto</span><span class="n" style="margin-left:4px">3</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Vem preenchido com as preferências. Mudar aqui não muda as preferências. <span class="ref">FR-006</span></span></li>
+      <li><span class="n">2</span><span>Desabilitada com "Exata" ou "Expressão regular", com a explicação, como a linha de comando recusa a combinação. <span class="ref">FR-007</span></span></li>
+      <li><span class="n">3</span><span>Em dúvida: os colegas precisam ver isto? Talvez só nas preferências. <span class="ref">a decidir no teste</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="screen" id="campo">
+  <h2>4 · Problema num campo</h2>
+  <p class="why">Nada começa com escolhas inválidas; o problema aparece junto do campo, com o que fazer (FR-007). Exemplo: procurar na pasta Documentos com o destino padrão dentro dela.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>Procurar páginas</h1>
+        <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
+        <div class="field"><label>O que procurar</label><div class="input">Maria José da Silva</div></div>
+        <div class="field"><label>Onde estão os PDFs</label><div class="row"><div class="input">C:\Users\voce\Documents</div><span class="btn">Escolher…</span></div></div>
+        <div class="field"><label>Onde salvar o resultado</label><div class="row"><div class="input bad">C:\Users\voce\Documents\spdf</div><span class="btn">Escolher outra…</span></div>
+          <div class="err"><b>⚠</b><span><b>Esta pasta fica dentro da pasta dos PDFs.</b> O spdf nunca grava onde estão os originais. Escolha outra pasta, por exemplo a Área de Trabalho.</span></div>
+          <span class="n pin" style="left:-14px;top:38px">1</span>
+        </div>
+        <div class="field"><span class="toggle"><span class="sw"></span><b>Ler páginas escaneadas (OCR)</b></span></div>
+        <div class="actions"><span class="btn primary big">Extrair páginas</span><span class="btn big">Só listar para revisar</span><span class="n">2</span></div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>O foco vai para o campo com problema. Outros exemplos: termo vazio, pasta que não existe, expressão regular inválida, pasta sem permissão de gravação. <span class="ref">FR-007, Princípio I</span></span></li>
+      <li><span class="n">2</span><span>Os botões continuam clicáveis; clicar só leva ao problema. (Botão desabilitado sem explicação confunde.) <span class="ref">SC-010</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="screen" id="nuvem">
+  <h2>5 · Pergunta: arquivos só na nuvem</h2>
+  <p class="why">Antes de baixar, a janela diz quantos e quanto (FR-013, Princípio V). "Não baixar" equivale ao <span class="mono">--skip-cloud</span>.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content"><h1>Procurando "Maria José da Silva"</h1><p class="sub">Procurando os PDFs em D:\RH\2026…</p></div>
+      <div class="overlay"><div class="dialog">
+        <h3>12 PDFs estão só na nuvem do OneDrive</h3>
+        <p>Para verificá-los, o spdf precisa baixá-los: <b>12 arquivos, 340 MB</b>. Eles continuam no computador depois; para liberar o espaço, use "Liberar espaço" no Explorador.</p>
+        <p class="hint">Se não baixar, esses PDFs aparecem no resumo como não verificados.</p>
+        <div class="actions"><span class="btn">Não baixar</span><span class="btn primary">Baixar e continuar</span><span class="n">1</span></div>
+      </div></div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Esc = "Não baixar". A pergunta aparece uma vez por busca. Com "Baixar arquivos só na nuvem" desligado em Mais opções, não pergunta. <span class="ref">FR-013, FR-029</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="screen" id="andamento">
+  <h2>6 · Andamento com OCR</h2>
+  <p class="why">Etapa, PDFs feitos, a página em leitura de cada PDF em andamento e o tempo estimado (FR-011). A janela continua respondendo.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>Procurando "Maria José da Silva"</h1>
+        <p class="sub">em D:\RH\2026 · com OCR</p>
+        <div class="steps"><span class="done">✓ Procurando os PDFs (48)</span><span class="now">● Verificando os PDFs</span><span>○ Gravando o resultado</span><span class="n" style="margin-left:8px">1</span></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>17 de 48 PDFs</b><span class="muted">cerca de 6 min restantes</span></div>
+        <div class="bar" style="margin-bottom:16px"><i style="width:35%"></i></div>
+        <div class="card" style="display:grid;gap:10px">
+          <div class="lbl">Lendo com OCR agora <span class="n" style="margin-left:4px">2</span></div>
+          <div><div class="row small" style="justify-content:space-between"><span>Ponto\ponto_abril.pdf</span><span class="muted">página 12 de 40</span></div><div class="bar thin"><i style="width:30%"></i></div></div>
+          <div><div class="row small" style="justify-content:space-between"><span>Ponto\ponto_maio.pdf</span><span class="muted">página 33 de 38</span></div><div class="bar thin"><i style="width:87%"></i></div></div>
+        </div>
+        <p class="muted" style="margin:14px 0 0">14 páginas encontradas até agora · 2 aproximadas <span class="n" style="margin-left:4px">3</span></p>
+        <div class="actions" style="margin-top:22px"><span class="btn big">Parar</span><span class="n">4</span></div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>As etapas dão a ideia de "onde estou". Sem OCR, a etapa é rápida e a lista de "lendo com OCR" não aparece. <span class="ref">FR-011</span></span></li>
+      <li><span class="n">2</span><span>Uma linha por PDF em leitura (até o número de processos). Atualiza algumas vezes por segundo, sem piscar. <span class="ref">012, page_progress</span></span></li>
+      <li><span class="n">3</span><span>Ver o número crescer tranquiliza nas buscas longas. Em dúvida: mostra quais PDFs? Talvez só o número.</span></li>
+      <li><span class="n">4</span><span>Esc também para. Parar é seguro: o que terminou é gravado. <span class="ref">FR-012, FR-029</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="screen" id="parando">
+  <h2>7 · Parando</h2>
+  <p class="why">"Parando" aparece em até 1 s depois do clique (SC-004); a busca termina depois da página em leitura e vai para o resumo, marcado como interrompido.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>Procurando "Maria José da Silva"</h1>
+        <p class="sub">em D:\RH\2026 · com OCR</p>
+        <div class="steps"><span class="done">✓ Procurando os PDFs (48)</span><span class="now">● Parando…</span><span>○ Gravando o resultado</span></div>
+        <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>17 de 48 PDFs</b><span class="muted">terminando a página em leitura</span></div>
+        <div class="bar" style="margin-bottom:16px;opacity:.5"><i style="width:35%"></i></div>
+        <div class="card"><div class="small muted">Nenhum PDF novo começa. O que terminou fica gravado; os PDFs que faltaram aparecem no resumo como "execução interrompida", e a próxima busca não precisa ler de novo as páginas já lidas com OCR.</div></div>
+        <div class="actions" style="margin-top:22px"><span class="btn big off">Parando…</span><span class="n">1</span></div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>O botão vira "Parando…" e fica inativo: clicar de novo não muda nada. Termina em até 5 s com OCR. <span class="ref">FR-012, SC-004</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section class="screen" id="fechar">
+  <h2>8 · Fechar durante a busca</h2>
+  <p class="why">Fechar no meio pergunta antes; confirmar para como o botão Parar (FR-014).</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content"><h1>Procurando "Maria José da Silva"</h1><p class="sub">17 de 48 PDFs</p></div>
+      <div class="overlay"><div class="dialog">
+        <h3>Uma busca está em andamento</h3>
+        <p>Parar a busca e fechar o spdf? O que já terminou fica gravado em <span class="mono">Documents\spdf</span>.</p>
+        <div class="actions"><span class="btn">Continuar a busca</span><span class="btn primary">Parar e fechar</span><span class="n">1</span></div>
+      </div></div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>O padrão (Enter) é <b>continuar</b>, para um clique errado não perder a busca. A janela fecha depois de parar, sem PDF pela metade. <span class="ref">FR-014</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="screen" id="resumo">
+  <h2>9 · Resumo da extração</h2>
+  <p class="why">O mesmo que o resumo da linha de comando, organizado por importância: o resultado, o que precisa de revisão, o que não pôde ser verificado (FR-009, Princípio III).</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>✔ 18 páginas encontradas em 6 PDFs</h1>
+        <p class="sub">"Maria José da Silva" em D:\RH\2026 · terminou em 4 min 12 s</p>
+        <div class="cards">
+          <div class="card"><div class="big-n">48</div><div class="small muted">PDFs verificados · 612 páginas</div></div>
+          <div class="card"><div class="big-n">18</div><div class="small muted">páginas encontradas · 12 exatas, 6 aproximadas</div></div>
+          <div class="card"><div class="big-n">96</div><div class="small muted">páginas lidas com OCR (windows) · 40 do texto guardado</div></div>
+        </div>
+        <div class="warn"><div class="t">⚠ 6 páginas aproximadas em 2 PDFs — revise <span class="n">1</span></div>
+          <div class="small">Estão na subpasta <span class="mono">aproximados</span>. Nomes parecidos de outras pessoas podem aparecer.</div>
+          <div class="row"><span class="btn">Ver as páginas aproximadas</span></div></div>
+        <div class="warn"><div class="t">⚠ 2 PDFs não verificados <span class="n">2</span></div>
+          <ul class="list"><li>Contracheques\contracheque_07.pdf — protegido por senha</li><li>VA VT\08.2026 Vale aliment. Vale transp.pdf — falha ao baixar do OneDrive</li></ul></div>
+        <div class="actions"><span class="btn primary">Abrir a pasta do resultado</span><span class="btn">Abrir o relatório</span><span class="btn">Ver todas as páginas</span><span style="flex:1"></span><span class="btn">Nova busca</span><span class="n">3</span></div>
+        <p class="small muted" style="margin:10px 0 0">→ Resultado em <span class="mono">Documents\spdf\spdf_Maria-José-da-Silva_2026-12-10_1430</span></p>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>"Ver as páginas aproximadas" abre a lista (tela 11) já filtrada, com a página ao lado: só visualização, a extração já aconteceu. <span class="ref">US4, FR-020</span></span></li>
+      <li><span class="n">2</span><span>Todo PDF não verificado, com o motivo, nas mesmas palavras da linha de comando. Lista longa: mostra 5 e "ver todos". <span class="ref">FR-009, SC-006</span></span></li>
+      <li><span class="n">3</span><span>A ação principal é abrir a pasta. "Nova busca" volta à tela principal com os campos como estavam (repetir com outro nome é comum). <span class="ref">FR-010, SC-012</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="screen" id="resumo-vazio">
+  <h2>10 · Resumo: nada encontrado · execução interrompida</h2>
+  <p class="why">Os dois resumos que mais confundem: "nada" precisa dizer o que foi verificado; "interrompida" precisa dizer o que ficou de fora.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content" style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <div>
+          <h1 style="font-size:19px">✖ Nenhuma página encontrada</h1>
+          <p class="sub">"Mario Silva" em D:\RH\2026</p>
+          <div class="card small" style="display:grid;gap:6px"><div>✔ 48 PDFs verificados · 612 páginas</div><div>✔ sem OCR</div></div>
+          <div class="warn" style="margin-top:10px"><div class="t">ℹ 9 PDFs têm páginas sem texto <span class="n">1</span></div><div class="small">Podem ser escaneados. Ligue "Ler páginas escaneadas (OCR)" e procure de novo.</div><div class="row"><span class="btn">Procurar de novo com OCR</span></div></div>
+          <div class="actions"><span class="btn">Nova busca</span></div>
+        </div>
+        <div>
+          <h1 style="font-size:19px">⚠ Execução interrompida</h1>
+          <p class="sub">Você parou a busca. O que terminou foi gravado.</p>
+          <div class="card small" style="display:grid;gap:6px"><div>✔ 17 PDFs verificados · 214 páginas</div><div>✔ 9 páginas encontradas em 4 PDFs</div></div>
+          <div class="warn" style="margin-top:10px"><div class="t">⚠ 31 PDFs não verificados <span class="n">2</span></div><ul class="list"><li>Ponto\ponto_abril.pdf — execução interrompida</li><li>Ponto\ponto_junho.pdf — execução interrompida</li><li>… e mais 29 <span class="btn link">ver todos</span></li></ul></div>
+          <div class="actions"><span class="btn primary">Abrir a pasta do resultado</span><span class="btn">Continuar de onde parou</span><span class="n">3</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Aproveita o aviso que a linha de comando já dá sobre páginas sem texto; o botão evita voltar e procurar o interruptor. <span class="ref">US1 #5</span></span></li>
+      <li><span class="n">2</span><span>Mesmo texto da linha de comando: "execução interrompida". <span class="ref">FR-012, SC-006</span></span></li>
+      <li><span class="n">3</span><span><b>Ideia a confirmar:</b> "Continuar de onde parou" = repetir a mesma busca; o OCR já lido não é lido de novo. Não está na spec: decidir se entra. <span class="ref">fora da spec</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="screen" id="lista">
+  <h2>11 · Lista com a página ao lado</h2>
+  <p class="why">O caminho da revisão: todas marcadas; a colega percorre com as setas, vê cada página ao lado, desmarca com o espaço e extrai as marcadas (US3, US4).</p>
+  <div class="stage">
+    <div class="window tall">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content" style="padding:16px 20px">
+        <div class="split">
+          <div style="display:flex;flex-direction:column;min-width:0">
+            <div class="row" style="justify-content:space-between;margin-bottom:8px">
+              <div><b style="font-size:16px">8 páginas encontradas</b> <span class="muted small">· "Maria José da Silva"</span></div>
+              <div class="chips"><span class="chip on">Todas (8)</span><span class="chip">Só aproximadas (4)</span><span class="n" style="margin-left:2px">1</span></div>
+            </div>
+            <div class="row small" style="margin-bottom:6px;gap:12px"><span class="btn link">Marcar todas</span><span class="btn link">Desmarcar todas</span><span class="btn link">Desmarcar as aproximadas</span><span class="n">2</span><span style="flex:1"></span><b class="small">6 de 8 marcadas</b></div>
+            <table class="tbl">
+              <thead><tr><th></th><th>Arquivo</th><th>Pág.</th><th>Tipo</th><th>Trecho lido</th></tr></thead>
+              <tbody>
+                <tr><td><span class="box on"></span></td><td>Contracheques\contracheque_03.pdf</td><td>2</td><td><span class="tag ex">exato</span></td><td class="trecho">MARIA JOSE DA SILVA</td></tr>
+                <tr><td><span class="box on"></span></td><td>Contracheques\contracheque_04.pdf</td><td>2</td><td><span class="tag ex">exato</span></td><td class="trecho">MARIA JOSE DA SILVA</td></tr>
+                <tr class="sel"><td><span class="box on"></span></td><td>Ponto\ponto_abril.pdf</td><td>30</td><td><span class="tag">aprox. 89%</span> <span class="hint">OCR</span></td><td class="trecho">MARlA JOSE DA SlLVA</td></tr>
+                <tr class="unchecked"><td><span class="box"></span></td><td>Ponto\ponto_abril.pdf</td><td>31</td><td><span class="tag">aprox. 95%</span> <span class="hint">OCR</span></td><td class="trecho">MARIO JOSE DA SILVA</td></tr>
+                <tr><td><span class="box on"></span></td><td>Ponto\ponto_maio.pdf</td><td>28</td><td><span class="tag">aprox. 100%</span> <span class="hint">OCR</span></td><td class="trecho">MARIA JOSE SILVA</td></tr>
+                <tr class="unchecked"><td><span class="box"></span></td><td>Ponto\ponto_maio.pdf</td><td>29</td><td><span class="tag">aprox. 95%</span> <span class="hint">OCR</span></td><td class="trecho">MARIO JOSE DA SILVA</td></tr>
+                <tr><td><span class="box on"></span></td><td>VA VT\01.2026 Vale aliment. Vale transp.pdf</td><td>4</td><td><span class="tag ex">exato</span></td><td class="trecho">Maria José da Silva</td></tr>
+                <tr><td><span class="box on"></span></td><td>VA VT\02.2026 Vale aliment. Vale transp.pdf</td><td>4</td><td><span class="tag ex">exato</span></td><td class="trecho">Maria José da Silva</td></tr>
+              </tbody>
+            </table>
+            <div style="flex:1"></div>
+            <div class="actions" style="border-top:1px solid var(--line);padding-top:12px">
+              <span class="btn primary">Extrair as 6 marcadas</span><span class="btn">Salvar lista…</span><span class="btn">Abrir lista…</span><span class="n">3</span>
+            </div>
+          </div>
+          <div class="preview">
+            <div class="ph"><span><b>ponto_abril.pdf</b> · página 30</span><span class="n">4</span></div>
+            <div class="page"><i style="width:60%"></i><i style="width:40%"></i><i></i><i style="width:85%"></i><i style="width:30%;margin-top:8px"></i><span class="hl">MARlA JOSE DA SlLVA</span><i style="width:90%"></i><i style="width:70%"></i><i></i><i style="width:80%"></i><i style="width:65%"></i><i></i><i style="width:75%"></i><i style="width:50%"></i></div>
+            <div class="pf"><span class="btn">‹ Anterior</span><span class="btn">Abrir o PDF</span><span class="btn">Próxima ›</span><span class="n">5</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Filtro dos aproximados, que são o motivo da revisão. <span class="ref">FR-016</span></span></li>
+      <li><span class="n">2</span><span>Ações em lote. ↑↓ mudam a linha (e a página ao lado); espaço marca/desmarca. As desmarcadas ficam riscadas, não somem. <span class="ref">FR-017, US3 #6</span></span></li>
+      <li><span class="n">3</span><span>O botão diz quantas serão extraídas; sem nenhuma marcada, fica inativo com a explicação. "Salvar lista…" grava só as marcadas, no formato do <span class="mono">find --csv</span>. <span class="ref">FR-017, FR-018</span></span></li>
+      <li><span class="n">4</span><span>A página de origem, só leitura, com o trecho destacado quando possível. Aparece em até 2 s. <span class="ref">FR-020, FR-021, SC-013</span></span></li>
+      <li><span class="n">5</span><span>"Anterior/Próxima" andam pelas páginas encontradas, não pelas páginas do PDF. "Abrir o PDF" abre o original inteiro no leitor padrão. <span class="ref">FR-020</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="screen" id="lista-excel">
+  <h2>12 · Lista aberta do Excel</h2>
+  <p class="why">O caminho de hoje continua: uma lista do <span class="mono">find</span> editada no Excel abre na mesma lista, com as regras do <span class="mono">--from-csv</span> (FR-018).</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content" style="padding:16px 20px">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px"><div><b style="font-size:16px">Lista: revisao_maria.csv</b> <span class="muted small">· 34 páginas · todas marcadas</span></div><span class="btn">Fechar a lista</span></div>
+        <div class="warn"><div class="t">⚠ 3 linhas da lista não serão usadas <span class="n">1</span></div>
+          <ul class="list"><li>2 linhas inválidas (linhas 12 e 27 do arquivo) — puladas</li><li>Ponto\ponto_marco.pdf, página 8 — não confere mais (o termo não está nessa página)</li></ul></div>
+        <div style="height:250px;border:1px dashed var(--line);border-radius:6px;display:grid;place-items:center;color:var(--mid)">mesma lista e página ao lado da tela 11</div>
+        <div class="actions"><span class="btn primary">Extrair as 34 marcadas</span><span class="btn">Salvar lista…</span><span class="n">2</span></div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Linhas inválidas são puladas e contadas; páginas que não conferem mais são avisadas e <b>nunca</b> extraídas. Mesmas palavras do <span class="mono">--from-csv</span>. <span class="ref">FR-018</span></span></li>
+      <li><span class="n">2</span><span>Em dúvida: a conferência das páginas acontece ao abrir a lista (aviso antes) ou só ao extrair (como na linha de comando)? Ao abrir é mais claro, mas lê as páginas duas vezes. <span class="ref">decidir no plano</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="screen" id="erro">
+  <h2>13 · Erro inesperado</h2>
+  <p class="why">Mensagem simples para a colega, com o link para o detalhe técnico (FR-028); o arquivo do erro fica numa pasta que se limpa sozinha (FR-033).</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="content"><h1>Procurando "Maria José da Silva"</h1><p class="sub">17 de 48 PDFs</p></div>
+      <div class="overlay"><div class="dialog">
+        <h3>A busca parou por um erro inesperado</h3>
+        <p>O que já terminou foi gravado em <span class="mono">Documents\spdf</span>. Tente de novo; se acontecer outra vez, mostre os detalhes a quem cuida do spdf.</p>
+        <p><span class="btn link">Ver detalhes</span> <span class="hint">· abre o arquivo do erro</span><span class="n" style="margin-left:6px">1</span></p>
+        <div class="actions"><span class="btn">Abrir a pasta do resultado</span><span class="btn primary">Fechar</span></div>
+      </div></div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Nunca o texto técnico na tela. Sem permissão para gravar o detalhe, a mensagem aparece sem o link. <span class="ref">FR-028, FR-034, SC-010</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="screen" id="preferencias">
+  <h2>14 · Preferências (esboço inicial)</h2>
+  <p class="why">P3 e só uma primeira ideia, para ver onde ficam o histórico e os registros técnicos. As chaves são as do <span class="mono">spdf config</span>.</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span>Procurar</span><span>Texto do OCR</span><span class="on">Preferências</span></div>
+      <div class="content" style="display:grid;gap:12px;align-content:start">
+        <div class="card"><div class="lbl" style="margin-bottom:8px">Em toda busca <span class="n" style="margin-left:4px">1</span></div>
+          <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span><span class="sw on" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>Ler páginas escaneadas (OCR)</span><span class="muted">alterado · <span class="btn link">voltar ao padrão</span></span></div>
+          <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span><span class="sw" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>Aceitar erros de OCR (busca aproximada)</span><span class="muted">padrão</span></div>
+          <div class="row small" style="justify-content:space-between"><span>Orientação do conteúdo <span class="input" style="display:inline-flex;min-height:24px;padding:1px 8px;margin-left:8px">gira para a direita ▾</span></span><span class="muted">alterado · <span class="btn link">voltar ao padrão</span></span></div>
+          <div class="small muted" style="margin-top:6px">… motor, resolução, limite do texto guardado</div>
+        </div>
+        <div class="card"><div class="lbl" style="margin-bottom:8px">Histórico <span class="n" style="margin-left:4px">2</span></div>
+          <div class="row small" style="justify-content:space-between"><span><span class="box on" style="margin-right:8px"></span>Lembrar os últimos termos procurados</span><span class="btn">Apagar histórico</span></div>
+          <div class="small muted" style="margin-top:4px">Últimas pastas e termos ficam só neste computador.</div>
+        </div>
+        <div class="card"><div class="lbl" style="margin-bottom:8px">Registros técnicos <span class="n" style="margin-left:4px">3</span></div>
+          <div class="row small" style="justify-content:space-between"><span><span class="box" style="margin-right:8px"></span>Gravar o log completo de cada busca (para investigar problemas)</span><span class="btn">Apagar registros</span></div>
+          <div class="small muted" style="margin-top:4px">Ocupam 48 KB · 2 detalhes de erro · nenhum log</div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Grava no mesmo arquivo do <span class="mono">spdf config</span>, com a mesma conferência; um valor inválido é recusado junto do campo. <span class="ref">FR-024, SC-009</span></span></li>
+      <li><span class="n">2</span><span>Desligar a lembrança dos termos apaga os já guardados? A decidir. <span class="ref">FR-025 a FR-027</span></span></li>
+      <li><span class="n">3</span><span>Log desligado por padrão; espaço ocupado e botão para apagar. <span class="ref">FR-032 a FR-034</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
+<!-- ROTEIRO -->
+<section class="screen" id="roteiro">
+  <h2>Roteiro do teste com colegas</h2>
+  <p class="why">Para mostrar os esboços a 2 ou 3 colegas antes do plano. O objetivo é ver onde travam, não explicar a tela.</p>
+  <div class="test">
+    <h3>Como conduzir (15 minutos por pessoa)</h3>
+    <ul>
+      <li>Mostre a tela e peça para a pessoa dizer em voz alta o que faria e onde clicaria. Não ajude; anote onde ela hesita.</li>
+      <li>Use dados fictícios. Mostre uma variante da tela principal (1A ou 1B) para cada pessoa e alterne entre elas.</li>
+    </ul>
+    <h3>Tarefas</h3>
+    <ol>
+      <li>"Separe as páginas da Maria José da Silva que estão na pasta D:\RH\2026." <span class="muted">— acha os campos? entende "Onde salvar"? (telas 1, 9)</span></li>
+      <li>"Os pontos de abril são escaneados. Como você faria?" <span class="muted">— acha o OCR? (tela 1)</span></li>
+      <li>"A busca está demorando e você precisa sair. O que faz?" <span class="muted">— acha Parar? entende o que acontece com o que já foi feito? (telas 6, 7, 10)</span></li>
+      <li>"O resultado diz 6 aproximadas. O que isso quer dizer? O que você faria?" <span class="muted">(telas 9, 11)</span></li>
+      <li>"Antes de extrair, você quer tirar as páginas do Mário, que tem nome parecido." <span class="muted">— escolhe "Só listar"? entende marcar/desmarcar? (telas 1, 11)</span></li>
+      <li>"Onde ficou o resultado?" <span class="muted">— acha a pasta? (tela 9)</span></li>
+    </ol>
+    <h3>O que decidir com o teste</h3>
+    <ul>
+      <li>Variante A (dois botões) ou B (escolher o que fazer).</li>
+      <li>"Mais opções": os colegas precisam de algo de lá? O que pode ir só para as Preferências?</li>
+      <li>Os textos: "Ler páginas escaneadas (OCR)", "aproximadas", "não verificados" fazem sentido para quem não usa o terminal?</li>
+      <li>"Continuar de onde parou" (tela 10) vale a pena?</li>
+    </ul>
+    <h3>Depois</h3>
+    <p>O que mudar volta para a spec (seção Clarifications) e para estes esboços; depois vem o protótipo clicável com o sistema visual.</p>
+  </div>
+</section>
+</main>
+</div>
+</body>
+</html>
