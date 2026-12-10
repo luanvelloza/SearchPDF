@@ -51,7 +51,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
   - **Conferir à mão** três referências (um `extract`, um `find --files-only` e um `ocr fill` interrompido) contra a saída real do `spdf` no terminal.
   - **`uv run pytest tests/golden`** fica verde.
   - **Commit isolado:** `test(golden): record the 0.9.0 output before the 012 refactor`.
-- [ ] T003 [P] Medir o benchmark da 0.9.0. Rodar `uv run pytest -m benchmark -s` 3 vezes no código atual e anotar as páginas por segundo (mediana) em `specs/012-pipeline-events/checklists/benchmark.md`, com a data e a máquina. Essa é a base do SC-007.
+- [X] T003 [P] Medir o benchmark da 0.9.0. Rodar `uv run pytest -m benchmark -s` 3 vezes no código atual e anotar as páginas por segundo (mediana) em `specs/012-pipeline-events/checklists/benchmark.md`, com a data e a máquina. Essa é a base do SC-007.
 
 **Checkpoint**: referência gravada e commitada; nada em `src/` mudou.
 
