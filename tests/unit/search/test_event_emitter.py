@@ -12,7 +12,9 @@ from spdf.shared.events import (
     ConfirmOcr,
     ListenerError,
     PageProgress,
+    Phase,
     ProcessingFinished,
+    ProcessingStarted,
     RunControl,
     Stopping,
     StopReason,
@@ -96,6 +98,16 @@ def test_late_page_progress_of_a_finished_file_is_dropped():
     emitter.page(REL, 1, 1, 3)
     emitter.finished(REL)
     emitter.page(REL, 2, 2, 3)
+    assert listener.of(PageProgress) == [PageProgress(REL, 1, 1, 3)]
+
+
+def test_a_new_step_accepts_the_progress_of_a_file_again():
+    """The fill reads a PDF in the survey, the sample and the fill (three steps)."""
+    listener = RecordingListener()
+    emitter = EventEmitter(listener, RunControl())
+    emitter.finished(REL)
+    emitter.notify(ProcessingStarted(Phase.FILL, 3))
+    emitter.page(REL, 1, 1, 3)
     assert listener.of(PageProgress) == [PageProgress(REL, 1, 1, 3)]
 
 

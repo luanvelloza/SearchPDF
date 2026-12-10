@@ -144,7 +144,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 - [X] T014 [US1] Criar `src/spdf/report/console_listener.py` com `ConsoleListener(command, verbosity, *, term=None, input_dir=None, files_only=False)`. Ele cria o `ConsoleUI` ou o `FillConsole`, como os pipelines fazem hoje, e traduz cada aviso (`data-model.md: RunListener`). Faz passar T012.
 - [X] T015 [US1] Em `src/spdf/search/pipeline_common.py`, trocar o `ui` pelo `EventEmitter`:
-  - **`files_to_process(options, acc, emitter)`:** emite `cloud_files_found` (`data-model.md: CloudFilesFound.count`, `.bytes`, `.skip`) no lugar de `ui.cloud_warning`. Emite sempre, e o adaptador repassa como hoje, inclusive com `count=0`.
+  - **`files_to_process(options, acc, emitter)`:** emite `cloud_files_found` (`data-model.md: CloudFilesFound.count`, `.bytes`, `.skip`) no lugar de `ui.cloud_warning`. Emite só quando há PDF só na nuvem ([contracts/events.md §2](contracts/events.md#2-ordem-dos-avisos)); com `count=0` o `cloud_warning` de hoje já não escrevia nada, então o terminal não muda.
   - **`process_all(..., emitter, ...)`:** emite `processing_started(FILES, total)`, `file_finished(result)` por resultado e `processing_finished` no `finally`.
   - **O Ctrl+C** continua pelo `except KeyboardInterrupt` de hoje nesta fase.
 - [X] T016 [US1] Em `src/spdf/search/extract_pipeline.py`, `run_extract(options, listener=None, control=None)`.
@@ -184,7 +184,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T021 [P] [US2] Testes em `tests/integration/test_events_order.py`, com `RecordingListener`:
+- [X] T021 [P] [US2] Testes em `tests/integration/test_events_order.py`, com `RecordingListener`:
   - **Ordem:** a de [contracts/events.md §2](contracts/events.md#2-ordem-dos-avisos) no `extract`, no `find`, no `extract --from-csv` e no `ocr fill`. Inclui o caso sem nenhum PDF (`processing_started(total=0)`) e o caso com PDFs só na nuvem.
   - **Contagens e códigos:** um `file_finished` por PDF processado; `run_finished.exit_code` igual ao código da CLI no mesmo caso.
   - **Resumo montado só dos avisos (SC-003):** os números de `files_found`, `files_verified`, `pages_verified`, encontrados e falhas, contados dos `file_finished`, batem com o relatório do aviso final nos 31 casos. Em `tests/golden/test_golden.py`, a criação do `ConsoleListener` na CLI é trocada (monkeypatch) por um ouvinte que **grava os avisos e os repassa** ao `ConsoleListener`; a comparação da saída continua a mesma. Não dá para fazer isso na T001: antes da refatoração o ouvinte não existe.
@@ -192,21 +192,21 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
   - **Ouvinte lento** (espera de 50 ms em cada aviso, `-w 2`): a mesma ordem, nenhum aviso perdido e o mesmo relatório.
   - **Sem ouvinte:** `run_*` sem `listener` não escreve nada (`capsys` vazio) e devolve o mesmo relatório (cenário 4 da US2).
   - **Cada aviso recebido** vai e volta pelo JSON igual.
-- [ ] T022 [P] [US2] Testes do andamento por página, no mesmo arquivo (T021), com o motor falso e `-w 1`:
+- [X] T022 [P] [US2] Testes do andamento por página, no mesmo arquivo (T021), com o motor falso e `-w 1`:
   - `page_progress` só para PDFs lidos com OCR; nenhum sem `--ocr` (`data-model.md: PageProgress.done` entre 1 e `data-model.md: PageProgress.total`);
   - nenhum `page_progress` de um arquivo depois do `file_finished` dele;
   - o último `page_progress` de cada PDF com OCR tem `done == total`;
   - no `fill`, o total é o das páginas da tarefa; na lista, o das páginas pedidas.
-- [ ] T023 [P] [US2] Teste em `tests/unit/extraction/test_page_groups.py`: `iter_page_groups(pdf, ocr, on_total=f)` chama `f(n)` uma vez, com o número de páginas, ao abrir o PDF. Sem `on_total`, o comportamento é o de hoje.
+- [X] T023 [P] [US2] Teste em `tests/unit/extraction/test_page_groups.py`: `iter_page_groups(pdf, ocr, on_total=f)` chama `f(n)` uma vez, com o número de páginas, ao abrir o PDF. Sem `on_total`, o comportamento é o de hoje.
 
 ### Implementation for User Story 2
 
-- [ ] T024 [US2] Em `src/spdf/extraction/pdf_text.py`, o parâmetro opcional `on_total` em `iter_page_groups`. Faz passar T023.
-- [ ] T025 [US2] Em `src/spdf/search/worker.py`, o andamento por página ([R7](research.md#r7-andamento-por-página)):
+- [X] T024 [US2] Em `src/spdf/extraction/pdf_text.py`, o parâmetro opcional `on_total` em `iter_page_groups`. Faz passar T023.
+- [X] T025 [US2] Em `src/spdf/search/worker.py`, o andamento por página ([R7](research.md#r7-andamento-por-página)):
   - **Estado do processo:** `init_worker(cancel_event=None, progress_queue=None)` guarda os dois em variáveis do módulo (mantendo o `SIGINT` ignorado) e chama `progress_queue.cancel_join_thread()`.
   - **Envio:** uma função interna `_report_page(rel, page, done, total)` põe a tupla na fila (`data-model.md: PageProgress.relative_path`, `PageProgress.page`, `PageProgress.done`, `PageProgress.total`), ou chama o callback do processo principal com `-w 1`. Faz no máximo um envio a cada 0,25 s por processo, mais o da última página.
   - **Onde:** `process_file` (total pelo `on_total`), `process_listed` (total = páginas pedidas) e `fill_file` (total = páginas da tarefa) chamam `_report_page` só quando a página passa pelo OCR.
-- [ ] T026 [US2] Em `src/spdf/search/pipeline_common.py`:
+- [X] T026 [US2] Em `src/spdf/search/pipeline_common.py`:
   - **Com vários processos,** `run_tasks(func, items, args, workers, emitter=None)`:
     - cria um `multiprocessing.Queue` e um `multiprocessing.Event` e os passa pelo `ProcessPoolExecutor(initializer=init_worker, initargs=(event, queue))`;
     - troca o `wait(FIRST_COMPLETED)` por `wait(..., timeout=0.1)`;

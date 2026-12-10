@@ -45,3 +45,20 @@ def test_iter_page_texts_is_unchanged(tmp_path: Path):
     texts = list(iter_page_texts(_pdf(path), ocr=ctx))
     assert [(t.page_number, t.source) for t in texts] == [
         (1, TextSource.LAYER), (1, TextSource.OCR), (2, TextSource.LAYER), (2, TextSource.OCR)]
+
+
+# -- 012 T023: the number of pages, for the progress by page -------------------------------
+def test_on_total_is_called_once_with_the_number_of_pages(tmp_path: Path):
+    pdf = _pdf(make_text_pdf(tmp_path / "d.pdf", [["um"], ["dois"], ["três"]]))
+    totals: list[int] = []
+    with closing(iter_page_groups(pdf, on_total=totals.append)) as groups:
+        assert totals == []  # nothing happens before the first page is asked for
+        next(groups)
+        assert totals == [3]  # as soon as the PDF is open, before the rest
+        list(groups)
+    assert totals == [3]
+
+
+def test_without_on_total_nothing_changes(tmp_path: Path):
+    pdf = _pdf(make_text_pdf(tmp_path / "e.pdf", [["um"], ["dois"]]))
+    assert [[t.page_number for t in g] for g in iter_page_groups(pdf, on_total=None)] == [[1], [2]]

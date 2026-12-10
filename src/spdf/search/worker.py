@@ -1,15 +1,21 @@
 """Work done for one PDF inside a worker process: extraction (+ OCR) -> matching, and the
-survey and fill of `spdf ocr fill` (011)."""
+survey and fill of `spdf ocr fill` (011).
+
+The progress by page (012 research R7) leaves through ``_report_page``: into the queue given to
+the worker processes, or to the callback of the main process when it does the work itself.
+"""
 
 from __future__ import annotations
 
 import dataclasses
 import signal
 import time
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
-from pathlib import Path
+from pathlib import Path, PurePath
+from typing import Any
 
 from spdf.extraction import (
     OcrCache,
@@ -42,9 +48,50 @@ from spdf.shared import (
 )
 
 
-def init_worker() -> None:
-    """Workers ignore Ctrl+C; the main process coordinates the interruption."""
+PROGRESS_EVERY = 0.25  # seconds between two page messages of one process (research R7)
+
+_cancel_event: Any = None     # multiprocessing.Event of the run (stop request, research R5)
+_progress_queue: Any = None   # multiprocessing.Queue of the page progress (research R7)
+_progress_callback: Callable[[PurePath, int, int, int], None] | None = None
+_last_report = 0.0
+
+
+def init_worker(cancel_event: Any = None, progress_queue: Any = None) -> None:
+    """Workers ignore Ctrl+C; the main process coordinates the interruption. They keep the stop
+    request and the progress queue of the run, and never wait for the queue when they exit
+    (the progress is informative: it may be lost at the end)."""
+    global _cancel_event, _progress_queue
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    _cancel_event = cancel_event
+    _progress_queue = progress_queue
+    if progress_queue is not None:
+        progress_queue.cancel_join_thread()
+
+
+def set_progress_callback(callback: Callable[[PurePath, int, int, int], None] | None) -> None:
+    """With a single process, the progress goes straight to the main process (research R7)."""
+    global _progress_callback, _last_report
+    _progress_callback = callback
+    _last_report = 0.0
+
+
+def _report_page(relative_path: PurePath, page: int, done: int, total: int) -> None:
+    """One page read by OCR: at most one message every PROGRESS_EVERY seconds per process,
+    plus the one of the last page of the file."""
+    global _last_report
+    if _progress_queue is None and _progress_callback is None:
+        return
+    now = time.monotonic()
+    if done < total and now - _last_report < PROGRESS_EVERY:
+        return
+    _last_report = now
+    if _progress_queue is not None:
+        try:
+            _progress_queue.put_nowait((relative_path, page, done, total))
+        except Exception:  # noqa: BLE001 - a lost progress message never fails the file
+            pass
+    elif _progress_callback is not None:
+        _progress_callback(relative_path, page, done, total)
 
 
 @lru_cache(maxsize=4)
@@ -127,11 +174,17 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
         context = OcrContext(pdf_file, _engine(ocr.engine_name), ocr, cache=_cache(ocr),
                              chooser=_chooser(ocr))
     total = without_text = 0
+    in_file: list[int] = []  # number of pages of the PDF, for the progress (research R7)
     matches: list[Match] = []
     try:
-        with closing(iter_page_groups(pdf_file, ocr=context)) as pages:
+        reader = iter_page_groups(pdf_file, ocr=context,
+                                  on_total=in_file.append if context is not None else None)
+        with closing(reader) as pages:
             for group in pages:  # one page at a time: layer text, then OCR text if any
                 total += 1
+                if context is not None:  # progress only for PDFs read with OCR (FR-001)
+                    _report_page(pdf_file.relative_path, group[0].page_number, total,
+                                 in_file[0])
                 if not group[0].text.strip():
                     without_text += 1
                 match = _match_page(matcher, group, fuzzy, ocr.engine_name if ocr else None)
@@ -265,9 +318,12 @@ def process_listed(listed: ListedFile, mode: MatchMode, target: str,
         reader = iter_listed_pages(listed.file, asked, auto, forced, check.ocr_auto)
         with closing(reader) as items:
             total = next(items)
+            wanted = sum(1 for n in asked if 1 <= n <= total)  # the progress total (R7)
             for group in items:
                 read += 1
                 number = group[0].page_number
+                if contexts:  # progress only for PDFs read with OCR (FR-001)
+                    _report_page(listed.file.relative_path, number, read, wanted)
                 page = asked[number]
                 if not group[0].text.strip():
                     without_text += 1
@@ -359,8 +415,9 @@ def fill_file(task: FillTask, settings: OcrSettings) -> FillFileResult:
     try:
         with closing(iter_listed_pages(task.file, task.pages, None, forced, False)) as items:
             next(items)
-            for _ in items:
-                pass
+            for done, group in enumerate(items, 1):
+                _report_page(task.file.relative_path, group[0].page_number, done,
+                             len(task.pages))
     except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
         return FillFileResult(file=task.file, pages_done=context.kept,
                               ocr_seconds=context.ocr_seconds, text_bytes=context.kept_bytes,

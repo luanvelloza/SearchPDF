@@ -70,7 +70,8 @@ fill_finished
 - **Etapas que podem faltar no `fill`:** a amostra e o OCR, quando não há páginas a ler; o OCR,
   com `--dry-run`, com a pergunta respondida com "não" ou depois de um pedido de parada.
 - **Sem nenhum PDF:** `run_started`, `processing_started(total=0)`, `processing_finished` e o
-  aviso final (o terminal mostra o mesmo resumo de hoje).
+  aviso final (o terminal mostra o mesmo resumo de hoje). No `fill`, sem nenhum PDF não há
+  etapa nenhuma: `run_started` e `fill_finished`, como a 0.9.0, que não abria o levantamento.
 
 ## 3. Catálogo
 

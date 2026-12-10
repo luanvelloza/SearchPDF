@@ -280,7 +280,8 @@ class _Run:
                          len(survey.to_read), survey.stored)
 
         self.emitter.notify(ProcessingStarted(Phase.SURVEY, len(to_process)))
-        self._collect(run_tasks(survey_file, to_process, (ocr,), self.options.workers),
+        self._collect(run_tasks(survey_file, to_process, (ocr,), self.options.workers,
+                                self.emitter),
                       on_survey)
         if self.interrupted:
             done = {s.file.relative_path for s in surveys}
@@ -344,7 +345,7 @@ class _Run:
                             failure.detail)
 
         self.emitter.notify(ProcessingStarted(phase, sum(sizes.values())))
-        self._collect(run_tasks(fill_file, tasks, (ocr,), workers), on_result)
+        self._collect(run_tasks(fill_file, tasks, (ocr,), workers, self.emitter), on_result)
         return [t for t in tasks if t.file.relative_path not in finished]
 
     def _interrupted_tasks(self, tasks: list[FillTask]) -> None:

@@ -13,7 +13,9 @@ from __future__ import annotations
 
 import dataclasses
 import logging
+import multiprocessing
 import os
+import queue
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
 from pathlib import Path
@@ -24,7 +26,7 @@ from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
 from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
 from spdf.report import RunAccumulator
 from spdf.search.ocr_admin import engine_name, validate_ocr
-from spdf.search.worker import init_worker, process_file
+from spdf.search.worker import init_worker, process_file, set_progress_callback
 from spdf.shared import (
     FailureReason,
     FileFailure,
@@ -80,6 +82,8 @@ class EventEmitter:
         self.control.cancel(StopReason.LISTENER_ERROR)
 
     def notify(self, event: Event) -> None:
+        if isinstance(event, ProcessingStarted):
+            self._finished.clear()  # a new step: the fill reads a PDF in the sample and later
         if self.error is not None:
             return
         try:
@@ -193,7 +197,8 @@ def files_to_process(options: Options, acc: RunAccumulator,
     cloud = [f for f in files if f.cloud_only]
     acc.cloud_files = len(cloud)
     acc.cloud_bytes = sum(f.size for f in cloud)
-    emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
+    if acc.cloud_files:  # only when there are PDFs only in the cloud (contracts/events.md §2)
+        emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
 
     to_process: list[PdfFile] = []
     for pdf_file in files:
@@ -239,28 +244,58 @@ def setup_accumulator(acc: RunAccumulator, options: Options, ocr: OcrSettings | 
 
 
 def run_files(files: list[PdfFile], options: Options, workers: int,
-              ocr: OcrSettings | None, first_only: bool = False) -> Iterator[FileResult]:
+              ocr: OcrSettings | None, first_only: bool = False,
+              emitter: EventEmitter | None = None) -> Iterator[FileResult]:
     """Process files in parallel (one PDF per task), yielding results as they finish."""
     args = (options.mode, options.target, ocr,
             options.fuzzy_threshold if options.fuzzy else None)
     if first_only:
         args = (*args, True)
-    yield from run_tasks(process_file, files, args, workers)
+    yield from run_tasks(process_file, files, args, workers, emitter)
 
 
-def run_tasks(func: Callable[..., FileResult], items: Sequence, args: tuple,
-              workers: int) -> Iterator[FileResult]:
+POLL_SECONDS = 0.1  # how often the main loop looks at the progress queue (research R7)
+
+
+def _drain(progress: Any, emitter: EventEmitter) -> None:
+    """The page progress sent by the worker processes so far, as page_progress events."""
+    while True:
+        try:
+            relative_path, page, done, total = progress.get_nowait()
+        except queue.Empty:
+            return
+        emitter.page(relative_path, page, done, total)
+
+
+def run_tasks(func: Callable[..., Any], items: Sequence, args: tuple, workers: int,
+              emitter: EventEmitter | None = None) -> Iterator[Any]:
     """``func(item, *args)`` for every item, in parallel (one PDF per task), yielding the
-    results as they finish. Used by every pipeline (extract --from-csv sends ListedFiles)."""
+    results as they finish. Used by every pipeline (extract --from-csv sends ListedFiles).
+
+    With an emitter, the page progress of the workers becomes page_progress events, in the
+    thread of the run, before the result of the same file (012 research R7).
+    """
     workers = max(1, min(workers, len(items)))
     if workers == 1:
-        for item in items:
-            yield func(item, *args)
+        if emitter is not None:
+            set_progress_callback(emitter.page)
+        try:
+            for item in items:
+                result = func(item, *args)
+                if emitter is not None:
+                    emitter.finished(result.file.relative_path)
+                yield result
+        finally:
+            if emitter is not None:
+                set_progress_callback(None)
         return
 
+    progress = multiprocessing.Queue() if emitter is not None else None
+    cancel = multiprocessing.Event()
     pending = iter(items)
-    pool = ProcessPoolExecutor(max_workers=workers, initializer=init_worker)
-    in_flight: set[Future[FileResult]] = set()
+    pool = ProcessPoolExecutor(max_workers=workers, initializer=init_worker,
+                               initargs=(cancel, progress))
+    in_flight: set[Future[Any]] = set()
     try:
         for _ in range(2 * workers):  # bounded window keeps memory flat
             nxt = next(pending, None)
@@ -268,14 +303,21 @@ def run_tasks(func: Callable[..., FileResult], items: Sequence, args: tuple,
                 break
             in_flight.add(pool.submit(func, nxt, *args))
         while in_flight:
-            done, in_flight = wait(in_flight, return_when=FIRST_COMPLETED)
+            done, in_flight = wait(in_flight, timeout=POLL_SECONDS, return_when=FIRST_COMPLETED)
+            if emitter is not None:
+                _drain(progress, emitter)
             for future in done:
                 nxt = next(pending, None)
                 if nxt is not None:
                     in_flight.add(pool.submit(func, nxt, *args))
-                yield future.result()
+                result = future.result()
+                if emitter is not None:
+                    emitter.finished(result.file.relative_path)
+                yield result
     finally:
         pool.shutdown(wait=True, cancel_futures=True)
+        if progress is not None:
+            progress.close()
 
 
 def process_all(to_process: list[PdfFile], options: Options, workers: int,
@@ -289,7 +331,7 @@ def process_all(to_process: list[PdfFile], options: Options, workers: int,
     processed: set = set()
     emitter.notify(ProcessingStarted(Phase.FILES, len(to_process)))
     if results_iter is None:
-        results_iter = run_files(to_process, options, workers, ocr, first_only)
+        results_iter = run_files(to_process, options, workers, ocr, first_only, emitter)
     try:
         for result in results_iter:
             results.append(result)

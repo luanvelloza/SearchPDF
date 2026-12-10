@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 
 import pypdfium2 as pdfium
 
@@ -16,15 +16,20 @@ def iter_page_texts(pdf_file: PdfFile, ocr: OcrContext | None = None) -> Iterato
         yield from group
 
 
-def iter_page_groups(pdf_file: PdfFile, ocr: OcrContext | None = None) -> Iterator[list[PageText]]:
+def iter_page_groups(pdf_file: PdfFile, ocr: OcrContext | None = None,
+                     on_total: Callable[[int], None] | None = None,
+                     ) -> Iterator[list[PageText]]:
     """Yield the text layer of every page (1-based); the file is opened read-only.
 
     With an OCR context, pages that need OCR are followed by a second PageText with
-    ``source=TextSource.OCR`` and the same page number.
+    ``source=TextSource.OCR`` and the same page number. ``on_total`` is called once with the
+    number of pages, when the PDF is open (the progress by page, 012 research R7).
     """
     with open(to_extended(pdf_file.path), "rb") as fh:
         doc = pdfium.PdfDocument(fh)
         try:
+            if on_total is not None:
+                on_total(len(doc))
             for index in range(len(doc)):
                 page = doc[index]
                 try:

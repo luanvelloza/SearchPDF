@@ -146,7 +146,8 @@ def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard, emitter: Ev
     cloud = [lf for lf in plan.files if lf.file.cloud_only]
     acc.cloud_files = len(cloud)
     acc.cloud_bytes = sum(lf.file.size for lf in cloud)
-    emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
+    if acc.cloud_files:  # only when there are PDFs only in the cloud (contracts/events.md §2)
+        emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
     to_process: list[ListedFile] = []
     for listed in plan.files:
         if listed.file.cloud_only and options.skip_cloud:
@@ -173,7 +174,7 @@ def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard, emitter: Ev
     check = _check(options, auto_ocr)
     exporter = None if options.dry_run else Exporter(options, guard)
     results_iter = run_tasks(worker.process_listed, to_process,
-                             (options.mode, options.target, ocr, check), workers)
+                             (options.mode, options.target, ocr, check), workers, emitter)
     results = process_all([lf.file for lf in to_process], options, workers, ocr, acc, emitter,
                           results_iter=results_iter)
 
