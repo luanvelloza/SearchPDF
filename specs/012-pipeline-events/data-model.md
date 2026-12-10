@@ -64,8 +64,10 @@ RUNNING ─────────────────► STOPPING ──�
 - Em `STOPPING` nenhum PDF novo começa; os em andamento terminam a página atual (com OCR) ou o
   arquivo (sem OCR) (FR-010a).
 - `FINISHED` sempre termina com `run_finished` ou `fill_finished` (FR-001), salvo:
-  - erro de uso antes de processar: nenhum aviso, nem o `run_started`; a CLI mostra a mensagem
-    de hoje;
+  - erro de uso antes de processar: a exceção de hoje, sem aviso final; antes do
+    `run_started` (log, guarda da entrada; no `fill`, também o motor e o cache) nenhum aviso sai;
+    a recusa do cache ou da pasta de saída em `extract`/`find` sai depois do `run_started`
+    (contracts/events.md §1); a CLI mostra a mensagem de hoje;
   - `FillCapacityError` depois do `fill_estimated`: sem aviso final; a CLI mostra a estimativa e
     a mensagem de hoje.
 

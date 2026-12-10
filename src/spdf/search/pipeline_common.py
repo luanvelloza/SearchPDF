@@ -23,7 +23,6 @@ from spdf.discovery import discover
 from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
 from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
 from spdf.report import RunAccumulator
-from spdf.report.console import ConsoleUI
 from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.worker import init_worker, process_file
 from spdf.shared import (
@@ -37,10 +36,15 @@ from spdf.shared import (
     to_extended,
 )
 from spdf.shared.events import (
+    CloudFilesFound,
     Event,
+    FileFinished,
     ListenerError,
     NullListener,
     PageProgress,
+    Phase,
+    ProcessingFinished,
+    ProcessingStarted,
     Question,
     RunControl,
     RunListener,
@@ -171,7 +175,8 @@ def with_fuzzy_rules(options: Options) -> tuple[Options, str | None]:
     return options, skipped
 
 
-def files_to_process(options: Options, acc: RunAccumulator, ui: ConsoleUI) -> list[PdfFile]:
+def files_to_process(options: Options, acc: RunAccumulator,
+                     emitter: EventEmitter) -> list[PdfFile]:
     """Discovery, OneDrive counts and warning, and --skip-cloud failures."""
 
     def on_dir_error(rel, exc: OSError) -> None:
@@ -188,7 +193,7 @@ def files_to_process(options: Options, acc: RunAccumulator, ui: ConsoleUI) -> li
     cloud = [f for f in files if f.cloud_only]
     acc.cloud_files = len(cloud)
     acc.cloud_bytes = sum(f.size for f in cloud)
-    ui.cloud_warning(acc.cloud_files, acc.cloud_bytes, options.skip_cloud)
+    emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
 
     to_process: list[PdfFile] = []
     for pdf_file in files:
@@ -274,7 +279,7 @@ def run_tasks(func: Callable[..., FileResult], items: Sequence, args: tuple,
 
 
 def process_all(to_process: list[PdfFile], options: Options, workers: int,
-                ocr: OcrSettings | None, acc: RunAccumulator, ui: ConsoleUI,
+                ocr: OcrSettings | None, acc: RunAccumulator, emitter: EventEmitter,
                 first_only: bool = False,
                 results_iter: Iterator[FileResult] | None = None) -> list[FileResult]:
     """Run the workers, feed the accumulator and the progress; Ctrl+C keeps what was found
@@ -282,7 +287,7 @@ def process_all(to_process: list[PdfFile], options: Options, workers: int,
     workers (extract --from-csv); ``to_process`` still lists the PDFs, for the interruption."""
     results: list[FileResult] = []
     processed: set = set()
-    ui.start(len(to_process))
+    emitter.notify(ProcessingStarted(Phase.FILES, len(to_process)))
     if results_iter is None:
         results_iter = run_files(to_process, options, workers, ocr, first_only)
     try:
@@ -290,12 +295,12 @@ def process_all(to_process: list[PdfFile], options: Options, workers: int,
             results.append(result)
             processed.add(result.file.relative_path)
             acc.add_result(result)
-            ui.advance(result)
+            emitter.notify(FileFinished(result))
             log_result(result)
     except KeyboardInterrupt:
         acc.interrupted = True
     finally:
-        ui.finish()
+        emitter.notify(ProcessingFinished())
     enforce_cache_limit(ocr, options.ocr_cache_limit)
     if acc.interrupted:
         for pdf_file in to_process:

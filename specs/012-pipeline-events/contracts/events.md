@@ -24,10 +24,15 @@ report = run_find(options, listener=my_listener, control=my_control)
 - **Retorno:** o mesmo `RunReport` / `FillReport` de hoje, também entregue no aviso final.
 - **Exceções que continuam iguais:** erros de uso levantados antes de processar (ex.:
   `GuardViolation`, `FillUsageError`, `FillCapacityError`).
-- **Primeiro aviso:** o `run_started` sai **depois** das validações (log, guarda da entrada, motor e
-  cache do OCR). Uma execução recusada levanta a exceção de hoje **sem nenhum aviso**. O
-  `FillCapacityError` é a exceção: sai depois do `fill_estimated`, sem aviso final (o terminal
-  mostra a estimativa e a mensagem de hoje).
+- **Primeiro aviso:** o `run_started` sai depois de abrir o log e da guarda da entrada (no `fill`,
+  também depois do motor e do cache do OCR). Uma execução recusada aí levanta a exceção de hoje
+  **sem nenhum aviso**. Em `extract`, `find` e `extract --from-csv`, a conferência do motor e do
+  cache do OCR e a da pasta de saída continuam depois da busca dos PDFs, como na 0.9.0 (a saída
+  do terminal não muda): uma recusa aí levanta a exceção de hoje depois do `run_started` (e do
+  `cloud_files_found`), **sem aviso final**. A CLI confere o motor antes de chamar o pipeline,
+  então na prática isso só acontece com o cache ou a pasta de saída. O `FillCapacityError` também
+  sai sem aviso final, depois do `fill_estimated` (o terminal mostra a estimativa e a mensagem
+  de hoje).
 - **Exceção nova:** `ListenerError`, depois do fim limpo, quando o ouvinte falhou (§6).
 - **Thread:** a execução roda na thread de quem chama. Os avisos chegam nessa mesma thread. A
   janela roda a busca numa thread própria e repassa os avisos à thread da tela (assunto da 013).

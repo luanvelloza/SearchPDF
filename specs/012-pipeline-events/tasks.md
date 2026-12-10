@@ -125,7 +125,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T012 [P] [US1] Testes do adaptador em `tests/unit/report/test_console_listener.py`. Para cada aviso, o `ConsoleListener` chama o método certo do `ConsoleUI` / `FillConsole` com os argumentos certos (dublê que grava as chamadas), conforme a tabela de [R3](research.md#r3-quais-avisos-existem):
+- [X] T012 [P] [US1] Testes do adaptador em `tests/unit/report/test_console_listener.py`. Para cada aviso, o `ConsoleListener` chama o método certo do `ConsoleUI` / `FillConsole` com os argumentos certos (dublê que grava as chamadas), conforme a tabela de [R3](research.md#r3-quais-avisos-existem):
   - **Avisos que o terminal ignora:** `run_started`, `page_progress` e `stopping` não geram chamada;
   - **`processing_started`:** `phase=FILES|SURVEY` → `start(total)`; `phase=SAMPLE` → `start_pages(total, "Medindo o tempo (amostra)")`; `phase=FILL` → `start_pages(total, "Passando o OCR")`;
   - **`file_finished`:** → `advance(result)`;
@@ -134,7 +134,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
     - no `find`: `find_table(report, term, input_dir)` + `find_summary(report, skip_cloud=...)`, com `show_found` e `files_only` ligados como hoje;
   - **`fill_finished`:** → `fill_summary`;
   - **`ask`:** devolve `True` e não escreve nada.
-- [ ] T013 [P] [US1] Contrato novo do import-linter em `pyproject.toml` (tipo `forbidden`, [R12](research.md#r12-regras-de-arquitetura)):
+- [X] T013 [P] [US1] Contrato novo do import-linter em `pyproject.toml` (tipo `forbidden`, [R12](research.md#r12-regras-de-arquitetura)):
   - **Origem:** `spdf.search`, `spdf.shared`, `spdf.extraction`, `spdf.discovery`, `spdf.matching`, `spdf.export` e `spdf.config`;
   - **Proibidos:** `spdf.report.console`, `spdf.report.fill_console`, `spdf.report.console_listener` e `rich`.
 
@@ -142,18 +142,18 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] Criar `src/spdf/report/console_listener.py` com `ConsoleListener(command, verbosity, *, term=None, input_dir=None, files_only=False)`. Ele cria o `ConsoleUI` ou o `FillConsole`, como os pipelines fazem hoje, e traduz cada aviso (`data-model.md: RunListener`). Faz passar T012.
-- [ ] T015 [US1] Em `src/spdf/search/pipeline_common.py`, trocar o `ui` pelo `EventEmitter`:
+- [X] T014 [US1] Criar `src/spdf/report/console_listener.py` com `ConsoleListener(command, verbosity, *, term=None, input_dir=None, files_only=False)`. Ele cria o `ConsoleUI` ou o `FillConsole`, como os pipelines fazem hoje, e traduz cada aviso (`data-model.md: RunListener`). Faz passar T012.
+- [X] T015 [US1] Em `src/spdf/search/pipeline_common.py`, trocar o `ui` pelo `EventEmitter`:
   - **`files_to_process(options, acc, emitter)`:** emite `cloud_files_found` (`data-model.md: CloudFilesFound.count`, `.bytes`, `.skip`) no lugar de `ui.cloud_warning`. Emite sempre, e o adaptador repassa como hoje, inclusive com `count=0`.
   - **`process_all(..., emitter, ...)`:** emite `processing_started(FILES, total)`, `file_finished(result)` por resultado e `processing_finished` no `finally`.
   - **O Ctrl+C** continua pelo `except KeyboardInterrupt` de hoje nesta fase.
-- [ ] T016 [US1] Em `src/spdf/search/extract_pipeline.py`, `run_extract(options, listener=None, control=None)`.
+- [X] T016 [US1] Em `src/spdf/search/extract_pipeline.py`, `run_extract(options, listener=None, control=None)`.
   - **Emissor:** cria o `EventEmitter` (sem ouvinte, o `NullListener`; sem controle, um `RunControl()` novo).
   - **Avisos:** `run_started(command="extract", input_dir)`, emitido **depois** de `open_log` e da guarda da entrada (uma execução recusada não emite nenhum aviso), e, no fim, `run_finished(report, exit_code=report.exit_code(), skip_cloud=options.skip_cloud, dry_run=options.dry_run)`.
   - **Fim:** se o emissor guardou um erro do ouvinte, levanta `ListenerError` depois do aviso final.
   - **Imports:** remove a importação do `ConsoleUI`.
-- [ ] T017 [US1] O mesmo em `src/spdf/search/find_pipeline.py` (`run_find`, `command="find"`) e em `src/spdf/search/list_pipeline.py` (`run_extract_list(options, plan, listener=None, control=None)`, `command="extract_list"`). A lista emite o `cloud_files_found` no ponto em que hoje chama `ui.cloud_warning`.
-- [ ] T018 [US1] Em `src/spdf/search/fill_pipeline.py`, `run_fill(options, listener=None, control=None)`. O `_Run` recebe o emissor no lugar do `FillConsole` e emite:
+- [X] T017 [US1] O mesmo em `src/spdf/search/find_pipeline.py` (`run_find`, `command="find"`) e em `src/spdf/search/list_pipeline.py` (`run_extract_list(options, plan, listener=None, control=None)`, `command="extract_list"`). A lista emite o `cloud_files_found` no ponto em que hoje chama `ui.cloud_warning`.
+- [X] T018 [US1] Em `src/spdf/search/fill_pipeline.py`, `run_fill(options, listener=None, control=None)`. O `_Run` recebe o emissor no lugar do `FillConsole` e emite:
   - `run_started(command="fill")`, depois de `_ocr_settings` (motor e cache validados);
   - `processing_started(SURVEY, total)` + `survey_finished(result)` + `processing_finished`;
   - `fill_estimated(estimate, engine, no_cache)`;
@@ -162,9 +162,9 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
   - `fill_finished(report, exit_code, skip_cloud)`.
 
   A ordem é a de [contracts/events.md §2](contracts/events.md#2-ordem-dos-avisos). O `_collect` mantém o `except KeyboardInterrupt` nesta fase.
-- [ ] T019 [US1] CLI: em `src/spdf/cli/app.py` (`extract`, `extract --from-csv`, `find`) e em `src/spdf/cli/ocr_cmd.py` (`fill`), criar o `ConsoleListener` com o contexto do comando e passá-lo a `run_*`.
+- [X] T019 [US1] CLI: em `src/spdf/cli/app.py` (`extract`, `extract --from-csv`, `find`) e em `src/spdf/cli/ocr_cmd.py` (`fill`), criar o `ConsoleListener` com o contexto do comando e passá-lo a `run_*`.
   - **`ListenerError`** é tratado em `_run_checked` e no `fill`: escreve `✖ Erro ao mostrar o andamento: <tipo>: <mensagem>` na saída de erro e sai com o código 3 ([contracts/events.md §6](contracts/events.md#6-ouvinte-com-erro)).
-- [ ] T020 [US1] Atualizar os testes que chamam `run_*` direto e conferem a saída:
+- [X] T020 [US1] Atualizar os testes que chamam `run_*` direto e conferem a saída:
   - `tests/integration/test_find.py`;
   - `tests/integration/test_extract_from_csv.py`;
   - `tests/unit/report/test_fill_console.py`;

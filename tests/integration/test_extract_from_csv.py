@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 import spdf.discovery.listing as listing
+from spdf.report.console_listener import ConsoleListener
 from spdf.search import build_list_plan, read_list, run_extract_list
 from spdf.shared import ExtractOptions, FailureReason, Verbosity
 from tests.conftest import (
@@ -174,7 +175,8 @@ def test_cloud_only_listed_pdfs(clean_tree, run_spdf, tmp_path, monkeypatch, cap
     plan = build_list_plan(read_list(lista))
     assert all(lf.file.cloud_only for lf in plan.files)
     options = _options(lista, tmp_path / "o")
-    report = run_extract_list(dataclasses.replace(options, verbosity=Verbosity.NORMAL), plan)
+    report = run_extract_list(dataclasses.replace(options, verbosity=Verbosity.NORMAL), plan,
+                              ConsoleListener("extract_list", Verbosity.NORMAL))
     assert report.exit_code() == 0 and "só na nuvem do OneDrive" in capsys.readouterr().out
     skipped = run_extract_list(dataclasses.replace(options, skip_cloud=True,
                                                    output_dir=tmp_path / "o2"), plan)

@@ -12,8 +12,8 @@ from datetime import timedelta
 
 from spdf.export import Exporter
 from spdf.report import REPORT_NAME, RunAccumulator, write_csv
-from spdf.report.console import ConsoleUI
 from spdf.search.pipeline_common import (
+    EventEmitter,
     close_log,
     files_to_process,
     log,
@@ -26,32 +26,42 @@ from spdf.search.pipeline_common import (
     with_fuzzy_rules,
 )
 from spdf.shared import ExtractOptions, InputGuard, RunReport
+from spdf.shared.events import RunControl, RunFinished, RunListener, RunStarted
 
 
-def run_extract(options: ExtractOptions) -> RunReport:
-    """Run the extract pipeline. Options must already be validated by the CLI."""
+def run_extract(options: ExtractOptions, listener: RunListener | None = None,
+                control: RunControl | None = None) -> RunReport:
+    """Run the extract pipeline. Options must already be validated by the CLI.
+
+    What happens is told to ``listener`` (events, 012); ``control`` asks the run to stop.
+    A failure of the listener ends the run as an interruption and raises ListenerError.
+    """
     options, fuzzy_skipped = with_fuzzy_rules(options)
     guard = InputGuard(options.input_dir)
     handler = open_log(options, guard)
     log_config_warnings(options)
+    emitter = EventEmitter(listener, control)
     try:
-        return _run(options, guard, fuzzy_skipped)
+        report = _run(options, guard, emitter, fuzzy_skipped)
     finally:
         close_log(handler)
+    emitter.raise_if_failed(report)
+    return report
 
 
-def _run(options: ExtractOptions, guard: InputGuard, fuzzy_skipped: str | None = None) -> RunReport:
+def _run(options: ExtractOptions, guard: InputGuard, emitter: EventEmitter,
+         fuzzy_skipped: str | None = None) -> RunReport:
     started = time.monotonic()
-    ui = ConsoleUI(options.verbosity)
     acc = RunAccumulator()
     log.info("start target=%r input=%s output=%s mode=%s dry_run=%s", options.target,
              options.input_dir, options.output_dir, options.mode.name, options.dry_run)
+    emitter.notify(RunStarted("extract", options.input_dir))
 
-    to_process = files_to_process(options, acc, ui)
+    to_process = files_to_process(options, acc, emitter)
     ocr, workers = ocr_settings(options, guard)
     setup_accumulator(acc, options, ocr, fuzzy_skipped)
     exporter = None if options.dry_run else Exporter(options, guard)
-    results = process_all(to_process, options, workers, ocr, acc, ui)
+    results = process_all(to_process, options, workers, ocr, acc, emitter)
 
     if exporter is not None:
         acc.add_exports(exporter.export_all(results))
@@ -67,7 +77,5 @@ def _run(options: ExtractOptions, guard: InputGuard, fuzzy_skipped: str | None =
         log.info("exported %s pages=%s -> %s", export.source, list(export.pages), export.output_path)
     log_end(report)
 
-    if options.dry_run:
-        ui.dry_run_table(report)
-    ui.summary(report, skip_cloud=options.skip_cloud, dry_run=options.dry_run)
+    emitter.notify(RunFinished(report, report.exit_code(), options.skip_cloud, options.dry_run))
     return report

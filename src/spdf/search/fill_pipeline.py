@@ -20,8 +20,8 @@ from pathlib import Path
 from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
 from spdf.extraction.ocr.cache import TARGET_RATIO
 from spdf.report import RunAccumulator
-from spdf.report.fill_console import FillConsole
 from spdf.search.pipeline_common import (
+    EventEmitter,
     close_log,
     files_to_process,
     log,
@@ -47,6 +47,19 @@ from spdf.shared import (
     SurveyResult,
     format_bytes,
     source_sort_key,
+)
+from spdf.shared.events import (
+    FillEstimated,
+    FillFileFinished,
+    FillFinished,
+    Phase,
+    ProcessingFinished,
+    ProcessingStarted,
+    RunControl,
+    RunListener,
+    RunStarted,
+    SurveyFinished,
+    TimeEstimated,
 )
 
 # Volume of one page of OCR text and file space per byte of text, used while the cache has
@@ -144,19 +157,24 @@ def estimate_time(results: Sequence[FillFileResult], remaining_pages: int,
 
 
 # -- the pipeline -----------------------------------------------------------------------------
-def run_fill(options: FillOptions) -> FillReport:
+def run_fill(options: FillOptions, listener: RunListener | None = None,
+             control: RunControl | None = None) -> FillReport:
     """Run the fill pipeline. Options must already be validated by the CLI.
 
     Raises FillUsageError (FillCapacityError above the cap; cache that cannot be used) before
-    any OCR, and GuardViolation if the cache would live inside the input.
+    any OCR, and GuardViolation if the cache would live inside the input. Events go to
+    ``listener`` (012); see run_extract.
     """
     guard = InputGuard(options.input_dir)
     handler = open_log(options, guard)
     log_config_warnings(options)
+    emitter = EventEmitter(listener, control)
     try:
-        return _Run(options, guard).run()
+        report = _Run(options, guard, emitter).run()
     finally:
         close_log(handler)
+    emitter.raise_if_failed(report)
+    return report
 
 
 def cache_unusable_message(exc: BaseException, folder: Path) -> str:
@@ -165,12 +183,12 @@ def cache_unusable_message(exc: BaseException, folder: Path) -> str:
 
 
 class _Run:
-    """State of one fill run (the steps share the counters and the console)."""
+    """State of one fill run (the steps share the counters and the events)."""
 
-    def __init__(self, options: FillOptions, guard: InputGuard) -> None:
+    def __init__(self, options: FillOptions, guard: InputGuard, emitter: EventEmitter) -> None:
         self.options = options
         self.guard = guard
-        self.ui = FillConsole(options.verbosity)
+        self.emitter = emitter
         self.acc = RunAccumulator()
         self.started = time.monotonic()
         self.started_at = time.time()
@@ -183,6 +201,7 @@ class _Run:
                  options.input_dir, options.ocr_engine, options.dry_run, not options.use_cache,
                  options.ocr_force)
         ocr, workers = self._ocr_settings()
+        self.emitter.notify(RunStarted("fill", options.input_dir))
         cache = OcrCache(Path(ocr.cache_dir))
         try:
             return self._run(ocr, workers, cache)
@@ -202,14 +221,14 @@ class _Run:
 
     def _run(self, ocr: OcrSettings, workers: int, cache: OcrCache) -> FillReport:
         options = self.options
-        to_process = files_to_process(options, self.acc, self.ui)
+        to_process = files_to_process(options, self.acc, self.emitter)
         if self.acc.files_found == 0:
             return self._finish(None, ocr, cache)
         surveys = self._survey(to_process, ocr)
         estimate = self._estimate(surveys, ocr, cache)
         if self.interrupted:
             return self._finish(estimate, ocr, cache, in_survey=True)
-        self.ui.estimate_lines(estimate, ocr.engine_name, not options.use_cache)
+        self.emitter.notify(FillEstimated(estimate, ocr.engine_name, not options.use_cache))
         if not estimate.fits:
             log.warning("estimate refused bytes=%d limit=%d", estimate.bytes_estimated,
                         estimate.limit_bytes)
@@ -218,7 +237,7 @@ class _Run:
             return self._finish(estimate, ocr, cache)
 
         sample, rest = sample_tasks(surveys, workers)
-        unfinished = self._ocr(sample, ocr, workers, "Medindo o tempo (amostra)")
+        unfinished = self._ocr(sample, ocr, workers, Phase.SAMPLE)
         remaining = sum(len(t.pages) for t in rest)
         per_page, seconds = estimate_time(self.results, remaining, workers)
         estimate = dataclasses.replace(estimate, sample_pages=sum(len(t.pages) for t in sample),
@@ -228,9 +247,9 @@ class _Run:
         if self.interrupted:
             self._interrupted_tasks(unfinished + rest)
             return self._finish(estimate, ocr, cache)
-        self.ui.time_line(estimate)
+        self.emitter.notify(TimeEstimated(estimate))
         if not options.dry_run and rest:
-            unfinished = self._ocr(rest, ocr, workers, "Passando o OCR")
+            unfinished = self._ocr(rest, ocr, workers, Phase.FILL)
             self._interrupted_tasks(unfinished)
         return self._finish(estimate, ocr, cache)
 
@@ -242,7 +261,7 @@ class _Run:
         except KeyboardInterrupt:  # workers ignore Ctrl+C; finished work is kept (R8)
             self.interrupted = True
         finally:
-            self.ui.finish()
+            self.emitter.notify(ProcessingFinished())
 
     def _survey(self, to_process: list[PdfFile], ocr: OcrSettings) -> list[SurveyResult]:
         """Every PDF, in parallel and without OCR (the engine is never loaded)."""
@@ -250,7 +269,7 @@ class _Run:
 
         def on_survey(survey: SurveyResult) -> None:
             surveys.append(survey)
-            self.ui.survey_advance(survey)
+            self.emitter.notify(SurveyFinished(survey))
             rel = survey.file.relative_path
             if survey.failure is not None:
                 self.acc.add_failure(survey.failure)
@@ -260,7 +279,7 @@ class _Run:
                 log.info("survey %s pages=%d to_read=%d stored=%d", rel, survey.pages_total,
                          len(survey.to_read), survey.stored)
 
-        self.ui.start(len(to_process))
+        self.emitter.notify(ProcessingStarted(Phase.SURVEY, len(to_process)))
         self._collect(run_tasks(survey_file, to_process, (ocr,), self.options.workers),
                       on_survey)
         if self.interrupted:
@@ -303,7 +322,7 @@ class _Run:
         return estimate
 
     def _ocr(self, tasks: list[FillTask], ocr: OcrSettings, workers: int,
-             label: str) -> list[FillTask]:
+             phase: Phase) -> list[FillTask]:
         """Run the tasks; return those that did not finish (Ctrl+C)."""
         sizes = {t.file.relative_path: len(t.pages) for t in tasks}
         finished: set = set()
@@ -311,7 +330,7 @@ class _Run:
         def on_result(result: FillFileResult) -> None:
             self.results.append(result)
             finished.add(result.file.relative_path)
-            self.ui.pages_advance(result, sizes.get(result.file.relative_path, 0))
+            self.emitter.notify(FillFileFinished(result, sizes.get(result.file.relative_path, 0)))
             rel = result.file.relative_path
             if result.failure is not None:
                 self.acc.add_failure(result.failure)
@@ -324,7 +343,7 @@ class _Run:
                 log.warning("ocr-failed %s page=%d detail=%s", rel, failure.page_number,
                             failure.detail)
 
-        self.ui.start_pages(sum(sizes.values()), label)
+        self.emitter.notify(ProcessingStarted(phase, sum(sizes.values())))
         self._collect(run_tasks(fill_file, tasks, (ocr,), workers), on_result)
         return [t for t in tasks if t.file.relative_path not in finished]
 
@@ -385,7 +404,7 @@ class _Run:
         )
         log.info("end exit_code=%d interrupted=%s pages_done=%d elapsed=%s", report.exit_code(),
                  report.interrupted, report.pages_done, report.elapsed)
-        self.ui.fill_summary(report, skip_cloud=options.skip_cloud)
+        self.emitter.notify(FillFinished(report, report.exit_code(), options.skip_cloud))
         return report
 
 

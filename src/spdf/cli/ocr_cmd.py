@@ -16,6 +16,8 @@ from typer.core import TyperCommand
 from spdf.cli import options as opt
 from spdf.cli.common import (
     check_quiet_verbose,
+    console_listener,
+    listener_error,
     usage_error,
     validated_input,
     validated_log,
@@ -39,6 +41,7 @@ from spdf.shared import (
     FillOptions,
     GuardViolation,
     InputGuard,
+    ListenerError,
     current_edition,
     format_bytes,
     format_int,
@@ -243,7 +246,9 @@ def fill(
     except ValueError as exc:
         usage_error(str(exc))
     try:
-        report = run_fill(options)
+        report = run_fill(options, console_listener("fill", options))
     except (FillUsageError, GuardViolation) as exc:  # unusable cache, above the cap
         usage_error(str(exc))
+    except ListenerError as exc:
+        listener_error(exc)
     raise typer.Exit(code=report.exit_code())

@@ -1,20 +1,23 @@
 """Validations shared by the commands that read PDFs (extract, find, ocr fill; 011 research R12).
 
-Each one prints the usage error and exits with code 2, with the messages of 0.3.0-0.7.0.
+Each one prints the usage error and exits with code 2, with the messages of 0.3.0-0.7.0. Also
+the terminal listener of a run and the exit after its failure (012).
 """
 
 from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import NoReturn
+from typing import Any, NoReturn
 
 import typer
 
+from spdf.report.console_listener import ConsoleListener
 from spdf.search import blocking_file
 from spdf.shared import (
     GuardViolation,
     InputGuard,
+    ListenerError,
     Verbosity,
     clean_user_path,
     resolve,
@@ -25,6 +28,20 @@ from spdf.shared import (
 def usage_error(message: str) -> NoReturn:
     typer.echo(f"✖ {message}", err=True)
     raise typer.Exit(code=2)
+
+
+def console_listener(command: str, options: Any) -> ConsoleListener:
+    """The terminal of a run (``command``: extract, extract_list, find or fill)."""
+    return ConsoleListener(command, options.verbosity, term=getattr(options, "target", None),
+                           input_dir=options.input_dir,
+                           files_only=getattr(options, "files_only", False))
+
+
+def listener_error(exc: ListenerError) -> NoReturn:
+    """The terminal itself failed: the run stopped as an interruption (012 FR-017)."""
+    original = exc.original
+    typer.echo(f"✖ Erro ao mostrar o andamento: {type(original).__name__}: {original}", err=True)
+    raise typer.Exit(code=3)
 
 
 def check_parent(path: Path, what: str) -> None:

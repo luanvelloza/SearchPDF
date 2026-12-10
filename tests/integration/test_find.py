@@ -4,6 +4,7 @@ import re
 from datetime import datetime
 
 import spdf.search.pipeline_common as pipeline
+from spdf.report.console_listener import ConsoleListener
 from spdf.search import run_extract, run_find
 from spdf.shared import ExtractOptions, FailureReason, FindOptions, Verbosity
 
@@ -189,8 +190,10 @@ def test_a_failed_list_write_keeps_the_result(clean_tree, monkeypatch, tmp_path,
         raise PermissionError(13, "Permission denied")
 
     monkeypatch.setattr(find_pipeline, "write_find_csv", no_permission)
-    report = run_find(FindOptions(target="maria jose", input_dir=clean_tree.root, workers=1,
-                                  verbosity=Verbosity.NORMAL, csv_path=tmp_path / "l.csv"))
+    options = FindOptions(target="maria jose", input_dir=clean_tree.root, workers=1,
+                          verbosity=Verbosity.NORMAL, csv_path=tmp_path / "l.csv")
+    report = run_find(options, ConsoleListener("find", Verbosity.NORMAL, term=options.target,
+                                               input_dir=options.input_dir))
     out = capsys.readouterr().out
     assert report.csv_path is None and report.csv_error and report.exit_code() == 3
     assert len(_page_cells(out)) == 3

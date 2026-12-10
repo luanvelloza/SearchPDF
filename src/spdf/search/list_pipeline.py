@@ -16,11 +16,11 @@ from datetime import timedelta
 from spdf.export import Exporter
 from spdf.matching import fuzzy_applicable
 from spdf.report import REPORT_NAME, RunAccumulator, write_csv
-from spdf.report.console import ConsoleUI
 from spdf.search import worker
 from spdf.search.list_plan import ListPlan, lines_text
 from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.pipeline_common import (
+    EventEmitter,
     close_log,
     log,
     log_config_warnings,
@@ -44,6 +44,13 @@ from spdf.shared import (
     MatchMode,
     RunReport,
     strip_extended,
+)
+from spdf.shared.events import (
+    CloudFilesFound,
+    RunControl,
+    RunFinished,
+    RunListener,
+    RunStarted,
 )
 
 
@@ -77,16 +84,24 @@ def list_engines(options: ExtractOptions, plan: ListPlan) -> tuple[str, ...]:
     return tuple(sorted(names))
 
 
-def run_extract_list(options: ExtractOptions, plan: ListPlan) -> RunReport:
-    """Run the pipeline of a find list. Options and plan must already be validated."""
+def run_extract_list(options: ExtractOptions, plan: ListPlan,
+                     listener: RunListener | None = None,
+                     control: RunControl | None = None) -> RunReport:
+    """Run the pipeline of a find list. Options and plan must already be validated.
+
+    Events go to ``listener`` (012); see run_extract.
+    """
     options, fuzzy_skipped = with_fuzzy_rules(options)
     guard = list_guard(plan)
     handler = open_log(options, guard)
     log_config_warnings(options)
+    emitter = EventEmitter(listener, control)
     try:
-        return _run(options, plan, guard, fuzzy_skipped)
+        report = _run(options, plan, guard, emitter, fuzzy_skipped)
     finally:
         close_log(handler)
+    emitter.raise_if_failed(report)
+    return report
 
 
 def _check(options: ExtractOptions, auto_ocr: bool) -> worker.ListCheck:
@@ -118,20 +133,20 @@ def _issues_of(results: list[FileResult]) -> list[ListIssue]:
     return issues
 
 
-def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard,
+def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard, emitter: EventEmitter,
          fuzzy_skipped: str | None) -> RunReport:
     started = time.monotonic()
-    ui = ConsoleUI(options.verbosity)
     acc = RunAccumulator()
     log.info("start list=%s encoding=%s delimiter=%r rows=%d target=%r mode=%s(%s) output=%s "
              "dry_run=%s", plan.path, plan.encoding, plan.delimiter, plan.rows, options.target,
              options.mode.name, plan.mode_source, options.output_dir, options.dry_run)
+    emitter.notify(RunStarted("extract_list", options.input_dir))
 
     acc.files_found = len(plan.files)
     cloud = [lf for lf in plan.files if lf.file.cloud_only]
     acc.cloud_files = len(cloud)
     acc.cloud_bytes = sum(lf.file.size for lf in cloud)
-    ui.cloud_warning(acc.cloud_files, acc.cloud_bytes, options.skip_cloud)
+    emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
     to_process: list[ListedFile] = []
     for listed in plan.files:
         if listed.file.cloud_only and options.skip_cloud:
@@ -159,7 +174,7 @@ def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard,
     exporter = None if options.dry_run else Exporter(options, guard)
     results_iter = run_tasks(worker.process_listed, to_process,
                              (options.mode, options.target, ocr, check), workers)
-    results = process_all([lf.file for lf in to_process], options, workers, ocr, acc, ui,
+    results = process_all([lf.file for lf in to_process], options, workers, ocr, acc, emitter,
                           results_iter=results_iter)
 
     if exporter is not None:
@@ -188,7 +203,5 @@ def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard,
                     issue.file, issue.page, issue.detail)
     log_end(report)
 
-    if options.dry_run:
-        ui.dry_run_table(report)
-    ui.summary(report, skip_cloud=options.skip_cloud, dry_run=options.dry_run)
+    emitter.notify(RunFinished(report, report.exit_code(), options.skip_cloud, options.dry_run))
     return report

@@ -80,6 +80,7 @@ markers = [
 # Architecture rules (docs/ARQUITETURA.md §4), checked by tests/architecture.
 [tool.importlinter]
 root_package = "spdf"
+include_external_packages = true  # to forbid rich below (012)
 
 [[tool.importlinter.contracts]]
 name = "Pipeline layers: cli > search > filters > shared"
@@ -101,4 +102,23 @@ modules = [
     "spdf.matching",
     "spdf.export",
     "spdf.report",
+]
+
+[[tool.importlinter.contracts]]
+name = "The search does not depend on the terminal (012 FR-018)"
+type = "forbidden"
+source_modules = [
+    "spdf.search",
+    "spdf.shared",
+    "spdf.config",
+    "spdf.discovery",
+    "spdf.extraction",
+    "spdf.matching",
+    "spdf.export",
+]
+forbidden_modules = [
+    "spdf.report.console",
+    "spdf.report.fill_console",
+    "spdf.report.console_listener",
+    "rich",
 ]

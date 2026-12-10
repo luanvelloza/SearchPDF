@@ -17,8 +17,8 @@ from pathlib import Path
 
 from spdf.export import sanitize_term
 from spdf.report import RunAccumulator, write_find_csv
-from spdf.report.console import ConsoleUI
 from spdf.search.pipeline_common import (
+    EventEmitter,
     close_log,
     files_to_process,
     log,
@@ -38,6 +38,7 @@ from spdf.shared import (
     candidates,
     to_extended,
 )
+from spdf.shared.events import RunControl, RunFinished, RunListener, RunStarted
 
 LIST_PREFIX = "lista"
 
@@ -61,38 +62,43 @@ def blocking_file(path: Path) -> Path | None:
     return None
 
 
-def run_find(options: FindOptions) -> RunReport:
-    """Run the find pipeline. Options must already be validated by the CLI."""
+def run_find(options: FindOptions, listener: RunListener | None = None,
+             control: RunControl | None = None) -> RunReport:
+    """Run the find pipeline. Options must already be validated by the CLI.
+
+    Events go to ``listener`` (012); see run_extract.
+    """
     options, fuzzy_skipped = with_fuzzy_rules(options)
     guard = InputGuard(options.input_dir)
     handler = open_log(options, guard)
     log_config_warnings(options)
+    emitter = EventEmitter(listener, control)
     try:
-        return _run(options, guard, fuzzy_skipped)
+        report = _run(options, guard, emitter, fuzzy_skipped)
     finally:
         close_log(handler)
+    emitter.raise_if_failed(report)
+    return report
 
 
-def _run(options: FindOptions, guard: InputGuard, fuzzy_skipped: str | None) -> RunReport:
+def _run(options: FindOptions, guard: InputGuard, emitter: EventEmitter,
+         fuzzy_skipped: str | None) -> RunReport:
     started = time.monotonic()
-    ui = ConsoleUI(options.verbosity)
-    ui.show_found = True
-    ui.files_only = options.files_only
     acc = RunAccumulator()
     acc.files_only = options.files_only
     log.info("start find target=%r input=%s mode=%s files_only=%s", options.target,
              options.input_dir, options.mode.name, options.files_only)
+    emitter.notify(RunStarted("find", options.input_dir))
 
-    to_process = files_to_process(options, acc, ui)
+    to_process = files_to_process(options, acc, emitter)
     ocr, workers = ocr_settings(options, guard)
     setup_accumulator(acc, options, ocr, fuzzy_skipped)
-    process_all(to_process, options, workers, ocr, acc, ui, first_only=options.files_only)
+    process_all(to_process, options, workers, ocr, acc, emitter, first_only=options.files_only)
 
     report = acc.build(None, timedelta(seconds=time.monotonic() - started))
     report = _write_list(report, options, guard)
     log_end(report)
-    ui.find_table(report, options.target, options.input_dir)
-    ui.find_summary(report, skip_cloud=options.skip_cloud)
+    emitter.notify(RunFinished(report, report.exit_code(), options.skip_cloud, False))
     return report
 
 

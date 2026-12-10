@@ -1,6 +1,7 @@
 """Command-line interface (contract: specs/001-extract-pages/contracts/cli-extract.md).
 
-The CLI only knows ``spdf.search`` and ``spdf.shared`` (docs/ARQUITETURA.md §4).
+The CLI knows ``spdf.search`` and ``spdf.shared``, and the terminal listener of
+``spdf.report.console_listener`` that shows the events of a run (docs/ARQUITETURA.md §4, 012).
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from spdf.cli.aliases import AliasGroup
 from spdf.cli.common import (
     check_parent,
     check_quiet_verbose,
+    console_listener,
+    listener_error,
     usage_error,
     validated_input,
     validated_log,
@@ -54,6 +57,7 @@ from spdf.shared import (
     FindOptions,
     GuardViolation,
     InputGuard,
+    ListenerError,
     MatchMode,
     Verbosity,
     clean_user_path,
@@ -227,17 +231,20 @@ def _check_list_ocr(options: ExtractOptions, plan: ListPlan) -> None:
                          "(essas páginas não serão conferidas).")
 
 
-def _run_checked(options, runner) -> NoReturn:
-    """Check the OCR engine, run the pipeline and exit with its code."""
+def _run_checked(options, command: str, runner) -> NoReturn:
+    """Check the OCR engine, run the pipeline with the terminal listener and exit with its
+    code."""
     if options.ocr:
         try:
             validate_ocr(options)
         except ValueError as exc:
             usage_error(str(exc))
     try:
-        report = runner(options)
+        report = runner(options, console_listener(command, options))
     except GuardViolation as exc:  # e.g. SPDF_CACHE_DIR inside the input, or a last-moment refusal
         usage_error(str(exc))
+    except ListenerError as exc:
+        listener_error(exc)
     raise typer.Exit(code=report.exit_code())
 
 
@@ -327,11 +334,11 @@ def extract(
         dry_run=dry_run,
     )
     if plan is None:
-        _run_checked(options, run_extract)
+        _run_checked(options, "extract", run_extract)
     options = dataclasses.replace(options, from_csv=plan.path, mode_source=plan.mode_source,
                                   no_ocr=no_ocr, no_fuzzy=no_fuzzy)
     _check_list_ocr(options, plan)
-    _run_checked(options, lambda o: run_extract_list(o, plan))
+    _run_checked(options, "extract_list", lambda o, listener: run_extract_list(o, plan, listener))
 
 
 @app.command()
@@ -396,4 +403,4 @@ def find(
         if prepared.log_path is not None and same_path(csv_path, prepared.log_path):
             usage_error("--csv e --log não podem ser o mesmo arquivo.")
     options = FindOptions(**prepared.fields, csv_path=csv_path, files_only=files_only)
-    _run_checked(options, run_find)
+    _run_checked(options, "find", run_find)

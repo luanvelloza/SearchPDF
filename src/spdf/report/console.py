@@ -328,4 +328,4 @@ class ConsoleUI:
         elif rows > BIG_RESULT:
             self._say(f"ℹ {format_int(rows)} linhas: para trabalhar com a lista, use --csv ARQUIVO")
 
-__all__ = ["ConsoleUI", "RunAccumulator", "format_bytes", "format_int"]
+__all__ = ["ConsoleUI", "format_bytes", "format_int", "lines_label"]
