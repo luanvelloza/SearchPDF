@@ -50,6 +50,25 @@
   e de destino) e **os últimos termos procurados**, como sugestão ao digitar. Tudo fica só no
   computador, separado da configuração, e pode ser apagado pela própria janela.
 
+### Session 2026-12-10 (`/speckit-clarify`)
+
+- Q: Em quais formas de instalação o atalho "spdf" deve aparecer no menu Iniciar? → A: **Em
+  nenhuma nesta etapa.** A janela abre por `spdf gui` (também pelo Executar do Windows, já que o
+  `spdf` está no PATH) e pelo programa da janela na pasta de instalação do executável; o atalho
+  no menu Iniciar fica para a Microsoft Store (014).
+- Q: Quando algo dá errado, onde fica o detalhe técnico, e a janela grava um log completo das
+  execuções? → A: A colega vê **só uma mensagem simples, com um link "Ver detalhes"** para o
+  arquivo do erro. Um erro inesperado **sempre** grava esse arquivo; o **log completo** de cada
+  execução só existe se for **ligado nas preferências**, como o `--log`. Para não acumular lixo:
+  uma pasta só para os erros e outra para os logs, no perfil do usuário; no máximo os 10 mais
+  recentes de cada; os de mais de 30 dias apagados ao abrir a janela; o mesmo erro repetido em
+  seguida vira um arquivo só, com a contagem; e as preferências mostram o espaço ocupado, com
+  um botão "Apagar registros".
+- Q: Com o que o campo "Onde salvar" vem preenchido quando a janela abre? → A: Na **primeira vez,
+  `Documentos\spdf`** (criada quando o primeiro resultado é gravado); **depois, a última pasta de
+  destino usada**. O botão "Escolher…" abre a caixa de pastas do Windows a partir da pasta do
+  campo.
+
 ## User Scenarios & Testing *(mandatory)*
 
 **Quem usa:** os colegas do escritório que **extraem páginas no dia a dia** e **não usam o
@@ -61,7 +80,7 @@ usados. Quem já usa a linha de comando continua com ela.
 
 ### User Story 1 - Procurar e extrair as páginas de uma pessoa (Priority: P1)
 
-A colega abre o `spdf` pelo menu Iniciar, digita o nome da pessoa, escolhe a pasta dos PDFs e a
+A colega abre a janela do `spdf`, digita o nome da pessoa, escolhe a pasta dos PDFs e a
 pasta onde salvar, e clica em procurar. Vê o andamento e, no fim, quantas páginas foram
 encontradas em quantos PDFs, o que precisa de revisão e o que não pôde ser verificado. Com um
 clique, abre a pasta do resultado, que é a mesma que a linha de comando geraria.
@@ -75,8 +94,8 @@ as mesmas escolhas.
 
 **Acceptance Scenarios**:
 
-1. **Given** a janela aberta pela primeira vez, **When** a colega preenche o nome, a pasta dos
-   PDFs e a pasta de destino e clica em procurar, **Then** o andamento aparece, e no fim a janela
+1. **Given** a janela aberta pela primeira vez (destino já preenchido com `Documentos\spdf`),
+   **When** a colega preenche o nome e a pasta dos PDFs e clica em procurar, **Then** o andamento aparece, e no fim a janela
    mostra o resumo e um botão para abrir a pasta do resultado.
 2. **Given** a mesma pasta, o mesmo nome e as mesmas opções, **When** a busca é feita pela janela e
    pelo `spdf extract`, **Then** as duas pastas de resultado têm os mesmos PDFs (mesmas páginas,
@@ -266,6 +285,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 - **Pasta sem nenhum PDF**, ou que deixa de existir durante a busca: mensagem clara, sem erro
   técnico.
+- **Pasta dos PDFs que contém a pasta de destino preenchida** (ex.: procurar em `Documentos`, com
+  o destino `Documentos\spdf`): recusada antes de começar, como qualquer destino dentro da
+  origem, com a sugestão de escolher outro destino (Princípio I).
 - **Pasta de destino sem permissão de gravação** ou disco cheio: a busca não começa, ou termina
   com o que foi gravado e a explicação.
 - **Arrastar para a janela** um arquivo em vez de uma pasta, ou várias pastas: a janela explica o
@@ -290,8 +312,12 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **Modo escuro** do Windows: a janela acompanha o tema do sistema.
 - **Componente da janela não instalado**: `spdf gui` explica como instalar, e o resto do `spdf`
   funciona.
-- **Erro inesperado** dentro da janela: mensagem compreensível, com onde está o detalhe técnico
-  (log), nunca o texto de erro do programa na tela.
+- **Erro inesperado** dentro da janela: mensagem compreensível, com o link "Ver detalhes" para o
+  arquivo do erro, nunca o texto de erro do programa na tela.
+- **Muitos erros seguidos** (ex.: o mesmo PDF problemático a cada busca): os registros não se
+  acumulam (FR-033).
+- **Pasta dos registros sem permissão** ou disco cheio: a mensagem do erro aparece mesmo assim, sem
+  o link.
 
 ## Requirements *(mandatory)*
 
@@ -299,7 +325,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 **Abrir e conviver com a linha de comando**
 
-- **FR-001**: A janela DEVE abrir pelo menu Iniciar e pelo comando `spdf gui`; a linha de comando
+- **FR-001**: A janela DEVE abrir pelo comando `spdf gui` e, no executável, também pelo programa da
+  janela na pasta de instalação; o atalho no menu Iniciar fica para a 014. A linha de comando
   DEVE continuar exatamente igual (mesmas opções, mensagens e códigos de saída).
 - **FR-002**: A janela DEVE ser um componente opcional; sem ele, `spdf gui` DEVE explicar como
   instalá-lo, e todo o resto do `spdf` DEVE funcionar (Princípio IV).
@@ -312,7 +339,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 - **FR-005**: A tela principal DEVE pedir só o essencial: o que procurar, a pasta dos PDFs, a
   pasta de destino (com escolha pela caixa do Windows e por arrastar a pasta) e se o OCR deve ser
-  usado, já que parte dos documentos é escaneada.
+  usado, já que parte dos documentos é escaneada. A pasta de destino DEVE vir preenchida: na
+  primeira vez, `Documentos\spdf` (criada só ao gravar o primeiro resultado); depois, a última
+  pasta de destino usada. A pasta dos PDFs vem com a última usada, se houver.
 - **FR-006**: As demais opções da busca (busca exata, expressão regular, busca aproximada e
   limiar, opções do OCR, subpastas, filtros de caminho, arquivos na nuvem, uma página por
   arquivo, relatório) DEVEM ficar acessíveis sem poluir a tela principal. Todas as opções vêm
@@ -392,14 +421,28 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 **Qualidade da interface**
 
-- **FR-028**: Erros DEVEM aparecer em linguagem simples, com o que fazer; o detalhe técnico vai
-  só para o log, nunca para a tela.
+- **FR-028**: Erros DEVEM aparecer em linguagem simples, com o que fazer, e nunca com o texto
+  técnico na tela; um erro inesperado DEVE gravar sempre um arquivo com o detalhe técnico, e a
+  mensagem DEVE trazer um link "Ver detalhes" que o abre.
 - **FR-029**: Todo o fluxo da US1 e da US2 DEVE ser possível só com o teclado, com a ordem de
   foco natural e os botões principais acionáveis pelo Enter e pelo Esc.
 - **FR-030**: A janela DEVE acompanhar o tema claro ou escuro do Windows, respeitar o tamanho de
   texto e a escala de tela do sistema e caber em 1366 × 768.
 - **FR-031**: A janela NÃO DEVE buscar nada na internet para funcionar (fontes, imagens, scripts,
   estatísticas de uso): tudo vem com o programa (Princípio II).
+
+**Registros técnicos**
+
+- **FR-032**: O log completo de cada execução DEVE ficar desligado por padrão e poder ser ligado
+  nas preferências, com o mesmo conteúdo do `--log`.
+- **FR-033**: Os detalhes de erro e os logs DEVEM ficar no perfil do usuário, numa pasta para cada
+  um, nunca na pasta dos PDFs nem na de destino, e NÃO DEVEM se acumular: no máximo os 10 mais
+  recentes de cada (o mais antigo é apagado ao gravar um novo), os de mais de 30 dias são
+  apagados ao abrir a janela, e o mesmo erro repetido em seguida vira um arquivo só, com a
+  contagem.
+- **FR-034**: As preferências DEVEM mostrar o espaço ocupado pelos registros e um botão "Apagar
+  registros" (Princípio II); uma falha ao gravar um registro NÃO DEVE esconder a mensagem do erro
+  nem travar a janela.
 
 ### Key Entities *(include if feature involves data)*
 
@@ -416,6 +459,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **Preferências**: as chaves do `spdf config`, no mesmo arquivo.
 - **Texto guardado do OCR**: por motor, com o espaço ocupado e o limite, o mesmo da linha de
   comando.
+- **Registros técnicos**: detalhes de erro (sempre) e logs completos (só se ligados), no perfil do
+  usuário, limitados e apagáveis.
 - **Histórico da janela**: as últimas pastas (dos PDFs e de destino) e os últimos termos, até 10 de
   cada; só da janela, só no computador, apagável.
 
@@ -443,7 +488,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **SC-009**: Uma preferência mudada na janela aparece no `spdf config` **na hora**, e vice-versa.
 - **SC-010**: **Nenhuma** tela mostra texto de erro técnico; cada mensagem de erro diz o que
   aconteceu e o que fazer, conferido numa lista de erros conhecidos (os da linha de comando e os
-  casos extremos acima).
+  casos extremos acima); todo erro inesperado tem o link para o detalhe.
+- **SC-015**: Depois de 100 erros inesperados seguidos, a pasta de erros tem **no máximo 10
+  arquivos**; com o log ligado, a de logs tem no máximo as 10 últimas execuções.
 - **SC-011**: O fluxo da US1 e da US2 é feito **só com o teclado** do início ao fim.
 - **SC-012**: Repetir uma busca recente (mesma pasta, termo já usado) leva **até 20 s** do abrir
   da janela ao clique em procurar, sem digitar caminhos.
@@ -477,7 +524,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **Windows 10 e 11.** A janela segue a aparência do Windows 11 (no Windows 10, a mesma janela,
   sem exigir nada a mais).
 - **Distribuição:** a janela entra no executável (ADR 0015 já previa um segundo executável) e na
-  instalação pelo Python como componente opcional; a publicação na Microsoft Store é a 014.
+  instalação pelo Python como componente opcional, sem atalho no menu Iniciar nesta etapa; o
+  atalho e a publicação na Microsoft Store são a 014.
 - **Constituição:** a emenda (interface de console e de janela) e o ADR da tecnologia da janela
   vêm antes do código, no plano.
 - **Versão:** a 013 sai como `0.11.0`.
