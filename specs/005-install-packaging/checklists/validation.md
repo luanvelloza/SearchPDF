@@ -20,8 +20,9 @@ para não mexer no PATH nem nos dados reais.
 | 6. `uv tool uninstall spdf` | ✅ o executável some da pasta do uv; a pasta do cache continua |
 | 7. `--python 3.12` | ✅ recusa antes de instalar: "the current Python version (3.12.16) does not satisfy Python>=3.14"; nada instalado |
 
-**Falta conferir (no GitHub):** o mesmo comando com a URL do GitHub e o login do Git (repositório
-privado), num terminal novo com o PATH real. Fica para a validação da tag (T047).
+**No GitHub (2026-12-09):** ✅ depois de enviar a `main` e a tag, o comando do guia
+(`uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.9.0"`)
+instalou e funcionou na máquina do mantenedor, com o repositório privado e o PATH real.
 
 ## Q1. Registro de versões (US2, SC-004) — T022
 
@@ -145,7 +146,7 @@ Commit da 0.9.0, máquina do mantenedor.
 | Q1 Registro de versões | ✅ |
 | Q2 Atualização deliberada | ✅ |
 | Q3 Vulnerabilidades e licenças | ✅ (exceção vencida: coberta por teste de unidade) |
-| Q4 Instalação pelo Python | ✅ a partir do repositório local; ⏳ falta pelo GitHub, depois de enviar a tag |
+| Q4 Instalação pelo Python | ✅ a partir do repositório local e pelo GitHub, na tag `v0.9.0` |
 | Q5 Gerar o executável | ✅ |
 | Q6 Executável num Windows limpo | ✅ no computador de um terceiro (2026-12-09) |
 | Q7 Motores no executável | ✅ |
