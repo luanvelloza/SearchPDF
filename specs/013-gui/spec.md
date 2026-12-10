@@ -1,0 +1,451 @@
+# Feature Specification: Interface de janela (`spdf gui`)
+
+**Feature Branch**: `feat/013-gui`
+
+**Created**: 2026-12-10
+
+**Status**: Draft
+
+**Input**: User description: "Criar uma interface de janela opcional para o `spdf`, aberta pelo menu Iniciar ou pelo comando `spdf gui`, que permita a quem não usa o terminal procurar e extrair páginas, revisar a lista do `find`, preencher e limpar o cache do OCR e ajustar as preferências, com o andamento visível e um botão para parar. A janela usa as mesmas regras, a mesma configuração e o mesmo cache da linha de comando, que continua funcionando igual." (entrada da 013 em `docs/ROADMAP.md`)
+
+> Os títulos das seções seguem o template do Spec Kit (em inglês); o conteúdo está em português.
+> Referências: `docs/ROADMAP.md` (013 e 014), `docs/CLI.md` (comandos, opções, mensagens e
+> códigos de saída que a janela espelha), `specs/012-pipeline-events/` (andamento, parar e
+> confirmar, feitos para esta janela), ADR 0015 (segundo executável previsto para a janela) e
+> ADR 0016 (mesmas pastas de dados em todas as formas de instalação).
+
+## Clarifications
+
+### Session 2026-12-07 (decisões registradas no roadmap)
+
+- Q: A janela substitui a linha de comando? → A: **Não.** É um segundo jeito de usar o `spdf`, ao
+  lado da linha de comando, que continua igual.
+- Q: A janela é obrigatória? → A: **Não.** É um componente opcional (Princípio IV): sem ele, o
+  `spdf` continua completo no terminal, e `spdf gui` explica como instalar a janela.
+- Q: Precisa de emenda na constituição e de ADR? → A: Sim, **antes do código**: a constituição hoje
+  diz que a interface é de console.
+
+### Session 2026-12-10 (conversa antes da spec)
+
+- Q: Como planejar o design antes do código? → A: Dentro desta funcionalidade, sem spec separada:
+  esta spec define o quê, para quem e os estados de cada tela; depois vêm os esboços das telas
+  (sem cor), validados com colegas, um protótipo clicável com dados de mentira e um sistema visual
+  pequeno (cores, tipos, espaçamentos e os componentes); só então o plano e o código. Esses
+  materiais ficam em `specs/013-gui/design/`.
+- Q: A tecnologia da janela já está decidida? → A: Fica para o plano, num ADR. Uma medição prévia
+  (2026-12-10) mostrou a janela de teste pronta em menos de 1 s neste computador, também
+  empacotada; falta medir num computador do escritório.
+- Q: Quem vai usar a janela, para quê e com que frequência? → A: Os **mesmos colegas que extraem
+  páginas no dia a dia**. Procuram **folhas de ponto, contracheques e comprovantes de VA e VT**;
+  parte desses documentos é escaneada e precisa de OCR.
+- Q: Na revisão, como a colega confere cada página? → A: **Vendo a página dentro da janela**, mas
+  como recurso **extra de visualização**, que nunca interrompe o fluxo. O foco da janela é extrair
+  direto, como o `extract`, sem etapa de confirmação; a revisão antes de extrair continua sendo a
+  do `find`: salvar a lista, revisar no Excel e extrair a partir dela.
+- Q: O que a janela lembra entre usos? → A: As preferências, **as últimas pastas usadas** (dos PDFs
+  e de destino) e **os últimos termos procurados**, como sugestão ao digitar. Tudo fica só no
+  computador, separado da configuração, e pode ser apagado pela própria janela.
+
+## User Scenarios & Testing *(mandatory)*
+
+**Quem usa:** os colegas do escritório que **extraem páginas no dia a dia** e **não usam o
+terminal**. Sabem usar o Explorador de Arquivos, o Excel e o leitor de PDF. Procuram **folhas de
+ponto, contracheques e comprovantes de VA e VT**; parte deles é escaneada e precisa de OCR. A
+tarefa mais comum, de longe, é "achar e separar as páginas de uma pessoa numa pasta de PDFs"
+(ex.: os contracheques de uma funcionária no ano), muitas vezes repetindo pastas e nomes já
+usados. Quem já usa a linha de comando continua com ela.
+
+### User Story 1 - Procurar e extrair as páginas de uma pessoa (Priority: P1)
+
+A colega abre o `spdf` pelo menu Iniciar, digita o nome da pessoa, escolhe a pasta dos PDFs e a
+pasta onde salvar, e clica em procurar. Vê o andamento e, no fim, quantas páginas foram
+encontradas em quantos PDFs, o que precisa de revisão e o que não pôde ser verificado. Com um
+clique, abre a pasta do resultado, que é a mesma que a linha de comando geraria.
+
+**Why this priority**: é a tarefa de quase todos os usos. Sozinha, já entrega o valor da janela:
+quem não usa o terminal passa a conseguir usar o `spdf`.
+
+**Independent Test**: numa pasta de exemplo com PDFs de texto, uma pessoa que nunca viu o
+programa extrai as páginas de um nome sem ajuda; a pasta gerada é igual à do `spdf extract` com
+as mesmas escolhas.
+
+**Acceptance Scenarios**:
+
+1. **Given** a janela aberta pela primeira vez, **When** a colega preenche o nome, a pasta dos
+   PDFs e a pasta de destino e clica em procurar, **Then** o andamento aparece, e no fim a janela
+   mostra o resumo e um botão para abrir a pasta do resultado.
+2. **Given** a mesma pasta, o mesmo nome e as mesmas opções, **When** a busca é feita pela janela e
+   pelo `spdf extract`, **Then** as duas pastas de resultado têm os mesmos PDFs (mesmas páginas,
+   mesmos nomes), a mesma subpasta `aproximados\` e o mesmo relatório.
+3. **Given** a pasta de destino dentro da pasta dos PDFs, **When** a colega clica em procurar,
+   **Then** nada começa, e a janela explica, junto do campo, por que essa pasta não pode ser usada
+   (Princípio I).
+4. **Given** o nome vazio ou uma pasta que não existe, **When** a colega clica em procurar,
+   **Then** nada começa, e o campo com problema é indicado com o que fazer.
+5. **Given** uma busca sem nenhuma página encontrada, **When** ela termina, **Then** a janela diz
+   claramente que nada foi encontrado, quantos PDFs foram verificados e quais não puderam ser.
+6. **Given** resultados aproximados, **When** a busca termina, **Then** a janela os mostra
+   separados dos exatos e recomenda revisar (Princípio III).
+7. **Given** as preferências gravadas (ex.: OCR ligado), **When** a janela abre, **Then** as opções
+   da busca já vêm com esses valores, e mudar uma opção só para esta busca não altera as
+   preferências.
+8. **Given** buscas feitas antes, **When** a colega abre a janela e começa a digitar o nome ou
+   escolher uma pasta, **Then** a janela sugere os últimos termos e as últimas pastas usadas, e
+   uma busca repetida sai com poucos cliques.
+9. **Given** PDFs escaneados, **When** a colega liga o OCR na tela principal, **Then** a busca lê
+   essas páginas, sem precisar abrir as opções avançadas.
+
+---
+
+### User Story 2 - Acompanhar, parar e responder às perguntas (Priority: P1)
+
+Durante a busca, a colega vê em que etapa está, quantos PDFs faltam e, com OCR, em que página de
+qual PDF, com o tempo estimado. Pode clicar em parar: a janela confirma na hora que está parando
+e, em poucos segundos, mostra o que já foi encontrado e o que ficou sem verificar. Quando há
+arquivos só na nuvem do OneDrive, a janela pergunta antes de baixar, dizendo quantos e quanto.
+
+**Why this priority**: sem andamento, parar e perguntas, a janela parece travada nas buscas
+longas e baixa arquivos sem avisar. Faz parte do mínimo utilizável junto com a US1.
+
+**Independent Test**: com PDFs escaneados e OCR ligado, a colega acompanha o andamento por
+página, para no meio e vê o resumo do que terminou; com arquivos só na nuvem, responde "não" e
+vê esses arquivos listados como não verificados.
+
+**Acceptance Scenarios**:
+
+1. **Given** uma busca com OCR em andamento, **When** a colega olha a janela, **Then** vê a etapa,
+   os PDFs feitos de quantos, a página em leitura e uma estimativa de tempo, atualizados enquanto
+   a busca anda.
+2. **Given** uma busca em andamento, **When** a colega clica em parar, **Then** a janela mostra
+   "parando" em até 1 s, a busca termina em até 5 s com OCR, o que terminou é gravado, e os PDFs
+   restantes aparecem como "execução interrompida".
+3. **Given** arquivos só na nuvem, **When** a busca vai começar, **Then** a janela pergunta se deve
+   baixá-los, com a quantidade e o tamanho; "não" tem o efeito do `--skip-cloud`, e esses arquivos
+   aparecem como não verificados.
+4. **Given** uma busca em andamento, **When** a colega tenta fechar a janela, **Then** a janela
+   pergunta se deve parar; ao confirmar, para como no botão parar, sem deixar PDF pela metade.
+5. **Given** uma busca em andamento, **When** a colega move, redimensiona ou rola a janela,
+   **Then** a janela responde normalmente.
+
+---
+
+### User Story 3 - Listar sem extrair e extrair a partir da lista revisada (Priority: P2)
+
+Quando quer conferir antes (nomes comuns, resultados aproximados), a colega procura sem extrair e
+vê a lista de páginas encontradas (arquivo, página, exato ou aproximado, porcentagem e o trecho
+lido). Salva a lista, revisa no Excel como já faz hoje (apaga as linhas que não são da pessoa) e
+depois abre a lista revisada na janela para extrair só o que ficou. É o mesmo fluxo de
+`spdf find --csv` → Excel → `spdf extract --from-csv`, sem o terminal.
+
+**Why this priority**: é o caminho seguro para os aproximados, que podem trazer páginas de outra
+pessoa com nome parecido. Depende da US1 e pode vir logo depois dela.
+
+**Independent Test**: numa busca com resultados aproximados de duas pessoas parecidas, a colega
+lista sem extrair, salva a lista, apaga no Excel as linhas da pessoa errada, abre a lista na
+janela e extrai; a pasta gerada é igual à do `extract --from-csv` com a mesma lista.
+
+**Acceptance Scenarios**:
+
+1. **Given** a escolha de procurar sem extrair, **When** a busca termina, **Then** a janela lista
+   uma linha por página encontrada, com os aproximados identificados e a porcentagem, e permite
+   filtrar só os aproximados.
+2. **Given** a lista, **When** a colega a salva, **Then** o arquivo gerado é igual ao do
+   `spdf find --csv`, abre no Excel e também serve para a linha de comando; um arquivo existente
+   nunca é sobrescrito.
+3. **Given** uma lista do `find` salva antes e editada no Excel, **When** a colega a abre na janela
+   e pede para extrair, **Then** a extração segue as regras do `--from-csv`: linhas inválidas são
+   puladas e contadas, e páginas que não conferem mais são avisadas e nunca extraídas.
+4. **Given** milhares de páginas encontradas, **When** a lista aparece, **Then** ela continua
+   rolando e respondendo sem travar.
+
+---
+
+### User Story 4 - Ver a página encontrada (Priority: P3)
+
+Em qualquer lista de páginas encontradas (no resumo de uma extração ou na lista de uma busca sem
+extrair), a colega pode clicar numa página e vê-la dentro da janela, para tirar uma dúvida (ex.:
+"este aproximado é mesmo da Maria?"). É só visualização: nada para, nada pede confirmação, e a
+extração continua sendo direta.
+
+**Why this priority**: recurso extra, que dá segurança na conferência dos aproximados sem mudar o
+fluxo. A US1 a US3 funcionam sem ele.
+
+**Independent Test**: numa lista com aproximados, a colega abre uma página, vê o conteúdo legível
+e volta à lista no mesmo ponto; a busca e a extração não mudam por isso.
+
+**Acceptance Scenarios**:
+
+1. **Given** uma lista de páginas encontradas, **When** a colega escolhe uma página, **Then** a
+   janela mostra aquela página do PDF de origem, legível, com o termo encontrado destacado quando
+   possível, sem abrir outro programa.
+2. **Given** a página aberta, **When** a colega passa para a página seguinte ou anterior da lista,
+   **Then** a janela mostra a próxima página encontrada sem voltar à lista.
+3. **Given** um PDF de origem grande (centenas de páginas), **When** a colega abre uma página dele,
+   **Then** ela aparece em até 2 s, sem travar a janela.
+4. **Given** um PDF de origem que mudou de lugar ou foi apagado depois da busca, **When** a colega
+   tenta ver a página, **Then** a janela explica que o arquivo não está mais lá.
+5. **Given** a visualização, **When** a página é mostrada, **Then** nada é gravado na pasta dos PDFs
+   e o PDF de origem não é alterado (Princípio I).
+
+---
+
+### User Story 5 - Cuidar do texto guardado pelo OCR (Priority: P3)
+
+A colega vê quanto espaço o texto guardado pelo OCR ocupa, por motor, e o limite; pode apagar o
+de um motor ou de todos, com confirmação. Antes de uma busca grande com OCR, pode preparar uma
+pasta: a janela estima o tempo, pergunta se deve continuar e mostra o andamento, com o botão
+parar. É o mesmo que `spdf ocr`, `spdf ocr clear` e `spdf ocr fill`.
+
+**Why this priority**: útil, mas raro; quem não usa OCR nunca precisa. A linha de comando cobre
+enquanto isso.
+
+**Independent Test**: a colega prepara uma pasta de PDFs escaneados, para no meio, prepara de
+novo (só as páginas que faltavam são lidas) e depois apaga o texto guardado; o `spdf ocr` mostra
+os mesmos números que a janela em cada passo.
+
+**Acceptance Scenarios**:
+
+1. **Given** a tela do OCR, **When** a colega a abre, **Then** vê os motores instalados, qual está
+   em uso, o espaço ocupado por motor e o limite, como no `spdf ocr`.
+2. **Given** a preparação de uma pasta, **When** a estimativa termina, **Then** a janela pergunta
+   se deve continuar, com o tempo estimado; "não" equivale ao `--dry-run` do `ocr fill`.
+3. **Given** "apagar", **When** a colega confirma, **Then** o texto guardado do motor escolhido (ou
+   de todos) é apagado, e o espaço mostrado é atualizado.
+4. **Given** OCR pedido sem nenhum motor instalado, **When** a colega tenta usá-lo, **Then** a
+   janela explica como instalar um motor, só nesse momento (Princípio IV).
+
+---
+
+### User Story 6 - Ajustar as preferências (Priority: P3)
+
+A colega muda as preferências que hoje ficam no `spdf config` (OCR sempre ligado, motor,
+orientação, resolução, busca aproximada e limiar, limite do texto guardado), cada uma com uma
+explicação, o valor padrão e um jeito de voltar ao padrão.
+
+**Why this priority**: as opções de cada busca já cobrem o uso; as preferências só evitam repetir
+escolhas.
+
+**Independent Test**: a colega liga o OCR nas preferências; `spdf config` mostra a mudança na
+hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as preferências.
+
+**Acceptance Scenarios**:
+
+1. **Given** as preferências, **When** a colega muda um valor, **Then** a janela o confere com as
+   mesmas regras do `spdf config set` e grava no mesmo arquivo; um valor inválido é recusado com a
+   explicação, junto do campo.
+2. **Given** um valor alterado, **When** a colega pede para voltar ao padrão, **Then** o valor
+   volta, como no `spdf config reset`.
+3. **Given** um arquivo de configuração com problema, **When** a janela abre, **Then** ela avisa e
+   usa os padrões, sem travar, como a linha de comando.
+
+---
+
+### Edge Cases
+
+- **Pasta sem nenhum PDF**, ou que deixa de existir durante a busca: mensagem clara, sem erro
+  técnico.
+- **Pasta de destino sem permissão de gravação** ou disco cheio: a busca não começa, ou termina
+  com o que foi gravado e a explicação.
+- **Arrastar para a janela** um arquivo em vez de uma pasta, ou várias pastas: a janela explica o
+  que aceita.
+- **Expressão regular inválida** no modo avançado: recusada antes de começar, com a explicação.
+- **Sem internet** com arquivos só na nuvem: os que falharem aparecem como não verificados.
+- **OCR pedido sem motor instalado**: explicação só nesse momento (Princípio IV).
+- **Configuração com problema**: aviso, e a janela usa os padrões (US6).
+- **Histórico com problema** (ilegível) ou com uma pasta que não existe mais: o histórico ilegível é
+  ignorado; a pasta que sumiu aparece como indisponível ou sai da lista, sem erro.
+- **PDF de origem que mudou de lugar** depois da busca: ver a página explica que o arquivo não
+  está mais lá (US4).
+- **Fechar a janela durante a busca**: pergunta antes; ao confirmar, para como no botão (US2).
+- **Duas janelas abertas**, ou a janela e a linha de comando ao mesmo tempo: cada uma faz a sua
+  busca, como dois terminais hoje; nenhuma estraga o resultado nem o texto guardado da outra.
+- **Busca de horas** (OCR de milhares de páginas): a estimativa aparece antes, e o computador pode
+  continuar sendo usado.
+- **Caminhos com mais de 260 caracteres** e pastas do OneDrive: funcionam como na linha de comando
+  (Princípio V).
+- **Tela pequena** (1366 × 768) e **escala de 150%** do Windows: tudo cabe e é legível, sem
+  cortes.
+- **Modo escuro** do Windows: a janela acompanha o tema do sistema.
+- **Componente da janela não instalado**: `spdf gui` explica como instalar, e o resto do `spdf`
+  funciona.
+- **Erro inesperado** dentro da janela: mensagem compreensível, com onde está o detalhe técnico
+  (log), nunca o texto de erro do programa na tela.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Abrir e conviver com a linha de comando**
+
+- **FR-001**: A janela DEVE abrir pelo menu Iniciar e pelo comando `spdf gui`; a linha de comando
+  DEVE continuar exatamente igual (mesmas opções, mensagens e códigos de saída).
+- **FR-002**: A janela DEVE ser um componente opcional; sem ele, `spdf gui` DEVE explicar como
+  instalá-lo, e todo o resto do `spdf` DEVE funcionar (Princípio IV).
+- **FR-003**: A janela DEVE usar as mesmas regras de busca, a mesma configuração e o mesmo texto
+  guardado do OCR que a linha de comando: com as mesmas escolhas, o resultado DEVE ser o mesmo.
+- **FR-004**: Todo texto da janela DEVE estar em português, com os mesmos termos da linha de
+  comando ("aproximados", "não verificados", "execução interrompida", "texto guardado").
+
+**Procurar e extrair (US1)**
+
+- **FR-005**: A tela principal DEVE pedir só o essencial: o que procurar, a pasta dos PDFs, a
+  pasta de destino (com escolha pela caixa do Windows e por arrastar a pasta) e se o OCR deve ser
+  usado, já que parte dos documentos é escaneada.
+- **FR-006**: As demais opções da busca (busca exata, expressão regular, busca aproximada e
+  limiar, opções do OCR, subpastas, filtros de caminho, arquivos na nuvem, uma página por
+  arquivo, relatório) DEVEM ficar acessíveis sem poluir a tela principal. Todas as opções vêm
+  preenchidas com as preferências; mudá-las numa busca NÃO DEVE alterar as preferências.
+- **FR-007**: A janela DEVE conferir as escolhas antes de começar (nome vazio, pasta inexistente,
+  destino dentro da origem, expressão regular inválida, combinações recusadas pela linha de
+  comando) e indicar junto do campo o problema e o que fazer; nada DEVE começar com escolhas
+  inválidas.
+- **FR-008**: A pasta do resultado (PDFs, subpasta `aproximados\`, relatório, nomes e numeração)
+  DEVE ser a mesma que o `spdf extract` geraria; nada DEVE ser criado ou alterado na pasta dos
+  PDFs (Princípio I).
+- **FR-009**: Ao terminar, a janela DEVE mostrar o resumo equivalente ao da linha de comando: PDFs
+  e páginas verificados, páginas encontradas (exatas e aproximadas, com a recomendação de
+  revisar), uso do OCR, e cada PDF não verificado ou com falha, com o motivo (Princípio III).
+- **FR-010**: A janela DEVE oferecer abrir a pasta do resultado, o relatório e cada PDF gerado nos
+  programas padrão do Windows.
+
+**Andamento, parar e perguntas (US2)**
+
+- **FR-011**: Durante a busca, a janela DEVE mostrar a etapa, os PDFs feitos de quantos e, com
+  OCR, a página em leitura de cada PDF em andamento e a estimativa de tempo, e DEVE continuar
+  respondendo (mover, rolar, clicar em parar).
+- **FR-012**: O botão parar DEVE mostrar "parando" em até 1 s e encerrar a busca como o Ctrl+C:
+  o que terminou é gravado, os PDFs restantes aparecem como "execução interrompida", e nenhum PDF
+  é gravado pela metade.
+- **FR-013**: Antes de baixar arquivos só na nuvem, a janela DEVE perguntar, com a quantidade e o
+  tamanho; "não" DEVE ter o efeito do `--skip-cloud` (Princípio V).
+- **FR-014**: Fechar a janela durante uma busca DEVE pedir confirmação e, confirmado, parar como o
+  botão parar.
+- **FR-015**: Cada janela DEVE fazer uma busca de cada vez; uma busca pela janela e outra pela
+  linha de comando, ao mesmo tempo, NÃO DEVEM interferir uma na outra.
+
+**Listar sem extrair e extrair a partir da lista (US3)**
+
+- **FR-016**: A janela DEVE permitir procurar sem extrair, como o `spdf find`, e mostrar a lista de
+  páginas encontradas (arquivo, página, exato ou aproximado, porcentagem, via OCR e o trecho lido),
+  com filtro para os aproximados.
+- **FR-017**: A janela DEVE salvar a lista no mesmo formato do `spdf find --csv`, nunca
+  sobrescrevendo um arquivo existente.
+- **FR-018**: A janela DEVE abrir uma lista do `find` (talvez editada no Excel) e extrair a partir
+  dela com as mesmas regras e o mesmo resultado do `extract --from-csv` (linhas inválidas puladas
+  e contadas; páginas que não conferem mais avisadas e nunca extraídas).
+- **FR-019**: A extração DEVE continuar direta, como no `extract`: a janela NÃO DEVE pedir
+  confirmação página a página antes de extrair; a revisão antes de extrair é a da lista (US3).
+
+**Ver a página (US4)**
+
+- **FR-020**: Em toda lista de páginas encontradas (resumo de uma extração ou lista de uma busca
+  sem extrair), a colega DEVE poder ver a página dentro da janela, legível, com o termo destacado
+  quando possível, e passar para a página encontrada seguinte ou anterior.
+- **FR-021**: Ver a página NÃO DEVE interromper nem alterar a busca ou a extração, NÃO DEVE gravar
+  nada na pasta dos PDFs e DEVE abrir o PDF de origem só para leitura (Princípio I).
+
+**OCR e preferências (US5, US6)**
+
+- **FR-022**: A janela DEVE mostrar a situação do OCR (motores, motor em uso, espaço por motor e
+  limite) e permitir apagar o texto guardado de um motor ou de todos, com confirmação.
+- **FR-023**: A janela DEVE preparar o texto do OCR de uma pasta como o `spdf ocr fill`: estimativa,
+  pergunta antes de continuar ("não" equivale ao `--dry-run`), andamento e parar.
+- **FR-024**: A janela DEVE mostrar e alterar as preferências do `spdf config`, com a descrição, o
+  valor padrão, a conferência do valor e a volta ao padrão, gravando no mesmo arquivo.
+
+**Lembrar entre usos**
+
+- **FR-025**: A janela DEVE lembrar as últimas pastas usadas (dos PDFs e de destino) e os últimos
+  termos procurados, até 10 de cada, e sugeri-los ao escolher a pasta e ao digitar o termo.
+- **FR-026**: Esse histórico DEVE ficar só no computador, no perfil do usuário, separado da
+  configuração (que continua sem termos nem caminhos), e NÃO DEVE sair da máquina (Princípio II).
+- **FR-027**: A colega DEVE poder apagar o histórico pela própria janela e desligar a lembrança dos
+  termos; um histórico ilegível DEVE ser ignorado, sem travar a janela.
+
+**Qualidade da interface**
+
+- **FR-028**: Erros DEVEM aparecer em linguagem simples, com o que fazer; o detalhe técnico vai
+  só para o log, nunca para a tela.
+- **FR-029**: Todo o fluxo da US1 e da US2 DEVE ser possível só com o teclado, com a ordem de
+  foco natural e os botões principais acionáveis pelo Enter e pelo Esc.
+- **FR-030**: A janela DEVE acompanhar o tema claro ou escuro do Windows, respeitar o tamanho de
+  texto e a escala de tela do sistema e caber em 1366 × 768.
+- **FR-031**: A janela NÃO DEVE buscar nada na internet para funcionar (fontes, imagens, scripts,
+  estatísticas de uso): tudo vem com o programa (Princípio II).
+
+### Key Entities *(include if feature involves data)*
+
+- **Busca**: o que procurar, a pasta dos PDFs, a pasta de destino e as opções (modo, aproximada e
+  limiar, OCR, subpastas, filtros, nuvem, uma página por arquivo, relatório); equivale a uma linha
+  de comando do `extract` ou do `find`.
+- **Execução**: uma busca em andamento ou terminada, com o estado (conferindo as escolhas,
+  aguardando resposta, verificando, lendo com OCR, parando, concluída, interrompida, com erro), o
+  andamento e o resumo.
+- **Página encontrada**: arquivo, página, tipo (exato ou aproximado), porcentagem, via OCR e trecho
+  lido; equivale a uma linha da lista do `find`, e pode ser vista na janela (US4).
+- **Resultado**: a pasta gerada, o relatório e o resumo, iguais aos da linha de comando.
+- **Preferências**: as chaves do `spdf config`, no mesmo arquivo.
+- **Texto guardado do OCR**: por motor, com o espaço ocupado e o limite, o mesmo da linha de
+  comando.
+- **Histórico da janela**: as últimas pastas (dos PDFs e de destino) e os últimos termos, até 10 de
+  cada; só da janela, só no computador, apagável.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: Pelo menos 4 de 5 colegas que nunca viram o programa extraem as páginas de um nome
+  numa pasta de exemplo **sem ajuda, em até 2 minutos** desde a janela aberta.
+- **SC-002**: A janela fica pronta para digitar em **até 2 s** num computador do escritório (até
+  4 s na primeira abertura depois de ligar o computador).
+- **SC-003**: Com as mesmas escolhas, a janela e a linha de comando geram **os mesmos PDFs, a
+  mesma subpasta e o mesmo relatório em 100% dos casos** de comparação (os casos do teste de ouro
+  da linha de comando servem de base).
+- **SC-004**: Depois de clicar em parar, "parando" aparece em **até 1 s**, e a busca com OCR termina
+  em **até 5 s**.
+- **SC-005**: A janela **nunca fica sem responder** durante uma busca: mover, rolar e clicar em
+  parar respondem em menos de 0,5 s, também com milhares de páginas na lista.
+- **SC-006**: **Todo** PDF não verificado ou com falha aparece no resumo da janela, com o motivo
+  (Princípio III), conferido nos mesmos cenários de falha da linha de comando.
+- **SC-007**: A saída da linha de comando continua **idêntica**: o teste de ouro passa sem
+  regravar a referência.
+- **SC-008**: Os arquivos da pasta dos PDFs ficam **idênticos** (mesmo conteúdo) antes e depois de
+  qualquer uso da janela, e nada é criado nela (Princípio I).
+- **SC-009**: Uma preferência mudada na janela aparece no `spdf config` **na hora**, e vice-versa.
+- **SC-010**: **Nenhuma** tela mostra texto de erro técnico; cada mensagem de erro diz o que
+  aconteceu e o que fazer, conferido numa lista de erros conhecidos (os da linha de comando e os
+  casos extremos acima).
+- **SC-011**: O fluxo da US1 e da US2 é feito **só com o teclado** do início ao fim.
+- **SC-012**: Repetir uma busca recente (mesma pasta, termo já usado) leva **até 20 s** do abrir
+  da janela ao clique em procurar, sem digitar caminhos.
+- **SC-013**: Uma página encontrada aparece na janela em **até 2 s** depois de escolhida, também
+  em PDFs de centenas de páginas.
+
+## Assumptions
+
+- **Usuários:** os colegas que extraem páginas no dia a dia (folhas de ponto, contracheques, VA e
+  VT, parte escaneada), que usam o Explorador, o Excel e o leitor de PDF, mas não o terminal. A US1
+  e a US2 juntas são o mínimo para entregar; a US3 vem em seguida; a US4, a US5 e a US6 podem ficar
+  para depois sem prejuízo (a US4 é um extra; a linha de comando cobre a US5 e a US6).
+- **Design antes do código:** os esboços das telas e o protótipo clicável são testados com 2 ou 3
+  colegas antes do plano (o SC-001 é conferido com a janela pronta, com 5 colegas). O que mudar
+  nesses testes volta para esta spec.
+- **Mesmos dados:** a janela lê e grava a configuração e o texto do OCR nos mesmos lugares da linha
+  de comando, em todas as formas de instalação (ADR 0016).
+- **Mesmas regras:** a janela não tem regras de busca próprias; toda busca, extração e ação do OCR
+  existe na linha de comando, e as mensagens de resumo dizem a mesma coisa (o texto pode ser
+  adaptado à janela). Só a janela tem ver a página (US4) e o histórico (FR-025).
+- **Sem novos comandos para a linha de comando**, exceto `spdf gui`.
+- **Uma busca por janela;** várias janelas podem ser abertas.
+- **Sem histórico de resultados** nesta etapa: a janela lembra pastas e termos, mas não guarda
+  listas nem resumos de buscas anteriores (salvar a lista e o relatório cobre).
+- **Termos no histórico e LGPD:** os termos são nomes de funcionários, guardados só no computador
+  de quem já tem acesso aos documentos, apagáveis e com a opção de não lembrar; a linha de comando
+  continua sem guardar termos.
+- **Windows 10 e 11.** A janela segue a aparência do Windows 11 (no Windows 10, a mesma janela,
+  sem exigir nada a mais).
+- **Distribuição:** a janela entra no executável (ADR 0015 já previa um segundo executável) e na
+  instalação pelo Python como componente opcional; a publicação na Microsoft Store é a 014.
+- **Constituição:** a emenda (interface de console e de janela) e o ADR da tecnologia da janela
+  vêm antes do código, no plano.
+- **Versão:** a 013 sai como `0.11.0`.
