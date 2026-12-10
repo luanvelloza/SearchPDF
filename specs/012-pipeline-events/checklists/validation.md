@@ -5,7 +5,7 @@ Windows 11. Data: 2026-12-09.
 
 ## Automáticos
 
-- [x] **1. Suíte completa e arquitetura:** `uv run pytest`: 862 testes passaram (12 de
+- [x] **1. Suíte completa e arquitetura:** `uv run pytest`: 866 testes passaram (12 de
   benchmark/empacotamento fora, como sempre); `uv run lint-imports`: 3 contratos mantidos,
   inclusive "The search does not depend on the terminal (012 FR-018)".
 - [x] **2. Saída idêntica:** `uv run pytest tests/golden`: 31 casos iguais à referência da 0.9.0.
@@ -40,10 +40,20 @@ Windows 11. Data: 2026-12-09.
   - A resposta "não" ao `confirm_cloud_download` com um PDF de verdade só na nuvem não foi
     feita (sem OneDrive configurado para o teste); está coberta pelos testes com a nuvem
     simulada (`test_confirmations.py`, SC-006).
-- [ ] **6. Ctrl+C de verdade com OCR** (depende de uma pessoa no teclado):
+- [x] **6. Ctrl+C de verdade com OCR** (depende de uma pessoa no teclado):
   - `uv run spdf extract -t "maria" -i <pasta> -o <fora> --ocr -w 2`, Ctrl+C no meio de um PDF
     longo: termina em até 5 s, com o resumo e a linha de interrompidos de hoje, código 3, nenhum
     `python.exe` sobrando; rodando de novo com `-v`, páginas lidas do texto guardado e tempo
     menor;
   - `uv run spdf ocr fill -i <pasta> -w 2`, Ctrl+C durante "Passando o OCR": até 5 s, código 3,
     e o `ocr fill` seguinte lê só as páginas que faltaram.
+  - Feito pelo usuário no teclado, com o motor do Windows: os dois comandos pararam como
+    esperado.
+  - Achado e corrigido: Ctrl+C logo depois de começar (antes de a barra andar) matava os
+    processos auxiliares que ainda estavam abrindo. A 0.10.0 então terminava com
+    `BrokenProcessPool`; corrigido em `0d9524d` (um processo perdido depois de um pedido de
+    parada encerra a execução como interrompida). Sobrava um traceback por processo na tela;
+    corrigido em `782e540` (`WorkerPool`: no Windows, os processos auxiliares nascem sem
+    receber o Ctrl+C). Conferido com Ctrl+C de verdade num console separado: sem a correção,
+    43 tracebacks em 12 execuções; com ela, nenhum, sempre com o código 3
+    (`tests/integration/test_worker_pool.py`).

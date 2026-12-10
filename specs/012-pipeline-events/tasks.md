@@ -329,7 +329,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 - [X] T039 [P] `docs/CLI.md`: no Ctrl+C dos quatro comandos, "Com OCR, o Ctrl+C para depois da página em andamento; rodar de novo lê só as páginas que faltaram." Nada mais muda ([contracts/cli-unchanged.md §2](contracts/cli-unchanged.md#2-o-que-muda-ctrlc)).
 - [X] T040 Versão `0.10.0` em `src/spdf/__init__.py`; entrada em `CHANGELOG.md` (Ctrl+C por página; interface de avisos para a janela; nenhuma mudança de saída); `docs/ROADMAP.md` com a 012 concluída e a 013 como próxima.
 - [X] T041 Benchmark depois: `uv run pytest -m benchmark -s` 3 vezes. Ajustar a chamada a `process_file` em `tests/benchmark/test_throughput.py` à assinatura nova, se mudou. Anotar a mediana em `specs/012-pipeline-events/checklists/benchmark.md` ao lado da base da T003. No máximo 5% mais lento (SC-007).
-- [ ] T042 Validação final:
+- [X] T042 Validação final:
   - `uv run pytest`, `uv run pytest tests/golden` e `uv run lint-imports` verdes;
   - `git log -- tests/golden/expected` mostra só o commit da T002;
   - quickstart itens 1 a 5 e 8 a 9;
