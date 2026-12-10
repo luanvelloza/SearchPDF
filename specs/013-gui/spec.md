@@ -40,8 +40,12 @@
   parte desses documentos é escaneada e precisa de OCR.
 - Q: Na revisão, como a colega confere cada página? → A: **Vendo a página dentro da janela**, mas
   como recurso **extra de visualização**, que nunca interrompe o fluxo. O foco da janela é extrair
-  direto, como o `extract`, sem etapa de confirmação; a revisão antes de extrair continua sendo a
-  do `find`: salvar a lista, revisar no Excel e extrair a partir dela.
+  direto, como o `extract`, sem etapa de confirmação; a revisão antes de extrair é a do `find`.
+- Q: Na lista do `find`, a colega pode desmarcar páginas na própria janela e extrair só as
+  marcadas? → A: **Sim**, além do caminho do Excel, que continua. Só existe quando ela escolhe
+  listar antes; a extração direta não muda. A lista salva leva **só as páginas marcadas**, no
+  formato do `find --csv` (sem coluna nova). A página de origem também pode ser aberta inteira no
+  leitor padrão ("Abrir o PDF"), como o link do terminal.
 - Q: O que a janela lembra entre usos? → A: As preferências, **as últimas pastas usadas** (dos PDFs
   e de destino) e **os últimos termos procurados**, como sugestão ao digitar. Tudo fica só no
   computador, separado da configuração, e pode ser apagado pela própria janela.
@@ -129,34 +133,48 @@ vê esses arquivos listados como não verificados.
 
 ---
 
-### User Story 3 - Listar sem extrair e extrair a partir da lista revisada (Priority: P2)
+### User Story 3 - Listar sem extrair, revisar e extrair as marcadas (Priority: P2)
 
 Quando quer conferir antes (nomes comuns, resultados aproximados), a colega procura sem extrair e
 vê a lista de páginas encontradas (arquivo, página, exato ou aproximado, porcentagem e o trecho
-lido). Salva a lista, revisa no Excel como já faz hoje (apaga as linhas que não são da pessoa) e
-depois abre a lista revisada na janela para extrair só o que ficou. É o mesmo fluxo de
-`spdf find --csv` → Excel → `spdf extract --from-csv`, sem o terminal.
+lido), todas marcadas. Percorre a lista (com a US4, vendo cada página ao lado), desmarca as que
+não são da pessoa e extrai só as marcadas. Quem prefere o Excel continua podendo: salva a lista, revisa
+no Excel como já faz hoje e abre a lista revisada na janela para extrair. É o fluxo de
+`spdf find --csv` → revisão → `spdf extract --from-csv`, sem o terminal.
 
 **Why this priority**: é o caminho seguro para os aproximados, que podem trazer páginas de outra
-pessoa com nome parecido. Depende da US1 e pode vir logo depois dela.
+pessoa com nome parecido, e encurta a revisão de hoje (salvar, abrir no Excel, apagar linhas,
+salvar, abrir a lista) para desmarcar e extrair. Depende da US1 e pode vir logo depois dela.
 
 **Independent Test**: numa busca com resultados aproximados de duas pessoas parecidas, a colega
-lista sem extrair, salva a lista, apaga no Excel as linhas da pessoa errada, abre a lista na
-janela e extrai; a pasta gerada é igual à do `extract --from-csv` com a mesma lista.
+lista sem extrair, desmarca as páginas da pessoa errada e extrai as marcadas; a pasta gerada é
+igual à do `extract --from-csv` com uma lista só das páginas marcadas. O mesmo resultado sai pelo
+caminho do Excel.
 
 **Acceptance Scenarios**:
 
 1. **Given** a escolha de procurar sem extrair, **When** a busca termina, **Then** a janela lista
-   uma linha por página encontrada, com os aproximados identificados e a porcentagem, e permite
-   filtrar só os aproximados.
-2. **Given** a lista, **When** a colega a salva, **Then** o arquivo gerado é igual ao do
-   `spdf find --csv`, abre no Excel e também serve para a linha de comando; um arquivo existente
-   nunca é sobrescrito.
-3. **Given** uma lista do `find` salva antes e editada no Excel, **When** a colega a abre na janela
-   e pede para extrair, **Then** a extração segue as regras do `--from-csv`: linhas inválidas são
-   puladas e contadas, e páginas que não conferem mais são avisadas e nunca extraídas.
-4. **Given** milhares de páginas encontradas, **When** a lista aparece, **Then** ela continua
-   rolando e respondendo sem travar.
+   uma linha por página encontrada, todas marcadas, com os aproximados identificados e a
+   porcentagem, e permite filtrar só os aproximados.
+2. **Given** a lista, **When** a colega desmarca páginas (uma a uma, todas, ou todos os
+   aproximados de uma vez), **Then** a janela mostra quantas estão marcadas, e o botão de extrair
+   diz quantas páginas serão extraídas.
+3. **Given** páginas desmarcadas, **When** a colega extrai as marcadas, **Then** só as marcadas são
+   extraídas, com os mesmos nomes, pastas e relatório do `extract --from-csv` com uma lista só
+   dessas páginas.
+4. **Given** a lista revisada, **When** a colega a salva, **Then** o arquivo tem **só as páginas
+   marcadas**, no formato do `spdf find --csv`; abre no Excel e serve para a linha de comando; um
+   arquivo existente nunca é sobrescrito.
+5. **Given** uma lista do `find` salva antes e editada no Excel, **When** a colega a abre na janela,
+   **Then** ela aparece na mesma lista, todas marcadas, para revisar e extrair, com as regras do
+   `--from-csv`: linhas inválidas são puladas e contadas, e páginas que não conferem mais são
+   avisadas e nunca extraídas.
+6. **Given** a lista, **When** a colega a percorre só com o teclado, **Then** as setas mudam a
+   página escolhida (e a página mostrada ao lado, se aberta) e o espaço marca ou desmarca.
+7. **Given** nenhuma página marcada, **When** a colega olha o botão de extrair, **Then** ele está
+   indisponível, com a explicação.
+8. **Given** milhares de páginas encontradas, **When** a lista aparece, **Then** ela continua
+   rolando e respondendo sem travar, também ao marcar e desmarcar.
 
 ---
 
@@ -330,14 +348,18 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 - **FR-016**: A janela DEVE permitir procurar sem extrair, como o `spdf find`, e mostrar a lista de
   páginas encontradas (arquivo, página, exato ou aproximado, porcentagem, via OCR e o trecho lido),
-  com filtro para os aproximados.
-- **FR-017**: A janela DEVE salvar a lista no mesmo formato do `spdf find --csv`, nunca
-  sobrescrevendo um arquivo existente.
-- **FR-018**: A janela DEVE abrir uma lista do `find` (talvez editada no Excel) e extrair a partir
-  dela com as mesmas regras e o mesmo resultado do `extract --from-csv` (linhas inválidas puladas
-  e contadas; páginas que não conferem mais avisadas e nunca extraídas).
-- **FR-019**: A extração DEVE continuar direta, como no `extract`: a janela NÃO DEVE pedir
-  confirmação página a página antes de extrair; a revisão antes de extrair é a da lista (US3).
+  todas marcadas, com filtro para os aproximados.
+- **FR-017**: A colega DEVE poder marcar e desmarcar páginas (uma a uma, todas, ou todos os
+  aproximados de uma vez, também pelo teclado), ver quantas estão marcadas e extrair só as
+  marcadas, com o mesmo resultado do `extract --from-csv` com uma lista só dessas páginas. Sem
+  nenhuma marcada, extrair fica indisponível.
+- **FR-018**: A janela DEVE salvar a lista com **só as páginas marcadas**, no formato do
+  `spdf find --csv`, nunca sobrescrevendo um arquivo existente; e DEVE abrir uma lista do `find`
+  (talvez editada no Excel) na mesma lista, todas marcadas, com as regras do `--from-csv`
+  (linhas inválidas puladas e contadas; páginas que não conferem mais avisadas e nunca
+  extraídas).
+- **FR-019**: A extração direta (US1) DEVE continuar sem perguntas, como no `extract`: marcar e
+  desmarcar só existe quando a colega escolhe listar antes (US3).
 
 **Ver a página (US4)**
 
@@ -387,7 +409,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   aguardando resposta, verificando, lendo com OCR, parando, concluída, interrompida, com erro), o
   andamento e o resumo.
 - **Página encontrada**: arquivo, página, tipo (exato ou aproximado), porcentagem, via OCR e trecho
-  lido; equivale a uma linha da lista do `find`, e pode ser vista na janela (US4).
+  lido e se está marcada para extrair (US3); equivale a uma linha da lista do `find` e pode ser
+  vista na janela (US4).
 - **Resultado**: a pasta gerada, o relatório e o resumo, iguais aos da linha de comando.
 - **Preferências**: as chaves do `spdf config`, no mesmo arquivo.
 - **Texto guardado do OCR**: por motor, com o espaço ocupado e o limite, o mesmo da linha de
@@ -425,6 +448,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   da janela ao clique em procurar, sem digitar caminhos.
 - **SC-013**: Uma página encontrada aparece na janela em **até 2 s** depois de escolhida, também
   em PDFs de centenas de páginas.
+- **SC-014**: Revisar uma lista com 20 aproximados (vendo cada página), desmarcar os que não são da
+  pessoa e extrair as marcadas leva **até 3 minutos**, sem usar o Excel.
 
 ## Assumptions
 
