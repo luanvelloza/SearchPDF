@@ -186,6 +186,8 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
 
     Never raises for a bad file: failures become FileFailure / OcrPageFailure.
     """
+    if _stop_requested():  # taken from the pool's queue after a stop request: never starts
+        return FileResult(file=pdf_file, failure=_interrupted(pdf_file))
     matcher = _matcher(mode, target)
     fuzzy = _fuzzy(target, fuzzy_threshold) if fuzzy_threshold is not None else None
     context = None
@@ -317,6 +319,8 @@ def process_listed(listed: ListedFile, mode: MatchMode, target: str,
     option or configuration. Never raises for a bad file. Pages beyond the end of the PDF go
     to ``out_of_range``; pages that no longer match go to ``unconfirmed`` (with the reason).
     """
+    if _stop_requested():  # taken from the pool's queue after a stop request: never starts
+        return FileResult(file=listed.file, failure=_interrupted(listed.file))
     if listed.whole:
         return _process_whole(listed, mode, target, ocr, check)
     matcher = _matcher(mode, target)
@@ -434,6 +438,8 @@ class _FillContext(OcrContext):
 def fill_file(task: FillTask, settings: OcrSettings) -> FillFileResult:
     """OCR the pages of one task with the reader and the OCR context of extract (the same
     text and cache key) and keep their text. Never raises for a bad file."""
+    if _stop_requested():  # taken from the pool's queue after a stop request: never starts
+        return FillFileResult(file=task.file, failure=_interrupted(task.file))
     context = _FillContext(task.file, _engine(settings.engine_name), settings,
                            cache=_cache(settings), chooser=_chooser(settings))
     forced = dict.fromkeys(task.pages, context)
