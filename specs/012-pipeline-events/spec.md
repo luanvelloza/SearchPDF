@@ -36,6 +36,24 @@
   funcionalidade nova; a conversão é garantida por teste, e a opção, se for útil, entra junto com
   quem a usar (013 ou depois).
 
+### Session 2026-12-09 (`/speckit-clarify`)
+
+- Q: Ao pedir para parar (botão na 013 ou Ctrl+C), o programa espera terminar o arquivo em
+  andamento, como hoje, ou para depois da página em andamento? → A: **Para depois da página em
+  andamento** (no OCR; sem OCR, depois do arquivo, que é rápido), para o botão e para o Ctrl+C, e
+  **avisa na hora** que o pedido foi recebido (a janela mostra "parando..."; a linha de comando
+  não muda). Um PDF parado no meio (ex.: na página 59 de 100) aparece como interrompido, nunca
+  como "sem resultado"; o texto das páginas já lidas fica guardado, e a execução seguinte lê só as
+  que faltam.
+- Q: No `extract`, no `find` e no `extract --from-csv` com OCR, o andamento é informado também por
+  página ou só por arquivo? → A: **Por arquivo e, com OCR, também por página** (qual arquivo, qual
+  página, de quantas). O terminal ignora o andamento por página e continua igual. Como desenhar
+  (uma barra de arquivos com uma linha por arquivo em andamento, por exemplo) é decisão da 013.
+- Q: A pergunta antes de baixar arquivos só na nuvem entra nesta etapa, ou só a do `ocr fill`? →
+  A: **As duas nesta etapa:** a do `ocr fill` (depois da estimativa) e a da nuvem (antes de
+  baixar, nos quatro comandos). Usam o mesmo mecanismo; o "não" da nuvem tem o efeito do
+  `--skip-cloud`.
+
 ## User Scenarios & Testing *(mandatory)*
 
 Os "usuários" desta etapa são três: quem usa a linha de comando (que não pode perceber
@@ -64,8 +82,9 @@ comparar a saída, os arquivos gerados e os códigos.
 2. **Given** as mesmas execuções, **When** elas terminam, **Then** os PDFs gerados, o
    `relatorio.csv`, a lista do `find --csv`, o log e o cache do OCR têm o mesmo conteúdo da 0.9.0
    (salvo datas e tempos), e a pasta de entrada não muda.
-3. **Given** uma execução longa, **When** o usuário aperta Ctrl+C, **Then** o comportamento é o de
-   hoje: o que terminou fica, o resto aparece como interrompido no resumo e o código é 3.
+3. **Given** uma execução longa, **When** o usuário aperta Ctrl+C, **Then** as mensagens, o resumo
+   e o código são os de hoje: o que terminou fica, o resto aparece como interrompido e o código é 3.
+   Só a espera diminui: a execução para depois da página em andamento, não do arquivo (FR-010a).
 
 ---
 
@@ -121,6 +140,10 @@ comparar o resultado com o de um Ctrl+C no mesmo ponto.
    fica guardado e um `fill` seguinte continua de onde parou, como depois de um Ctrl+C.
 3. **Given** um cancelamento já pedido, **When** ele é pedido de novo, **Then** nada muda: a
    execução termina uma vez só, com um resumo só.
+4. **Given** um `ocr fill` lendo a página 59 de um PDF escaneado de 100 páginas, **When** o
+   cancelamento é pedido, **Then** a execução para depois dessa página, o ouvinte recebe na hora o
+   aviso de que está parando, o PDF aparece como interrompido, e um `fill` ou um `extract --ocr`
+   seguinte lê só as páginas 60 a 100, reaproveitando as 59 guardadas.
 
 ---
 
@@ -184,8 +207,10 @@ numa pasta com arquivos só na nuvem e conferir que o resultado é o do `--dry-r
 - **FR-001**: O `extract`, o `find`, o `extract --from-csv` e o `ocr fill` DEVEM informar a um
   ouvinte, e não mais escrever diretamente no terminal:
   - o início, com o que será processado;
-  - o andamento: por arquivo no `extract`, no `find` e no `extract --from-csv`; por arquivo no
-    levantamento e por página no OCR do `ocr fill`;
+  - o andamento: por arquivo no `extract`, no `find` e no `extract --from-csv`, e também por
+    página quando a página passa pelo OCR (arquivo, página e total de páginas do arquivo); por
+    arquivo no levantamento e por página no OCR do `ocr fill`. Com vários processos (`-w`), há
+    andamento de vários arquivos ao mesmo tempo, cada aviso identificando o seu arquivo;
   - as estimativas: volume de arquivos na nuvem; volume, teto e tempo no `ocr fill`;
   - cada arquivo terminado, com o resultado ou a falha;
   - os avisos durante a execução (ex.: linhas inválidas da lista, páginas que não conferem mais);
@@ -217,7 +242,19 @@ numa pasta com arquivos só na nuvem e conferir que o resultado é o do `--dry-r
 - **FR-010**: O cancelamento DEVE ter o mesmo efeito do Ctrl+C: não começa trabalho novo, mantém o
   que terminou (PDFs gerados, texto guardado no cache), lista o que faltou como interrompido no
   resumo e no relatório, termina com o código 3 e não deixa processos do `spdf` para trás.
-- **FR-011**: O Ctrl+C no terminal DEVE continuar funcionando como hoje.
+- **FR-010a**: O cancelamento e o Ctrl+C DEVEM parar **depois da página em andamento** em cada
+  processo, quando há OCR, e depois do arquivo em andamento, quando não há (a leitura sem OCR é
+  rápida). Não é preciso esperar o fim de um PDF escaneado longo.
+- **FR-010b**: Um PDF parado no meio DEVE aparecer como **interrompido** no resumo e no
+  relatório, nunca como "sem resultado" e nunca com os resultados parciais tratados como
+  completos (Princípio III). No `extract`, nenhum PDF parcial desse arquivo é gerado. O texto das
+  páginas já lidas pelo OCR DEVE ficar guardado, e a execução seguinte DEVE ler só as páginas que
+  faltam.
+- **FR-010c**: Assim que o pedido de cancelamento for recebido, o ouvinte DEVE receber um aviso de
+  que a execução está parando, antes do resumo. O terminal não mostra nada novo por causa desse
+  aviso.
+- **FR-011**: O Ctrl+C no terminal DEVE continuar com as mesmas mensagens, o mesmo resumo e o
+  mesmo código de hoje; só fica mais rápido (FR-010a).
 - **FR-012**: Pedidos repetidos de cancelamento, ou cancelamento e Ctrl+C juntos, DEVEM resultar em
   uma única interrupção.
 
@@ -271,6 +308,11 @@ numa pasta com arquivos só na nuvem e conferir que o resultado é o do `--dry-r
 - **SC-005**: Depois de um pedido de cancelamento, o resultado é igual ao de um Ctrl+C no mesmo
   ponto (mesmos arquivos mantidos, mesmas linhas de interrompido, código 3), e nenhum processo do
   `spdf` sobra 15 segundos depois do fim.
+- **SC-005a**: Num `ocr fill` com o motor do Windows sobre PDFs escaneados de 100 páginas, a
+  execução termina em até 5 segundos depois do pedido de cancelamento (ou do Ctrl+C), e o aviso
+  de que está parando chega ao ouvinte em até 1 segundo.
+- **SC-005b**: Em 100% dos casos testados, um PDF parado no meio aparece como interrompido, e a
+  execução seguinte faz OCR só nas páginas que faltavam.
 - **SC-006**: Com um ouvinte que responde "não", o resultado é igual ao do `--dry-run` (no `ocr
   fill`) e ao do `--skip-cloud` (na nuvem) em 100% dos casos testados.
 - **SC-007**: O tempo total de uma busca grande (benchmark existente) não aumenta mais de 5% em
@@ -283,9 +325,9 @@ numa pasta com arquivos só na nuvem e conferir que o resultado é o do `--dry-r
   não precisam de andamento nem de cancelamento.
 - **Sem opção de JSON nesta etapa:** a conversão é garantida por teste; uma opção como
   `--events json` só entra junto com quem a usar (Session 2026-12-09).
-- **Tempo para parar:** o cancelamento tem a mesma rapidez do Ctrl+C de hoje: o trabalho em
-  andamento em cada processo termina antes de a execução parar. Tornar isso mais rápido seria
-  outra melhoria, com medição própria.
+- **Tempo para parar:** depois da página em andamento (FR-010a). O tempo de uma página depende do
+  motor: a meta de 5 s (SC-005a) é medida com o motor do Windows; com o RapidOCR, uma página pode
+  levar mais.
 - **Erro do ouvinte:** termina como interrupção (código 3), por ser o caso mais próximo dos que
   existem; não cria código de saída novo.
 - **Perguntas:** a linha de comando nunca pergunta nada à pessoa; o `ocr fill` continua podendo
