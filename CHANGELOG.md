@@ -22,6 +22,9 @@ Funcionalidade 012, eventos e cancelamento nos pipelines ([spec](specs/012-pipel
   - todo aviso vai e volta pelo JSON.
 - Se a apresentação no terminal falhar no meio de uma execução, o resultado do que terminou é gravado e a CLI mostra `✖ Erro ao mostrar o andamento: <tipo>: <mensagem>`, com o código 3.
 
+### Fixed
+- **Ctrl+C logo depois de começar** uma execução com vários processos não enche mais a tela de tracebacks, um por processo auxiliar, e não termina com `BrokenProcessPool`: no Windows, os processos auxiliares não recebem mais o Ctrl+C (o principal avisa que devem parar), e o resumo mostra os PDFs como "execução interrompida", com o código 3.
+
 ## [0.9.0] - 2026-12-09
 
 Funcionalidade 005, instalação e empacotamento ([spec](specs/005-install-packaging/spec.md), [guia](docs/INSTALACAO.md), ADRs [0015](docs/adr/0015-empacotamento-e-distribuicao.md), [0016](docs/adr/0016-lugar-dos-dados-e-msix.md) e [0017](docs/adr/0017-dependencias-travadas.md)).

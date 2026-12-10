@@ -169,7 +169,7 @@ Decisões:
 - **Unidade de paralelismo = um PDF.** Cada worker abre um PDF, extrai e compara, e devolve só os `Match`es e falhas (dados pequenos).
 - **Exportação no processo principal, no fim e em ordem.** Toda escrita passa por um único lugar, o que centraliza a trava da entrada e evita gravações concorrentes. Os resultados são exportados depois do processamento, em ordem de caminho de origem, para que a numeração ` (2)` dos nomes repetidos seja sempre a mesma. Exportar só as páginas encontradas é barato perto de ler 1 milhão de páginas.
 - **Falha isolada.** Uma exceção num PDF vira um `FileFailure` e o lote continua (Princípio III).
-- **Ctrl+C.** Vira um pedido de parada, o mesmo do botão de uma janela (ver abaixo). Com OCR, os PDFs em andamento param depois da página atual; o resultado do que terminou é gravado, e o resumo sai marcado como interrompido.
+- **Ctrl+C.** Vira um pedido de parada, o mesmo do botão de uma janela (ver abaixo). Com OCR, os PDFs em andamento param depois da página atual; o resultado do que terminou é gravado, e o resumo sai marcado como interrompido. No Windows, o console manda o Ctrl+C a todos os seus processos: os processos auxiliares nascem sem recebê-lo (`WorkerPool`, em `spdf.search.worker_pool`), para que nenhum morra dele enquanto ainda está abrindo; eles param pelo pedido de parada.
 
 ### Avisos, ouvinte e cancelamento (012, [ADR 0018](adr/0018-eventos-e-cancelamento.md))
 

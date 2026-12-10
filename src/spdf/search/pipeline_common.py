@@ -17,7 +17,7 @@ import multiprocessing
 import os
 import queue
 from collections.abc import Callable, Iterator, Sequence
-from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+from concurrent.futures import FIRST_COMPLETED, Future, wait
 from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 from typing import Any
@@ -28,6 +28,7 @@ from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
 from spdf.report import RunAccumulator
 from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.worker import bind_local_run, init_worker, process_file
+from spdf.search.worker_pool import WorkerPool
 from spdf.shared import (
     FailureReason,
     FileFailure,
@@ -293,9 +294,10 @@ BROKEN_GRACE = 0.5  # seconds to wait for this process's own Ctrl+C after a work
 def _result(future: Future[Any], control: RunControl) -> Any | None:
     """The result of a task, or None when its worker died because of a stop request.
 
-    Windows sends Ctrl+C to every process of the console. A worker process still starting
-    (before init_worker ignores Ctrl+C) dies of it, and the pool may report that before this
-    process sees its own Ctrl+C: hence the short wait. A worker that dies without any stop
+    A worker may still die of a stop request: outside Windows, Ctrl+C reaches the workers,
+    and one still starting (before init_worker ignores Ctrl+C) dies of it (on Windows,
+    WorkerPool keeps Ctrl+C from the workers). The pool may report that before this process
+    sees its own Ctrl+C: hence the short wait. A worker that dies without any stop
     request is a real failure and is raised, as in 0.9.0.
     """
     try:
@@ -342,8 +344,8 @@ def run_tasks(func: Callable[..., Any], items: Sequence, args: tuple, workers: i
     progress = multiprocessing.Queue()
     cancel = multiprocessing.Event()
     pending = iter(items)
-    pool = ProcessPoolExecutor(max_workers=workers, initializer=init_worker,
-                               initargs=(cancel, progress))
+    pool = WorkerPool(max_workers=workers, initializer=init_worker,
+                      initargs=(cancel, progress))
     in_flight: set[Future[Any]] = set()
     stopping = False
     try:
