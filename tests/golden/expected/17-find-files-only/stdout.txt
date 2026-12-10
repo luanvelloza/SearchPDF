@@ -1,0 +1,18 @@
+Termo: maria jose · <TMP>\RH
+┌─┬─┐
+│ Arquivo │ 1ª página │
+├─┼─┤
+│ <TMP>\RH\2023\MAIUSCULO.PDF │ 1 │
+│ <TMP>\RH\2024\11-Novembro\Vale Transporte\vt_nov.pdf │ 8 │
+│ <TMP>\RH\2025\03-Marco\Folha de Pagamento\folha.pdf │ 1 │
+│ <TMP>\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf │ 1 │
+│ <TMP>\RH\2025\04-Abril\Folha de Pagamento\folha.pdf │ 3 │
+│ <TMP>\RH\2025\backup\folha_antiga.pdf │ 1 │
+│ <TMP>\RH\raiz.pdf │ 1 │
+└─┴─┘
+✔ 10 PDFs verificados · 21 páginas
+✔ 7 PDFs com o termo
+⚠ 4 páginas sem texto não foram verificadas (PDFs escaneados). Use --ocr para incluí-las.
+⚠ 2 PDFs não verificados:
+    2023\corrompido.pdf — arquivo corrompido ou inválido
+    2023\senha.pdf — protegido por senha

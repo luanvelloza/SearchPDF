@@ -1,0 +1,6 @@
+✔ 1 PDFs verificados · 2 páginas
+✔ 1 páginas encontradas em 1 PDFs
+⚠ 2 PDFs não verificados:
+    corrompido.pdf — arquivo corrompido ou inválido
+    senha.pdf — protegido por senha
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

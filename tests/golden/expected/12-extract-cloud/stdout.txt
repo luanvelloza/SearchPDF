@@ -1,0 +1,5 @@
+☁ 3 PDFs estão só na nuvem do OneDrive e serão baixados (6,2 KB). Use --skip-cloud para pular.
+✔ 3 PDFs verificados · 6 páginas
+✔ 3 PDFs baixados do OneDrive (6,2 KB)
+✔ 3 páginas encontradas em 2 PDFs
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

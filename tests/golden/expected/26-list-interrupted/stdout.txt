@@ -1,0 +1,8 @@
+ℹ Lista: <TMP>\lista.csv · 4 linhas · modo tolerante (padrão)
+✔ 1 PDFs verificados · 2 páginas reconferidas
+✔ 2 páginas encontradas em 1 PDFs
+⚠ 2 PDFs não verificados:
+    <TMP>\RH\2025\04-Abril\folha.pdf — execução interrompida
+    <TMP>\RH\2025\04-Abril\ponto.pdf — execução interrompida
+⚠ Execução interrompida pelo usuário
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

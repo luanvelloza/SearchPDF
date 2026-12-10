@@ -1,0 +1,8 @@
+== saida/spdf_maria-jose_<DATA>/relatorio.csv
+arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;tipo;similaridade
+<TMP>\RH\2025\03-Marco\folha.pdf;1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\folha.pdf;3;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\04-Abril\folha.pdf;2;MARIA JOSÉ;folha-maria-jose (2).pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\folha.pdf;abc;;;"linha 9 da lista inválida: página ""abc"" não é um número";;;
+<TMP>\RH\2025\04-Abril\folha.pdf;99;;;linha 13 da lista inválida: página 99 não existe (o PDF tem 2 páginas);;;
+<TMP>\RH\nao-existe.pdf;1;;;linha 11 da lista inválida: arquivo não encontrado;;;

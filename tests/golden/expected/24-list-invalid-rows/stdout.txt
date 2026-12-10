@@ -1,0 +1,10 @@
+✔ <TMP>\RH\2025\03-Marco\folha.pdf (2 páginas, 2 encontradas)
+✔ <TMP>\RH\2025\04-Abril\folha.pdf (1 páginas, 1 encontradas)
+ℹ Lista: <TMP>\lista.csv · 6 linhas · modo tolerante (padrão)
+✔ 2 PDFs verificados · 3 páginas reconferidas
+✔ 3 páginas encontradas em 2 PDFs
+⚠ 3 linhas inválidas puladas:
+    linha 9: <TMP>\RH\2025\03-Marco\folha.pdf — página "abc" não é um número
+    linha 13: <TMP>\RH\2025\04-Abril\folha.pdf — página 99 não existe (o PDF tem 2 páginas)
+    linha 11: <TMP>\RH\nao-existe.pdf — arquivo não encontrado
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

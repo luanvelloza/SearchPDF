@@ -1,0 +1,5 @@
+== saida/spdf_maria-jose_<DATA>/relatorio.csv
+arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;tipo;similaridade
+<TMP>\RH\ok.pdf;1;MARIA JOSÉ;ok-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\corrompido.pdf;;;;não verificado: arquivo corrompido ou inválido;;;
+<TMP>\RH\senha.pdf;;;;não verificado: protegido por senha;;;

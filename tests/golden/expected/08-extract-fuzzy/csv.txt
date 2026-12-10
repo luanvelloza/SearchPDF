@@ -1,0 +1,11 @@
+== saida/spdf_maria-jose-da-silva_<DATA>/relatorio.csv
+arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;tipo;similaridade
+<TMP>\RH\2025\03-Marco\folha.pdf;1;MARIA JOSÉ DA SILVA;folha-maria-jose-da-silva.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\folha.pdf;3;MARlA JOSE DA SlLVA;aproximados\folha-maria-jose-da-silva.pdf;ok;não;aproximado;85%
+<TMP>\RH\2025\04-Abril\Ponto\ponto.pdf;1;Mraia Jose da Silva;aproximados\ponto-maria-jose-da-silva.pdf;ok;não;aproximado;92%
+<TMP>\RH\2025\05-Maio\Ponto\ponto.pdf;1;MARlA JOSE DA SlLVA;aproximados\ponto-maria-jose-da-silva (2).pdf;ok;não;aproximado;85%
+<TMP>\RH\2025\06-Junho\conectivo.pdf;1;Maria José Silva;aproximados\conectivo-maria-jose-da-silva.pdf;ok;não;aproximado;100%
+<TMP>\RH\2025\06-Junho\conectivo.pdf;2;Maria José de Silva;aproximados\conectivo-maria-jose-da-silva.pdf;ok;não;aproximado;100%
+<TMP>\RH\2025\07-Julho\espacos.pdf;1;MariaJose da Silva;aproximados\espacos-maria-jose-da-silva.pdf;ok;não;aproximado;100%
+<TMP>\RH\2025\07-Julho\espacos.pdf;2;Ma ria Jose da Silva;aproximados\espacos-maria-jose-da-silva.pdf;ok;não;aproximado;100%
+<TMP>\RH\2025\09-Setembro\isca.pdf;1;MARlA JOSE DA SlLVA;aproximados\isca-maria-jose-da-silva.pdf;ok;não;aproximado;85%

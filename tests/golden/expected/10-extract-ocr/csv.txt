@@ -1,0 +1,5 @@
+== saida/spdf_maria-jose_<DATA>/relatorio.csv
+arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;tipo;similaridade
+<TMP>\RH\2025\03-Marco\Folha\folha.pdf;1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\Ponto\ponto_marco.pdf;1;MARIA JOSE;ponto_marco-maria-jose.pdf;ok;fake;exato;100%
+<TMP>\RH\2025\03-Marco\Ponto\ponto_marco.pdf;2;MARIA JOSE;ponto_marco-maria-jose.pdf;ok;fake;exato;100%

@@ -1,0 +1,13 @@
+== saida/spdf_maria-jose_<DATA>/relatorio.csv
+arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;tipo;similaridade
+<TMP>\RH\2023\MAIUSCULO.PDF;1;MARIA JOSÉ;MAIUSCULO-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2024\11-Novembro\Vale Transporte\vt_nov.pdf;8;MARIA JOSÉ;vt_nov-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\Folha de Pagamento\folha.pdf;1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\Folha de Pagamento\folha.pdf;4;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf;1;Maria José;ponto_marco-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\04-Abril\Folha de Pagamento\folha.pdf;3;MARIA JOSÉ;folha-maria-jose (2).pdf;ok;não;exato;100%
+<TMP>\RH\2025\backup\folha_antiga.pdf;1;MARIA JOSÉ;folha_antiga-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\longo.pdf;2;MARIA JOSÉ;longo-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\raiz.pdf;1;MARIA JOSÉ;raiz-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2023\corrompido.pdf;;;;não verificado: arquivo corrompido ou inválido;;;
+<TMP>\RH\2023\senha.pdf;;;;não verificado: protegido por senha;;;

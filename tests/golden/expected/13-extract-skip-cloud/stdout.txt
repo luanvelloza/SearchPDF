@@ -1,0 +1,7 @@
+☁ 3 PDFs só na nuvem serão pulados (--skip-cloud).
+✔ 0 PDFs verificados · 0 páginas
+✖ Nenhuma página encontrada
+⚠ 3 PDFs não verificados:
+    2025\03-Marco\folha.pdf — só na nuvem (pulado com --skip-cloud)
+    2025\04-Abril\folha.pdf — só na nuvem (pulado com --skip-cloud)
+    2025\04-Abril\ponto.pdf — só na nuvem (pulado com --skip-cloud)

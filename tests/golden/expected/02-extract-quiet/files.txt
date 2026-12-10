@@ -1,0 +1,9 @@
+saida/spdf_maria-jose_<DATA>/MAIUSCULO-maria-jose.pdf
+saida/spdf_maria-jose_<DATA>/folha-maria-jose (2).pdf
+saida/spdf_maria-jose_<DATA>/folha-maria-jose.pdf
+saida/spdf_maria-jose_<DATA>/folha_antiga-maria-jose.pdf
+saida/spdf_maria-jose_<DATA>/longo-maria-jose.pdf
+saida/spdf_maria-jose_<DATA>/ponto_marco-maria-jose.pdf
+saida/spdf_maria-jose_<DATA>/raiz-maria-jose.pdf
+saida/spdf_maria-jose_<DATA>/relatorio.csv
+saida/spdf_maria-jose_<DATA>/vt_nov-maria-jose.pdf

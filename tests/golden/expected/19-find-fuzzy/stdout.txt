@@ -1,0 +1,17 @@
+Termo: maria jose da silva · <TMP>\RH
+┌─┬─┬─┬─┐
+│ Arquivo │ Página │ Tipo │ Similaridade │
+├─┼─┼─┼─┤
+│ <TMP>\RH\2025\03-Marco\folha.pdf │ 1 │ exato │ 100% │
+│ <TMP>\RH\2025\03-Marco\folha.pdf │ 3 │ aproximado │ 85% │
+│ <TMP>\RH\2025\04-Abril\Ponto\ponto.pdf │ 1 │ aproximado │ 92% │
+│ <TMP>\RH\2025\05-Maio\Ponto\ponto.pdf │ 1 │ aproximado │ 85% │
+│ <TMP>\RH\2025\06-Junho\conectivo.pdf │ 1 │ aproximado │ 100% │
+│ <TMP>\RH\2025\06-Junho\conectivo.pdf │ 2 │ aproximado │ 100% │
+│ <TMP>\RH\2025\07-Julho\espacos.pdf │ 1 │ aproximado │ 100% │
+│ <TMP>\RH\2025\07-Julho\espacos.pdf │ 2 │ aproximado │ 100% │
+│ <TMP>\RH\2025\09-Setembro\isca.pdf │ 1 │ aproximado │ 85% │
+└─┴─┴─┴─┘
+✔ 9 PDFs verificados · 16 páginas
+✔ 1 páginas exatas em 1 PDFs
+⚠ 8 páginas aproximadas em 6 PDFs, revisar

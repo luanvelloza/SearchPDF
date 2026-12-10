@@ -1,0 +1,23 @@
+<DATA> INFO start target='maria jose' input=<TMP>\RH output=<TMP>\saida mode=NORMALIZED dry_run=False
+<DATA> INFO verified raiz.pdf pages=2 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> WARNING not-verified 2023\corrompido.pdf reason=CORRUPT detail=Failed to load document (PDFium: Data format error).
+<DATA> INFO verified 2023\MAIUSCULO.PDF pages=1 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> WARNING not-verified 2023\senha.pdf reason=PASSWORD detail=Failed to load document (PDFium: Incorrect password error).
+<DATA> INFO verified 2024\11-Novembro\Vale Transporte\vt_nov.pdf pages=10 without_text=0 matches=1 [8] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Folha de Pagamento\folha.pdf pages=5 without_text=0 matches=2 [1,4] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Recibo de Ponto\escaneado.pdf pages=2 without_text=2 matches=0 [] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Recibo de Ponto\ponto_escaneado.pdf pages=2 without_text=2 matches=0 [] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Recibo de Ponto\ponto_marco.pdf pages=2 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\04-Abril\Folha de Pagamento\folha.pdf pages=3 without_text=0 matches=1 [3] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\04-Abril\Recibo de Ponto\ponto_ruim.pdf pages=1 without_text=0 matches=0 [] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\backup\folha_antiga.pdf pages=1 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> INFO verified pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\longo.pdf pages=2 without_text=0 matches=1 [2] ocr=0 ocr_cached=0
+<DATA> INFO exported 2023\MAIUSCULO.PDF pages=[1] -> <TMP>\saida\spdf_maria-jose_<DATA>\MAIUSCULO-maria-jose.pdf
+<DATA> INFO exported 2024\11-Novembro\Vale Transporte\vt_nov.pdf pages=[8] -> <TMP>\saida\spdf_maria-jose_<DATA>\vt_nov-maria-jose.pdf
+<DATA> INFO exported 2025\03-Marco\Folha de Pagamento\folha.pdf pages=[1, 4] -> <TMP>\saida\spdf_maria-jose_<DATA>\folha-maria-jose.pdf
+<DATA> INFO exported 2025\03-Marco\Recibo de Ponto\ponto_marco.pdf pages=[1] -> <TMP>\saida\spdf_maria-jose_<DATA>\ponto_marco-maria-jose.pdf
+<DATA> INFO exported 2025\04-Abril\Folha de Pagamento\folha.pdf pages=[3] -> <TMP>\saida\spdf_maria-jose_<DATA>\folha-maria-jose (2).pdf
+<DATA> INFO exported 2025\backup\folha_antiga.pdf pages=[1] -> <TMP>\saida\spdf_maria-jose_<DATA>\folha_antiga-maria-jose.pdf
+<DATA> INFO exported pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\pasta_com_nome_bem_comprido_para_testar_caminhos_longos\longo.pdf pages=[2] -> <TMP>\saida\spdf_maria-jose_<DATA>\longo-maria-jose.pdf
+<DATA> INFO exported raiz.pdf pages=[1] -> <TMP>\saida\spdf_maria-jose_<DATA>\raiz-maria-jose.pdf
+<DATA> INFO end exit_code=3 interrupted=False elapsed=<T>

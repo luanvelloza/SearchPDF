@@ -1,0 +1,12 @@
+== achados.csv
+termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo
+maria jose;<TMP>\RH\2023\MAIUSCULO.PDF;1;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\2024\11-Novembro\Vale Transporte\vt_nov.pdf;8;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\2025\03-Marco\Folha de Pagamento\folha.pdf;1;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\2025\03-Marco\Folha de Pagamento\folha.pdf;4;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\2025\03-Marco\Recibo de Ponto\ponto_marco.pdf;1;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\2025\04-Abril\Folha de Pagamento\folha.pdf;3;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\2025\backup\folha_antiga.pdf;1;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\raiz.pdf;1;exato;100%;não;ok;tolerante
+maria jose;<TMP>\RH\2023\corrompido.pdf;;;;;não verificado: arquivo corrompido ou inválido;tolerante
+maria jose;<TMP>\RH\2023\senha.pdf;;;;;não verificado: protegido por senha;tolerante

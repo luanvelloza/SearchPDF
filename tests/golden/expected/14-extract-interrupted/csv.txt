@@ -1,0 +1,6 @@
+== saida/spdf_maria-jose_<DATA>/relatorio.csv
+arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;tipo;similaridade
+<TMP>\RH\2025\03-Marco\folha.pdf;1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\folha.pdf;3;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\04-Abril\folha.pdf;;;;não verificado: execução interrompida;;;
+<TMP>\RH\2025\04-Abril\ponto.pdf;;;;não verificado: execução interrompida;;;

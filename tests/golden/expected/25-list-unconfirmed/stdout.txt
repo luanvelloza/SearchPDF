@@ -1,0 +1,7 @@
+ℹ Lista: <TMP>\lista.csv · 5 linhas · modo tolerante (padrão)
+✔ 3 PDFs verificados · 5 páginas reconferidas
+✔ 3 páginas encontradas em 2 PDFs
+⚠ 2 páginas não conferem mais com a lista (não extraídas):
+    <TMP>\RH\2025\03-Marco\folha.pdf p. 2 — o termo não está mais na página (linha 11)
+    <TMP>\RH\2025\04-Abril\ponto.pdf p. 1 — o termo não está mais na página (linha 9)
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

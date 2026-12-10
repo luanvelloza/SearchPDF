@@ -1,0 +1,7 @@
+✔ 11 PDFs verificados · 31 páginas
+✔ 9 páginas encontradas em 8 PDFs
+⚠ 4 páginas sem texto não foram verificadas (PDFs escaneados). Use --ocr para incluí-las.
+⚠ 2 PDFs não verificados:
+    2023\corrompido.pdf — arquivo corrompido ou inválido
+    2023\senha.pdf — protegido por senha
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

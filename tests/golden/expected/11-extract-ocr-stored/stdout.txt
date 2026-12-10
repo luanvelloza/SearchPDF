@@ -1,0 +1,7 @@
+✔ 2025\03-Marco\Folha\folha.pdf (2 páginas, 1 encontradas)
+✔ 2025\03-Marco\Ponto\ponto_marco.pdf (2 páginas, 2 encontradas, 2 via OCR)
+✔ 2025\04-Abril\Ponto\ponto_ruim.pdf (1 páginas, 0 encontradas)
+✔ 3 PDFs verificados · 5 páginas
+✔ 2 páginas passaram pelo OCR (fake) · 2 reaproveitadas do cache
+✔ 3 páginas encontradas em 2 PDFs (2 via OCR)
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

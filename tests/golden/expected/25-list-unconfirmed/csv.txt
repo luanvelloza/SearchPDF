@@ -1,0 +1,7 @@
+== saida/spdf_maria-jose_<DATA>/relatorio.csv
+arquivo_origem;pagina;trecho_encontrado;arquivo_gerado;situacao;via_ocr;tipo;similaridade
+<TMP>\RH\2025\03-Marco\folha.pdf;1;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\folha.pdf;3;MARIA JOSÉ;folha-maria-jose.pdf;ok;não;exato;100%
+<TMP>\RH\2025\04-Abril\folha.pdf;2;MARIA JOSÉ;folha-maria-jose (2).pdf;ok;não;exato;100%
+<TMP>\RH\2025\03-Marco\folha.pdf;2;;;não confere com a lista: o termo não está mais na página;;;
+<TMP>\RH\2025\04-Abril\ponto.pdf;1;;;não confere com a lista: o termo não está mais na página;;;

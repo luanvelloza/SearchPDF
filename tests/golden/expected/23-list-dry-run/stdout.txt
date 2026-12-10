@@ -1,0 +1,6 @@
+Onde o termo aparece (simulação: nenhum arquivo foi gravado):
+  <TMP>\RH\2025\03-Marco\folha.pdf → páginas 1, 3
+  <TMP>\RH\2025\04-Abril\folha.pdf → página 2
+ℹ Lista: <TMP>\lista.csv · 3 linhas · modo tolerante (padrão)
+✔ 2 PDFs verificados · 3 páginas reconferidas
+✔ 3 páginas encontradas em 2 PDFs

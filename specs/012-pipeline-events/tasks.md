@@ -33,7 +33,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 **⚠️ CRITICAL**: T001 a T003 são feitos e commitados **antes** de qualquer mudança em `src/`.
 
-- [ ] T001 Criar o teste de ouro em `tests/golden/`.
+- [X] T001 Criar o teste de ouro em `tests/golden/`.
   - **Onde roda:** no mesmo processo, pelo `typer.testing.CliRunner` sobre `spdf.cli.app`, com `COLUMNS=200` e `PYTHONIOENCODING=utf-8` fixos (`monkeypatch.setenv`, como o `run_spdf`), para as tabelas do Rich não dependerem da máquina; sem terminal: as barras do Rich não aparecem, como num agendador.
   - **`cases.py`:** os 31 casos de [contracts/cli-unchanged.md §3](contracts/cli-unchanged.md#3-prova-teste-de-ouro), cada um com nome, argumentos da CLI, árvore de entrada e preparação. A árvore vem de `tests/pdf_factory.py` e das árvores de `tests/conftest.py`. A preparação faz:
     - o motor falso, pelo `registry.discover_engines` e pelo `worker._engine`, com `-w 1`;
@@ -47,7 +47,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
     - nome da pasta de resultado `spdf_*` → `<RUN>`;
     - fins de linha → `\n`.
   - **`test_golden.py`:** para cada caso, compara saída padrão, saída de erro, código, lista ordenada dos arquivos gerados (caminhos relativos), `relatorio.csv`, lista do `find --csv` e log com os arquivos de `tests/golden/expected/<caso>/`. Um caso sem referência **falha**; ele não é gravado.
-- [ ] T002 Criar `tests/golden/record.py`, um script, fora do pytest, que grava `tests/golden/expected/<caso>/{stdout,stderr,code,files,report_csv,find_csv,log}.txt` com o código atual. Rodar **uma vez** (`uv run python -m tests.golden.record`) com o código da 0.9.0.
+- [X] T002 Criar `tests/golden/record.py`, um script, fora do pytest, que grava `tests/golden/expected/<caso>/{stdout,stderr,code,files,report_csv,find_csv,log}.txt` com o código atual. Rodar **uma vez** (`uv run python -m tests.golden.record`) com o código da 0.9.0.
   - **Conferir à mão** três referências (um `extract`, um `find --files-only` e um `ocr fill` interrompido) contra a saída real do `spdf` no terminal.
   - **`uv run pytest tests/golden`** fica verde.
   - **Commit isolado:** `test(golden): record the 0.9.0 output before the 012 refactor`.

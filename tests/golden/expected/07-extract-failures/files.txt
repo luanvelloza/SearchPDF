@@ -1,0 +1,2 @@
+saida/spdf_maria-jose_<DATA>/ok-maria-jose.pdf
+saida/spdf_maria-jose_<DATA>/relatorio.csv

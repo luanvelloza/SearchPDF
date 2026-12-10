@@ -1,0 +1,4 @@
+ℹ Lista: <TMP>\lista.csv · 3 linhas · modo tolerante (padrão)
+✔ 2 PDFs verificados · 3 páginas reconferidas
+✔ 3 páginas encontradas em 2 PDFs
+→ Resultado em: <TMP>\saida\spdf_maria-jose_<DATA>

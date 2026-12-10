@@ -1,0 +1,15 @@
+<DATA> INFO start find target='maria jose' input=<TMP>\RH mode=NORMALIZED files_only=False
+<DATA> INFO verified raiz.pdf pages=2 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> WARNING not-verified 2023\corrompido.pdf reason=CORRUPT detail=Failed to load document (PDFium: Data format error).
+<DATA> INFO verified 2023\MAIUSCULO.PDF pages=1 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> WARNING not-verified 2023\senha.pdf reason=PASSWORD detail=Failed to load document (PDFium: Incorrect password error).
+<DATA> INFO verified 2024\11-Novembro\Vale Transporte\vt_nov.pdf pages=10 without_text=0 matches=1 [8] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Folha de Pagamento\folha.pdf pages=5 without_text=0 matches=2 [1,4] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Recibo de Ponto\escaneado.pdf pages=2 without_text=2 matches=0 [] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Recibo de Ponto\ponto_escaneado.pdf pages=2 without_text=2 matches=0 [] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\03-Marco\Recibo de Ponto\ponto_marco.pdf pages=2 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\04-Abril\Folha de Pagamento\folha.pdf pages=3 without_text=0 matches=1 [3] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\04-Abril\Recibo de Ponto\ponto_ruim.pdf pages=1 without_text=0 matches=0 [] ocr=0 ocr_cached=0
+<DATA> INFO verified 2025\backup\folha_antiga.pdf pages=1 without_text=0 matches=1 [1] ocr=0 ocr_cached=0
+<DATA> INFO list <TMP>\achados.csv rows=8
+<DATA> INFO end exit_code=3 interrupted=False elapsed=<T>

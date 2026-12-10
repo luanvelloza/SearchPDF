@@ -1,0 +1,8 @@
+saida/spdf_maria-jose-da-silva_<DATA>/aproximados/conectivo-maria-jose-da-silva.pdf
+saida/spdf_maria-jose-da-silva_<DATA>/aproximados/espacos-maria-jose-da-silva.pdf
+saida/spdf_maria-jose-da-silva_<DATA>/aproximados/folha-maria-jose-da-silva.pdf
+saida/spdf_maria-jose-da-silva_<DATA>/aproximados/isca-maria-jose-da-silva.pdf
+saida/spdf_maria-jose-da-silva_<DATA>/aproximados/ponto-maria-jose-da-silva (2).pdf
+saida/spdf_maria-jose-da-silva_<DATA>/aproximados/ponto-maria-jose-da-silva.pdf
+saida/spdf_maria-jose-da-silva_<DATA>/folha-maria-jose-da-silva.pdf
+saida/spdf_maria-jose-da-silva_<DATA>/relatorio.csv

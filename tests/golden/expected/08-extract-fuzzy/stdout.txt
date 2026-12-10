@@ -1,0 +1,4 @@
+✔ 9 PDFs verificados · 16 páginas
+✔ 1 páginas exatas em 1 PDFs
+⚠ 8 páginas aproximadas em 6 PDFs, revisar em aproximados\
+→ Resultado em: <TMP>\saida\spdf_maria-jose-da-silva_<DATA>
