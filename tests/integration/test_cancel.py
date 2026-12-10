@@ -7,6 +7,7 @@ run finds the pages read so far in the OCR cache; without OCR, the current file 
 
 from __future__ import annotations
 
+import dataclasses
 import multiprocessing
 import shutil
 import threading
@@ -269,3 +270,30 @@ def test_cancel_from_another_thread_with_several_processes(many_pdfs, tmp_path):
     assert isinstance(listener.items[1], ProcessingStarted)
     assert isinstance(listener.items[-2], ProcessingFinished)
     check_summary_from_events(listener.items)
+
+
+def test_a_worker_killed_by_ctrl_c_does_not_crash_the_run(clean_tree, tmp_path, monkeypatch):
+    """Windows sends Ctrl+C to every process of the console: a worker still starting dies of
+    it. After the stop request, that is part of the stop (no BrokenProcessPool traceback)."""
+    from tests.worker_helpers import die_after
+
+    monkeypatch.setattr(pipeline, "process_file", die_after)
+    control = RunControl()
+    threading.Timer(0.05, lambda: control.cancel(StopReason.INTERRUPT)).start()
+    options = dataclasses.replace(_extract(clean_tree.root, tmp_path / "out"), workers=2)
+    report = run_extract(options, RecordingListener(), control)
+    assert report.interrupted and report.exit_code() == 3
+    assert [f.reason for f in report.failures] == [FailureReason.INTERRUPTED] * 3
+    assert multiprocessing.active_children() == []
+
+
+def test_a_worker_that_dies_without_a_request_is_still_an_error(clean_tree, tmp_path,
+                                                                 monkeypatch):
+    from concurrent.futures.process import BrokenProcessPool
+
+    from tests.worker_helpers import die_after
+
+    monkeypatch.setattr(pipeline, "process_file", die_after)
+    options = dataclasses.replace(_extract(clean_tree.root, tmp_path / "out"), workers=2)
+    with pytest.raises(BrokenProcessPool):
+        run_extract(options, RecordingListener())

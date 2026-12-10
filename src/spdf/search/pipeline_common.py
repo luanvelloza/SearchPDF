@@ -18,6 +18,7 @@ import os
 import queue
 from collections.abc import Callable, Iterator, Sequence
 from concurrent.futures import FIRST_COMPLETED, Future, ProcessPoolExecutor, wait
+from concurrent.futures.process import BrokenProcessPool
 from pathlib import Path
 from typing import Any
 
@@ -286,6 +287,26 @@ def run_files(files: list[PdfFile], options: Options, workers: int,
 
 
 POLL_SECONDS = 0.1  # how often the main loop looks at the stop request and the progress (R5)
+BROKEN_GRACE = 0.5  # seconds to wait for this process's own Ctrl+C after a worker died
+
+
+def _result(future: Future[Any], control: RunControl) -> Any | None:
+    """The result of a task, or None when its worker died because of a stop request.
+
+    Windows sends Ctrl+C to every process of the console. A worker process still starting
+    (before init_worker ignores Ctrl+C) dies of it, and the pool may report that before this
+    process sees its own Ctrl+C: hence the short wait. A worker that dies without any stop
+    request is a real failure and is raised, as in 0.9.0.
+    """
+    try:
+        return future.result()
+    except BrokenProcessPool:
+        if not control.cancelled:
+            control.wait(BROKEN_GRACE)
+        if control.cancelled:
+            log.warning("worker-lost after a stop request; the files not finished are interrupted")
+            return None
+        raise
 
 
 def _drain(progress: Any, emitter: EventEmitter) -> None:
@@ -344,14 +365,21 @@ def run_tasks(func: Callable[..., Any], items: Sequence, args: tuple, workers: i
                 cancel.set()  # the worker processes stop after the current page
                 emitter.stopping_once()
                 in_flight = {f for f in in_flight if not f.cancel()}  # drop the not started
+            broken = False
             for future in done:
-                if not stopping:
+                if not stopping and not control.cancelled and not broken:
                     nxt = next(pending, None)
                     if nxt is not None:
                         in_flight.add(pool.submit(func, nxt, *args))
-                result = future.result()
+                result = _result(future, control)
+                if result is None:  # the pool lost a worker: nothing more will come from it
+                    broken = True
+                    continue
                 emitter.finished(result.file.relative_path)
                 yield result
+            if broken:
+                emitter.stopping_once()
+                return
     finally:
         pool.shutdown(wait=True, cancel_futures=True)  # waits for one page at most
         progress.close()
