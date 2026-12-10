@@ -165,10 +165,13 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <a href="#fechar">8 · Fechar durante a busca</a>
   <h2>Resultado (US1, US4)</h2>
   <a href="#resumo">9 · Resumo da extração</a>
+  <a href="#resumo-sem-ocr">9B · Resumo sem as escaneadas</a>
   <a href="#resumo-vazio">10 · Nada encontrado · interrompida</a>
   <h2>Revisar (US3, US4)</h2>
   <a href="#lista">11 · Lista com a página ao lado</a>
   <a href="#lista-excel">12 · Lista aberta do Excel</a>
+  <h2>Páginas escaneadas (US5)</h2>
+  <a href="#escaneadas">15 · Preparar uma pasta</a>
   <h2>Outros</h2>
   <a href="#erro">13 · Erro inesperado</a>
   <a href="#preferencias">14 · Preferências (esboço inicial)</a>
@@ -213,6 +216,11 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
       <a class="st" href="#andamento">Andamento</a><span class="ar">→</span>
       <a class="st" href="#resumo">Resumo</a>
     </div>
+    <div class="lane"><b>Preparar uma pasta</b>
+      <a class="st" href="#escaneadas">Páginas escaneadas</a><span class="ar">→</span>
+      <a class="st" href="#andamento">Andamento</a><span class="ar">→</span>
+      <a class="st" href="#escaneadas">Pronto: buscas rápidas</a>
+    </div>
     <div class="lane"><b>A qualquer momento</b>
       <a class="st" href="#parando">Parar</a>
       <a class="st opt" href="#fechar">Fechar a janela</a>
@@ -224,11 +232,11 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
 <!-- 1A -->
 <section class="screen" id="principal-a">
   <h2>1A · Tela principal — variante A: dois botões</h2>
-  <p class="why">O essencial à vista: o que procurar, onde estão os PDFs, onde salvar e o OCR. "Extrair" é a ação principal; "Só listar" é o caminho da revisão.</p>
+  <p class="why">O essencial à vista: o que procurar, onde estão os PDFs, onde salvar e o OCR. "Extrair" é a ação principal; "Revisar antes de extrair" é o caminho da revisão.</p>
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <h1>Procurar páginas</h1>
         <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
@@ -246,14 +254,15 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
           <span class="n pin" style="left:-14px;top:38px">3</span>
         </div>
         <div class="field" style="margin-top:6px">
-          <span class="toggle"><span class="sw"></span><span><b>Ler páginas escaneadas (OCR)</b> <span class="hint">· mais lento; ligue para folhas de ponto escaneadas</span></span></span>
+          <span class="toggle"><span class="sw"></span><b>Incluir páginas escaneadas (OCR)</b></span>
+          <span class="hint" style="margin-left:48px">Mais lento na primeira vez. O que já foi lido antes, numa busca ou ao preparar a pasta, é reaproveitado.</span>
           <span class="n pin" style="left:-14px;top:10px">4</span>
         </div>
         <div class="more"><span class="btn link">▸ Mais opções</span> <span class="hint">· busca tolerante · inclui subpastas · baixa da nuvem</span>
           <span class="n pin" style="left:-14px;top:20px">5</span></div>
         <div class="actions">
           <span class="btn primary big">Extrair páginas</span>
-          <span class="btn big">Só listar para revisar</span>
+          <span class="btn big">Revisar antes de extrair</span>
           <span class="n" style="margin-left:4px">6</span>
         </div>
       </div>
@@ -262,7 +271,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
       <li><span class="n">1</span><span>Ao digitar, sugere os últimos termos (tela 2). Enter = a ação principal. <span class="ref">FR-005, FR-025, FR-029</span></span></li>
       <li><span class="n">2</span><span>Vem com a última pasta usada, se houver. Aceita arrastar a pasta para qualquer lugar da janela. <span class="ref">FR-005, FR-025</span></span></li>
       <li><span class="n">3</span><span>Já preenchido: <span class="mono">Documentos\spdf</span> na primeira vez, depois a última pasta usada. <span class="ref">FR-005, clarify Q3</span></span></li>
-      <li><span class="n">4</span><span>OCR na tela principal, porque parte dos documentos é escaneada. Vem como estiver nas preferências. <span class="ref">FR-005, US1 #9</span></span></li>
+      <li><span class="n">4</span><span>Diz o que entra na busca, não o que o programa faz: desligado, as escaneadas ficam de fora mesmo com a pasta preparada. Vem como estiver nas preferências. <span class="ref">FR-005, US1 #9</span></span></li>
       <li><span class="n">5</span><span>Fechado por padrão; o resumo ao lado mostra as opções em vigor, para nada ficar escondido. <span class="ref">FR-006</span></span></li>
       <li><span class="n">6</span><span><b>Para testar:</b> os colegas entendem a diferença entre os dois botões? Compare com a variante B. <span class="ref">US1, US3, FR-019</span></span></li>
     </ol></div>
@@ -276,16 +285,16 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <h1>Procurar páginas</h1>
         <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
         <div class="field"><label>O que procurar</label><div class="input">Maria José da Silva</div></div>
         <div class="field"><label>Onde estão os PDFs</label><div class="row"><div class="input">D:\RH\2026</div><span class="btn">Escolher…</span></div></div>
         <div class="field"><label>Onde salvar o resultado</label><div class="row"><div class="input">C:\Users\voce\Documents\spdf</div><span class="btn">Escolher…</span></div></div>
-        <div class="field"><span class="toggle"><span class="sw on"></span><b>Ler páginas escaneadas (OCR)</b></span></div>
+        <div class="field"><span class="toggle"><span class="sw on"></span><b>Incluir páginas escaneadas (OCR)</b></span></div>
         <div class="field" style="margin-top:4px"><span class="lbl">O que fazer com as páginas encontradas</span>
-          <span class="seg"><span class="on">Extrair direto</span><span>Listar para revisar antes</span></span>
+          <span class="seg"><span class="on">Extrair direto</span><span>Revisar antes de extrair</span></span>
           <span class="n pin" style="left:-14px;top:30px">1</span>
         </div>
         <div class="more"><span class="btn link">▸ Mais opções</span></div>
@@ -293,8 +302,8 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
       </div>
     </div>
     <div class="notes"><h3>Notas</h3><ol>
-      <li><span class="n">1</span><span>A janela lembra a última escolha? Se lembrar "listar", a extração deixa de ser direta para quem esquecer. Sugestão: sempre volta para "Extrair direto". <span class="ref">FR-019</span></span></li>
-      <li><span class="n">2</span><span>O texto muda para "Listar páginas" quando a outra opção está escolhida. <b>Para testar:</b> A ou B é mais claro? A tem menos cliques; B deixa a escolha explícita.</span></li>
+      <li><span class="n">1</span><span>A janela lembra a última escolha? Se lembrar "revisar", a extração deixa de ser direta para quem esquecer. Sugestão: sempre volta para "Extrair direto". <span class="ref">FR-019</span></span></li>
+      <li><span class="n">2</span><span>O texto do botão muda para "Procurar para revisar" quando a outra opção está escolhida. <b>Para testar:</b> A ou B é mais claro? A tem menos cliques; B deixa a escolha explícita.</span></li>
     </ol></div>
   </div>
 </section>
@@ -306,7 +315,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <h1>Procurar páginas</h1>
         <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
@@ -339,7 +348,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <div class="more" style="border:0;padding:0;margin:0 0 10px"><span class="btn link">▾ Mais opções</span> <span class="hint">· valem só para esta busca. Para mudar sempre: Preferências.</span><span class="n" style="margin-left:6px">1</span></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px 28px">
@@ -384,7 +393,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <h1>Procurar páginas</h1>
         <p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p>
@@ -394,8 +403,8 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
           <div class="err"><b>⚠</b><span><b>Esta pasta fica dentro da pasta dos PDFs.</b> O spdf nunca grava onde estão os originais. Escolha outra pasta, por exemplo a Área de Trabalho.</span></div>
           <span class="n pin" style="left:-14px;top:38px">1</span>
         </div>
-        <div class="field"><span class="toggle"><span class="sw"></span><b>Ler páginas escaneadas (OCR)</b></span></div>
-        <div class="actions"><span class="btn primary big">Extrair páginas</span><span class="btn big">Só listar para revisar</span><span class="n">2</span></div>
+        <div class="field"><span class="toggle"><span class="sw"></span><b>Incluir páginas escaneadas (OCR)</b></span></div>
+        <div class="actions"><span class="btn primary big">Extrair páginas</span><span class="btn big">Revisar antes de extrair</span><span class="n">2</span></div>
       </div>
     </div>
     <div class="notes"><h3>Notas</h3><ol>
@@ -412,7 +421,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content"><h1>Procurando "Maria José da Silva"</h1><p class="sub">Procurando os PDFs em D:\RH\2026…</p></div>
       <div class="overlay"><div class="dialog">
         <h3>12 PDFs estão só na nuvem do OneDrive</h3>
@@ -434,7 +443,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <h1>Procurando "Maria José da Silva"</h1>
         <p class="sub">em D:\RH\2026 · com OCR</p>
@@ -466,7 +475,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <h1>Procurando "Maria José da Silva"</h1>
         <p class="sub">em D:\RH\2026 · com OCR</p>
@@ -490,7 +499,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content"><h1>Procurando "Maria José da Silva"</h1><p class="sub">17 de 48 PDFs</p></div>
       <div class="overlay"><div class="dialog">
         <h3>Uma busca está em andamento</h3>
@@ -511,7 +520,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content">
         <h1>✔ 18 páginas encontradas em 6 PDFs</h1>
         <p class="sub">"Maria José da Silva" em D:\RH\2026 · terminou em 4 min 12 s</p>
@@ -537,6 +546,35 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   </div>
 </section>
 
+<!-- 9B -->
+<section class="screen" id="resumo-sem-ocr">
+  <h2>9B · Resumo com as escaneadas de fora</h2>
+  <p class="why">A rede de segurança: a busca foi feita sem incluir as páginas escaneadas, e a pasta tinha páginas sem texto. O aviso aparece em destaque também quando algo foi encontrado, porque é aí que a colega pode achar que o resultado está completo (FR-009).</p>
+  <div class="stage">
+    <div class="window">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
+      <div class="content">
+        <h1>✔ 8 páginas encontradas em 5 PDFs</h1>
+        <p class="sub">"Maria José da Silva" em D:\RH\2026 · sem as páginas escaneadas · terminou em 9 s</p>
+        <div class="warn" style="border-width:2.5px"><div class="t">⚠ 96 páginas sem texto não foram verificadas <span class="n">1</span></div>
+          <div class="small">Estão em 9 PDFs e podem ser escaneadas (folhas de ponto, por exemplo). Esta busca não incluiu as páginas escaneadas; a pessoa pode aparecer nelas.</div>
+          <div class="row"><span class="btn primary">Procurar de novo incluindo as escaneadas</span><span class="hint">o que já foi lido antes é reaproveitado</span><span class="n">2</span></div></div>
+        <div class="cards">
+          <div class="card"><div class="big-n">48</div><div class="small muted">PDFs verificados · 612 páginas (96 sem texto)</div></div>
+          <div class="card"><div class="big-n">8</div><div class="small muted">páginas encontradas · todas exatas</div></div>
+          <div class="card"><div class="big-n">—</div><div class="small muted">páginas escaneadas não incluídas</div></div>
+        </div>
+        <div class="actions"><span class="btn">Abrir a pasta do resultado</span><span class="btn">Abrir o relatório</span><span style="flex:1"></span><span class="btn">Nova busca</span></div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>Vem antes dos números, porque muda o sentido deles. A linha de comando já dá esse aviso (sem destaque). <span class="ref">FR-009, US1 #10, Princípio III</span></span></li>
+      <li><span class="n">2</span><span>Aqui é a ação principal: repete a mesma busca com "Incluir páginas escaneadas" ligado. Os PDFs já extraídos não se repetem? A decidir no plano (nova pasta de resultado, como hoje). <span class="ref">FR-009</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
 <!-- 10 -->
 <section class="screen" id="resumo-vazio">
   <h2>10 · Resumo: nada encontrado · execução interrompida</h2>
@@ -544,13 +582,13 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content" style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
         <div>
           <h1 style="font-size:19px">✖ Nenhuma página encontrada</h1>
           <p class="sub">"Mario Silva" em D:\RH\2026</p>
-          <div class="card small" style="display:grid;gap:6px"><div>✔ 48 PDFs verificados · 612 páginas</div><div>✔ sem OCR</div></div>
-          <div class="warn" style="margin-top:10px"><div class="t">ℹ 9 PDFs têm páginas sem texto <span class="n">1</span></div><div class="small">Podem ser escaneados. Ligue "Ler páginas escaneadas (OCR)" e procure de novo.</div><div class="row"><span class="btn">Procurar de novo com OCR</span></div></div>
+          <div class="card small" style="display:grid;gap:6px"><div>✔ 48 PDFs verificados · 612 páginas</div><div>✔ sem as páginas escaneadas</div></div>
+          <div class="warn" style="margin-top:10px"><div class="t">ℹ 9 PDFs têm páginas sem texto <span class="n">1</span></div><div class="small">Podem ser escaneados. Esta busca não incluiu as páginas escaneadas.</div><div class="row"><span class="btn">Procurar de novo incluindo as escaneadas</span></div></div>
           <div class="actions"><span class="btn">Nova busca</span></div>
         </div>
         <div>
@@ -577,7 +615,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window tall">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content" style="padding:16px 20px">
         <div class="split">
           <div style="display:flex;flex-direction:column;min-width:0">
@@ -629,7 +667,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content" style="padding:16px 20px">
         <div class="row" style="justify-content:space-between;margin-bottom:10px"><div><b style="font-size:16px">Lista: revisao_maria.csv</b> <span class="muted small">· 34 páginas · todas marcadas</span></div><span class="btn">Fechar a lista</span></div>
         <div class="warn"><div class="t">⚠ 3 linhas da lista não serão usadas <span class="n">1</span></div>
@@ -652,7 +690,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span class="on">Procurar</span><span>Texto do OCR</span><span>Preferências</span></div>
+      <div class="appnav"><span class="on">Procurar</span><span>Páginas escaneadas</span><span>Preferências</span></div>
       <div class="content"><h1>Procurando "Maria José da Silva"</h1><p class="sub">17 de 48 PDFs</p></div>
       <div class="overlay"><div class="dialog">
         <h3>A busca parou por um erro inesperado</h3>
@@ -674,10 +712,10 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   <div class="stage">
     <div class="window">
       <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
-      <div class="appnav"><span>Procurar</span><span>Texto do OCR</span><span class="on">Preferências</span></div>
+      <div class="appnav"><span>Procurar</span><span>Páginas escaneadas</span><span class="on">Preferências</span></div>
       <div class="content" style="display:grid;gap:12px;align-content:start">
         <div class="card"><div class="lbl" style="margin-bottom:8px">Em toda busca <span class="n" style="margin-left:4px">1</span></div>
-          <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span><span class="sw on" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>Ler páginas escaneadas (OCR)</span><span class="muted">alterado · <span class="btn link">voltar ao padrão</span></span></div>
+          <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span><span class="sw on" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>Incluir páginas escaneadas (OCR)</span><span class="muted">alterado · <span class="btn link">voltar ao padrão</span></span></div>
           <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span><span class="sw" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>Aceitar erros de OCR (busca aproximada)</span><span class="muted">padrão</span></div>
           <div class="row small" style="justify-content:space-between"><span>Orientação do conteúdo <span class="input" style="display:inline-flex;min-height:24px;padding:1px 8px;margin-left:8px">gira para a direita ▾</span></span><span class="muted">alterado · <span class="btn link">voltar ao padrão</span></span></div>
           <div class="small muted" style="margin-top:6px">… motor, resolução, limite do texto guardado</div>
@@ -700,6 +738,41 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
   </div>
 </section>
 
+<!-- 15 -->
+<section class="screen" id="escaneadas">
+  <h2>15 · Páginas escaneadas: preparar uma pasta</h2>
+  <p class="why">O <span class="mono">spdf ocr fill</span>, o <span class="mono">spdf ocr</span> e o <span class="mono">ocr clear</span> numa parte só (US5). Preparar a pasta antes deixa as buscas seguintes rápidas; não substitui incluir as escaneadas na busca.</p>
+  <div class="stage">
+    <div class="window tall">
+      <div class="titlebar"><span>spdf</span><span class="ctl"><span>─</span><span>☐</span><span>✕</span></span></div>
+      <div class="appnav"><span>Procurar</span><span class="on">Páginas escaneadas</span><span>Preferências</span></div>
+      <div class="content" style="display:grid;gap:14px;align-content:start">
+        <div><h1>Preparar uma pasta</h1>
+          <p class="sub" style="margin-bottom:0">Leia antes as páginas escaneadas de uma pasta, por exemplo no fim do dia, para as buscas seguintes saírem rápidas. As buscas continuam precisando de "Incluir páginas escaneadas".</p></div>
+        <div class="card" style="display:grid;gap:10px">
+          <div class="field" style="margin:0"><label>Pasta dos PDFs</label><div class="row"><div class="input">D:\RH\2026\Ponto</div><span class="btn">Escolher…</span></div>
+            <div class="row small"><span class="box on"></span> Incluir subpastas</div></div>
+          <div class="warn" style="margin:0"><div class="t">Estimativa: 1.240 páginas ainda não lidas, cerca de 25 min <span class="n">1</span></div>
+            <div class="small">312 páginas desta pasta já estão prontas. Dá para continuar usando o computador; dá para parar e continuar depois sem perder o que foi lido.</div>
+            <div class="row"><span class="btn primary">Preparar agora</span><span class="btn">Agora não</span><span class="n">2</span></div></div>
+        </div>
+        <div class="card"><div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="lbl">Texto já lido guardado neste computador <span class="n" style="margin-left:4px">3</span></span><span class="btn">Apagar…</span></div>
+          <table class="tbl"><thead><tr><th>Motor</th><th>Situação</th><th>Espaço</th></tr></thead><tbody>
+            <tr><td>windows</td><td>em uso</td><td>312 MB</td></tr>
+            <tr><td>rapidocr</td><td class="muted">não instalado</td><td class="muted">—</td></tr>
+          </tbody></table>
+          <div class="small muted" style="margin-top:8px">Limite: 1,0 GB (muda nas Preferências). Ao passar do limite, sai o texto usado há mais tempo.</div>
+        </div>
+      </div>
+    </div>
+    <div class="notes"><h3>Notas</h3><ol>
+      <li><span class="n">1</span><span>A estimativa aparece sozinha ao escolher a pasta ("Calculando…" por alguns segundos), com o mesmo cálculo do <span class="mono">ocr fill</span>. <span class="ref">FR-023</span></span></li>
+      <li><span class="n">2</span><span>"Preparar agora" é a resposta "sim" à pergunta; "Agora não" equivale ao <span class="mono">--dry-run</span>. O andamento e o Parar são os das telas 6 e 7, com "Preparando D:\RH\2026\Ponto". <span class="ref">FR-023, US5 #2</span></span></li>
+      <li><span class="n">3</span><span>Os mesmos números do <span class="mono">spdf ocr</span>. "Apagar…" pergunta qual motor (ou todos) e confirma. <span class="ref">FR-022, US5 #1 e #3</span></span></li>
+    </ol></div>
+  </div>
+</section>
+
 <!-- ROTEIRO -->
 <section class="screen" id="roteiro">
   <h2>Roteiro do teste com colegas</h2>
@@ -716,15 +789,18 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
       <li>"Os pontos de abril são escaneados. Como você faria?" <span class="muted">— acha o OCR? (tela 1)</span></li>
       <li>"A busca está demorando e você precisa sair. O que faz?" <span class="muted">— acha Parar? entende o que acontece com o que já foi feito? (telas 6, 7, 10)</span></li>
       <li>"O resultado diz 6 aproximadas. O que isso quer dizer? O que você faria?" <span class="muted">(telas 9, 11)</span></li>
-      <li>"Antes de extrair, você quer tirar as páginas do Mário, que tem nome parecido." <span class="muted">— escolhe "Só listar"? entende marcar/desmarcar? (telas 1, 11)</span></li>
+      <li>"Antes de extrair, você quer tirar as páginas do Mário, que tem nome parecido." <span class="muted">— escolhe "Revisar antes de extrair"? entende marcar/desmarcar? (telas 1, 11)</span></li>
       <li>"Onde ficou o resultado?" <span class="muted">— acha a pasta? (tela 9)</span></li>
+      <li>"Amanhã você vai procurar nos pontos escaneados de 2026. Dá para adiantar hoje?" <span class="muted">— acha "Páginas escaneadas"? (tela 15)</span></li>
+      <li>"A pasta já foi preparada ontem. Precisa ligar alguma coisa para a busca ver as escaneadas?" <span class="muted">— entende que sim? (telas 1, 9B, 15)</span></li>
     </ol>
     <h3>O que decidir com o teste</h3>
     <ul>
       <li>Variante A (dois botões) ou B (escolher o que fazer).</li>
       <li>"Mais opções": os colegas precisam de algo de lá? O que pode ir só para as Preferências?</li>
-      <li>Os textos: "Ler páginas escaneadas (OCR)", "aproximadas", "não verificados" fazem sentido para quem não usa o terminal?</li>
+      <li>Os textos: "Incluir páginas escaneadas (OCR)", "aproximadas", "não verificados" fazem sentido para quem não usa o terminal?</li>
       <li>"Continuar de onde parou" (tela 10) vale a pena?</li>
+      <li>"Incluir páginas escaneadas" e "Preparar uma pasta" ficam claros, ou se confundem?</li>
     </ul>
     <h3>Depois</h3>
     <p>O que mudar volta para a spec (seção Clarifications) e para estes esboços; depois vem o protótipo clicável com o sistema visual.</p>

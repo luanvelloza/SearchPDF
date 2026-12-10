@@ -69,6 +69,24 @@
   destino usada**. O botão "Escolher…" abre a caixa de pastas do Windows a partir da pasta do
   campo.
 
+### Session 2026-12-10 (revisão dos esboços)
+
+- Q: Com o texto já lido pelo `ocr fill` ou por uma busca anterior, o interruptor do OCR fica
+  ambíguo ("já escaneei, não preciso ligar")? → A: Sim, e o risco é real: o texto guardado só é
+  usado com o OCR ligado; desligado, as páginas escaneadas ficam de fora mesmo se a pasta foi
+  preparada. O interruptor passa a dizer o que entra na busca, **"Incluir páginas escaneadas
+  (OCR)"**, com a explicação de que o que já foi lido é reaproveitado; e o resumo avisa em
+  destaque quando o OCR estava desligado e havia páginas sem texto, com um botão para procurar de
+  novo incluindo as escaneadas. Usar o texto guardado com o OCR desligado mudaria o resultado da
+  linha de comando e fica fora desta etapa.
+- Q: O que é a parte "Texto do OCR" da janela? → A: A US5 (`spdf ocr`, `ocr clear` e
+  `ocr fill`). Passa a se chamar **"Páginas escaneadas"**, com **"Preparar uma pasta"** como ação
+  principal.
+- Q: Os colegas usam o `ocr fill`? → A: É incentivado, porque acelera as buscas. Por isso a **US5
+  sobe para P2**.
+- Q: Qual o texto do botão do caminho de revisão? → A: **"Revisar antes de extrair"**, ao lado de
+  "Extrair páginas".
+
 ## User Scenarios & Testing *(mandatory)*
 
 **Quem usa:** os colegas do escritório que **extraem páginas no dia a dia** e **não usam o
@@ -115,8 +133,13 @@ as mesmas escolhas.
 8. **Given** buscas feitas antes, **When** a colega abre a janela e começa a digitar o nome ou
    escolher uma pasta, **Then** a janela sugere os últimos termos e as últimas pastas usadas, e
    uma busca repetida sai com poucos cliques.
-9. **Given** PDFs escaneados, **When** a colega liga o OCR na tela principal, **Then** a busca lê
-   essas páginas, sem precisar abrir as opções avançadas.
+9. **Given** PDFs escaneados, **When** a colega liga "incluir páginas escaneadas" na tela
+   principal, **Then** a busca lê essas páginas (reaproveitando as já lidas antes, numa busca ou ao
+   preparar a pasta), sem precisar abrir as opções avançadas.
+10. **Given** uma busca com o OCR desligado numa pasta com páginas sem texto, **When** ela termina,
+    **Then** o resumo avisa em destaque quantas páginas sem texto não foram verificadas (podem ser
+    escaneadas), também quando algo foi encontrado, e oferece procurar de novo incluindo as
+    escaneadas.
 
 ---
 
@@ -230,15 +253,17 @@ e volta à lista no mesmo ponto; a busca e a extração não mudam por isso.
 
 ---
 
-### User Story 5 - Cuidar do texto guardado pelo OCR (Priority: P3)
+### User Story 5 - Preparar pastas e cuidar das páginas escaneadas (Priority: P2)
 
-A colega vê quanto espaço o texto guardado pelo OCR ocupa, por motor, e o limite; pode apagar o
-de um motor ou de todos, com confirmação. Antes de uma busca grande com OCR, pode preparar uma
-pasta: a janela estima o tempo, pergunta se deve continuar e mostra o andamento, com o botão
-parar. É o mesmo que `spdf ocr`, `spdf ocr clear` e `spdf ocr fill`.
+Antes de buscar numa pasta com documentos escaneados (ex.: no fim do dia), a colega prepara a
+pasta: a janela estima quantas páginas faltam ler e quanto tempo leva, pergunta se deve continuar
+e mostra o andamento, com o botão parar; depois, as buscas nessa pasta saem rápidas. Ela também vê
+quanto espaço o texto já lido ocupa, por motor, e o limite, e pode apagá-lo, com confirmação. É o
+mesmo que `spdf ocr fill`, `spdf ocr` e `spdf ocr clear`, reunido numa parte da janela chamada
+"Páginas escaneadas".
 
-**Why this priority**: útil, mas raro; quem não usa OCR nunca precisa. A linha de comando cobre
-enquanto isso.
+**Why this priority**: preparar as pastas é incentivado, porque acelera as buscas com OCR do dia a
+dia. Vem junto com a US3 e a US4, depois do mínimo (US1 e US2).
 
 **Independent Test**: a colega prepara uma pasta de PDFs escaneados, para no meio, prepara de
 novo (só as páginas que faltavam são lidas) e depois apaga o texto guardado; o `spdf ocr` mostra
@@ -246,7 +271,7 @@ os mesmos números que a janela em cada passo.
 
 **Acceptance Scenarios**:
 
-1. **Given** a tela do OCR, **When** a colega a abre, **Then** vê os motores instalados, qual está
+1. **Given** a parte "Páginas escaneadas", **When** a colega a abre, **Then** vê os motores instalados, qual está
    em uso, o espaço ocupado por motor e o limite, como no `spdf ocr`.
 2. **Given** a preparação de uma pasta, **When** a estimativa termina, **Then** a janela pergunta
    se deve continuar, com o tempo estimado; "não" equivale ao `--dry-run` do `ocr fill`.
@@ -333,13 +358,16 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **FR-003**: A janela DEVE usar as mesmas regras de busca, a mesma configuração e o mesmo texto
   guardado do OCR que a linha de comando: com as mesmas escolhas, o resultado DEVE ser o mesmo.
 - **FR-004**: Todo texto da janela DEVE estar em português, com os mesmos termos da linha de
-  comando ("aproximados", "não verificados", "execução interrompida", "texto guardado").
+  comando ("aproximados", "não verificados", "execução interrompida", "texto guardado"); o OCR
+  aparece para a colega como "páginas escaneadas".
 
 **Procurar e extrair (US1)**
 
 - **FR-005**: A tela principal DEVE pedir só o essencial: o que procurar, a pasta dos PDFs, a
-  pasta de destino (com escolha pela caixa do Windows e por arrastar a pasta) e se o OCR deve ser
-  usado, já que parte dos documentos é escaneada. A pasta de destino DEVE vir preenchida: na
+  pasta de destino (com escolha pela caixa do Windows e por arrastar a pasta) e se as páginas
+  escaneadas entram na busca ("Incluir páginas escaneadas (OCR)"), já que parte dos documentos é
+  escaneada; junto, a explicação de que o que já foi lido antes, numa busca ou ao preparar a
+  pasta, é reaproveitado, e de que preparar a pasta não substitui incluir as escaneadas. A pasta de destino DEVE vir preenchida: na
   primeira vez, `Documentos\spdf` (criada só ao gravar o primeiro resultado); depois, a última
   pasta de destino usada. A pasta dos PDFs vem com a última usada, se houver.
 - **FR-006**: As demais opções da busca (busca exata, expressão regular, busca aproximada e
@@ -356,6 +384,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **FR-009**: Ao terminar, a janela DEVE mostrar o resumo equivalente ao da linha de comando: PDFs
   e páginas verificados, páginas encontradas (exatas e aproximadas, com a recomendação de
   revisar), uso do OCR, e cada PDF não verificado ou com falha, com o motivo (Princípio III).
+  Com o OCR desligado e páginas sem texto, o resumo DEVE avisar em destaque quantas não foram
+  verificadas, também quando algo foi encontrado, e oferecer procurar de novo incluindo as
+  escaneadas.
 - **FR-010**: A janela DEVE oferecer abrir a pasta do resultado, o relatório e cada PDF gerado nos
   programas padrão do Windows.
 
@@ -401,7 +432,7 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **FR-021**: Ver a página NÃO DEVE interromper nem alterar a busca ou a extração, NÃO DEVE gravar
   nada na pasta dos PDFs e DEVE abrir o PDF de origem só para leitura (Princípio I).
 
-**OCR e preferências (US5, US6)**
+**Páginas escaneadas e preferências (US5, US6)**
 
 - **FR-022**: A janela DEVE mostrar a situação do OCR (motores, motor em uso, espaço por motor e
   limite) e permitir apagar o texto guardado de um motor ou de todos, com confirmação.
@@ -504,8 +535,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **Usuários:** os colegas que extraem páginas no dia a dia (folhas de ponto, contracheques, VA e
   VT, parte escaneada), que usam o Explorador, o Excel e o leitor de PDF, mas não o terminal. A US1
   e a US2 juntas são o mínimo para entregar; a US3 e a US4 vêm em seguida, juntas (a revisão na
-  janela com a página ao lado); a US5 e a US6 podem ficar para depois sem prejuízo, porque a linha
-  de comando cobre.
+  janela com a página ao lado) e com a US5 (preparar pastas, incentivado porque acelera as
+  buscas); a US6 pode ficar para depois sem prejuízo, porque a linha de comando cobre.
 - **Design antes do código:** os esboços das telas e o protótipo clicável são testados com 2 ou 3
   colegas antes do plano (o SC-001 é conferido com a janela pronta, com 5 colegas). O que mudar
   nesses testes volta para esta spec.

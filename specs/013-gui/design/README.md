@@ -4,7 +4,7 @@ Materiais de design da [spec](../spec.md), feitos antes do plano e do código.
 
 | Arquivo | O que é | Situação |
 |---|---|---|
-| [esbocos.html](esbocos.html) | Esboços em preto e branco das telas da US1 a US4 (e um primeiro esboço das Preferências), com notas ligadas aos requisitos, duas variantes da tela principal e o roteiro do teste com colegas | Para testar com 2 ou 3 colegas |
+| [esbocos.html](esbocos.html) | Esboços em preto e branco das telas da US1 a US5 (e um primeiro esboço das Preferências), com notas ligadas aos requisitos, duas variantes da tela principal e o roteiro do teste com colegas | Para testar com 2 ou 3 colegas |
 
 Abra o `esbocos.html` no navegador (duplo clique). A página não usa nada da internet; nomes,
 arquivos e números são fictícios.
