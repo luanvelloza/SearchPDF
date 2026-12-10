@@ -219,8 +219,8 @@ numa pasta com arquivos só na nuvem e conferir que o resultado é o do `--dry-r
   informação da saída pode ter outra origem.
 - **FR-003**: Os avisos DEVEM ser entregues em ordem, um de cada vez, ao ouvinte da execução.
 - **FR-004**: Cada aviso DEVE ser um dado simples, com um tipo nomeado e campos de texto, números,
-  valores sim/não e listas desses valores, que possa ser convertido em JSON e lido de volta sem
-  perder nada. Os tipos e os campos DEVEM ser documentados, como contrato para a 013.
+  valores sim/não, listas desses valores e registros compostos deles (ex.: o resumo, com cada PDF
+  e cada página encontrada), que possa ser convertido em JSON e lido de volta sem perder nada. Os tipos e os campos DEVEM ser documentados, como contrato para a 013.
 - **FR-005**: Os avisos DEVEM ficar dentro do programa: nada é enviado para fora da máquina nem
   gravado em arquivo novo por causa deles (Princípio II). O log (`--log`) continua com o conteúdo
   de hoje.
