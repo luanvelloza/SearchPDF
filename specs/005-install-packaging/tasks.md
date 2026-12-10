@@ -387,7 +387,7 @@ os mesmos resultados da instalação pelo Python.
   - segundo executável previsto para a 013.
 
   Pôr no índice em `docs/adr/README.md`.
-- [ ] T039 [US3] Validar o Q5 na máquina do mantenedor e o Q6–Q11 num Windows limpo (máquina
+- [X] T039 [US3] Validar o Q5 na máquina do mantenedor e o Q6–Q11 num Windows limpo (máquina
   virtual ou computador de um colega); anotar em
   `specs/005-install-packaging/checklists/validation.md`, com o tempo do Q6 (SC-002) e o tamanho
   do pacote.

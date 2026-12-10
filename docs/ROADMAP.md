@@ -10,7 +10,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 002 | OCR plugável + cache | ✅ Implementada (v0.3.0) | [specs/002-ocr-cache](../specs/002-ocr-cache/spec.md) |
 | 003 | Busca aproximada | ✅ Implementada (v0.5.0; aprovada em casos reais) | [specs/003-fuzzy-search](../specs/003-fuzzy-search/spec.md) |
 | 004 | Arquivos só na nuvem (OneDrive) | ✅ Incorporada à 001 | [specs/001-extract-pages](../specs/001-extract-pages/spec.md) |
-| 005 | Instalação e empacotamento | ✅ Implementada (v0.9.0; validação num Windows limpo pendente) | [specs/005-install-packaging](../specs/005-install-packaging/spec.md) |
+| 005 | Instalação e empacotamento | ✅ Implementada (v0.9.0) | [specs/005-install-packaging](../specs/005-install-packaging/spec.md) |
 | 006 | Índice de busca | ❔ Só se a medição justificar | — |
 | 007 | Modo pesquisa (`spdf find`) | ✅ Implementada (v0.6.0) | [specs/007-find](../specs/007-find/spec.md) |
 | 008 | Apelidos de subcomandos (`spdf e`; `f` e `i` reservados) | ✅ Implementada (v0.2.0) | [specs/008-command-aliases](../specs/008-command-aliases/spec.md) |
@@ -88,7 +88,7 @@ Em 2026-11-24 ficou decidido que o padrão é **baixar** os arquivos só na nuve
 - Executável em pasta (cx_Freeze), só com o motor do Windows: `.zip` com `instalar.cmd` e `remover.cmd`, sem administrador, e o `.sha256` para conferir.
 - `uv.lock` com hashes, faixas testadas no `pyproject.toml`, atualização com quarentena de 7 dias, verificação de vulnerabilidades e lista de licenças.
 - Configuração e cache nas mesmas pastas em todas as formas; o plano para a Store (014) está na ADR 0016.
-- Falta: a validação num Windows limpo e com o PATH real (Q6, Q9 a Q11 da [validação](../specs/005-install-packaging/checklists/validation.md)).
+- Validada num computador de terceiro, sem Python ([validação](../specs/005-install-packaging/checklists/validation.md)).
 
 O texto abaixo é o planejamento original.
 

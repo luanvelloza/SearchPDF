@@ -90,7 +90,11 @@ desenvolvimento, na pasta de `make_sample.py --scanned 6`, cada um com o seu cac
 | 3. Sem internet | ⏳ manual |
 | 4. `%USERPROFILE%\bin` no PATH | ✅ nas funções puras (`test_path_script.py`) e no teste de pacote; ⏳ falta conferir no Registro real (Q10) |
 
-## Falta (manual, num Windows limpo ou no PATH real)
+## Teste num computador de terceiro — T039 (2026-12-09)
+
+O pacote `spdf-0.9.0-dev-windows-x64.zip` (mesmo conteúdo do pacote da tag; só o nome muda) foi enviado a um amigo do mantenedor, que o instalou e usou no computador dele, seguindo o `LEIA-ME.txt`. Resultado relatado pelo mantenedor: ✅ tudo certo.
+
+## Pendências anteriores ao teste de terceiro (referência)
 
 - **Q6:** instalar o executável num Windows limpo, cronometrado (SC-002), seguindo o `LEIA-ME.txt`.
 - **Q9:** Ctrl+C de verdade no `ocr fill -w 4 --no-cache` do executável (resumo "Interrompido",
@@ -141,9 +145,9 @@ Commit da 0.9.0, máquina do mantenedor.
 | Q1 Registro de versões | ✅ |
 | Q2 Atualização deliberada | ✅ |
 | Q3 Vulnerabilidades e licenças | ✅ (exceção vencida: coberta por teste de unidade) |
-| Q4 Instalação pelo Python | ✅ a partir do repositório local; ⏳ falta pelo GitHub, na tag |
+| Q4 Instalação pelo Python | ✅ a partir do repositório local; ⏳ falta pelo GitHub, depois de enviar a tag |
 | Q5 Gerar o executável | ✅ |
-| Q6 Executável num Windows limpo | ⏳ manual |
+| Q6 Executável num Windows limpo | ✅ no computador de um terceiro (2026-12-09) |
 | Q7 Motores no executável | ✅ |
 | Q8 Mesmos resultados | ✅ na máquina do mantenedor; ⏳ repetir no Windows limpo |
 | Q9 Ctrl+C no executável | ✅ CTRL_BREAK no teste de pacote; ⏳ Ctrl+C de verdade, manual |

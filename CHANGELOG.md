@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
-## [0.9.0] - 2026-12-08
+## [0.9.0] - 2026-12-09
 
 Funcionalidade 005, instalação e empacotamento ([spec](specs/005-install-packaging/spec.md), [guia](docs/INSTALACAO.md), ADRs [0015](docs/adr/0015-empacotamento-e-distribuicao.md), [0016](docs/adr/0016-lugar-dos-dados-e-msix.md) e [0017](docs/adr/0017-dependencias-travadas.md)).
 
