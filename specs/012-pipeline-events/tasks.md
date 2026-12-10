@@ -316,19 +316,19 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ## Phase 7: Polish & Cross-Cutting Concerns
 
-- [ ] T037 [P] ADR `docs/adr/0018-eventos-e-cancelamento.md` ([R15](research.md#r15-versão-adr-e-documentação)), com o índice em `docs/adr/README.md`. Registra:
+- [X] T037 [P] ADR `docs/adr/0018-eventos-e-cancelamento.md` ([R15](research.md#r15-versão-adr-e-documentação)), com o índice em `docs/adr/README.md`. Registra:
   - o ouvinte no `shared`;
   - o terminal como adaptador;
   - parar por página com `multiprocessing.Event` / `Queue` via `initargs`;
   - perguntas com efeito de opções existentes;
   - JSON garantido por teste, sem opção;
   - as alternativas rejeitadas.
-- [ ] T038 [P] `docs/ARQUITETURA.md`:
+- [X] T038 [P] `docs/ARQUITETURA.md`:
   - a seção do pipeline descreve os avisos, o ouvinte, o `RunControl` e o `report` dividido em dados e apresentação;
   - as fitness functions ganham a regra "o `search` não depende do terminal" e o teste do `shared/events.py`.
-- [ ] T039 [P] `docs/CLI.md`: no Ctrl+C dos quatro comandos, "Com OCR, o Ctrl+C para depois da página em andamento; rodar de novo lê só as páginas que faltaram." Nada mais muda ([contracts/cli-unchanged.md §2](contracts/cli-unchanged.md#2-o-que-muda-ctrlc)).
-- [ ] T040 Versão `0.10.0` em `src/spdf/__init__.py`; entrada em `CHANGELOG.md` (Ctrl+C por página; interface de avisos para a janela; nenhuma mudança de saída); `docs/ROADMAP.md` com a 012 concluída e a 013 como próxima.
-- [ ] T041 Benchmark depois: `uv run pytest -m benchmark -s` 3 vezes. Ajustar a chamada a `process_file` em `tests/benchmark/test_throughput.py` à assinatura nova, se mudou. Anotar a mediana em `specs/012-pipeline-events/checklists/benchmark.md` ao lado da base da T003. No máximo 5% mais lento (SC-007).
+- [X] T039 [P] `docs/CLI.md`: no Ctrl+C dos quatro comandos, "Com OCR, o Ctrl+C para depois da página em andamento; rodar de novo lê só as páginas que faltaram." Nada mais muda ([contracts/cli-unchanged.md §2](contracts/cli-unchanged.md#2-o-que-muda-ctrlc)).
+- [X] T040 Versão `0.10.0` em `src/spdf/__init__.py`; entrada em `CHANGELOG.md` (Ctrl+C por página; interface de avisos para a janela; nenhuma mudança de saída); `docs/ROADMAP.md` com a 012 concluída e a 013 como próxima.
+- [X] T041 Benchmark depois: `uv run pytest -m benchmark -s` 3 vezes. Ajustar a chamada a `process_file` em `tests/benchmark/test_throughput.py` à assinatura nova, se mudou. Anotar a mediana em `specs/012-pipeline-events/checklists/benchmark.md` ao lado da base da T003. No máximo 5% mais lento (SC-007).
 - [ ] T042 Validação final:
   - `uv run pytest`, `uv run pytest tests/golden` e `uv run lint-imports` verdes;
   - `git log -- tests/golden/expected` mostra só o commit da T002;

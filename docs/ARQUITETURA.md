@@ -52,11 +52,11 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 | `extraction` | Transformador | Texto de cada página; com OCR, o microkernel `extraction/ocr` (registro de motores, renderização, `OcrContext` e a regra `needs_ocr`, cache SQLite). Desde a 011, o `OcrCache` também responde às consultas do `spdf ocr`: páginas guardadas de um PDF (sem tocar o uso), uso por motor, média por página, apagar um motor e compactar | `PdfFile` → `PageText`s (camada e, quando preciso, OCR) |
 | `matching` | Testador | Normalização (uma vez por página, `NormalizedText`), exato, regex e busca aproximada (`matching/fuzzy.py`, 003, [ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md)). O worker roda exato antes de aproximado | `PageText` + modo e termo → `Match`es |
 | `export` | Consumidor | Monta os PDFs novos, nomes, nunca sobrescreve | `Match`es → `ExportResult`s |
-| `report` | Consumidor | Resumo no console, `relatorio.csv` (extract), tabela e lista CSV (find), estimativa e resumo do `spdf ocr fill` (`fill_console.py`). Os dois CSVs compartilham só o dialeto e a regra dos não verificados (`csv_common.py`) | resultados → `RunReport` |
+| `report` | Consumidor | Dividido em **dados** e **apresentação** (012). Dados: o acumulador do resumo (`accumulator.py`), o `relatorio.csv` (extract) e a lista CSV (find); os dois CSVs compartilham só o dialeto e a regra dos não verificados (`csv_common.py`). Apresentação no terminal: resumo e tabela (`console.py`), estimativa e resumo do `spdf ocr fill` (`fill_console.py`) e o `ConsoleListener` (`console_listener.py`), que traduz cada aviso de uma execução na chamada de sempre | resultados → `RunReport`; avisos → terminal |
 | `search` | Pipes / orquestrador | Monta o pipeline de cada subcomando, conecta os filtros e paraleliza. Contém também as **regras de configuração** (`search/config_admin.py`): prioridade, OCR ligado ou não, validações do `spdf config`; e as **regras da lista** do `extract --from-csv` (`search/list_plan.py`): linhas válidas, termo e modo únicos, repetidas; e as do OCR (`search/ocr_admin.py`, `search/fill_pipeline.py`): motores aceitos no `ocr clear`, teto e amostra do `ocr fill` | — |
 | `config` | Serviço (fora do pipeline) | Chaves declaradas, conversão e validação de valores, leitura tolerante e gravação atômica do `config.toml` (009, [ADR 0012](adr/0012-configuracao-permanente.md)) | `config.toml` → valores e avisos |
-| `cli` | Entrada | Subcomandos e opções, progresso, códigos de saída. Só apresentação: as regras ficam no `search`, para que outra interface (ex.: uma futura janela) use as mesmas funções | — |
-| `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), formatação, a trava da entrada (`InputGuard`) e a edição da instalação (`shared/edition.py`, [§11](#11-distribuição)) | — |
+| `cli` | Entrada | Subcomandos e opções, códigos de saída. Cria o `ConsoleListener` e o passa aos pipelines (012). Só apresentação: as regras ficam no `search`, para que outra interface (ex.: uma futura janela) use as mesmas funções | — |
+| `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), os **avisos de uma execução e o ouvinte** (`shared/events.py`, 012, [§7](#7-fluxo-de-execução-e-paralelismo)), formatação, a trava da entrada (`InputGuard`) e a edição da instalação (`shared/edition.py`, [§11](#11-distribuição)) | — |
 
 Cada módulo é um pacote Python com uma **API pública** (o que o `__init__.py` exporta). Todo o resto é interno e não pode ser importado de fora.
 
@@ -98,8 +98,9 @@ discovery extraction matching export report  config   ← NÃO se importam entre
 **Regras** (verificadas por teste, ver §8):
 1. Filtros (`discovery`, `extraction`, `matching`, `export`, `report`) e o `config` **não importam uns aos outros**. Os filtros não sabem que a configuração existe: recebem valores prontos no `ExtractOptions`.
 2. Só o `search` conhece todos os filtros e o `config`.
-3. Só o `cli` conhece o `search`. Nenhum filtro importa `cli` ou `search`.
+3. Só o `cli` conhece o `search`. Nenhum filtro importa `cli` ou `search`. Além do `search` e do `shared`, o `cli` importa só o `spdf.report.console_listener` (o terminal como ouvinte, 012).
 4. `shared` não importa nenhum outro módulo do projeto.
+5. O `search`, o `shared`, o `config` e os filtros **não dependem do terminal**: não importam `spdf.report.console`, `spdf.report.fill_console`, `spdf.report.console_listener` nem o `rich` (012). Uma janela pode rodar os pipelines sem puxar o terminal.
 
 ---
 
@@ -168,7 +169,23 @@ Decisões:
 - **Unidade de paralelismo = um PDF.** Cada worker abre um PDF, extrai e compara, e devolve só os `Match`es e falhas (dados pequenos).
 - **Exportação no processo principal, no fim e em ordem.** Toda escrita passa por um único lugar, o que centraliza a trava da entrada e evita gravações concorrentes. Os resultados são exportados depois do processamento, em ordem de caminho de origem, para que a numeração ` (2)` dos nomes repetidos seja sempre a mesma. Exportar só as páginas encontradas é barato perto de ler 1 milhão de páginas.
 - **Falha isolada.** Uma exceção num PDF vira um `FileFailure` e o lote continua (Princípio III).
-- **Ctrl+C.** O processo principal para de distribuir trabalho, finaliza os PDFs já em gravação e gera o resumo marcado como interrompido.
+- **Ctrl+C.** Vira um pedido de parada, o mesmo do botão de uma janela (ver abaixo). Com OCR, os PDFs em andamento param depois da página atual; o resultado do que terminou é gravado, e o resumo sai marcado como interrompido.
+
+### Avisos, ouvinte e cancelamento (012, [ADR 0018](adr/0018-eventos-e-cancelamento.md))
+
+Os pipelines não escrevem no terminal. Cada um recebe um **ouvinte** (`RunListener`: `notify(aviso)` e `ask(pergunta) -> bool`) e um **controle** (`RunControl`), e conta o que acontece por **avisos**, em ordem, na thread da execução:
+
+```
+run_started → [cloud_files_found → pergunta] → processing_started
+  → (page_progress* → file_finished)* → [stopping] → processing_finished → run_finished
+```
+
+- **Quem ouve:** a CLI passa o `ConsoleListener` (`report`), que faz as mesmas chamadas de antes ao `ConsoleUI` / `FillConsole`; a saída fica idêntica. Uma janela passa o seu. Sem ouvinte, nada é mostrado.
+- **Andamento por página:** só com OCR. Os processos põem `(arquivo, página, lidas, total)` num `multiprocessing.Queue` (no máximo um a cada 0,25 s, mais o da última página); o laço principal espera com `wait(timeout=0.1)` e esvazia a fila a cada volta. Com um processo só, o andamento vai direto ao emissor.
+- **Parar:** `control.cancel()`, de qualquer thread, ou o Ctrl+C. O laço principal liga o pedido a um `multiprocessing.Event` (entregue com a fila pelo `initargs` do pool), não manda tarefas novas e cancela as que não começaram. Com OCR, cada processo confere o pedido depois de cada página e devolve o PDF como interrompido, sem páginas encontradas (nenhum PDF parcial). As páginas já lidas ficam no cache do OCR, e a execução seguinte só lê o resto. Sem OCR, o arquivo atual termina.
+- **Perguntas:** antes de baixar da nuvem e antes do OCR restante do `fill`. "Não" vale como `--skip-cloud` / `--dry-run`. A CLI responde "sim".
+- **Ouvinte com erro:** para a execução como uma interrupção; o resultado é gravado e o pipeline levanta `ListenerError` (a CLI mostra a mensagem e sai com o código 3).
+- **JSON:** todo aviso vai e volta pelo JSON (`event_to_json` / `event_from_json`), garantido por teste.
 
 ---
 
@@ -179,6 +196,9 @@ Decisões:
 | Filtros não se importam entre si; camadas de dependência da §4 | Contratos do **import-linter** (`pyproject.toml`), rodados como teste | `tests/architecture/` |
 | A entrada é intocável | Teste de integração: hash de todos os arquivos e listagem da árvore **antes e depois** de executar, em cenários normais, com falhas e com `--dry-run` | `tests/integration/` |
 | Saída dentro da entrada é recusada | Testes com grafias variadas (`..`, maiúsculas, barra final) | `tests/integration/` |
+| O `search` não depende do terminal (012) | Contrato `forbidden` do import-linter: `search`, `shared`, `config` e filtros não importam `report.console`, `report.fill_console`, `report.console_listener` nem `rich` | `tests/architecture/` |
+| Os avisos só usam a biblioteca padrão e os contratos (012) | Teste com AST de `spdf/shared/events.py` | `tests/architecture/test_events_module.py` |
+| Saída da CLI idêntica à 0.9.0 (012) | Teste de ouro: 31 casos gravados antes da refatoração; o resumo montado só com os avisos bate com o relatório | `tests/golden/` |
 | Desempenho | Benchmark de páginas/segundo sobre um conjunto de PDFs sintéticos; acompanhado, não bloqueante | `tests/benchmark/` |
 
 Uma funcionalidade só está pronta com as duas primeiras passando (Princípio VI).
@@ -202,12 +222,13 @@ searchPdf/
 │       │   └── ocr/         (microkernel: registry, render, context, cache; engines/windows, engines/rapidocr)
 │       ├── matching/
 │       ├── export/
-│       ├── report/          (console, fill_console, csv_report, find_csv)
-│       └── shared/
+│       ├── report/          (dados: accumulator, csv_report, find_csv; terminal: console, fill_console, console_listener)
+│       └── shared/          (contracts, events: avisos e ouvinte; ocr: API dos motores)
 ├── tests/
 │   ├── unit/                (um diretório por módulo)
 │   ├── integration/         (PDFs de teste gerados nos fixtures)
 │   ├── architecture/        (import-linter)
+│   ├── golden/              (saída da CLI gravada com a 0.9.0; ver 012)
 │   ├── benchmark/
 │   └── packaging/           (scripts do PATH; pacote do executável, marcador packaging)
 ├── scripts/                 (build_exe, update_deps, audit_deps, licenses, amostras)

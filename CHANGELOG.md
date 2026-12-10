@@ -6,6 +6,22 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
+Funcionalidade 012, eventos e cancelamento nos pipelines ([spec](specs/012-pipeline-events/spec.md), [ADR 0018](docs/adr/0018-eventos-e-cancelamento.md)). Preparação da interface de janela (013): **nenhuma mudança na saída da linha de comando**, conferida por um teste de ouro com 31 casos gravados com a 0.9.0.
+
+### Changed
+- **Ctrl+C com OCR para depois da página em andamento,** não mais depois do PDF inteiro. O PDF parado no meio aparece como "execução interrompida", sem PDF parcial, e o texto das páginas já lidas fica guardado: rodar de novo lê só as páginas que faltaram. Sem OCR, nada muda. Vale para `extract`, `find`, `extract --from-csv` e `ocr fill`.
+- O log (`--log`) registra em que página um PDF parou: `interrupted <arquivo> page=<n> of=<total>`.
+
+### Added
+- **Interface de avisos para outros apresentadores** (`spdf.shared.events`), usada pela futura janela:
+  - os pipelines avisam um ouvinte de cada etapa, de cada PDF terminado e, com OCR, do andamento por página, e terminam com o resumo;
+  - **cancelar** de outra thread (`RunControl.cancel()`) tem o mesmo efeito do Ctrl+C;
+  - **confirmar** antes de baixar da nuvem do OneDrive e antes do OCR restante do `ocr fill`: "não" vale como `--skip-cloud` / `--dry-run`. A linha de comando responde "sim" sozinha;
+  - todo aviso vai e volta pelo JSON.
+- Se a apresentação no terminal falhar no meio de uma execução, o resultado do que terminou é gravado e a CLI mostra `✖ Erro ao mostrar o andamento: <tipo>: <mensagem>`, com o código 3.
+
 ## [0.9.0] - 2026-12-09
 
 Funcionalidade 005, instalação e empacotamento ([spec](specs/005-install-packaging/spec.md), [guia](docs/INSTALACAO.md), ADRs [0015](docs/adr/0015-empacotamento-e-distribuicao.md), [0016](docs/adr/0016-lugar-dos-dados-e-msix.md) e [0017](docs/adr/0017-dependencias-travadas.md)).
@@ -205,7 +221,8 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
 
-[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.9.0...HEAD
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.6.0...v0.7.0

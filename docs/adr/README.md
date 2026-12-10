@@ -21,5 +21,6 @@ Cada arquivo registra **uma** decisão: o contexto, o que foi decidido, as conse
 | [0015](0015-empacotamento-e-distribuicao.md) | Empacotamento e distribuição: uv a partir de tags; executável cx_Freeze em pasta, `.zip` com scripts, só o motor do Windows | Aceito |
 | [0016](0016-lugar-dos-dados-e-msix.md) | Lugar dos dados: as mesmas pastas em todas as formas de instalação; exclusão da virtualização no MSIX (014) | Aceito |
 | [0017](0017-dependencias-travadas.md) | Dependências travadas: `uv.lock` com hashes, faixas testadas, quarentena de 7 dias, pip-audit e lista de licenças | Aceito |
+| [0018](0018-eventos-e-cancelamento.md) | Eventos, cancelamento e confirmação nos pipelines: ouvinte no `shared`, terminal como adaptador, parada por página | Aceito |
 
 Modelo para novos ADRs: copie qualquer um deles e mantenha as seções.

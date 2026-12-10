@@ -22,8 +22,8 @@ administrador.
 Enquanto o repositório do `spdf` for privado, o mantenedor envia dois arquivos por um canal
 interno (OneDrive ou Teams):
 
-- `spdf-0.9.0-windows-x64.zip`: o pacote;
-- `spdf-0.9.0-windows-x64.zip.sha256`: a impressão digital do pacote.
+- `spdf-0.10.0-windows-x64.zip`: o pacote;
+- `spdf-0.10.0-windows-x64.zip.sha256`: a impressão digital do pacote.
 
 Baixe os dois para a mesma pasta. Quando o repositório for público, eles vão estar na página da
 versão no GitHub.
@@ -33,8 +33,8 @@ versão no GitHub.
 1. **Confira o pacote.** Num terminal (PowerShell), na pasta dos arquivos:
 
    ```powershell
-   Get-FileHash .\spdf-0.9.0-windows-x64.zip
-   Get-Content .\spdf-0.9.0-windows-x64.zip.sha256
+   Get-FileHash .\spdf-0.10.0-windows-x64.zip
+   Get-Content .\spdf-0.10.0-windows-x64.zip.sha256
    ```
 
    O `Hash` da primeira linha deve ser igual ao começo da segunda (maiúsculas e minúsculas não
@@ -50,7 +50,7 @@ versão no GitHub.
    spdf --version
    ```
 
-   A resposta é `spdf 0.9.0 (executável)`.
+   A resposta é `spdf 0.10.0 (executável)`.
 5. A pasta descompactada e o `.zip` podem ser apagados.
 
 ### Atualizar
@@ -116,7 +116,7 @@ Na primeira instalação, o Git abre uma janela para entrar no GitHub. Isso acon
 ### Instalar
 
 ```powershell
-uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.9.0"
+uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.10.0"
 ```
 
 Depois, **abra um terminal novo** e confira:
@@ -125,9 +125,9 @@ Depois, **abra um terminal novo** e confira:
 spdf --version
 ```
 
-A resposta é `spdf 0.9.0`.
+A resposta é `spdf 0.10.0`.
 
-O trecho `@v0.9.0` é a versão. Use sempre a versão mais recente, que aparece na lista de versões
+O trecho `@v0.10.0` é a versão. Use sempre a versão mais recente, que aparece na lista de versões
 do repositório (`CHANGELOG.md`).
 
 ### Escolher os motores de OCR
@@ -148,7 +148,7 @@ Para trocar de motores depois, rode o comando de instalar de novo, com o extra n
 O mesmo comando, com a versão nova e `--force`:
 
 ```powershell
-uv tool install --force --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.9.0"
+uv tool install --force --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.10.0"
 ```
 
 A configuração e o texto guardado do OCR continuam como estavam.

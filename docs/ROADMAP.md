@@ -17,11 +17,11 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 009 | Configuração permanente (`spdf config`) | ✅ Implementada (v0.4.0) | [specs/009-config](../specs/009-config/spec.md) |
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ Implementada (v0.7.0) | [specs/010-extract-from-csv](../specs/010-extract-from-csv/spec.md) |
 | 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ✅ Implementada (v0.8.0) | [specs/011-ocr-command](../specs/011-ocr-command/spec.md) |
-| 012 | Eventos e cancelamento nos pipelines | ⏳ Planejada | — |
+| 012 | Eventos e cancelamento nos pipelines | ✅ Implementada (v0.10.0) | [specs/012-pipeline-events](../specs/012-pipeline-events/spec.md) |
 | 013 | Interface de janela (`spdf gui`) | ⏳ Planejada | — |
 | 014 | Publicação na Microsoft Store | ⏳ Planejada | — |
 
-**Próxima:** 012 (eventos e cancelamento nos pipelines). Ordem prevista: 012 → 013 → 014; cada uma é útil sozinha e nenhuma obriga a seguinte.
+**Próxima:** 013 (interface de janela). Ordem prevista: 013 → 014; cada uma é útil sozinha e nenhuma obriga a seguinte.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -231,6 +231,13 @@ spdf ocr fill -i D:\RH   # passa o OCR nas páginas escaneadas e só grava no ca
 ---
 
 ## 012 — Eventos e cancelamento nos pipelines
+
+**Entregue na 0.10.0** ([spec](../specs/012-pipeline-events/spec.md), [ADR 0018](adr/0018-eventos-e-cancelamento.md)):
+- Os quatro pipelines avisam um ouvinte (`spdf.shared.events`) em vez de escrever no terminal; o terminal virou um desses ouvintes, e a saída da CLI ficou idêntica (teste de ouro com 31 casos da 0.9.0).
+- Andamento por página com OCR; cancelar de outra thread; perguntas antes de baixar da nuvem e antes do OCR do `fill`; avisos em JSON.
+- Ctrl+C com OCR para depois da página em andamento, e a execução seguinte lê só o que faltou.
+
+O texto abaixo é o planejamento original.
 
 **Origem:** decidida em 2026-12-07, como preparação da interface (013).
 

@@ -32,7 +32,7 @@ spdf <subcomando> [opções]
 
 | Opção raiz | Descrição | Etapa |
 |---|---|---|
-| `-V, --version` | Mostra a versão instalada (`spdf 0.9.0`); no executável, com a edição: `spdf 0.9.0 (executável)` | 001 (edição: 005) |
+| `-V, --version` | Mostra a versão instalada (`spdf 0.10.0`); no executável, com a edição: `spdf 0.10.0 (executável)` | 001 (edição: 005) |
 | `-h, --help` | Mostra a ajuda geral. `spdf <subcomando> --help` mostra a ajuda do subcomando | 001 |
 
 ---
@@ -161,6 +161,7 @@ A página entra se o termo estiver no texto original **ou** no do OCR. Quando el
 - **Reaproveitamento:** a segunda busca não refaz o OCR. Um PDF alterado tem o OCR refeito, e o texto novo substitui o antigo.
 - **Teto:** 1 GB, com descarte automático do que foi usado há mais tempo. Pode ser mudado com `spdf config set ocr.cache_max 500MB` (de 100 MB a 100 GB).
 - ⚠️ **Contém texto de documentos (dados pessoais) e não é cifrado.** Veja o uso (no total e por motor) com `spdf ocr` e apague com `spdf ocr clear` (tudo ou só um motor).
+- **Ctrl+C (desde 0.10.0):** Com OCR, o Ctrl+C para depois da página em andamento; rodar de novo lê só as páginas que faltaram (também com `--from-csv`).
 - **Preencher antes:** `spdf ocr fill -i PASTA` passa o OCR de uma vez e só guarda o texto, para as buscas com `--ocr` ficarem rápidas depois. Ver [`spdf ocr fill`](#spdf-ocr-fill-preencher-o-cache-antes-desde-080).
 
 Sem `--ocr`, o resumo informa quantas páginas não tinham texto e sugere `--ocr`.
@@ -387,7 +388,7 @@ Termo: maria jose da silva · D:\RH
   - **Destaque:** as aproximadas ficam em amarelo.
   - **Link:** o caminho é clicável nos terminais que suportam, como o Windows Terminal.
 - **Muitas linhas:** acima de 200, o resumo sugere `--csv`.
-- **Ctrl+C:** a tabela e a lista trazem tudo o que já foi encontrado.
+- **Ctrl+C:** a tabela e a lista trazem tudo o que já foi encontrado. Com OCR, o Ctrl+C para depois da página em andamento; rodar de novo lê só as páginas que faltaram (desde 0.10.0).
 - **Saída redirecionada** (`> lista.txt`): sai sem cores.
 
 **A lista (`--csv`):**
@@ -525,7 +526,7 @@ Texto guardado: 57,6 MB de 1,0 GB
 1. **Levantamento** (barra "Verificando PDFs"): lê a camada de texto de cada PDF, sem OCR, e separa as páginas que precisam de OCR (a mesma regra do `extract --ocr`) das que já estão guardadas.
 2. **Estimativa:** páginas a ler, volume estimado e teto. Se o texto novo não couber em **90% do teto**, recusa antes de qualquer OCR (código `2`) e sugere o teto: o cache se mantém em até 90% do teto depois do descarte. Se couber no teto mas não no espaço livre, avisa quanto texto antigo (o usado há mais tempo) vai sair, e segue.
 3. **Amostra de tempo:** passa o OCR em até 16 páginas (2 por processo), espalhadas por PDFs diferentes, e mostra o tempo estimado ("cerca de 25 min"). O texto da amostra fica guardado e conta como feito.
-4. **Preenchimento:** barra por página, com o tempo restante. O texto de cada página é guardado na hora: Ctrl+C mantém o que já foi lido, e rodar de novo continua de onde parou.
+4. **Preenchimento:** barra por página, com o tempo restante. O texto de cada página é guardado na hora: Ctrl+C mantém o que já foi lido, e rodar de novo continua de onde parou. O Ctrl+C para depois da página em andamento; rodar de novo lê só as páginas que faltaram (desde 0.10.0).
 
 **Opções:**
 
