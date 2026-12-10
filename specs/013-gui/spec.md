@@ -178,15 +178,16 @@ caminho do Excel.
 
 ---
 
-### User Story 4 - Ver a página encontrada (Priority: P3)
+### User Story 4 - Ver a página encontrada (Priority: P2)
 
 Em qualquer lista de páginas encontradas (no resumo de uma extração ou na lista de uma busca sem
 extrair), a colega pode clicar numa página e vê-la dentro da janela, para tirar uma dúvida (ex.:
 "este aproximado é mesmo da Maria?"). É só visualização: nada para, nada pede confirmação, e a
 extração continua sendo direta.
 
-**Why this priority**: recurso extra, que dá segurança na conferência dos aproximados sem mudar o
-fluxo. A US1 a US3 funcionam sem ele.
+**Why this priority**: não muda o fluxo, mas é o que torna a revisão da US3 melhor do que a do
+Excel: decidir vendo a página, não só o trecho lido. Entrega junto com a US3; a US1 e a US2
+funcionam sem ela.
 
 **Independent Test**: numa lista com aproximados, a colega abre uma página, vê o conteúdo legível
 e volta à lista no mesmo ponto; a busca e a extração não mudam por isso.
@@ -455,8 +456,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 - **Usuários:** os colegas que extraem páginas no dia a dia (folhas de ponto, contracheques, VA e
   VT, parte escaneada), que usam o Explorador, o Excel e o leitor de PDF, mas não o terminal. A US1
-  e a US2 juntas são o mínimo para entregar; a US3 vem em seguida; a US4, a US5 e a US6 podem ficar
-  para depois sem prejuízo (a US4 é um extra; a linha de comando cobre a US5 e a US6).
+  e a US2 juntas são o mínimo para entregar; a US3 e a US4 vêm em seguida, juntas (a revisão na
+  janela com a página ao lado); a US5 e a US6 podem ficar para depois sem prejuízo, porque a linha
+  de comando cobre.
 - **Design antes do código:** os esboços das telas e o protótipo clicável são testados com 2 ou 3
   colegas antes do plano (o SC-001 é conferido com a janela pronta, com 5 colegas). O que mudar
   nesses testes volta para esta spec.
