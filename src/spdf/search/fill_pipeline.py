@@ -22,10 +22,12 @@ from spdf.extraction.ocr.cache import TARGET_RATIO
 from spdf.report import RunAccumulator
 from spdf.search.pipeline_common import (
     EventEmitter,
+    close_iterator,
     close_log,
     files_to_process,
     log,
     log_config_warnings,
+    log_interrupted,
     ocr_settings,
     open_log,
     run_tasks,
@@ -58,6 +60,7 @@ from spdf.shared.events import (
     RunControl,
     RunListener,
     RunStarted,
+    StopReason,
     SurveyFinished,
     TimeEstimated,
 )
@@ -255,13 +258,18 @@ class _Run:
 
     # -- steps -------------------------------------------------------------------------------
     def _collect(self, items: Iterator, on_item: Callable) -> None:
+        """One step; a stop request (or Ctrl+C) keeps the finished work (012 research R5)."""
+        control = self.emitter.control
         try:
             for item in items:
                 on_item(item)
-        except KeyboardInterrupt:  # workers ignore Ctrl+C; finished work is kept (R8)
-            self.interrupted = True
+        except KeyboardInterrupt:  # Ctrl+C while a result was being counted or shown
+            control.cancel(StopReason.INTERRUPT)
         finally:
+            close_iterator(items)
+            self.emitter.stopping_once()
             self.emitter.notify(ProcessingFinished())
+        self.interrupted = control.cancelled
 
     def _survey(self, to_process: list[PdfFile], ocr: OcrSettings) -> list[SurveyResult]:
         """Every PDF, in parallel and without OCR (the engine is never loaded)."""
@@ -335,8 +343,11 @@ class _Run:
             rel = result.file.relative_path
             if result.failure is not None:
                 self.acc.add_failure(result.failure)
-                log.warning("not-verified %s reason=%s detail=%s", rel,
-                            result.failure.reason.name, result.failure.detail)
+                if result.failure.reason is FailureReason.INTERRUPTED:
+                    log_interrupted(rel, result.stopped_at)
+                else:
+                    log.warning("not-verified %s reason=%s detail=%s", rel,
+                                result.failure.reason.name, result.failure.detail)
             else:
                 log.info("fill %s done=%d stored=%d seconds=%.2f", rel, result.pages_done,
                          result.pages_stored, result.ocr_seconds)

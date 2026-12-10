@@ -307,6 +307,8 @@ class FileResult:
     # extract --from-csv (010): pages_total counts the pages read
     unconfirmed: tuple[UnconfirmedPage, ...] = ()
     out_of_range: tuple[tuple[ListedPage, int], ...] = ()  # (page asked for, pages in the PDF)
+    # 012: stopped by a request after this page, of the pages to read (failure INTERRUPTED)
+    stopped_at: tuple[int, int] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -433,6 +435,7 @@ class FillFileResult:
     text_bytes: int = 0  # bytes of the texts stored now
     ocr_failures: tuple[OcrPageFailure, ...] = ()
     failure: FileFailure | None = None
+    stopped_at: tuple[int, int] | None = None  # 012: as FileResult.stopped_at
 
 
 @dataclass(frozen=True, slots=True)

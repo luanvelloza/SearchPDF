@@ -2,7 +2,9 @@
 survey and fill of `spdf ocr fill` (011).
 
 The progress by page (012 research R7) leaves through ``_report_page``: into the queue given to
-the worker processes, or to the callback of the main process when it does the work itself.
+the worker processes, or to the emitter of the main process when it does the work itself. With
+OCR, a stop request is checked after each page (research R6): the file ends as interrupted,
+without matches, and the next run finds the pages read so far in the OCR cache.
 """
 
 from __future__ import annotations
@@ -10,7 +12,6 @@ from __future__ import annotations
 import dataclasses
 import signal
 import time
-from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from functools import lru_cache
@@ -33,6 +34,8 @@ from spdf.matching.normalize import NormalizedText
 from spdf.shared import (
     FileResult,
     FillFileResult,
+    FailureReason,
+    FileFailure,
     FillTask,
     ListedFile,
     ListedPage,
@@ -52,7 +55,7 @@ PROGRESS_EVERY = 0.25  # seconds between two page messages of one process (resea
 
 _cancel_event: Any = None     # multiprocessing.Event of the run (stop request, research R5)
 _progress_queue: Any = None   # multiprocessing.Queue of the page progress (research R7)
-_progress_callback: Callable[[PurePath, int, int, int], None] | None = None
+_local_run: Any = None        # EventEmitter of the run when the main process does the work
 _last_report = 0.0
 
 
@@ -68,18 +71,34 @@ def init_worker(cancel_event: Any = None, progress_queue: Any = None) -> None:
         progress_queue.cancel_join_thread()
 
 
-def set_progress_callback(callback: Callable[[PurePath, int, int, int], None] | None) -> None:
-    """With a single process, the progress goes straight to the main process (research R7)."""
-    global _progress_callback, _last_report
-    _progress_callback = callback
+def bind_local_run(emitter: Any) -> None:
+    """With a single process (``-w 1``), the work runs in the main process: the progress goes
+    straight to ``emitter`` and the stop request is its RunControl (research R5, R7). None
+    unbinds."""
+    global _local_run, _last_report
+    _local_run = emitter
     _last_report = 0.0
+
+
+def _stop_requested() -> bool:
+    """A stop request for this run (checked between pages read with OCR, research R6)."""
+    if _cancel_event is not None and _cancel_event.is_set():
+        return True
+    if _local_run is not None and _local_run.control.cancelled:
+        _local_run.stopping_once()  # with -w 1, "stopping" leaves from here (research R8)
+        return True
+    return False
+
+
+def _interrupted(pdf_file: PdfFile) -> FileFailure:
+    return FileFailure(pdf_file.relative_path, FailureReason.INTERRUPTED)
 
 
 def _report_page(relative_path: PurePath, page: int, done: int, total: int) -> None:
     """One page read by OCR: at most one message every PROGRESS_EVERY seconds per process,
     plus the one of the last page of the file."""
     global _last_report
-    if _progress_queue is None and _progress_callback is None:
+    if _progress_queue is None and _local_run is None:
         return
     now = time.monotonic()
     if done < total and now - _last_report < PROGRESS_EVERY:
@@ -90,8 +109,8 @@ def _report_page(relative_path: PurePath, page: int, done: int, total: int) -> N
             _progress_queue.put_nowait((relative_path, page, done, total))
         except Exception:  # noqa: BLE001 - a lost progress message never fails the file
             pass
-    elif _progress_callback is not None:
-        _progress_callback(relative_path, page, done, total)
+    else:
+        _local_run.page(relative_path, page, done, total)
 
 
 @lru_cache(maxsize=4)
@@ -192,6 +211,9 @@ def process_file(pdf_file: PdfFile, mode: MatchMode, target: str,
                     matches.append(match)
                     if first_only:  # find --files-only: stop here; the next page is never
                         break       # read nor OCR-ed (007 FR-018, research R3)
+                if context is not None and total < in_file[0] and _stop_requested():
+                    return FileResult(file=pdf_file, failure=_interrupted(pdf_file),
+                                      stopped_at=(total, in_file[0]))
     except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
         return FileResult(file=pdf_file, failure=classify_failure(exc, pdf_file))
     return FileResult(
@@ -336,6 +358,9 @@ def process_listed(listed: ListedFile, mode: MatchMode, target: str,
                 elif not any(f.page_number == number for c in contexts.values()
                              for f in c.failures):
                     unconfirmed.append(_unconfirmed(page, group, check, used))
+                if contexts and read < wanted and _stop_requested():
+                    return FileResult(file=listed.file, failure=_interrupted(listed.file),
+                                      stopped_at=(read, wanted))
     except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
         return FileResult(file=listed.file, failure=classify_failure(exc, listed.file))
     out_of_range = tuple((p, total) for n, p in sorted(asked.items()) if n > total)
@@ -418,6 +443,12 @@ def fill_file(task: FillTask, settings: OcrSettings) -> FillFileResult:
             for done, group in enumerate(items, 1):
                 _report_page(task.file.relative_path, group[0].page_number, done,
                              len(task.pages))
+                if done < len(task.pages) and _stop_requested():
+                    return FillFileResult(
+                        file=task.file, pages_done=context.kept,
+                        pages_stored=context.pages_cached, ocr_seconds=context.ocr_seconds,
+                        text_bytes=context.kept_bytes, ocr_failures=tuple(context.failures),
+                        failure=_interrupted(task.file), stopped_at=(done, len(task.pages)))
     except Exception as exc:  # noqa: BLE001 - every failure becomes a FileFailure
         return FillFileResult(file=task.file, pages_done=context.kept,
                               ocr_seconds=context.ocr_seconds, text_bytes=context.kept_bytes,

@@ -26,7 +26,7 @@ from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
 from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
 from spdf.report import RunAccumulator
 from spdf.search.ocr_admin import engine_name, validate_ocr
-from spdf.search.worker import init_worker, process_file, set_progress_callback
+from spdf.search.worker import bind_local_run, init_worker, process_file
 from spdf.shared import (
     FailureReason,
     FileFailure,
@@ -146,9 +146,25 @@ def close_log(handler: logging.Handler | None) -> None:
         handler.close()
 
 
+def close_iterator(items: Iterator) -> None:
+    """Stop the workers of an iterator left before its end (their pool closes now)."""
+    close = getattr(items, "close", None)
+    if close is not None:
+        close()
+
+
+def log_interrupted(rel, stopped_at: tuple[int, int] | None) -> None:
+    """A PDF stopped by a request in the middle (012 research R6); the "not-verified" line
+    comes at the end, as for the PDFs that never started."""
+    if stopped_at is not None:
+        log.info("interrupted %s page=%d of=%d", rel, *stopped_at)
+
+
 def log_result(result: FileResult) -> None:
     rel = result.file.relative_path
-    if result.failure is not None:
+    if result.failure is not None and result.failure.reason is FailureReason.INTERRUPTED:
+        log_interrupted(rel, result.stopped_at)
+    elif result.failure is not None:
         log.warning("not-verified %s reason=%s detail=%s", rel, result.failure.reason.name,
                     result.failure.detail)
     else:
@@ -186,13 +202,13 @@ def files_to_process(options: Options, acc: RunAccumulator,
     def on_dir_error(rel, exc: OSError) -> None:
         acc.add_failure(FileFailure(rel, FailureReason.READ_ERROR, str(exc)))
 
-    files = list(discover(
-        options.input_dir,
-        recursive=options.recursive,
-        include=options.include,
-        exclude=options.exclude,
-        on_error=on_dir_error,
-    ))
+    files: list[PdfFile] = []
+    for pdf_file in discover(options.input_dir, recursive=options.recursive,
+                             include=options.include, exclude=options.exclude,
+                             on_error=on_dir_error):
+        if emitter.control.cancelled:  # the ones found before end as interrupted (R13)
+            break
+        files.append(pdf_file)
     acc.files_found = len(files)
     cloud = [f for f in files if f.cloud_only]
     acc.cloud_files = len(cloud)
@@ -244,8 +260,8 @@ def setup_accumulator(acc: RunAccumulator, options: Options, ocr: OcrSettings | 
 
 
 def run_files(files: list[PdfFile], options: Options, workers: int,
-              ocr: OcrSettings | None, first_only: bool = False,
-              emitter: EventEmitter | None = None) -> Iterator[FileResult]:
+              ocr: OcrSettings | None, emitter: EventEmitter,
+              first_only: bool = False) -> Iterator[FileResult]:
     """Process files in parallel (one PDF per task), yielding results as they finish."""
     args = (options.mode, options.target, ocr,
             options.fuzzy_threshold if options.fuzzy else None)
@@ -254,7 +270,7 @@ def run_files(files: list[PdfFile], options: Options, workers: int,
     yield from run_tasks(process_file, files, args, workers, emitter)
 
 
-POLL_SECONDS = 0.1  # how often the main loop looks at the progress queue (research R7)
+POLL_SECONDS = 0.1  # how often the main loop looks at the stop request and the progress (R5)
 
 
 def _drain(progress: Any, emitter: EventEmitter) -> None:
@@ -268,34 +284,32 @@ def _drain(progress: Any, emitter: EventEmitter) -> None:
 
 
 def run_tasks(func: Callable[..., Any], items: Sequence, args: tuple, workers: int,
-              emitter: EventEmitter | None = None) -> Iterator[Any]:
+              emitter: EventEmitter) -> Iterator[Any]:
     """``func(item, *args)`` for every item, in parallel (one PDF per task), yielding the
     results as they finish. Used by every pipeline (extract --from-csv sends ListedFiles).
 
-    With an emitter, the page progress of the workers becomes page_progress events, in the
-    thread of the run, before the result of the same file (012 research R7).
+    The page progress of the workers becomes page_progress events, in the thread of the run,
+    before the result of the same file (012 research R7). A stop request (``emitter.control``,
+    or Ctrl+C, which becomes one) starts no new task; the tasks running stop after the page
+    being read with OCR, or finish their file without OCR (research R5, R6). The items never
+    delivered are the caller's to mark as interrupted.
     """
+    control = emitter.control
+    if control.cancelled:
+        emitter.stopping_once()
+        return
     workers = max(1, min(workers, len(items)))
     if workers == 1:
-        if emitter is not None:
-            set_progress_callback(emitter.page)
-        try:
-            for item in items:
-                result = func(item, *args)
-                if emitter is not None:
-                    emitter.finished(result.file.relative_path)
-                yield result
-        finally:
-            if emitter is not None:
-                set_progress_callback(None)
+        yield from _run_here(func, items, args, emitter)
         return
 
-    progress = multiprocessing.Queue() if emitter is not None else None
+    progress = multiprocessing.Queue()
     cancel = multiprocessing.Event()
     pending = iter(items)
     pool = ProcessPoolExecutor(max_workers=workers, initializer=init_worker,
                                initargs=(cancel, progress))
     in_flight: set[Future[Any]] = set()
+    stopping = False
     try:
         for _ in range(2 * workers):  # bounded window keeps memory flat
             nxt = next(pending, None)
@@ -303,35 +317,66 @@ def run_tasks(func: Callable[..., Any], items: Sequence, args: tuple, workers: i
                 break
             in_flight.add(pool.submit(func, nxt, *args))
         while in_flight:
-            done, in_flight = wait(in_flight, timeout=POLL_SECONDS, return_when=FIRST_COMPLETED)
-            if emitter is not None:
-                _drain(progress, emitter)
+            try:
+                done, in_flight = wait(in_flight, timeout=POLL_SECONDS,
+                                       return_when=FIRST_COMPLETED)
+            except KeyboardInterrupt:  # Ctrl+C: the same stop as the button (FR-010, R5)
+                control.cancel(StopReason.INTERRUPT)
+                continue
+            _drain(progress, emitter)
+            if control.cancelled and not stopping:
+                stopping = True
+                cancel.set()  # the worker processes stop after the current page
+                emitter.stopping_once()
+                in_flight = {f for f in in_flight if not f.cancel()}  # drop the not started
             for future in done:
-                nxt = next(pending, None)
-                if nxt is not None:
-                    in_flight.add(pool.submit(func, nxt, *args))
+                if not stopping:
+                    nxt = next(pending, None)
+                    if nxt is not None:
+                        in_flight.add(pool.submit(func, nxt, *args))
                 result = future.result()
-                if emitter is not None:
-                    emitter.finished(result.file.relative_path)
+                emitter.finished(result.file.relative_path)
                 yield result
     finally:
-        pool.shutdown(wait=True, cancel_futures=True)
-        if progress is not None:
-            progress.close()
+        pool.shutdown(wait=True, cancel_futures=True)  # waits for one page at most
+        progress.close()
+
+
+def _run_here(func: Callable[..., Any], items: Sequence, args: tuple,
+              emitter: EventEmitter) -> Iterator[Any]:
+    """``-w 1``: the work runs in this process, and checks the RunControl between pages."""
+    control = emitter.control
+    bind_local_run(emitter)
+    try:
+        for item in items:
+            if control.cancelled:
+                emitter.stopping_once()
+                return
+            try:
+                result = func(item, *args)
+            except KeyboardInterrupt:  # Ctrl+C in the middle of a PDF: it stays interrupted
+                control.cancel(StopReason.INTERRUPT)
+                emitter.stopping_once()
+                return
+            emitter.finished(result.file.relative_path)
+            yield result
+    finally:
+        bind_local_run(None)
 
 
 def process_all(to_process: list[PdfFile], options: Options, workers: int,
                 ocr: OcrSettings | None, acc: RunAccumulator, emitter: EventEmitter,
                 first_only: bool = False,
                 results_iter: Iterator[FileResult] | None = None) -> list[FileResult]:
-    """Run the workers, feed the accumulator and the progress; Ctrl+C keeps what was found
-    and marks the remaining files as interrupted. ``results_iter`` replaces the default
-    workers (extract --from-csv); ``to_process`` still lists the PDFs, for the interruption."""
+    """Run the workers, feed the accumulator and the progress. A stop request (or Ctrl+C)
+    keeps what was found and marks the remaining files as interrupted. ``results_iter``
+    replaces the default workers (extract --from-csv); ``to_process`` still lists the PDFs,
+    for the interruption."""
     results: list[FileResult] = []
     processed: set = set()
     emitter.notify(ProcessingStarted(Phase.FILES, len(to_process)))
     if results_iter is None:
-        results_iter = run_files(to_process, options, workers, ocr, first_only, emitter)
+        results_iter = run_files(to_process, options, workers, ocr, emitter, first_only)
     try:
         for result in results_iter:
             results.append(result)
@@ -339,10 +384,13 @@ def process_all(to_process: list[PdfFile], options: Options, workers: int,
             acc.add_result(result)
             emitter.notify(FileFinished(result))
             log_result(result)
-    except KeyboardInterrupt:
-        acc.interrupted = True
+    except KeyboardInterrupt:  # Ctrl+C while a result was being counted or shown
+        emitter.control.cancel(StopReason.INTERRUPT)
     finally:
+        close_iterator(results_iter)
+        emitter.stopping_once()
         emitter.notify(ProcessingFinished())
+    acc.interrupted = emitter.control.cancelled
     enforce_cache_limit(ocr, options.ocr_cache_limit)
     if acc.interrupted:
         for pdf_file in to_process:

@@ -107,6 +107,11 @@ def install_tee(monkeypatch) -> list[TeeListener]:
 _NOT_FROM_WORKERS = {"CLOUD_SKIPPED", "INTERRUPTED", "WRITE_ERROR"}
 
 
+def _failed(results) -> set:
+    return {r.file.relative_path for r in results
+            if r.failure is not None and r.failure.reason.name not in _NOT_FROM_WORKERS}
+
+
 def check_summary_from_events(items: list) -> None:
     """The numbers of the summary, counted from the events, match the final report."""
     from spdf.shared.events import (
@@ -136,13 +141,13 @@ def check_summary_from_events(items: list) -> None:
         assert report.pages_verified == sum(r.pages_total for r in ok)
         assert len(report.matches) == sum(len(r.matches) for r in ok)
         assert len(report.ocr_failures) == sum(len(r.ocr_failures) for r in ok)
-        failed = {r.file.relative_path for r in results if r.failure is not None}
+        failed = _failed(results)
     else:
         surveys = [i.result for i in items if isinstance(i, SurveyFinished)]
         fills = [i.result for i in items if isinstance(i, FillFileFinished)]
         assert report.files_found == started.get(Phase.SURVEY, 0) + skipped
         assert report.pages_done == sum(r.pages_done for r in fills)
         assert len(report.ocr_failures) == sum(len(r.ocr_failures) for r in fills)
-        failed = {r.file.relative_path for r in [*surveys, *fills] if r.failure is not None}
+        failed = _failed([*surveys, *fills])
     others = {f.relative_path for f in report.failures if f.reason.name not in _NOT_FROM_WORKERS}
     assert others == failed

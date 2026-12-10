@@ -115,8 +115,8 @@ Quando cada uma é feita e quando não é: [R9](research.md#r9-perguntas-de-conf
 
 | Registro | Mudança |
 |---|---|
-| `FileResult` | Nenhuma no formato. Interrompido no meio: `failure.reason = INTERRUPTED`, `detail = ""`, sem `matches` (FR-010b) |
-| `FillFileResult` | Nenhuma no formato. Interrompido no meio: `pages_done`/`text_bytes` das páginas já guardadas, `failure.reason = INTERRUPTED` |
+| `FileResult` | Campo novo `stopped_at: tuple[int, int] \| None = None`: (última página lida, páginas a ler) de um PDF interrompido no meio, para o log (`interrupted <arquivo> page=<n> of=<total>`) e a janela. Interrompido no meio: `failure.reason = INTERRUPTED`, `detail = ""`, sem `matches` (FR-010b) |
+| `FillFileResult` | Campo novo `stopped_at`, como no `FileResult`. Interrompido no meio: `pages_done`/`text_bytes` das páginas já guardadas, `failure.reason = INTERRUPTED` |
 | `FillReport` | Campo novo `declined: bool = False`: a pergunta do OCR foi respondida com "não" (então `dry_run=True`) |
 
 O `RunReport` e o `FillReport` passam a sair também no aviso final; os campos não mudam.

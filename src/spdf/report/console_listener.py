@@ -11,7 +11,7 @@ from pathlib import Path
 
 from spdf.report.console import ConsoleUI
 from spdf.report.fill_console import FillConsole
-from spdf.shared import Verbosity
+from spdf.shared import FailureReason, Verbosity
 from spdf.shared.events import (
     CloudFilesFound,
     Event,
@@ -30,6 +30,12 @@ from spdf.shared.events import (
 
 SAMPLE_LABEL = "Medindo o tempo (amostra)"
 FILL_LABEL = "Passando o OCR"
+
+
+def _stopped(result) -> bool:
+    """A PDF stopped in the middle by a stop request: the terminal shows it only in the
+    summary, among the interrupted ones, as after a Ctrl+C in 0.9.0 (FR-011)."""
+    return result.failure is not None and result.failure.reason is FailureReason.INTERRUPTED
 
 
 class ConsoleListener:
@@ -58,11 +64,13 @@ class ConsoleListener:
             else:
                 ui.start(event.total)
         elif isinstance(event, FileFinished):
-            ui.advance(event.result)
+            if not _stopped(event.result):
+                ui.advance(event.result)
         elif isinstance(event, SurveyFinished):
             ui.survey_advance(event.result)
         elif isinstance(event, FillFileFinished):
-            ui.pages_advance(event.result, event.pages)
+            if not _stopped(event.result):
+                ui.pages_advance(event.result, event.pages)
         elif isinstance(event, ProcessingFinished):
             ui.finish()
         elif isinstance(event, FillEstimated):

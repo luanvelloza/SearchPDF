@@ -133,3 +133,18 @@ def test_questions_are_answered_yes_without_writing(question, capsys):
     assert listener.ask(question) is True
     assert calls.calls == []
     assert capsys.readouterr() == ("", "")
+
+
+def test_a_pdf_stopped_in_the_middle_is_only_in_the_summary():
+    """As after Ctrl+C in 0.9.0 (FR-011): no line nor progress for it, only the summary."""
+    from spdf.shared import FailureReason, FileFailure
+
+    stopped = FileFailure(PDF.relative_path, FailureReason.INTERRUPTED)
+    listener, calls = _listener()
+    listener.notify(FileFinished(FileResult(PDF, failure=stopped, stopped_at=(3, 6))))
+    fill, fill_calls = _listener("fill")
+    fill.notify(FillFileFinished(FillFileResult(PDF, pages_done=3, failure=stopped), 6))
+    assert calls.calls == [] and fill_calls.calls == []
+    other = FileFailure(PDF.relative_path, FailureReason.CORRUPT)
+    listener.notify(FileFinished(FileResult(PDF, failure=other)))
+    assert [c[0] for c in calls.calls] == ["advance"]

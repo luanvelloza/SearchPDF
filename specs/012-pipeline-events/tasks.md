@@ -228,7 +228,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T027 [P] [US3] Testes em `tests/integration/test_cancel.py`, com `-w 1`, motor falso e `RecordingListener(cancel_on=...)`:
+- [X] T027 [P] [US3] Testes em `tests/integration/test_cancel.py`, com `-w 1`, motor falso e `RecordingListener(cancel_on=...)`:
   - **Cancelar no meio de um PDF com OCR** (no `page_progress` com `page=3` de um PDF escaneado de 6 páginas):
     - o motor falso não é chamado para as páginas 4 a 6;
     - o PDF aparece com `FailureReason.INTERRUPTED` e `detail` vazio;
@@ -241,12 +241,12 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
   - **Durante a descoberta** (com um `discover` lento simulado): os PDFs já descobertos ficam interrompidos ([R13](research.md#r13-ctrlc-fora-do-processamento)).
   - **Depois do fim:** sem efeito.
   - **Igual ao Ctrl+C (SC-005):** os mesmos arquivos gerados, as mesmas linhas no `relatorio.csv` e o mesmo código do Ctrl+C no mesmo ponto.
-- [ ] T028 [P] [US3] Testes com vários processos em `tests/integration/test_cancel.py` (`-w 2`). Com PDFs com texto (sem OCR), cancelar de outra thread (`threading.Timer`) no meio do lote:
+- [X] T028 [P] [US3] Testes com vários processos em `tests/integration/test_cancel.py` (`-w 2`). Com PDFs com texto (sem OCR), cancelar de outra thread (`threading.Timer`) no meio do lote:
   - o resultado tem interrompidos e código 3;
   - `stopping` chega em até 1 s depois do pedido;
   - o `run_extract` volta em até 5 s;
   - depois, nenhum processo filho do pool continua vivo (`multiprocessing.active_children()` vazio).
-- [ ] T029 [P] [US3] Testes em `tests/integration/test_listener_error.py`, com `RecordingListener(fail_on=...)`:
+- [X] T029 [P] [US3] Testes em `tests/integration/test_listener_error.py`, com `RecordingListener(fail_on=...)`:
   - **Falha num `file_finished`:**
     - `run_*` levanta `ListenerError` (`data-model.md: ListenerError.original`, `data-model.md: ListenerError.report` com `interrupted`);
     - o log tem `listener-error`;
@@ -257,14 +257,14 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Implementation for User Story 3
 
-- [ ] T030 [US3] Em `src/spdf/search/worker.py`, a conferência entre páginas ([R6](research.md#r6-parar-depois-da-página-em-andamento)):
+- [X] T030 [US3] Em `src/spdf/search/worker.py`, a conferência entre páginas ([R6](research.md#r6-parar-depois-da-página-em-andamento)):
   - **Onde:** `process_file`, `process_listed` e `fill_file` conferem, **antes de cada página com OCR**, o evento do processo, ou o `RunControl` com `-w 1` (ligado pelo `run_tasks`).
   - **Com um pedido,** devolvem um resultado parcial:
     - `FileResult` sem `matches`, com `data-model.md: FileResult.failure` = `FileFailure(rel, FailureReason.INTERRUPTED)`;
     - `FillFileResult` com `data-model.md: FillFileResult.pages_done` e `data-model.md: FillFileResult.text_bytes` das páginas já guardadas e a mesma falha.
   - **Log:** `interrupted <rel> page=<n> of=<total>`.
   - **Teste com vários processos:** se for preciso o motor falso em `-w 2`, criar `tests/fake_ocr_plugin.py` registrado por variável de ambiente lida em `init_worker` **só nos testes**. Senão, manter o T028 sem OCR.
-- [ ] T031 [US3] Em `src/spdf/search/pipeline_common.py` (`run_tasks`), o cancelamento ([R5](research.md#r5-pedido-de-cancelamento-runcontrol)):
+- [X] T031 [US3] Em `src/spdf/search/pipeline_common.py` (`run_tasks`), o cancelamento ([R5](research.md#r5-pedido-de-cancelamento-runcontrol)):
   - **Ligação:** a cada volta do laço, se `control.cancelled`, `mp_event.set()`, `emitter.stopping_once()`, para de mandar tarefas e cancela as que não começaram (`future.cancel()`). Continua recolhendo as que estão em andamento.
   - **Ctrl+C:** um `KeyboardInterrupt` no laço vira `control.cancel(StopReason.INTERRUPT)` e o laço continua; um segundo Ctrl+C é absorvido do mesmo jeito.
   - **Com `-w 1`:**
@@ -272,13 +272,13 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
     - um `KeyboardInterrupt` vindo de `func(item)` vira `cancel(INTERRUPT)`, e o item não é entregue (fica como interrompido, como hoje);
     - o `stopping` sai pela conferência entre páginas.
   - **Fechamento:** `pool.shutdown(wait=True, cancel_futures=True)`, que agora só espera páginas.
-- [ ] T032 [US3] Nos pipelines, trocar o `except KeyboardInterrupt` pela conferência de `control.cancelled` depois de recolher os resultados:
+- [X] T032 [US3] Nos pipelines, trocar o `except KeyboardInterrupt` pela conferência de `control.cancelled` depois de recolher os resultados:
   - `process_all` (`src/spdf/search/pipeline_common.py`);
   - `_collect` e `_survey` (`src/spdf/search/fill_pipeline.py`);
   - `run_extract_list` (`src/spdf/search/list_pipeline.py`).
 
   `acc.interrupted` / `self.interrupted` vêm de `control.cancelled`, e a marcação dos não processados como interrompidos fica como está. Em `files_to_process`, conferir o controle a cada arquivo descoberto: com pedido, para a descoberta, e os descobertos viram interrompidos. Faz passar T027, T028 e T029; `tests/integration/test_interrupt.py` e ouro (casos 14, 21, 26, 30) verdes, sem mudar mensagens.
-- [ ] T033 [US3] Erro do ouvinte como interrupção: o `EventEmitter` (T011) já cancela. Conferir que os quatro pipelines levantam `ListenerError` **depois** de gravar o resultado e de fechar o log, e que o `fill` também fecha o cache. Faz passar T029.
+- [X] T033 [US3] Erro do ouvinte como interrupção: o `EventEmitter` (T011) já cancela. Conferir que os quatro pipelines levantam `ListenerError` **depois** de gravar o resultado e de fechar o log, e que o `fill` também fecha o cache. Faz passar T029.
 
 **Checkpoint**: cancelamento, Ctrl+C por página e erro no ouvinte funcionam; a CLI continua idêntica.
 
