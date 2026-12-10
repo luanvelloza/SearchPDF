@@ -63,7 +63,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 **⚠️ CRITICAL**: nenhuma história começa antes desta fase. A saída da CLI não muda (teste de ouro verde ao fim de cada tarefa).
 
-- [ ] T004 [P] Testes da conversão em `tests/unit/shared/test_events_json.py`:
+- [X] T004 [P] Testes da conversão em `tests/unit/shared/test_events_json.py`:
   - **Ida e volta igual** (`event_from_json(event_to_json(e)) == e`) para **cada** tipo do registro de `spdf.shared.events`, com um exemplo preenchido de cada um. A lista é tirada do próprio registro, para um tipo novo sem exemplo falhar.
   - **Exemplos que cobrem:**
     - `RunFinished.report` com `matches` (tupla de `(PdfFile, Match)`), `failures`, `exports`, `list_issues`, `elapsed`, `output_run_dir`;
@@ -79,12 +79,12 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
     - todo JSON tem `"kind"`.
   - **Erro:** `kind` desconhecido → `ValueError`.
   - **Tipos dos campos:** um teste percorre as anotações de cada aviso (recursivamente nos registros) e falha se algum tipo estiver fora da tabela de [R2](research.md#r2-forma-dos-avisos-e-conversão-para-json).
-- [ ] T005 [P] Testes do controle em `tests/unit/shared/test_run_control.py`:
+- [X] T005 [P] Testes do controle em `tests/unit/shared/test_run_control.py`:
   - `data-model.md: RunControl.cancelled` começa falso;
   - o primeiro `data-model.md: RunControl.cancel` fixa `data-model.md: RunControl.reason`, e os seguintes não mudam nada (FR-012);
   - `cancel` chamado de outra thread (`threading.Thread`) é visto na thread principal;
   - `NullListener.ask` devolve `True`, e `notify` não faz nada.
-- [ ] T006 Implementar `src/spdf/shared/events.py` e exportar os nomes em `src/spdf/shared/__init__.py`. Faz passar T004 e T005.
+- [X] T006 Implementar `src/spdf/shared/events.py` e exportar os nomes em `src/spdf/shared/__init__.py`. Faz passar T004 e T005.
   - **Os tipos** (todos em `data-model.md`):
     - `Phase` e `StopReason`;
     - os 13 avisos de `data-model.md: Event`, com os campos da tabela, incluindo `data-model.md: RunFinished.exit_code` e `data-model.md: FillFinished.exit_code`;
@@ -92,8 +92,8 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
     - `RunListener` (Protocol), `NullListener`, `RunControl` (`data-model.md: RunControl.cancel`, `RunControl.cancelled`, `RunControl.reason`; sobre `threading.Event`) e `ListenerError` (`data-model.md: ListenerError.original`, `data-model.md: ListenerError.report`).
   - **A conversão:** `event_to_json` / `event_from_json`, com o registro por `kind`. Só a biblioteca padrão e `spdf.shared.contracts`.
   - **Em `src/spdf/shared/contracts.py`:** `data-model.md: FillReport.declined` (padrão `False`).
-- [ ] T007 [P] Teste de arquitetura em `tests/architecture/test_events_module.py`: `spdf/shared/events.py` só importa a biblioteca padrão e `spdf.shared.contracts`. Usar `ast` sobre o arquivo e `sys.stdlib_module_names`.
-- [ ] T008 Mover o `RunAccumulator` (e o `lines_label`/`_issue_key` se só ele usar) de `src/spdf/report/console.py` para `src/spdf/report/accumulator.py` ([R4](research.md#r4-o-terminal-como-ouvinte)).
+- [X] T007 [P] Teste de arquitetura em `tests/architecture/test_events_module.py`: `spdf/shared/events.py` só importa a biblioteca padrão e `spdf.shared.contracts`. Usar `ast` sobre o arquivo e `sys.stdlib_module_names`.
+- [X] T008 Mover o `RunAccumulator` (e o `lines_label`/`_issue_key` se só ele usar) de `src/spdf/report/console.py` para `src/spdf/report/accumulator.py` ([R4](research.md#r4-o-terminal-como-ouvinte)).
   - **`src/spdf/report/__init__.py`:** passa a exportar só dados e CSV: `RunAccumulator`, `REPORT_NAME`, `write_csv`, `FIND_COLUMNS`, `write_find_csv`, `format_bytes`, `format_int`. Mover estes dois últimos, que hoje estão no `console.py`, para `src/spdf/shared/formatting.py`. **Não** importa mais `console` nem `fill_console`.
   - **Quem importa `ConsoleUI` / `FillConsole`:** passa a importar dos submódulos (`spdf.report.console`, `spdf.report.fill_console`). Isso vale para `src/spdf/search/*.py`, `src/spdf/cli/*.py` e `tests/`.
   - **Resultado:** suíte e ouro verdes, sem nenhuma mudança de saída.

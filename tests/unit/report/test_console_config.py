@@ -5,7 +5,7 @@ import io
 import pytest
 from rich.console import Console
 
-from spdf.report import ConsoleUI
+from spdf.report.console import ConsoleUI
 from spdf.shared import RunReport, Verbosity
 
 LINE = "ℹ OCR ligado pela configuração (ocr.enabled). Para desligar nesta busca: --no-ocr"

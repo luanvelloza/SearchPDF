@@ -15,7 +15,8 @@ from datetime import timedelta
 
 from spdf.export import Exporter
 from spdf.matching import fuzzy_applicable
-from spdf.report import REPORT_NAME, ConsoleUI, RunAccumulator, write_csv
+from spdf.report import REPORT_NAME, RunAccumulator, write_csv
+from spdf.report.console import ConsoleUI
 from spdf.search import worker
 from spdf.search.list_plan import ListPlan, lines_text
 from spdf.search.ocr_admin import engine_name, validate_ocr

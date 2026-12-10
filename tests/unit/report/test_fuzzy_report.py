@@ -6,7 +6,8 @@ from pathlib import Path, PurePath
 import pytest
 from rich.console import Console
 
-from spdf.report import ConsoleUI, write_csv
+from spdf.report import write_csv
+from spdf.report.console import ConsoleUI
 from spdf.shared import (
     ExportResult,
     FailureReason,

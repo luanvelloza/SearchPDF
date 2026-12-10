@@ -11,7 +11,8 @@ import time
 from datetime import timedelta
 
 from spdf.export import Exporter
-from spdf.report import REPORT_NAME, ConsoleUI, RunAccumulator, write_csv
+from spdf.report import REPORT_NAME, RunAccumulator, write_csv
+from spdf.report.console import ConsoleUI
 from spdf.search.pipeline_common import (
     close_log,
     files_to_process,

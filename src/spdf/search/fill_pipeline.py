@@ -19,7 +19,8 @@ from pathlib import Path
 
 from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
 from spdf.extraction.ocr.cache import TARGET_RATIO
-from spdf.report import FillConsole, RunAccumulator
+from spdf.report import RunAccumulator
+from spdf.report.fill_console import FillConsole
 from spdf.search.pipeline_common import (
     close_log,
     files_to_process,

@@ -6,7 +6,7 @@ from pathlib import Path, PurePath
 import pytest
 from rich.console import Console
 
-from spdf.report import ConsoleUI
+from spdf.report.console import ConsoleUI
 from spdf.shared import (
     FailureReason,
     FileFailure,

@@ -4,7 +4,7 @@ import dataclasses
 from datetime import timedelta
 from pathlib import Path, PurePath
 
-from spdf.report import FillConsole
+from spdf.report.fill_console import FillConsole
 from spdf.report.fill_console import format_clock
 from spdf.shared import (
     CacheStats,

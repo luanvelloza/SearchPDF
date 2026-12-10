@@ -475,6 +475,7 @@ class FillReport:
     interrupted_in_survey: bool = False
     dry_run: bool = False
     evicted_from_run: int = 0  # pages of this fill evicted by the cap at the end
+    declined: bool = False  # 012: the OCR question was answered "no" (then dry_run is True)
 
     def exit_code(self) -> int:
         """0 ok, 1 no PDF, 3 not verified / OCR failure / interrupted (2 is the CLI's)."""

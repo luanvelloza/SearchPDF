@@ -22,7 +22,8 @@ from typing import Any
 from spdf.discovery import discover
 from spdf.extraction import OcrCache, OcrSettings, default_cache_dir
 from spdf.matching import fuzzy_applicable, fuzzy_skip_reason
-from spdf.report import ConsoleUI, RunAccumulator
+from spdf.report import RunAccumulator
+from spdf.report.console import ConsoleUI
 from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.worker import init_worker, process_file
 from spdf.shared import (

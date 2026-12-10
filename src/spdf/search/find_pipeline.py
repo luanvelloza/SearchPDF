@@ -16,7 +16,8 @@ from datetime import timedelta
 from pathlib import Path
 
 from spdf.export import sanitize_term
-from spdf.report import ConsoleUI, RunAccumulator, write_find_csv
+from spdf.report import RunAccumulator, write_find_csv
+from spdf.report.console import ConsoleUI
 from spdf.search.pipeline_common import (
     close_log,
     files_to_process,
