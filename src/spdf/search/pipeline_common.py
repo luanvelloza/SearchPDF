@@ -30,10 +30,22 @@ from spdf.shared import (
     FailureReason,
     FileFailure,
     FileResult,
+    FillReport,
     InputGuard,
     PdfFile,
     RunReport,
     to_extended,
+)
+from spdf.shared.events import (
+    Event,
+    ListenerError,
+    NullListener,
+    PageProgress,
+    Question,
+    RunControl,
+    RunListener,
+    Stopping,
+    StopReason,
 )
 
 log = logging.getLogger("spdf")
@@ -41,6 +53,64 @@ log.addHandler(logging.NullHandler())  # without --log, nothing is logged (no st
 log.propagate = False
 
 Options = Any  # ExtractOptions or FindOptions (same field names, 007 research R2)
+
+
+class EventEmitter:
+    """How a pipeline talks to its listener (012, data-model.md: EventEmitter).
+
+    Calls the listener in the thread of the run, one event at a time. An exception of the
+    listener (other than Ctrl+C) stops the run as an interruption: it is logged, kept, the
+    stop request is made and the listener is not called again (research R10).
+    """
+
+    def __init__(self, listener: RunListener | None, control: RunControl | None) -> None:
+        self.listener: RunListener = listener if listener is not None else NullListener()
+        self.control = control if control is not None else RunControl()
+        self.error: BaseException | None = None
+        self._stopping_sent = False
+        self._finished: set = set()
+
+    def _fail(self, exc: Exception) -> None:
+        self.error = exc
+        log.error("listener-error %s: %s", type(exc).__name__, exc, exc_info=exc)
+        self.control.cancel(StopReason.LISTENER_ERROR)
+
+    def notify(self, event: Event) -> None:
+        if self.error is not None:
+            return
+        try:
+            self.listener.notify(event)
+        except Exception as exc:  # noqa: BLE001 - any failure of the presenter (FR-017)
+            self._fail(exc)
+
+    def ask(self, question: Question) -> bool:
+        """The listener's answer; True (as the command line) once the listener failed."""
+        if self.error is not None:
+            return True
+        try:
+            return bool(self.listener.ask(question))
+        except Exception as exc:  # noqa: BLE001
+            self._fail(exc)
+            return True
+
+    def stopping_once(self) -> None:
+        """The "stopping" event, the first time the stop request is seen (research R8)."""
+        if self.control.cancelled and not self._stopping_sent:
+            self._stopping_sent = True
+            self.notify(Stopping(self.control.reason))
+
+    def page(self, relative_path, page: int, done: int, total: int) -> None:
+        """Page progress, unless the file already finished (late message, research R7)."""
+        if relative_path not in self._finished:
+            self.notify(PageProgress(relative_path, page, done, total))
+
+    def finished(self, relative_path) -> None:
+        self._finished.add(relative_path)
+
+    def raise_if_failed(self, report: RunReport | FillReport) -> None:
+        """After the final event: the listener's failure, for the caller (FR-017)."""
+        if self.error is not None:
+            raise ListenerError(self.error, report)
 
 
 def open_log(options: Options, guard: InputGuard) -> logging.Handler | None:

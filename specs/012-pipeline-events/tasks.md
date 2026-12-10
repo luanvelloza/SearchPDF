@@ -97,19 +97,19 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
   - **`src/spdf/report/__init__.py`:** passa a exportar só dados e CSV: `RunAccumulator`, `REPORT_NAME`, `write_csv`, `FIND_COLUMNS`, `write_find_csv`, `format_bytes`, `format_int`. Mover estes dois últimos, que hoje estão no `console.py`, para `src/spdf/shared/formatting.py`. **Não** importa mais `console` nem `fill_console`.
   - **Quem importa `ConsoleUI` / `FillConsole`:** passa a importar dos submódulos (`spdf.report.console`, `spdf.report.fill_console`). Isso vale para `src/spdf/search/*.py`, `src/spdf/cli/*.py` e `tests/`.
   - **Resultado:** suíte e ouro verdes, sem nenhuma mudança de saída.
-- [ ] T009 [P] Ouvinte de teste em `tests/listeners.py`: `RecordingListener`.
+- [X] T009 [P] Ouvinte de teste em `tests/listeners.py`: `RecordingListener`.
   - **Guarda:** os avisos e as perguntas, em ordem.
   - **`kinds()`:** a sequência de `kind`.
   - **Respostas programadas:** `answers={"confirm_ocr": False}`, padrão `True`.
   - **`cancel_on`:** com `(kind, n, control, reason)`, chama `control.cancel(reason)` ao receber o n-ésimo aviso daquele tipo.
   - **`fail_on`:** com `(kind, exc)`, levanta `exc` ao receber aquele aviso.
-- [ ] T010 [P] Testes do emissor em `tests/unit/search/test_event_emitter.py`, com `RecordingListener` e `RunControl`:
+- [X] T010 [P] Testes do emissor em `tests/unit/search/test_event_emitter.py`, com `RecordingListener` e `RunControl`:
   - `notify` repassa em ordem;
   - uma exceção do ouvinte vira `control.cancel(StopReason.LISTENER_ERROR)`, guarda a exceção (`data-model.md: ListenerError.original`) e o ouvinte não é mais chamado;
   - `KeyboardInterrupt` vindo do ouvinte **não** é engolido;
   - `stopping_once()` emite `stopping` uma vez só, e só se `control.cancelled`;
   - `page(...)` descarta o andamento de um arquivo já marcado como terminado (`finished(rel)`).
-- [ ] T011 Implementar `EventEmitter` em `src/spdf/search/pipeline_common.py`. Ver `data-model.md: EventEmitter` e [R10](research.md#r10-erro-no-ouvinte); o log registra `listener-error` com a exceção. Faz passar T010.
+- [X] T011 Implementar `EventEmitter` em `src/spdf/search/pipeline_common.py`. Ver `data-model.md: EventEmitter` e [R10](research.md#r10-erro-no-ouvinte); o log registra `listener-error` com a exceção. Faz passar T010.
 
 **Checkpoint**: tipos e emissor prontos; a CLI se comporta como na 0.9.0 (ouro verde).
 
