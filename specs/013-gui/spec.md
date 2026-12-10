@@ -186,6 +186,9 @@ e volta à lista no mesmo ponto; a busca e a extração não mudam por isso.
    tenta ver a página, **Then** a janela explica que o arquivo não está mais lá.
 5. **Given** a visualização, **When** a página é mostrada, **Then** nada é gravado na pasta dos PDFs
    e o PDF de origem não é alterado (Princípio I).
+6. **Given** uma página na lista ou na visualização, **When** a colega escolhe "Abrir o PDF",
+   **Then** o PDF de origem inteiro abre no leitor padrão do Windows, como o link do `find` no
+   terminal (para ler o documento todo ou imprimir).
 
 ---
 
@@ -340,7 +343,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 - **FR-020**: Em toda lista de páginas encontradas (resumo de uma extração ou lista de uma busca
   sem extrair), a colega DEVE poder ver a página dentro da janela, legível, com o termo destacado
-  quando possível, e passar para a página encontrada seguinte ou anterior.
+  quando possível, e passar para a página encontrada seguinte ou anterior. DEVE poder também abrir
+  o PDF de origem inteiro no leitor padrão do Windows ("Abrir o PDF"), como o link do `find` no
+  terminal.
 - **FR-021**: Ver a página NÃO DEVE interromper nem alterar a busca ou a extração, NÃO DEVE gravar
   nada na pasta dos PDFs e DEVE abrir o PDF de origem só para leitura (Princípio I).
 
