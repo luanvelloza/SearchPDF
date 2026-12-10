@@ -83,7 +83,7 @@ Ctrl+C mais rápido com OCR.
 - **Alterados:** 6 módulos do `search` (os 4 pipelines, `pipeline_common`, `worker`), mais
   `extraction/pdf_text.py` (parâmetro `on_total`), `report/__init__.py`, os comandos da CLI e
   `shared/contracts.py` (`FillReport.declined`);
-- **Testes:** ~31 casos de ouro e 5 arquivos de teste novos;
+- **Testes:** 31 casos de ouro e 9 arquivos de teste novos;
 - **Documentação:** 1 ADR.
 
 Não há itens `NEEDS CLARIFICATION`. O que só se confirma medindo (tempo para parar com o motor do
@@ -175,18 +175,22 @@ pyproject.toml                      # contrato novo do import-linter (R12); vers
 tests/
 ├── golden/                         # NOVO: casos e referência da 0.9.0 (R11)
 │   ├── cases.py
+│   ├── normalize.py                # pasta temporária, datas, tempos, nome da pasta de resultado
+│   ├── record.py                   # grava a referência (uma vez, com a 0.9.0)
 │   ├── expected/<caso>/{stdout,stderr,code,files,report.csv,find.csv,log}.txt
 │   └── test_golden.py
 ├── listeners.py                    # NOVO: RecordingListener (respostas e cancelamento programados)
 ├── unit/shared/test_events_json.py         # NOVO: ida e volta de todos os tipos
 ├── unit/shared/test_run_control.py         # NOVO: primeiro pedido vale; seguro entre threads
 ├── unit/report/test_console_listener.py    # NOVO: cada aviso → a chamada certa
+├── unit/search/test_event_emitter.py       # NOVO: erro do ouvinte, stopping uma vez, atrasados
 ├── integration/test_events_order.py        # NOVO: ordem do contrato nos 4 comandos; sem ouvinte
 ├── integration/test_cancel.py              # NOVO: parada por página, sem parcial, retomada, -w 1 e -w 2
 ├── integration/test_confirmations.py       # NOVO: "não" = --skip-cloud / --dry-run; sem pergunta
 ├── integration/test_listener_error.py      # NOVO: código 3, log, nada sobrando, entrada intacta
 ├── integration/test_interrupt.py           # sem mudança nas mensagens esperadas
-├── architecture/test_import_contracts.py   # + o contrato novo; events só com a biblioteca padrão
+├── architecture/test_import_contracts.py   # roda o lint-imports, agora com o contrato novo
+├── architecture/test_events_module.py      # NOVO: events só com a biblioteca padrão
 └── benchmark/test_throughput.py            # assinatura nova do process_file
 
 docs/adr/0018-eventos-e-cancelamento.md (NOVO), docs/adr/README.md, docs/ARQUITETURA.md,

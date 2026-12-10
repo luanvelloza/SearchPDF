@@ -163,8 +163,8 @@ prazo, mas mexe em 600 linhas de formatação de uma vez. Fica para quando houve
 
 **Decisão:**
 - **O que é:** `RunControl`, no `shared`, guarda o pedido num `threading.Event` e sabe:
-  - `cancel(reason)`: o motivo é `"cancel"` (botão), `"interrupt"` (Ctrl+C) ou
-    `"listener_error"`;
+  - `cancel(reason)`: o motivo (`StopReason`) é `CANCEL` (botão), `INTERRUPT` (Ctrl+C) ou
+    `LISTENER_ERROR`;
   - `cancelled` e `reason`: o primeiro pedido vale; os seguintes não mudam nada (FR-012).
 - **Com vários processos (`-w > 1`):** o `run_tasks` cria um `multiprocessing.Event` e o entrega
   aos processos pelo `initializer`/`initargs` do `ProcessPoolExecutor`. Essa é a forma permitida
@@ -377,7 +377,7 @@ do resultado continua como hoje:
 - a descoberta e a gravação não têm tratamento próprio;
 - o levantamento do `fill` já é coberto.
 
-O cancelamento pelo botão, por outro lado, é conferido também na descoberta (entre pastas): os
+O cancelamento pelo botão, por outro lado, é conferido também na descoberta (a cada arquivo descoberto): os
 arquivos já descobertos aparecem como interrompidos (edge case da spec).
 
 **Motivo:** FR-011: o Ctrl+C mantém as mensagens de hoje. Mudar o Ctrl+C na descoberta seria

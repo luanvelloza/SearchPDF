@@ -8,7 +8,7 @@ no [contrato](contracts/events.md); o que não pode mudar na CLI, em
 
 - Branch `feat/012-pipeline-events`, ambiente do registro: `uv sync --all-extras`.
 - Windows 10/11 com o motor de OCR do Windows (para os itens manuais 6 e 7).
-- Uma pasta de teste com PDFs escaneados (≥ 20 páginas cada) **fora** de qualquer pasta real de
+- Uma pasta de teste com PDFs escaneados (100 páginas cada) **fora** de qualquer pasta real de
   RH. Pode ser gerada com `tests/pdf_factory.py`.
 
 ## 1. Suíte completa e regras de arquitetura
@@ -80,6 +80,15 @@ Apertar Ctrl+C no meio de um PDF longo.
 - nenhum `python.exe`/`spdf.exe` sobrando no Gerenciador de Tarefas;
 - rodando de novo com `-v`, o resumo mostra páginas lidas do texto guardado (as do PDF parado
   no meio) e o tempo é menor.
+
+Repetir com o `ocr fill`, que é o caso medido pelo SC-005a:
+
+```powershell
+uv run spdf ocr fill -i <pasta de teste> -w 2
+```
+
+Apertar Ctrl+C durante "Passando o OCR". **Esperado:** termina em até 5 s, com código 3, e um
+`ocr fill` seguinte lê só as páginas que faltaram.
 
 ## 7. Manual: cancelamento por script (como a janela fará)
 

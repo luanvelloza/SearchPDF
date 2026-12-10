@@ -24,6 +24,10 @@ report = run_find(options, listener=my_listener, control=my_control)
 - **Retorno:** o mesmo `RunReport` / `FillReport` de hoje, também entregue no aviso final.
 - **Exceções que continuam iguais:** erros de uso levantados antes de processar (ex.:
   `GuardViolation`, `FillUsageError`, `FillCapacityError`).
+- **Primeiro aviso:** o `run_started` sai **depois** das validações (log, guarda da entrada, motor e
+  cache do OCR). Uma execução recusada levanta a exceção de hoje **sem nenhum aviso**. O
+  `FillCapacityError` é a exceção: sai depois do `fill_estimated`, sem aviso final (o terminal
+  mostra a estimativa e a mensagem de hoje).
 - **Exceção nova:** `ListenerError`, depois do fim limpo, quando o ouvinte falhou (§6).
 - **Thread:** a execução roda na thread de quem chama. Os avisos chegam nessa mesma thread. A
   janela roda a busca numa thread própria e repassa os avisos à thread da tela (assunto da 013).

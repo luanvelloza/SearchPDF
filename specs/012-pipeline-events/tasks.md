@@ -34,7 +34,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 **⚠️ CRITICAL**: T001 a T003 são feitos e commitados **antes** de qualquer mudança em `src/`.
 
 - [ ] T001 Criar o teste de ouro em `tests/golden/`.
-  - **Onde roda:** no mesmo processo, pelo `typer.testing.CliRunner` sobre `spdf.cli.app`, sem terminal: as barras do Rich não aparecem, como num agendador.
+  - **Onde roda:** no mesmo processo, pelo `typer.testing.CliRunner` sobre `spdf.cli.app`, com `COLUMNS=200` e `PYTHONIOENCODING=utf-8` fixos (`monkeypatch.setenv`, como o `run_spdf`), para as tabelas do Rich não dependerem da máquina; sem terminal: as barras do Rich não aparecem, como num agendador.
   - **`cases.py`:** os 31 casos de [contracts/cli-unchanged.md §3](contracts/cli-unchanged.md#3-prova-teste-de-ouro), cada um com nome, argumentos da CLI, árvore de entrada e preparação. A árvore vem de `tests/pdf_factory.py` e das árvores de `tests/conftest.py`. A preparação faz:
     - o motor falso, pelo `registry.discover_engines` e pelo `worker._engine`, com `-w 1`;
     - os PDFs só na nuvem, pelo `scanner.is_cloud_only` / `listing.is_cloud_only`;
@@ -89,12 +89,12 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
     - `Phase` e `StopReason`;
     - os 13 avisos de `data-model.md: Event`, com os campos da tabela, incluindo `data-model.md: RunFinished.exit_code` e `data-model.md: FillFinished.exit_code`;
     - as 2 perguntas de `data-model.md: Question`;
-    - `RunListener` (Protocol), `NullListener`, `RunControl` (sobre `threading.Event`) e `ListenerError` (`data-model.md: ListenerError.original`, `data-model.md: ListenerError.report`).
+    - `RunListener` (Protocol), `NullListener`, `RunControl` (`data-model.md: RunControl.cancel`, `RunControl.cancelled`, `RunControl.reason`; sobre `threading.Event`) e `ListenerError` (`data-model.md: ListenerError.original`, `data-model.md: ListenerError.report`).
   - **A conversão:** `event_to_json` / `event_from_json`, com o registro por `kind`. Só a biblioteca padrão e `spdf.shared.contracts`.
   - **Em `src/spdf/shared/contracts.py`:** `data-model.md: FillReport.declined` (padrão `False`).
 - [ ] T007 [P] Teste de arquitetura em `tests/architecture/test_events_module.py`: `spdf/shared/events.py` só importa a biblioteca padrão e `spdf.shared.contracts`. Usar `ast` sobre o arquivo e `sys.stdlib_module_names`.
 - [ ] T008 Mover o `RunAccumulator` (e o `lines_label`/`_issue_key` se só ele usar) de `src/spdf/report/console.py` para `src/spdf/report/accumulator.py` ([R4](research.md#r4-o-terminal-como-ouvinte)).
-  - **`src/spdf/report/__init__.py`:** passa a exportar só dados e CSV: `RunAccumulator`, `REPORT_NAME`, `write_csv`, `FIND_COLUMNS`, `write_find_csv`, `format_bytes`, `format_int`. Mover estes dois últimos para `src/spdf/shared/formatting.py` se hoje estiverem no `console.py`. **Não** importa mais `console` nem `fill_console`.
+  - **`src/spdf/report/__init__.py`:** passa a exportar só dados e CSV: `RunAccumulator`, `REPORT_NAME`, `write_csv`, `FIND_COLUMNS`, `write_find_csv`, `format_bytes`, `format_int`. Mover estes dois últimos, que hoje estão no `console.py`, para `src/spdf/shared/formatting.py`. **Não** importa mais `console` nem `fill_console`.
   - **Quem importa `ConsoleUI` / `FillConsole`:** passa a importar dos submódulos (`spdf.report.console`, `spdf.report.fill_console`). Isso vale para `src/spdf/search/*.py`, `src/spdf/cli/*.py` e `tests/`.
   - **Resultado:** suíte e ouro verdes, sem nenhuma mudança de saída.
 - [ ] T009 [P] Ouvinte de teste em `tests/listeners.py`: `RecordingListener`.
@@ -149,12 +149,12 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
   - **O Ctrl+C** continua pelo `except KeyboardInterrupt` de hoje nesta fase.
 - [ ] T016 [US1] Em `src/spdf/search/extract_pipeline.py`, `run_extract(options, listener=None, control=None)`.
   - **Emissor:** cria o `EventEmitter` (sem ouvinte, o `NullListener`; sem controle, um `RunControl()` novo).
-  - **Avisos:** `run_started(command="extract", input_dir)` e, no fim, `run_finished(report, exit_code=report.exit_code(), skip_cloud=options.skip_cloud, dry_run=options.dry_run)`.
+  - **Avisos:** `run_started(command="extract", input_dir)`, emitido **depois** de `open_log` e da guarda da entrada (uma execução recusada não emite nenhum aviso), e, no fim, `run_finished(report, exit_code=report.exit_code(), skip_cloud=options.skip_cloud, dry_run=options.dry_run)`.
   - **Fim:** se o emissor guardou um erro do ouvinte, levanta `ListenerError` depois do aviso final.
   - **Imports:** remove a importação do `ConsoleUI`.
 - [ ] T017 [US1] O mesmo em `src/spdf/search/find_pipeline.py` (`run_find`, `command="find"`) e em `src/spdf/search/list_pipeline.py` (`run_extract_list(options, plan, listener=None, control=None)`, `command="extract_list"`). A lista emite o `cloud_files_found` no ponto em que hoje chama `ui.cloud_warning`.
 - [ ] T018 [US1] Em `src/spdf/search/fill_pipeline.py`, `run_fill(options, listener=None, control=None)`. O `_Run` recebe o emissor no lugar do `FillConsole` e emite:
-  - `run_started(command="fill")`;
+  - `run_started(command="fill")`, depois de `_ocr_settings` (motor e cache validados);
   - `processing_started(SURVEY, total)` + `survey_finished(result)` + `processing_finished`;
   - `fill_estimated(estimate, engine, no_cache)`;
   - `processing_started(SAMPLE|FILL, páginas)` + `fill_file_finished(result, pages)` + `processing_finished`;
@@ -187,7 +187,9 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 - [ ] T021 [P] [US2] Testes em `tests/integration/test_events_order.py`, com `RecordingListener`:
   - **Ordem:** a de [contracts/events.md §2](contracts/events.md#2-ordem-dos-avisos) no `extract`, no `find`, no `extract --from-csv` e no `ocr fill`. Inclui o caso sem nenhum PDF (`processing_started(total=0)`) e o caso com PDFs só na nuvem.
   - **Contagens e códigos:** um `file_finished` por PDF processado; `run_finished.exit_code` igual ao código da CLI no mesmo caso.
-  - **Resumo montado só dos avisos (SC-003):** os números de `files_found`, `files_verified`, `pages_verified`, encontrados e falhas, contados dos `file_finished`, batem com `run_finished.report` em todos os casos de `tests/golden/cases.py` que rodam sem CLI.
+  - **Resumo montado só dos avisos (SC-003):** os números de `files_found`, `files_verified`, `pages_verified`, encontrados e falhas, contados dos `file_finished`, batem com o relatório do aviso final nos 31 casos. Em `tests/golden/test_golden.py`, a criação do `ConsoleListener` na CLI é trocada (monkeypatch) por um ouvinte que **grava os avisos e os repassa** ao `ConsoleListener`; a comparação da saída continua a mesma. Não dá para fazer isso na T001: antes da refatoração o ouvinte não existe.
+  - **Execução recusada** (saída dentro da entrada → `GuardViolation`): o `RecordingListener` não recebe nenhum aviso.
+  - **Ouvinte lento** (espera de 50 ms em cada aviso, `-w 2`): a mesma ordem, nenhum aviso perdido e o mesmo relatório.
   - **Sem ouvinte:** `run_*` sem `listener` não escreve nada (`capsys` vazio) e devolve o mesmo relatório (cenário 4 da US2).
   - **Cada aviso recebido** vai e volta pelo JSON igual.
 - [ ] T022 [P] [US2] Testes do andamento por página, no mesmo arquivo (T021), com o motor falso e `-w 1`:
@@ -202,7 +204,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 - [ ] T024 [US2] Em `src/spdf/extraction/pdf_text.py`, o parâmetro opcional `on_total` em `iter_page_groups`. Faz passar T023.
 - [ ] T025 [US2] Em `src/spdf/search/worker.py`, o andamento por página ([R7](research.md#r7-andamento-por-página)):
   - **Estado do processo:** `init_worker(cancel_event=None, progress_queue=None)` guarda os dois em variáveis do módulo (mantendo o `SIGINT` ignorado) e chama `progress_queue.cancel_join_thread()`.
-  - **Envio:** uma função interna `_report_page(rel, page, done, total)` põe a tupla na fila, ou chama o callback do processo principal com `-w 1`. Faz no máximo um envio a cada 0,25 s por processo, mais o da última página.
+  - **Envio:** uma função interna `_report_page(rel, page, done, total)` põe a tupla na fila (`data-model.md: PageProgress.relative_path`, `PageProgress.page`, `PageProgress.done`, `PageProgress.total`), ou chama o callback do processo principal com `-w 1`. Faz no máximo um envio a cada 0,25 s por processo, mais o da última página.
   - **Onde:** `process_file` (total pelo `on_total`), `process_listed` (total = páginas pedidas) e `fill_file` (total = páginas da tarefa) chamam `_report_page` só quando a página passa pelo OCR.
 - [ ] T026 [US2] Em `src/spdf/search/pipeline_common.py`:
   - **Com vários processos,** `run_tasks(func, items, args, workers, emitter=None)`:
@@ -258,7 +260,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 - [ ] T030 [US3] Em `src/spdf/search/worker.py`, a conferência entre páginas ([R6](research.md#r6-parar-depois-da-página-em-andamento)):
   - **Onde:** `process_file`, `process_listed` e `fill_file` conferem, **antes de cada página com OCR**, o evento do processo, ou o `RunControl` com `-w 1` (ligado pelo `run_tasks`).
   - **Com um pedido,** devolvem um resultado parcial:
-    - `FileResult` sem `matches`, com `failure=FileFailure(rel, FailureReason.INTERRUPTED)`;
+    - `FileResult` sem `matches`, com `data-model.md: FileResult.failure` = `FileFailure(rel, FailureReason.INTERRUPTED)`;
     - `FillFileResult` com `data-model.md: FillFileResult.pages_done` e `data-model.md: FillFileResult.text_bytes` das páginas já guardadas e a mesma falha.
   - **Log:** `interrupted <rel> page=<n> of=<total>`.
   - **Teste com vários processos:** se for preciso o motor falso em `-w 2`, criar `tests/fake_ocr_plugin.py` registrado por variável de ambiente lida em `init_worker` **só nos testes**. Senão, manter o T028 sem OCR.
@@ -301,10 +303,10 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Implementation for User Story 4
 
-- [ ] T035 [US4] Pergunta da nuvem em `src/spdf/search/pipeline_common.py` (`files_to_process`) e no ponto equivalente de `src/spdf/search/list_pipeline.py`. Depois do `cloud_files_found`, se há PDF só na nuvem e não há `--skip-cloud`, `emitter.ask(ConfirmCloudDownload(count, bytes))`.
-  - **Com "não":** a execução segue com o `skip_cloud` efetivo verdadeiro (os PDFs só na nuvem viram `CLOUD_SKIPPED`), e esse valor vai para o `run_finished` / `fill_finished`.
+- [ ] T035 [US4] Pergunta da nuvem em `src/spdf/search/pipeline_common.py` (`files_to_process`) e no ponto equivalente de `src/spdf/search/list_pipeline.py`. Depois do `cloud_files_found`, se há PDF só na nuvem e não há `--skip-cloud`, `emitter.ask(ConfirmCloudDownload(count, bytes))` (`data-model.md: ConfirmCloudDownload.count`, `ConfirmCloudDownload.bytes`).
+  - **Com "não":** a execução segue com o `skip_cloud` efetivo verdadeiro (os PDFs só na nuvem viram `CLOUD_SKIPPED`), e esse valor vai para `data-model.md: RunFinished.skip_cloud` / `FillFinished.skip_cloud`.
   - **Depois da resposta:** conferir o `RunControl` ([R9](research.md#r9-perguntas-de-confirmação)).
-- [ ] T036 [US4] Pergunta do OCR em `src/spdf/search/fill_pipeline.py`. Depois do `time_estimated`, se não há `--dry-run` e há tarefas restantes, `emitter.ask(ConfirmOcr(pages, bytes, seconds))`.
+- [ ] T036 [US4] Pergunta do OCR em `src/spdf/search/fill_pipeline.py`. Depois do `time_estimated`, se não há `--dry-run` e há tarefas restantes, `emitter.ask(ConfirmOcr(...))`, com `data-model.md: ConfirmOcr.pages` = páginas das tarefas restantes, `ConfirmOcr.bytes` = `estimate.bytes_estimated` e `ConfirmOcr.seconds` = `estimate.seconds_estimated`.
   - **Com "não":** não roda o OCR restante, e o `FillReport` sai com `dry_run=True` e `declined=True`.
   - **Com pedido de parada durante a pergunta:** os restantes ficam interrompidos (`_interrupted_tasks`). Faz passar T034; ouro verde.
 
@@ -331,7 +333,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
   - `uv run pytest`, `uv run pytest tests/golden` e `uv run lint-imports` verdes;
   - `git log -- tests/golden/expected` mostra só o commit da T002;
   - quickstart itens 1 a 5 e 8 a 9;
-  - itens manuais 6 (Ctrl+C com o motor do Windows: ≤ 5 s, sem processos sobrando, retomada mais rápida) e 7 (script com `threading.Timer`: `stopping` ≤ 1 s, `run_finished` ≤ 5 s, JSON válido), anotados em `specs/012-pipeline-events/checklists/validation.md`.
+  - itens manuais 6 (Ctrl+C num `ocr fill` e num `extract --ocr`, com o motor do Windows e PDFs escaneados de 100 páginas: ≤ 5 s, sem processos sobrando, retomada mais rápida) e 7 (script com `threading.Timer`: `stopping` ≤ 1 s, `run_finished` ≤ 5 s, JSON válido), anotados em `specs/012-pipeline-events/checklists/validation.md`.
 
 ---
 

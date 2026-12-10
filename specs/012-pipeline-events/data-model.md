@@ -63,8 +63,11 @@ RUNNING ─────────────────► STOPPING ──�
 
 - Em `STOPPING` nenhum PDF novo começa; os em andamento terminam a página atual (com OCR) ou o
   arquivo (sem OCR) (FR-010a).
-- `FINISHED` sempre termina com `run_finished` ou `fill_finished` (FR-007), salvo erro antes de
-  processar (erro de uso: a CLI mostra a mensagem como hoje).
+- `FINISHED` sempre termina com `run_finished` ou `fill_finished` (FR-001), salvo:
+  - erro de uso antes de processar: nenhum aviso, nem o `run_started`; a CLI mostra a mensagem
+    de hoje;
+  - `FillCapacityError` depois do `fill_estimated`: sem aviso final; a CLI mostra a estimativa e
+    a mensagem de hoje.
 
 ## Event (`spdf.shared.events`)
 

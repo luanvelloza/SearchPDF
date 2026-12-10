@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft
+**Status**: Ready for implementation
 
 **Input**: User description: "Separar a apresentação dos pipelines: o `extract`, o `find`, o `extract --from-csv` e o `ocr fill` passam a informar o andamento, as estimativas, cada arquivo processado e o resumo a um ouvinte, em vez de escrever direto no console, e aceitam um pedido de cancelamento e uma confirmação antes das etapas longas. O console atual passa a ser um desses ouvintes, e a saída da linha de comando continua exatamente a mesma. Nenhuma funcionalidade nova para o usuário. Os avisos são dados simples, que podem virar JSON, para que uma interface futura em qualquer tecnologia (013) possa consumi-los."
 
@@ -222,15 +222,17 @@ numa pasta com arquivos só na nuvem e conferir que o resultado é o do `--dry-r
   valores sim/não, listas desses valores e registros compostos deles (ex.: o resumo, com cada PDF
   e cada página encontrada), que possa ser convertido em JSON e lido de volta sem perder nada. Os tipos e os campos DEVEM ser documentados, como contrato para a 013.
 - **FR-005**: Os avisos DEVEM ficar dentro do programa: nada é enviado para fora da máquina nem
-  gravado em arquivo novo por causa deles (Princípio II). O log (`--log`) continua com o conteúdo
-  de hoje.
+  gravado em arquivo novo por causa deles (Princípio II). O log (`--log`) continua com as linhas
+  de hoje; ganha linhas só nas situações novas desta etapa: PDF parado no meio
+  (`interrupted ... page=N of=M`) e erro no ouvinte.
 
 **Linha de comando**
 
 - **FR-006**: A apresentação no terminal DEVE passar a ser um ouvinte, e a saída de cada comando
   DEVE continuar idêntica à da 0.9.0 em todos os modos (normal, `-q`, `-v`, `--dry-run`, `--log`,
   com e sem terminal), com os mesmos códigos de saída.
-- **FR-007**: Nenhum comando, opção, mensagem ou arquivo novo DEVE aparecer para o usuário; o
+- **FR-007**: Nenhum comando, opção, mensagem ou arquivo novo DEVE aparecer para o usuário, salvo
+  a mensagem de erro do ouvinte (FR-017), que não aparece em uso normal da linha de comando; o
   `--help` de todos os comandos fica igual.
 - **FR-008**: As regras de busca, de OCR, de extração e de relatório NÃO DEVEM mudar: as mesmas
   páginas são encontradas e os mesmos arquivos são gerados.
@@ -314,7 +316,8 @@ numa pasta com arquivos só na nuvem e conferir que o resultado é o do `--dry-r
 - **SC-005b**: Em 100% dos casos testados, um PDF parado no meio aparece como interrompido, e a
   execução seguinte faz OCR só nas páginas que faltavam.
 - **SC-006**: Com um ouvinte que responde "não", o resultado é igual ao do `--dry-run` (no `ocr
-  fill`) e ao do `--skip-cloud` (na nuvem) em 100% dos casos testados.
+  fill`) e ao do `--skip-cloud` (na nuvem) em 100% dos casos testados. A única diferença é o registro de que a
+  pergunta foi recusada (`declined`), que só a janela usa.
 - **SC-007**: O tempo total de uma busca grande (benchmark existente) não aumenta mais de 5% em
   relação à 0.9.0.
 
