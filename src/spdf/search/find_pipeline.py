@@ -90,7 +90,7 @@ def _run(options: FindOptions, guard: InputGuard, emitter: EventEmitter,
              options.input_dir, options.mode.name, options.files_only)
     emitter.notify(RunStarted("find", options.input_dir))
 
-    to_process = files_to_process(options, acc, emitter)
+    to_process, options = files_to_process(options, acc, emitter)
     ocr, workers = ocr_settings(options, guard)
     setup_accumulator(acc, options, ocr, fuzzy_skipped)
     process_all(to_process, options, workers, ocr, acc, emitter, first_only=options.files_only)

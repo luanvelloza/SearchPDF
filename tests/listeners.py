@@ -130,7 +130,7 @@ def check_summary_from_events(items: list) -> None:
     report = finals[0].report
     assert finals[0].exit_code == report.exit_code()
     cloud = [i for i in items if isinstance(i, CloudFilesFound)]
-    skipped = cloud[0].count if cloud and cloud[0].skip else 0
+    skipped = cloud[0].count if cloud and finals[0].skip_cloud else 0  # or answered "no"
     started = {i.phase: i.total for i in items if isinstance(i, ProcessingStarted)}
 
     if isinstance(finals[0], RunFinished):

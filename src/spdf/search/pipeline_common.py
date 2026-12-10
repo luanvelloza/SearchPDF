@@ -39,6 +39,7 @@ from spdf.shared import (
 )
 from spdf.shared.events import (
     CloudFilesFound,
+    ConfirmCloudDownload,
     Event,
     FileFinished,
     ListenerError,
@@ -195,9 +196,24 @@ def with_fuzzy_rules(options: Options) -> tuple[Options, str | None]:
     return options, skipped
 
 
+def ask_cloud(options: Options, acc: RunAccumulator, emitter: EventEmitter) -> Options:
+    """The PDFs only in the cloud (``acc`` counts them): the event, then the question, when
+    they would be downloaded. "No" counts as --skip-cloud: the options returned have it, for
+    the rest of the run and the final event (012 research R9)."""
+    if not acc.cloud_files:  # only when there are PDFs only in the cloud (events.md §2)
+        return options
+    emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
+    if not options.skip_cloud and not emitter.ask(
+            ConfirmCloudDownload(acc.cloud_files, acc.cloud_bytes)):
+        log.info("cloud-declined files=%d", acc.cloud_files)
+        options = dataclasses.replace(options, skip_cloud=True)
+    return options  # a stop request during the question: no PDF starts (run_tasks)
+
+
 def files_to_process(options: Options, acc: RunAccumulator,
-                     emitter: EventEmitter) -> list[PdfFile]:
-    """Discovery, OneDrive counts and warning, and --skip-cloud failures."""
+                     emitter: EventEmitter) -> tuple[list[PdfFile], Options]:
+    """Discovery, OneDrive counts, warning and question, and --skip-cloud failures. Returns
+    the PDFs to process and the options in effect (the answer to the cloud question)."""
 
     def on_dir_error(rel, exc: OSError) -> None:
         acc.add_failure(FileFailure(rel, FailureReason.READ_ERROR, str(exc)))
@@ -213,8 +229,7 @@ def files_to_process(options: Options, acc: RunAccumulator,
     cloud = [f for f in files if f.cloud_only]
     acc.cloud_files = len(cloud)
     acc.cloud_bytes = sum(f.size for f in cloud)
-    if acc.cloud_files:  # only when there are PDFs only in the cloud (contracts/events.md §2)
-        emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
+    options = ask_cloud(options, acc, emitter)
 
     to_process: list[PdfFile] = []
     for pdf_file in files:
@@ -222,7 +237,7 @@ def files_to_process(options: Options, acc: RunAccumulator,
             acc.add_failure(FileFailure(pdf_file.relative_path, FailureReason.CLOUD_SKIPPED))
         else:
             to_process.append(pdf_file)
-    return to_process
+    return to_process, options
 
 
 def ocr_settings(options: Options, guard: InputGuard) -> tuple[OcrSettings | None, int]:

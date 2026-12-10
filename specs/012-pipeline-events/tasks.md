@@ -292,7 +292,7 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T034 [P] [US4] Testes em `tests/integration/test_confirmations.py`, com `RecordingListener(answers=...)` e PDFs simulados só na nuvem (`is_cloud_only` com monkeypatch):
+- [X] T034 [P] [US4] Testes em `tests/integration/test_confirmations.py`, com `RecordingListener(answers=...)` e PDFs simulados só na nuvem (`is_cloud_only` com monkeypatch):
   - **Nuvem com "não" (SC-006):** nos 4 comandos, o resultado é igual ao da mesma execução com `--skip-cloud`: mesmas falhas `CLOUD_SKIPPED`, mesmo código, mesmos arquivos gerados, e `data-model.md: RunFinished.skip_cloud` verdadeiro. A pergunta leva `data-model.md: ConfirmCloudDownload.count` e `.bytes` corretos.
   - **Nuvem sem pergunta:** com `--skip-cloud` ou sem PDF só na nuvem, nenhum `confirm_cloud_download`.
   - **OCR do `fill` com "não":** o resultado é igual ao de `ocr fill --dry-run`: a amostra guardada, o mesmo resumo e código, `data-model.md: FillReport.dry_run` verdadeiro, `data-model.md: FillReport.declined` verdadeiro. A pergunta leva `data-model.md: ConfirmOcr.pages`, `.bytes` e `.seconds`.
@@ -303,10 +303,10 @@ description: "Task list for feature 012 — pipeline events, cancellation and co
 
 ### Implementation for User Story 4
 
-- [ ] T035 [US4] Pergunta da nuvem em `src/spdf/search/pipeline_common.py` (`files_to_process`) e no ponto equivalente de `src/spdf/search/list_pipeline.py`. Depois do `cloud_files_found`, se há PDF só na nuvem e não há `--skip-cloud`, `emitter.ask(ConfirmCloudDownload(count, bytes))` (`data-model.md: ConfirmCloudDownload.count`, `ConfirmCloudDownload.bytes`).
+- [X] T035 [US4] Pergunta da nuvem em `src/spdf/search/pipeline_common.py` (`files_to_process`) e no ponto equivalente de `src/spdf/search/list_pipeline.py`. Depois do `cloud_files_found`, se há PDF só na nuvem e não há `--skip-cloud`, `emitter.ask(ConfirmCloudDownload(count, bytes))` (`data-model.md: ConfirmCloudDownload.count`, `ConfirmCloudDownload.bytes`).
   - **Com "não":** a execução segue com o `skip_cloud` efetivo verdadeiro (os PDFs só na nuvem viram `CLOUD_SKIPPED`), e esse valor vai para `data-model.md: RunFinished.skip_cloud` / `FillFinished.skip_cloud`.
   - **Depois da resposta:** conferir o `RunControl` ([R9](research.md#r9-perguntas-de-confirmação)).
-- [ ] T036 [US4] Pergunta do OCR em `src/spdf/search/fill_pipeline.py`. Depois do `time_estimated`, se não há `--dry-run` e há tarefas restantes, `emitter.ask(ConfirmOcr(...))`, com `data-model.md: ConfirmOcr.pages` = páginas das tarefas restantes, `ConfirmOcr.bytes` = `estimate.bytes_estimated` e `ConfirmOcr.seconds` = `estimate.seconds_estimated`.
+- [X] T036 [US4] Pergunta do OCR em `src/spdf/search/fill_pipeline.py`. Depois do `time_estimated`, se não há `--dry-run` e há tarefas restantes, `emitter.ask(ConfirmOcr(...))`, com `data-model.md: ConfirmOcr.pages` = páginas das tarefas restantes, `ConfirmOcr.bytes` = `estimate.bytes_estimated` e `ConfirmOcr.seconds` = `estimate.seconds_estimated`.
   - **Com "não":** não roda o OCR restante, e o `FillReport` sai com `dry_run=True` e `declined=True`.
   - **Com pedido de parada durante a pergunta:** os restantes ficam interrompidos (`_interrupted_tasks`). Faz passar T034; ouro verde.
 

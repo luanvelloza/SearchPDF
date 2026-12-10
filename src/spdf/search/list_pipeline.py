@@ -21,6 +21,7 @@ from spdf.search.list_plan import ListPlan, lines_text
 from spdf.search.ocr_admin import engine_name, validate_ocr
 from spdf.search.pipeline_common import (
     EventEmitter,
+    ask_cloud,
     close_log,
     log,
     log_config_warnings,
@@ -46,7 +47,6 @@ from spdf.shared import (
     strip_extended,
 )
 from spdf.shared.events import (
-    CloudFilesFound,
     RunControl,
     RunFinished,
     RunListener,
@@ -146,8 +146,7 @@ def _run(options: ExtractOptions, plan: ListPlan, guard: InputGuard, emitter: Ev
     cloud = [lf for lf in plan.files if lf.file.cloud_only]
     acc.cloud_files = len(cloud)
     acc.cloud_bytes = sum(lf.file.size for lf in cloud)
-    if acc.cloud_files:  # only when there are PDFs only in the cloud (contracts/events.md §2)
-        emitter.notify(CloudFilesFound(acc.cloud_files, acc.cloud_bytes, options.skip_cloud))
+    options = ask_cloud(options, acc, emitter)
     to_process: list[ListedFile] = []
     for listed in plan.files:
         if listed.file.cloud_only and options.skip_cloud:

@@ -51,6 +51,7 @@ from spdf.shared import (
     source_sort_key,
 )
 from spdf.shared.events import (
+    ConfirmOcr,
     FillEstimated,
     FillFileFinished,
     FillFinished,
@@ -196,6 +197,7 @@ class _Run:
         self.started = time.monotonic()
         self.started_at = time.time()
         self.interrupted = False
+        self.declined = False  # the OCR question was answered "no" (012)
         self.results: list[FillFileResult] = []
 
     def run(self) -> FillReport:
@@ -223,8 +225,8 @@ class _Run:
         return ocr, workers
 
     def _run(self, ocr: OcrSettings, workers: int, cache: OcrCache) -> FillReport:
+        to_process, self.options = files_to_process(self.options, self.acc, self.emitter)
         options = self.options
-        to_process = files_to_process(options, self.acc, self.emitter)
         if self.acc.files_found == 0:
             return self._finish(None, ocr, cache)
         surveys = self._survey(to_process, ocr)
@@ -252,8 +254,17 @@ class _Run:
             return self._finish(estimate, ocr, cache)
         self.emitter.notify(TimeEstimated(estimate))
         if not options.dry_run and rest:
-            unfinished = self._ocr(rest, ocr, workers, Phase.FILL)
-            self._interrupted_tasks(unfinished)
+            go = self.emitter.ask(ConfirmOcr(remaining, estimate.bytes_estimated, seconds))
+            if self.emitter.control.cancelled:  # a stop request during the question (R9)
+                self.interrupted = True
+                self.emitter.stopping_once()
+                self._interrupted_tasks(rest)
+            elif go:
+                unfinished = self._ocr(rest, ocr, workers, Phase.FILL)
+                self._interrupted_tasks(unfinished)
+            else:  # "no" counts as --dry-run (012 research R9)
+                self.declined = True
+                log.info("ocr-declined pages=%d", remaining)
         return self._finish(estimate, ocr, cache)
 
     # -- steps -------------------------------------------------------------------------------
@@ -411,8 +422,9 @@ class _Run:
             failures=failures,
             interrupted=self.interrupted,
             interrupted_in_survey=in_survey,
-            dry_run=options.dry_run,
+            dry_run=options.dry_run or self.declined,
             evicted_from_run=evicted,
+            declined=self.declined,
         )
         log.info("end exit_code=%d interrupted=%s pages_done=%d elapsed=%s", report.exit_code(),
                  report.interrupted, report.pages_done, report.elapsed)

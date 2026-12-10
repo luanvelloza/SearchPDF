@@ -35,13 +35,13 @@ from tests.fake_ocr import FakeEngine, FakeEntryPoint
 from tests.listeners import RecordingListener, check_summary_from_events, install_tee
 from tests.pdf_factory import filler, make_scanned_pdf, make_text_pdf, maria, scanned_receipt
 
-RUN = (r"run_started (cloud_files_found )?processing_started "
+RUN = (r"run_started (cloud_files_found (confirm_cloud_download )?)?processing_started "
        r"((page_progress )*file_finished )*(page_progress )*(stopping )?"
        r"processing_finished run_finished")
 STEP = r"processing_started ((page_progress )*fill_file_finished )*(page_progress )*processing_finished "
-FILL = (r"run_started (cloud_files_found )?"
+FILL = (r"run_started (cloud_files_found (confirm_cloud_download )?)?"
         r"(processing_started (survey_finished )*processing_finished "
-        rf"(fill_estimated ({STEP}(time_estimated ({STEP})?)?)?)?)?"
+        rf"(fill_estimated ({STEP}(time_estimated (confirm_ocr )?({STEP})?)?)?)?)?"
         r"(stopping )?fill_finished")
 
 

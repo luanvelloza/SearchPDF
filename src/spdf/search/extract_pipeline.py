@@ -57,7 +57,7 @@ def _run(options: ExtractOptions, guard: InputGuard, emitter: EventEmitter,
              options.input_dir, options.output_dir, options.mode.name, options.dry_run)
     emitter.notify(RunStarted("extract", options.input_dir))
 
-    to_process = files_to_process(options, acc, emitter)
+    to_process, options = files_to_process(options, acc, emitter)
     ocr, workers = ocr_settings(options, guard)
     setup_accumulator(acc, options, ocr, fuzzy_skipped)
     exporter = None if options.dry_run else Exporter(options, guard)
