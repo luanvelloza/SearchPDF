@@ -372,8 +372,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
           </div>
           <div class="card"><div class="lbl" style="margin-bottom:8px">Resultado</div>
             <div class="row small" style="margin-bottom:6px"><span class="box on"></span> Gerar o relatório (relatorio.csv)</div>
-            <div class="row small" style="margin-bottom:6px"><span class="box"></span> Um PDF por página encontrada</div>
-            <div class="row small"><span class="box"></span> Usar vários processos: <span class="input" style="flex:none;width:60px;min-height:26px;padding:2px 8px">auto</span><span class="n" style="margin-left:4px">3</span></div>
+            <div class="row small"><span class="box"></span> Um PDF por página encontrada</div>
           </div>
         </div>
       </div>
@@ -381,7 +380,6 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
     <div class="notes"><h3>Notas</h3><ol>
       <li><span class="n">1</span><span>Vem preenchido com as preferências. Mudar aqui não muda as preferências. <span class="ref">FR-006</span></span></li>
       <li><span class="n">2</span><span>Desabilitada com "Exata" ou "Expressão regular", com a explicação, como a linha de comando recusa a combinação. <span class="ref">FR-007</span></span></li>
-      <li><span class="n">3</span><span>Em dúvida: os colegas precisam ver isto? Talvez só nas preferências. <span class="ref">a decidir no teste</span></span></li>
     </ol></div>
   </div>
 </section>
@@ -678,7 +676,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
     </div>
     <div class="notes"><h3>Notas</h3><ol>
       <li><span class="n">1</span><span>Linhas inválidas são puladas e contadas; páginas que não conferem mais são avisadas e <b>nunca</b> extraídas. Mesmas palavras do <span class="mono">--from-csv</span>. <span class="ref">FR-018</span></span></li>
-      <li><span class="n">2</span><span>Em dúvida: a conferência das páginas acontece ao abrir a lista (aviso antes) ou só ao extrair (como na linha de comando)? Ao abrir é mais claro, mas lê as páginas duas vezes. <span class="ref">decidir no plano</span></span></li>
+      <li><span class="n">2</span><span>Decidido no teste: as páginas são conferidas <b>ao abrir a lista</b>, com andamento e Parar; o aviso aparece antes de extrair, e o que não confere não entra na lista nem na contagem do botão. <span class="ref">FR-018</span></span></li>
     </ol></div>
   </div>
 </section>
@@ -718,6 +716,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
           <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span><span class="sw on" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>Incluir páginas escaneadas (OCR)</span><span class="muted">alterado · <span class="btn link">voltar ao padrão</span></span></div>
           <div class="row small" style="justify-content:space-between;margin-bottom:6px"><span><span class="sw" style="display:inline-block;vertical-align:middle;margin-right:8px"></span>Aceitar erros de OCR (busca aproximada)</span><span class="muted">padrão</span></div>
           <div class="row small" style="justify-content:space-between"><span>Orientação do conteúdo <span class="input" style="display:inline-flex;min-height:24px;padding:1px 8px;margin-left:8px">gira para a direita ▾</span></span><span class="muted">alterado · <span class="btn link">voltar ao padrão</span></span></div>
+          <div class="row small" style="justify-content:space-between;margin-top:6px"><span>Usar vários processos <span class="input" style="display:inline-flex;min-height:24px;padding:1px 8px;margin-left:8px">automático ▾</span><span class="n" style="margin-left:4px">4</span></span><span class="muted">padrão</span></div>
           <div class="small muted" style="margin-top:6px">… motor, resolução, limite do texto guardado</div>
         </div>
         <div class="card"><div class="lbl" style="margin-bottom:8px">Histórico <span class="n" style="margin-left:4px">2</span></div>
@@ -734,6 +733,7 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
       <li><span class="n">1</span><span>Grava no mesmo arquivo do <span class="mono">spdf config</span>, com a mesma conferência; um valor inválido é recusado junto do campo. <span class="ref">FR-024, SC-009</span></span></li>
       <li><span class="n">2</span><span>Desligar a lembrança dos termos apaga os já guardados? A decidir. <span class="ref">FR-025 a FR-027</span></span></li>
       <li><span class="n">3</span><span>Log desligado por padrão; espaço ocupado e botão para apagar. <span class="ref">FR-032 a FR-034</span></span></li>
+      <li><span class="n">4</span><span>Saiu de "Mais opções" no teste com os colegas: ninguém precisa mudar isto a cada busca. Automático usa o número de núcleos, como o <span class="mono">-w</span>. <span class="ref">FR-024</span></span></li>
     </ol></div>
   </div>
 </section>
@@ -802,8 +802,14 @@ section.screen > .why { margin: 0 0 14px; color: var(--mid); max-width: 900px; }
       <li>"Continuar de onde parou" (tela 10) vale a pena?</li>
       <li>"Incluir páginas escaneadas" e "Preparar uma pasta" ficam claros, ou se confundem?</li>
     </ul>
+    <h3>Resultado (2026-12-11)</h3>
+    <ul>
+      <li>Design aprovado pelos colegas.</li>
+      <li>"Usar vários processos" saiu de "Mais opções" e foi para as Preferências (telas 3 e 14).</li>
+      <li>A lista do Excel é conferida ao abrir, com o aviso antes de extrair (tela 12).</li>
+    </ul>
     <h3>Depois</h3>
-    <p>O que mudar volta para a spec (seção Clarifications) e para estes esboços; depois vem o protótipo clicável com o sistema visual.</p>
+    <p>As mudanças já estão na spec (seção Clarifications) e nestes esboços; o próximo passo é o protótipo clicável com o sistema visual, a partir do ícone do aplicativo.</p>
   </div>
 </section>
 </main>

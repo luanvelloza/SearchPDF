@@ -87,6 +87,17 @@
 - Q: Qual o texto do botão do caminho de revisão? → A: **"Revisar antes de extrair"**, ao lado de
   "Extrair páginas".
 
+### Session 2026-12-11 (teste dos esboços com colegas)
+
+- Q: Os colegas entenderam os esboços? → A: Sim, o **design foi aprovado**, com as duas mudanças
+  abaixo.
+- Q: "Usar vários processos" precisa estar em "Mais opções"? → A: Não; ninguém muda isso a cada
+  busca. Vai para as **Preferências**, com "automático" (o número de núcleos, como o `-w`) por
+  padrão.
+- Q: Quando as páginas de uma lista aberta do Excel são conferidas? → A: **Ao abrir a lista**, com
+  andamento e Parar. O aviso (linhas inválidas e páginas que não conferem mais) aparece **antes de
+  extrair**, e as páginas que não conferem não entram na lista.
+
 ## User Scenarios & Testing *(mandatory)*
 
 **Quem usa:** os colegas do escritório que **extraem páginas no dia a dia** e **não usam o
@@ -208,9 +219,10 @@ caminho do Excel.
    marcadas**, no formato do `spdf find --csv`; abre no Excel e serve para a linha de comando; um
    arquivo existente nunca é sobrescrito.
 5. **Given** uma lista do `find` salva antes e editada no Excel, **When** a colega a abre na janela,
-   **Then** ela aparece na mesma lista, todas marcadas, para revisar e extrair, com as regras do
-   `--from-csv`: linhas inválidas são puladas e contadas, e páginas que não conferem mais são
-   avisadas e nunca extraídas.
+   **Then** as páginas são conferidas na hora, com andamento e Parar, e ela aparece na mesma
+   lista, todas marcadas, para revisar e extrair, com as regras do `--from-csv`: linhas inválidas
+   são puladas e contadas, e páginas que não conferem mais são avisadas **antes de extrair**, ficam
+   fora da lista e nunca são extraídas.
 6. **Given** a lista, **When** a colega a percorre só com o teclado, **Then** as setas mudam a
    página escolhida (e a página mostrada ao lado, se aberta) e o espaço marca ou desmarca.
 7. **Given** nenhuma página marcada, **When** a colega olha o botão de extrair, **Then** ele está
@@ -285,8 +297,9 @@ os mesmos números que a janela em cada passo.
 ### User Story 6 - Ajustar as preferências (Priority: P3)
 
 A colega muda as preferências que hoje ficam no `spdf config` (OCR sempre ligado, motor,
-orientação, resolução, busca aproximada e limiar, limite do texto guardado), cada uma com uma
-explicação, o valor padrão e um jeito de voltar ao padrão.
+orientação, resolução, busca aproximada e limiar, limite do texto guardado) e o número de
+processos ("Usar vários processos", automático por padrão), cada uma com uma explicação, o valor
+padrão e um jeito de voltar ao padrão.
 
 **Why this priority**: as opções de cada busca já cobrem o uso; as preferências só evitam repetir
 escolhas.
@@ -418,7 +431,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   `spdf find --csv`, nunca sobrescrevendo um arquivo existente; e DEVE abrir uma lista do `find`
   (talvez editada no Excel) na mesma lista, todas marcadas, com as regras do `--from-csv`
   (linhas inválidas puladas e contadas; páginas que não conferem mais avisadas e nunca
-  extraídas).
+  extraídas). A conferência DEVE acontecer **ao abrir a lista**, com andamento e Parar, para que o
+  aviso apareça antes de extrair.
 - **FR-019**: A extração direta (US1) DEVE continuar sem perguntas, como no `extract`: marcar e
   desmarcar só existe quando a colega escolhe listar antes (US3).
 
@@ -439,7 +453,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **FR-023**: A janela DEVE preparar o texto do OCR de uma pasta como o `spdf ocr fill`: estimativa,
   pergunta antes de continuar ("não" equivale ao `--dry-run`), andamento e parar.
 - **FR-024**: A janela DEVE mostrar e alterar as preferências do `spdf config`, com a descrição, o
-  valor padrão, a conferência do valor e a volta ao padrão, gravando no mesmo arquivo.
+  valor padrão, a conferência do valor e a volta ao padrão, gravando no mesmo arquivo. O número de
+  processos ("Usar vários processos", automático por padrão) DEVE ficar só nas preferências, não
+  em "Mais opções".
 
 **Lembrar entre usos**
 
