@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SearchPDF — protótipo clicável (013)</title>
+<link rel="icon" href="../../../../packaging/icon/SearchPDF-small.svg">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/componentes.css">
+<link rel="stylesheet" href="css/telas.css">
+<link rel="stylesheet" href="css/prototipo.css">
+</head>
+<body>
+<div class="proto">
+  <aside class="proto-painel" id="painel" aria-label="Controles do protótipo"></aside>
+  <div class="proto-palco">
+    <div class="janela" id="janela">
+      <div class="barra-titulo" id="barra-titulo">
+        <span class="nome"><img id="icone-titulo" alt="">SearchPDF</span>
+        <span class="controles">
+          <button tabindex="-1" aria-label="Minimizar">─</button>
+          <button tabindex="-1" aria-label="Maximizar">☐</button>
+          <button class="fechar" data-acao="fecharJanela" aria-label="Fechar">✕</button>
+        </span>
+      </div>
+      <div class="janela-corpo" id="app-raiz"></div>
+    </div>
+  </div>
+</div>
+<script src="js/icones.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/app.js"></script>
+<script src="js/telas.js"></script>
+<script src="js/simulacao.js"></script>
+<script src="js/acoes.js"></script>
+<script src="js/painel.js"></script>
+</body>
+</html>

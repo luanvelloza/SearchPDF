@@ -1,0 +1,152 @@
+/*
+ * Tokens do sistema visual do SearchPDF (013).
+ *
+ * Fonte das cores: o ícone do aplicativo (packaging/icon/README.md).
+ * Direção: colorido sem abusar. O vermelho do ícone marca o que importa (a ação principal, a aba
+ * atual, o termo encontrado, o andamento); o resto fica em neutros levemente quentes.
+ * Avisos e erros nunca dependem só da cor: sempre têm ícone e texto.
+ *
+ * Os contrastes estão conferidos pelo WCAG AA (ver ../README.md).
+ */
+
+:root {
+  /* Cores do ícone (fixas nos dois temas) */
+  --marca-coral: #FF5A4E;
+  --marca-vermelho: #E5232B;
+  --marca-vinho: #A8101E;
+  --marca-escuro: #3A0A0E;
+  --marca-rosa: #F5B3AF;
+  --marca-degrade: linear-gradient(135deg, #FF5A4E 0%, #E5232B 55%, #A8101E 100%);
+
+  /* Tipografia: a fonte do Windows 11 */
+  --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --fonte-titulo: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --fonte-mono: "Cascadia Mono", Consolas, monospace;
+  --texto-xs: 12px;
+  --texto-s: 13px;
+  --texto-m: 14px;
+  --texto-l: 16px;
+  --texto-xl: 20px;
+  --texto-xxl: 24px;
+
+  /* Espaços (múltiplos de 4) */
+  --e1: 4px;
+  --e2: 8px;
+  --e3: 12px;
+  --e4: 16px;
+  --e5: 20px;
+  --e6: 24px;
+  --e8: 32px;
+
+  /* Cantos, como no Windows 11: controles 4 px, cartões 8 px */
+  --canto-s: 4px;
+  --canto-m: 8px;
+  --canto-l: 12px;
+
+  --transicao: 120ms ease-out;
+}
+
+/* Tema claro (padrão) */
+:root,
+[data-tema="claro"] {
+  color-scheme: light;
+
+  --fundo: #F6F1F0;
+  --superficie: #FFFFFF;
+  --superficie-2: #FAF6F5;
+  --superficie-3: #F1E8E7;
+  --borda: #E6DAD8;
+  --borda-forte: #C9B6B4;
+  --campo-linha: #8F7A7C;
+
+  --texto: #2B1A1C;
+  --texto-2: #5E4A4C;
+  --texto-3: #75605F;
+
+  --primaria: #E5232B;
+  --primaria-hover: #CC1C24;
+  --primaria-ativa: #A8101E;
+  --sobre-primaria: #FFFFFF;
+  --primaria-texto: #C21822;
+  --primaria-suave: #FDECEA;
+  --primaria-suave-2: #FBD9D6;
+  --destaque-termo: rgba(229, 35, 43, 0.16);
+
+  --aviso-fundo: #FFF6E0;
+  --aviso-borda: #E9BF62;
+  --aviso-texto: #6B4600;
+  --aviso-icone: #A86A00;
+
+  --erro-fundo: #FDEDEC;
+  --erro-borda: #E59A96;
+  --erro-texto: #9E0F1C;
+
+  --ok-fundo: #E9F5ED;
+  --ok-borda: #A8D5B6;
+  --ok-texto: #1B6B3D;
+
+  --info-fundo: #EDF3F9;
+  --info-borda: #B4CBE2;
+  --info-texto: #275380;
+
+  --sombra-1: 0 1px 2px rgba(58, 10, 14, 0.06), 0 1px 3px rgba(58, 10, 14, 0.06);
+  --sombra-2: 0 4px 12px rgba(58, 10, 14, 0.10);
+  --sombra-3: 0 16px 40px rgba(58, 10, 14, 0.22);
+  --veu: rgba(43, 26, 28, 0.40);
+
+  --papel: #FFFFFF;
+  --papel-escaneado: #F4F0E8;
+  --papel-tinta: #3B3B3B;
+}
+
+/* Tema escuro */
+[data-tema="escuro"] {
+  color-scheme: dark;
+
+  --fundo: #171112;
+  --superficie: #221819;
+  --superficie-2: #2A1F20;
+  --superficie-3: #35292A;
+  --borda: #3E3032;
+  --borda-forte: #5C484A;
+  --campo-linha: #A8979A;
+
+  --texto: #F6EDED;
+  --texto-2: #CDBCBD;
+  --texto-3: #AE9D9F;
+
+  --primaria: #E5232B;
+  --primaria-hover: #CC1C24;
+  --primaria-ativa: #A8101E;
+  --sobre-primaria: #FFFFFF;
+  --primaria-texto: #FF8A80;
+  --primaria-suave: #3A1A1C;
+  --primaria-suave-2: #4D2023;
+  --destaque-termo: rgba(255, 90, 78, 0.28);
+
+  --aviso-fundo: #33270F;
+  --aviso-borda: #7A5A1C;
+  --aviso-texto: #F3D08A;
+  --aviso-icone: #F0B44C;
+
+  --erro-fundo: #3A1618;
+  --erro-borda: #7D2A2E;
+  --erro-texto: #FF9A92;
+
+  --ok-fundo: #16301F;
+  --ok-borda: #2E5E3E;
+  --ok-texto: #7FD3A0;
+
+  --info-fundo: #152434;
+  --info-borda: #2F4C6B;
+  --info-texto: #95BFEA;
+
+  --sombra-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --sombra-2: 0 4px 12px rgba(0, 0, 0, 0.45);
+  --sombra-3: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --veu: rgba(0, 0, 0, 0.55);
+
+  --papel: #F7F5F4;
+  --papel-escaneado: #E9E4DA;
+  --papel-tinta: #3B3B3B;
+}
