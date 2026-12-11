@@ -232,7 +232,7 @@ searchPdf/
 │   ├── benchmark/
 │   └── packaging/           (scripts do PATH; pacote do executável, marcador packaging)
 ├── scripts/                 (build_exe, update_deps, audit_deps, licenses, amostras)
-├── packaging/               (windows/: freeze.py, instalar.cmd, remover.cmd, spdf-path.ps1, LEIA-ME.txt; exceções e licenças)
+├── packaging/               (windows/: freeze.py, instalar.cmd, remover.cmd, spdf-path.ps1, LEIA-ME.txt; icon/: ícone do aplicativo; exceções e licenças)
 ├── docs/
 └── specs/
 ```

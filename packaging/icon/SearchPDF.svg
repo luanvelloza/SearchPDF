@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF5A4E"/>
+      <stop offset="0.55" stop-color="#E5232B"/>
+      <stop offset="1" stop-color="#A8101E"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#F3ECEC"/>
+    </linearGradient>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD9D6"/>
+      <stop offset="1" stop-color="#F5B3AF"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE3E1"/>
+      <stop offset="1" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#5A0008" flood-opacity="0.35"/>
+    </filter>
+    <path id="doc" d="M66 42 H146 L190 86 V206 a12 12 0 0 1 -12 12 H66 a12 12 0 0 1 -12 -12 V54 a12 12 0 0 1 12 -12 Z"/>
+  </defs>
+
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="url(#bg)"/>
+
+  <!-- back sheets -->
+  <g filter="url(#sh)">
+    <use href="#doc" transform="translate(-12 -11)" fill="url(#back)" opacity="0.75"/>
+  </g>
+  <g filter="url(#sh)">
+    <use href="#doc" transform="translate(0 -1)" fill="url(#back)"/>
+  </g>
+
+  <!-- front document -->
+  <g transform="translate(10 7)">
+    <g filter="url(#sh)">
+      <use href="#doc" fill="url(#page)"/>
+      <path d="M146 42 V74 a12 12 0 0 0 12 12 H190 Z" fill="#F2B8B5"/>
+    </g>
+    <g fill="#E5232B" opacity="0.28">
+      <rect x="74" y="72" width="54" height="9" rx="4.5"/>
+      <rect x="74" y="96" width="92" height="9" rx="4.5"/>
+      <rect x="74" y="120" width="40" height="9" rx="4.5"/>
+    </g>
+  </g>
+
+  <!-- magnifier -->
+  <g filter="url(#sh)">
+    <line x1="180" y1="190" x2="216" y2="226" stroke="#3A0A0E" stroke-width="24" stroke-linecap="round"/>
+    <circle cx="150" cy="160" r="44" fill="url(#lens)" stroke="#3A0A0E" stroke-width="16"/>
+  </g>
+  <rect x="120" y="140" width="44" height="9" rx="4.5" fill="#E5232B" opacity="0.28"/>
+  <rect x="120" y="160" width="20" height="9" rx="4.5" fill="#E5232B" opacity="0.28"/>
+  <rect x="144" y="156" width="38" height="17" rx="5" fill="#E5232B"/>
+  <path d="M118 132 a34 34 0 0 1 16 -14" stroke="#FFFFFF" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.9"/>
+</svg>
