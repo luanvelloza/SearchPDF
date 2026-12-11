@@ -65,7 +65,7 @@
   seguida vira um arquivo só, com a contagem; e as preferências mostram o espaço ocupado, com
   um botão "Apagar registros".
 - Q: Com o que o campo "Onde salvar" vem preenchido quando a janela abre? → A: Na **primeira vez,
-  `Documentos\spdf`** (criada quando o primeiro resultado é gravado); **depois, a última pasta de
+  `Documentos\SearchPDF`** (nome trocado em 2026-12-11; criada quando o primeiro resultado é gravado); **depois, a última pasta de
   destino usada**. O botão "Escolher…" abre a caixa de pastas do Windows a partir da pasta do
   campo.
 
@@ -99,6 +99,9 @@
   `-w` de cada comando vale por cima, só naquela vez. Não fica uma preferência só da janela.
 - Q: Qual o nome do aplicativo? → A: **SearchPDF**, o nome que aparece na janela, no ícone e na
   loja; `spdf` é a forma curta usada no terminal.
+- Q: A pasta de destino da primeira vez continua `Documentos\spdf`? → A: Não; passa a ser
+  **`Documentos\SearchPDF`**, o nome que a colega vê na janela. As pastas internas (configuração,
+  texto do OCR, registros) e o nome das pastas de resultado (`spdf_<termo>_<data>`) não mudam.
 - Q: Quando as páginas de uma lista aberta do Excel são conferidas? → A: **Ao abrir a lista**, com
   andamento e Parar. O aviso (linhas inválidas e páginas que não conferem mais) aparece **antes de
   extrair**, e as páginas que não conferem não entram na lista.
@@ -128,7 +131,7 @@ as mesmas escolhas.
 
 **Acceptance Scenarios**:
 
-1. **Given** a janela aberta pela primeira vez (destino já preenchido com `Documentos\spdf`),
+1. **Given** a janela aberta pela primeira vez (destino já preenchido com `Documentos\SearchPDF`),
    **When** a colega preenche o nome e a pasta dos PDFs e clica em procurar, **Then** o andamento aparece, e no fim a janela
    mostra o resumo e um botão para abrir a pasta do resultado.
 2. **Given** a mesma pasta, o mesmo nome e as mesmas opções, **When** a busca é feita pela janela e
@@ -332,7 +335,7 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **Pasta sem nenhum PDF**, ou que deixa de existir durante a busca: mensagem clara, sem erro
   técnico.
 - **Pasta dos PDFs que contém a pasta de destino preenchida** (ex.: procurar em `Documentos`, com
-  o destino `Documentos\spdf`): recusada antes de começar, como qualquer destino dentro da
+  o destino `Documentos\SearchPDF`): recusada antes de começar, como qualquer destino dentro da
   origem, com a sugestão de escolher outro destino (Princípio I).
 - **Pasta de destino sem permissão de gravação** ou disco cheio: a busca não começa, ou termina
   com o que foi gravado e a explicação.
@@ -389,7 +392,7 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   escaneadas entram na busca ("Incluir páginas escaneadas (OCR)"), já que parte dos documentos é
   escaneada; junto, a explicação de que o que já foi lido antes, numa busca ou ao preparar a
   pasta, é reaproveitado, e de que preparar a pasta não substitui incluir as escaneadas. A pasta de destino DEVE vir preenchida: na
-  primeira vez, `Documentos\spdf` (criada só ao gravar o primeiro resultado); depois, a última
+  primeira vez, `Documentos\SearchPDF` (criada só ao gravar o primeiro resultado); depois, a última
   pasta de destino usada. A pasta dos PDFs vem com a última usada, se houver.
 - **FR-006**: As demais opções da busca (busca exata, expressão regular, busca aproximada e
   limiar, opções do OCR, subpastas, filtros de caminho, arquivos na nuvem, uma página por
