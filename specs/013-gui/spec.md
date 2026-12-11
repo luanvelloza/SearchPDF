@@ -94,6 +94,11 @@
 - Q: "Usar vários processos" precisa estar em "Mais opções"? → A: Não; ninguém muda isso a cada
   busca. Vai para as **Preferências**, com "automático" (o número de núcleos, como o `-w`) por
   padrão.
+- Q: Onde fica gravado o número de processos? → A: Numa **chave nova do `spdf config`,
+  `workers`**, compartilhada pela janela e pela linha de comando: "automático" por padrão, e o
+  `-w` de cada comando vale por cima, só naquela vez. Não fica uma preferência só da janela.
+- Q: Qual o nome do aplicativo? → A: **SearchPDF**, o nome que aparece na janela, no ícone e na
+  loja; `spdf` é a forma curta usada no terminal.
 - Q: Quando as páginas de uma lista aberta do Excel são conferidas? → A: **Ao abrir a lista**, com
   andamento e Parar. O aviso (linhas inválidas e páginas que não conferem mais) aparece **antes de
   extrair**, e as páginas que não conferem não entram na lista.
@@ -316,6 +321,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
    volta, como no `spdf config reset`.
 3. **Given** um arquivo de configuração com problema, **When** a janela abre, **Then** ela avisa e
    usa os padrões, sem travar, como a linha de comando.
+4. **Given** "Usar vários processos" mudado para 2 nas preferências, **When** a colega roda
+   `spdf extract` sem `-w`, **Then** a busca usa 2 processos e `spdf config` mostra `workers = 2`;
+   com `-w 4`, usa 4 só naquela vez; `spdf config reset workers` volta ao automático.
 
 ---
 
@@ -454,8 +462,10 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   pergunta antes de continuar ("não" equivale ao `--dry-run`), andamento e parar.
 - **FR-024**: A janela DEVE mostrar e alterar as preferências do `spdf config`, com a descrição, o
   valor padrão, a conferência do valor e a volta ao padrão, gravando no mesmo arquivo. O número de
-  processos ("Usar vários processos", automático por padrão) DEVE ficar só nas preferências, não
-  em "Mais opções".
+  processos ("Usar vários processos") DEVE ficar só nas preferências, não em "Mais opções", e
+  DEVE ser uma chave nova do `spdf config`, `workers` ("automático", o número de núcleos, por
+  padrão; ou um número inteiro, com os mesmos limites do `-w`), usada também pela linha de comando
+  quando o `-w` não é passado.
 
 **Lembrar entre usos**
 
@@ -561,7 +571,10 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **Mesmas regras:** a janela não tem regras de busca próprias; toda busca, extração e ação do OCR
   existe na linha de comando, e as mensagens de resumo dizem a mesma coisa (o texto pode ser
   adaptado à janela). Só a janela tem ver a página (US4) e o histórico (FR-025).
-- **Sem novos comandos para a linha de comando**, exceto `spdf gui`.
+- **Sem novos comandos para a linha de comando**, exceto `spdf gui`; a única outra mudança é a
+  chave `workers` do `spdf config` (FR-024), documentada no `docs/CLI.md`.
+- **Nome:** o aplicativo se chama **SearchPDF** (título da janela, ícone, loja); `spdf` é o
+  comando do terminal. O ícone e as cores dele ficam em `packaging/icon/`.
 - **Uma busca por janela;** várias janelas podem ser abertas.
 - **Sem histórico de resultados** nesta etapa: a janela lembra pastas e termos, mas não guarda
   listas nem resumos de buscas anteriores (salvar a lista e o relatório cobre).
