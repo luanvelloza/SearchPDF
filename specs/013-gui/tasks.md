@@ -120,19 +120,19 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Sessão de execução e ponte básica ([R4](research.md#r4-ponte-entre-a-tela-e-o-python), [R5](research.md#r5-a-execução-na-janela))
 
-- [ ] T020 [P] Testes em `tests/unit/gui/test_runs.py`, com um pipeline falso que emite avisos da 012 e pergunta:
+- [X] T020 [P] Testes em `tests/unit/gui/test_runs.py`, com um pipeline falso que emite avisos da 012 e pergunta:
   - `GuiListener.notify` enfileira com número de sequência; `next_events(run_id, after)` devolve na hora o que há ou espera até 0,25 s;
   - **lote enxuto:** de vários `page_progress` do mesmo PDF num lote, só vai o último; os outros avisos vão todos, na ordem; o JSON é o `event_to_json` da 012 com `seq`;
   - cada lote leva `data-model.md: RunSession.state` e `last`; `run_id` velho recebe lote vazio com o atual;
   - **uma execução por vez:** `start` com uma viva → `busy` (FR-015);
   - **estados** do diagrama de `data-model.md: RunState`, incluindo `refused` (erro conhecido antes do `run_started`, com o código) e `failed` (exceção inesperada, com `details_file` de `Records`);
   - **mensagens só da janela** de `data-model.md: GuiMessage` (`question`, `refused`, `failed`, `done`).
-- [ ] T021 Implementar `src/spdf/gui/runs.py` (`RunSession`, `GuiListener`, a fila com `threading.Condition`) com `data-model.md: RunSession.run_id`, `RunSession.kind`, `RunSession.state`, `RunSession.control`, `RunSession.messages` e `RunSession.result`. O `done` leva `output_dir` e `report_file`. Faz passar T020. (As perguntas e a parada são completadas na US2.)
-- [ ] T022 [P] Testes em `tests/unit/gui/test_form.py`: o formulário da tela vira o `SearchRequest` certo ([data-model.md: SearchForm](data-model.md#searchform-spdfguiform-novo)):
+- [X] T021 Implementar `src/spdf/gui/runs.py` (`RunSession`, `GuiListener`, a fila com `threading.Condition`) com `data-model.md: RunSession.run_id`, `RunSession.kind`, `RunSession.state`, `RunSession.control`, `RunSession.messages` e `RunSession.result`. O `done` leva `output_dir` e `report_file`. Faz passar T020. (As perguntas e a parada são completadas na US2.)
+- [X] T022 [P] Testes em `tests/unit/gui/test_form.py`: o formulário da tela vira o `SearchRequest` certo ([data-model.md: SearchForm](data-model.md#searchform-spdfguiform-novo)):
   - "Como comparar" → `mode`; "Incluir páginas escaneadas (OCR)" → `ocr=True/False`; "Busca aproximada" e o limiar → `fuzzy`, `fuzzy_threshold`;
   - opções de "Mais opções" iguais às preferências vão como `None`;
   - `workers=None` sempre; `log_file` vem da preferência "log completo" (um arquivo novo de `Records`), nunca do formulário.
-- [ ] T023 Implementar `src/spdf/gui/form.py` (`form_to_request(form, prefs, records)`). Faz passar T022.
+- [X] T023 Implementar `src/spdf/gui/form.py` (`form_to_request(form, prefs, records)`). Faz passar T022.
 - [ ] T024 [P] Testes em `tests/unit/gui/test_api_basics.py` ([contracts/bridge.md §1 e §2](contracts/bridge.md#1-regras-gerais)):
   - `bootstrap()` responde sem importar `spdf.search` (conferido por `sys.modules`), com app, versão, edição, preferências da janela, sistema, padrões (`Documentos\SearchPDF` na primeira vez; depois a última pasta de destino) e histórico;
   - `ready()` começa a carregar o `search` por trás; uma chamada que precisa dele espera essa carga;
