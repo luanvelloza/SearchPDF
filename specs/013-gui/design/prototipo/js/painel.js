@@ -36,8 +36,8 @@
 
     document.getElementById("painel").innerHTML =
       '<header><img src="' + App.ICONE + '" alt=""><div><b>SearchPDF</b><span class="mini fraco">Protótipo clicável da 013 · dados fictícios</span></div></header>' +
-      "<fieldset><legend>Aparência</legend>" + radio("tema", "sistema", "Como o Windows", p.tema) + radio("tema", "claro", "Claro", p.tema) +
-      radio("tema", "escuro", "Escuro", p.tema) + "</fieldset>" +
+      "<fieldset><legend>Aparência</legend>" + radio("tema", "sistema", "Como o Windows", e.prefs.tema) + radio("tema", "claro", "Claro", e.prefs.tema) +
+      radio("tema", "escuro", "Escuro", e.prefs.tema) + "</fieldset>" +
       "<fieldset><legend>Tamanho da janela</legend>" + radio("tamanho", "1024", "1024 × 640 (ao abrir)", p.tamanho) +
       radio("tamanho", "1366", "Notebook 1366 × 768 a 150%", p.tamanho) + radio("tamanho", "livre", "Ocupar o espaço todo", p.tamanho) + "</fieldset>" +
       "<fieldset><legend>Situações da busca</legend>" + caixa("nuvem", "Há 12 PDFs só na nuvem") +
@@ -53,8 +53,9 @@
     const e = App.estado;
     const tipo = el.dataset.proto;
     if (tipo === "tema") {
-      e.proto.tema = el.value;
+      e.prefs.tema = el.value;
       App.aplicarTema();
+      App.render();
     } else if (tipo === "tamanho") {
       e.proto.tamanho = el.value;
       App.aplicarTamanho();
@@ -168,7 +169,7 @@
     partes.forEach((p) => {
       const [k, v] = p.split("=");
       if (v === undefined) tela = k;
-      else if (k === "tema") App.estado.proto.tema = v;
+      else if (k === "tema") App.estado.prefs.tema = v;
       else if (k === "tamanho") App.estado.proto.tamanho = v;
       else if (k in App.estado.cenario) App.estado.cenario[k] = v === "1" || v === "sim";
     });

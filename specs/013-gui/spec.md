@@ -106,6 +106,24 @@
   andamento e Parar. O aviso (linhas inválidas e páginas que não conferem mais) aparece **antes de
   extrair**, e as páginas que não conferem não entram na lista.
 
+### Session 2026-12-14 (teste do protótipo com colegas)
+
+- Q: O protótipo está bom? → A: Sim, mas a tela ficou **poluída** com explicações que servem no
+  primeiro uso e depois só ocupam espaço. As explicações vão para trás de um **"?"** (abre com
+  clique ou Enter, fecha com Esc ou clicando fora): o do "Incluir páginas escaneadas (OCR)"
+  explica o OCR e por que a primeira vez é mais lenta; "Como comparar" ganha um "?" no lugar das
+  explicações de cada opção; "Aceitar erros de OCR (busca aproximada)" passa a se chamar só
+  **"Busca aproximada"**, com um "?". Saem os textos de "Onde salvar o resultado" e de "Mais
+  opções"; quando alguma opção da busca difere das preferências, "Mais opções" mostra só uma
+  etiqueta ("1 alterada").
+- Q: Dá para mudar o tema da janela? → A: Sim: as preferências ganham **Aparência**, com o tema
+  **Como o Windows** (padrão), **Claro** ou **Escuro**, aplicado na hora. É uma preferência só
+  da janela (a linha de comando não tem tema), guardada junto das outras coisas da janela, fora
+  do `spdf config`.
+- Q: A janela fala do terminal? → A: Não. Quem usa a janela não usa o terminal: nenhum texto da
+  janela menciona a linha de comando ou o `spdf config`, embora as preferências continuem sendo
+  as mesmas por baixo (FR-024).
+
 ## User Scenarios & Testing *(mandatory)*
 
 **Quem usa:** os colegas do escritório que **extraem páginas no dia a dia** e **não usam o
@@ -306,8 +324,9 @@ os mesmos números que a janela em cada passo.
 
 A colega muda as preferências que hoje ficam no `spdf config` (OCR sempre ligado, motor,
 orientação, resolução, busca aproximada e limiar, limite do texto guardado) e o número de
-processos ("Usar vários processos", automático por padrão), cada uma com uma explicação, o valor
-padrão e um jeito de voltar ao padrão.
+processos ("Usar vários processos", automático por padrão), além do tema da janela (Como o
+Windows, Claro, Escuro), cada uma com uma explicação, o valor padrão e um jeito de voltar ao
+padrão.
 
 **Why this priority**: as opções de cada busca já cobrem o uso; as preferências só evitam repetir
 escolhas.
@@ -390,8 +409,10 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **FR-005**: A tela principal DEVE pedir só o essencial: o que procurar, a pasta dos PDFs, a
   pasta de destino (com escolha pela caixa do Windows e por arrastar a pasta) e se as páginas
   escaneadas entram na busca ("Incluir páginas escaneadas (OCR)"), já que parte dos documentos é
-  escaneada; junto, a explicação de que o que já foi lido antes, numa busca ou ao preparar a
-  pasta, é reaproveitado, e de que preparar a pasta não substitui incluir as escaneadas. A pasta de destino DEVE vir preenchida: na
+  escaneada; ao lado, uma ajuda ("?") explica o OCR, por que a primeira vez é mais lenta, que o
+  que já foi lido antes (numa busca ou ao preparar a pasta) é reaproveitado e que preparar a
+  pasta não substitui incluir as escaneadas. As explicações ficam atrás de "?", não fixas na
+  tela. A pasta de destino DEVE vir preenchida: na
   primeira vez, `Documentos\SearchPDF` (criada só ao gravar o primeiro resultado); depois, a última
   pasta de destino usada. A pasta dos PDFs vem com a última usada, se houver.
 - **FR-006**: As demais opções da busca (busca exata, expressão regular, busca aproximada e
@@ -468,7 +489,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   processos ("Usar vários processos") DEVE ficar só nas preferências, não em "Mais opções", e
   DEVE ser uma chave nova do `spdf config`, `workers` ("automático", o número de núcleos, por
   padrão; ou um número inteiro, com os mesmos limites do `-w`), usada também pela linha de comando
-  quando o `-w` não é passado.
+  quando o `-w` não é passado. A janela DEVE ter também o **tema** (Como o Windows, Claro,
+  Escuro; padrão Como o Windows), aplicado na hora e guardado só pela janela, fora do
+  `spdf config`. Nenhum texto da janela DEVE mencionar o terminal ou o `spdf config`.
 
 **Lembrar entre usos**
 

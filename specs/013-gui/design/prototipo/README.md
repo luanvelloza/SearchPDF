@@ -97,6 +97,24 @@ Na tela principal, peça que a pessoa diga em voz alta o que faria. Não ajude.
 5. Pergunte: o vermelho está na medida, ou ficou forte demais ou apagado demais? Algum aviso
    pareceu erro quando não era?
 
+## Tela mais limpa (teste com os colegas, 2026-12-14)
+
+As explicações que ajudam no primeiro uso, mas depois só ocupam espaço, foram para trás de um
+**"?"**. Ele abre com um clique ou com Enter e fecha com Esc, com outro clique ou clicando fora.
+
+- **"Incluir páginas escaneadas (OCR)":** saiu o texto embaixo. O "?" explica o que é o OCR,
+  por que a primeira vez é mais lenta e como adiantar preparando a pasta.
+- **"Onde salvar o resultado":** saiu o texto embaixo.
+- **"Mais opções":** saiu o resumo das opções e o "valem só para esta busca". Para nada ficar
+  escondido, aparece só uma etiqueta discreta ("1 alterada") quando alguma opção desta busca
+  está diferente das Preferências.
+- **"Como comparar":** saíram as explicações de cada opção; um "?" ao lado do título explica as
+  três.
+- **"Busca aproximada":** o nome ficou curto, com um "?" que explica como funciona, a
+  similaridade mínima e a subpasta `aproximados`.
+- **Preferências:** novo cartão **Aparência**, com o tema (Como o Windows, Claro, Escuro), que
+  muda na hora; e a tela não fala mais do terminal.
+
 ## Novidades em relação aos esboços (para confirmar)
 
 - **"Abrir uma lista salva…"** na tela principal, ao lado dos botões. É a entrada para a lista

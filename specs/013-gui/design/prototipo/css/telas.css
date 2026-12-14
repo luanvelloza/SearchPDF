@@ -72,7 +72,7 @@
   border: 1px solid var(--borda);
   background: var(--superficie);
 }
-.campo-ocr .dica { margin-left: 52px; }
+.campo-ocr { grid-template-columns: auto auto 1fr; align-items: center; gap: var(--e2); }
 .campo-ocr.ligado { border-color: var(--primaria-suave-2); background: var(--primaria-suave); }
 
 .opcoes-grade {

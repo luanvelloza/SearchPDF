@@ -559,6 +559,10 @@
     e.prefs[chave] = App.PREFS_PADRAO[chave];
     delete e.prefErros[chave];
     aplicarNoForm(chave, e.prefs[chave]);
+    if (chave === "tema") {
+      App.aplicarTema();
+      App.painel.render();
+    }
     App.focar = "pref-" + chave;
     App.render();
   };
@@ -593,12 +597,43 @@
     App.mensagem("Registros apagados: " + kb + " KB liberados.");
   };
 
+  A.tema = function (el) {
+    App.estado.prefs.tema = el.dataset.valor;
+    App.aplicarTema();
+    App.focar = el.id;
+    App.render();
+    App.painel.render();
+  };
+
+  /* ---------- Ajuda (?) ---------- */
+
+  A.ajuda = function (el) {
+    const e = App.estado;
+    e.ajuda = e.ajuda === el.dataset.ajuda ? null : el.dataset.ajuda;
+    App.focar = el.id;
+    App.render();
+  };
+
+  function fecharAjuda(focarBotao) {
+    const e = App.estado;
+    if (!e.ajuda) return;
+    const id = e.ajuda;
+    e.ajuda = null;
+    if (focarBotao) App.focar = "ajuda-" + id;
+    App.render();
+  }
+
+  document.addEventListener("click", (ev) => {
+    if (App.estado.ajuda && !ev.target.closest(".ajuda-ancora")) fecharAjuda(false);
+  });
+
   /* ---------- Abas, diálogo, janela ---------- */
 
   A.aba = function (el) {
     const e = App.estado;
     const aba = el.dataset.aba;
     if (e.execucao) return;
+    e.ajuda = null;
     e.aba = aba;
     if (aba === "procurar") {
       e.tela = e.lista ? "lista" : e.resultado ? "resumo" : "procurar";
@@ -663,6 +698,12 @@
   A.teclaTela = function (ev) {
     const e = App.estado;
     const alvo = ev.target;
+
+    if (e.ajuda && ev.key === "Escape") {
+      ev.preventDefault();
+      fecharAjuda(true);
+      return;
+    }
 
     if (e.tela === "procurar" && (alvo.id === "termo" || alvo.id === "pasta")) {
       const s = e.sugestao;

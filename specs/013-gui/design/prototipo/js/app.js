@@ -12,7 +12,7 @@
 
   const PREFS_PADRAO = {
     ocr: false, aproximada: false, limiar: 85, workers: "auto", motor: "windows", rotate: "auto",
-    dpi: 300, minChars: 50, cacheMax: "1 GB", lembrarTermos: true, log: false,
+    dpi: 300, minChars: 50, cacheMax: "1 GB", lembrarTermos: true, log: false, tema: "sistema",
   };
 
   function formInicial(prefs) {
@@ -49,7 +49,8 @@
       dialogo: null,
       mensagem: null,
       fechada: false,
-      proto: { tema: "sistema", tamanho: "1024" },
+      ajuda: null,
+      proto: { tamanho: "1024" },
     };
   }
 
@@ -98,7 +99,7 @@
 
   const escuroDoSistema = window.matchMedia("(prefers-color-scheme: dark)");
   App.aplicarTema = function () {
-    const t = App.estado.proto.tema;
+    const t = App.estado.prefs.tema;
     const tema = t === "sistema" ? (escuroDoSistema.matches ? "escuro" : "claro") : t;
     document.documentElement.dataset.tema = tema;
   };
@@ -253,7 +254,9 @@
     if (App.sim) App.sim.parar();
     const proto = App.estado.proto;
     const cenario = App.estado.cenario;
+    const tema = App.estado.prefs.tema;
     App.estado = estadoInicial();
+    App.estado.prefs.tema = tema;
     App.estado.proto = proto;
     App.estado.cenario = cenario;
   };

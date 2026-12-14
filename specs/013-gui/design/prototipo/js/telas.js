@@ -30,19 +30,43 @@
       aba("preferencias", "preferencias", "Preferências") + "</nav>";
   };
 
+  /* ---------- Ajuda (?) ----------
+   * As explicações ficam atrás de um "?", para não ocupar a tela de quem já sabe.
+   * Abre com clique ou Enter; fecha com Esc, com outro clique no "?" ou clicando fora.
+   */
+
+  const AJUDAS = {
+    ocr: ["Páginas escaneadas (OCR)",
+      "<p>Uma página escaneada é uma foto do papel: não tem texto para procurar. O <b>OCR</b> lê o texto da imagem, para a busca encontrar o nome nela.</p>" +
+      "<p><b>Por que fica mais lento?</b> Ler uma imagem demora bem mais que ler um texto. Mas só na primeira vez: o que já foi lido fica guardado no computador, e as próximas buscas nas mesmas páginas saem rápidas.</p>" +
+      "<p>Para adiantar, prepare a pasta antes em <b>Páginas escaneadas</b>.</p>"],
+    comparar: ["Como comparar",
+      "<p><b>Tolerante</b> (padrão): ignora maiúsculas, acentos e espaços. “maria jose” encontra “MARIA JOSÉ”.</p>" +
+      "<p><b>Exata</b>: letra por letra, com maiúsculas e acentos.</p>" +
+      "<p><b>Expressão regular</b>: para técnicos; o termo é uma regra de padrão, como um CPF com ou sem pontos.</p>"],
+    aproximada: ["Busca aproximada",
+      "<p>Também encontra o nome escrito ou lido com pequenos erros, comuns nas páginas escaneadas: “MARlA” no lugar de “MARIA”.</p>" +
+      "<p>Pode trazer nomes parecidos de outras pessoas (“Mario” no lugar de “Maria”). Por isso essas páginas vão para a subpasta <b>aproximados</b>, para você revisar.</p>" +
+      "<p><b>Similaridade mínima</b>: o quanto o nome precisa parecer. Menor encontra mais, e erra mais. O padrão é 85%.</p>" +
+      "<p>Funciona só com a comparação tolerante.</p>"],
+  };
+
+  T.ajuda = function (id, acima) {
+    const aberta = App.estado.ajuda === id;
+    const a = AJUDAS[id];
+    return '<span class="ajuda-ancora"><button type="button" class="ajuda" id="ajuda-' + id + '" data-acao="ajuda" data-ajuda="' + id +
+      '" aria-expanded="' + aberta + '" aria-controls="balao-' + id + '" aria-label="O que é ' + esc(a[0]) + '?" title="O que é isto?">?</button>' +
+      (aberta ? '<div class="balao' + (acima ? " acima" : "") + '" id="balao-' + id + '" role="note"><div class="balao-titulo">' + esc(a[0]) + "</div>" + a[1] + "</div>" : "") +
+      "</span>";
+  };
+
   /* ---------- Procurar ---------- */
 
-  function resumoOpcoes(f) {
-    const itens = [];
-    itens.push(f.modo === "tolerante" ? "busca tolerante" : f.modo === "exata" ? "busca exata" : "expressão regular");
-    if (f.aproximada && f.modo === "tolerante") itens.push("aceita erros de OCR (" + f.limiar + "%)");
-    itens.push(f.subpastas ? "inclui subpastas" : "sem subpastas");
-    itens.push(f.nuvem ? "baixa da nuvem" : "não baixa da nuvem");
-    if (f.incluir) itens.push("só " + f.incluir);
-    if (f.excluir) itens.push("ignora " + f.excluir);
-    if (f.porPagina) itens.push("um PDF por página");
-    if (!f.relatorio) itens.push("sem relatório");
-    return itens.join(" · ");
+  /* Quantas opções desta busca estão diferentes das preferências (para nada ficar escondido) */
+  function opcoesAlteradas(f) {
+    const base = App.formInicial(App.estado.prefs);
+    return ["modo", "aproximada", "limiar", "subpastas", "nuvem", "incluir", "excluir", "motor", "rotate", "relatorio", "porPagina"]
+      .filter((c) => String(f[c]) !== String(base[c])).length;
   }
 
   function campoTermo(f, erros) {
@@ -78,40 +102,37 @@
       '<button class="botao" id="btn-escolher-destino" data-acao="escolherPasta" data-alvo="destino">' + I("pasta") +
       (erros.destino ? "Escolher outra…" : "Escolher…") + "</button></div>" +
       (erros.destino ? App.erro(erros.destino, "erro-destino")
-        : '<span class="dica">Uma pasta nova é criada aqui a cada busca, com os PDFs encontrados e o relatório.</span>') +
-      "</div>";
+        : "") + "</div>";
   }
 
   function campoOcr(f) {
     return '<div class="campo-ocr' + (f.ocr ? " ligado" : "") + '">' +
       '<label class="interruptor"><input type="checkbox" role="switch" id="ocr" data-campo="ocr"' + marcado(f.ocr) + ">" +
-      '<span class="forte">Incluir páginas escaneadas (OCR)</span></label>' +
-      '<span class="dica">Mais lento na primeira vez. O que já foi lido antes, numa busca ou ao preparar a pasta, ' +
-      "é reaproveitado.</span></div>";
+      '<span class="forte">Incluir páginas escaneadas (OCR)</span></label>' + T.ajuda("ocr", true) + "</div>";
   }
 
   function maisOpcoes(f, aberto, erros) {
+    const alteradas = opcoesAlteradas(f);
     let html = '<div><button class="divulgar" id="btn-mais" data-acao="maisOpcoes" aria-expanded="' + aberto +
-      '" aria-controls="mais-opcoes">' + I("seta", "p") + "Mais opções</button> " +
-      '<span class="resumo-opcoes">· ' + (aberto ? "valem só para esta busca. Para mudar sempre: Preferências."
-        : esc(resumoOpcoes(f))) + "</span></div>";
+      '" aria-controls="mais-opcoes">' + I("seta", "p") + "Mais opções</button>" +
+      (alteradas ? ' <span class="etiqueta" title="Opções diferentes das Preferências, só nesta busca">' +
+        App.plural(alteradas, "alterada", "alteradas") + "</span>" : "") + "</div>";
     if (!aberto) return html;
 
     const aproxDesligada = f.modo !== "tolerante";
-    const radio = (valor, rotulo, dica) =>
+    const radio = (valor, rotulo) =>
       '<label class="marcar"><input type="radio" name="modo" id="modo-' + valor + '" data-campo="modo" value="' + valor +
-      '"' + marcado(f.modo === valor) + "><span>" + rotulo + (dica ? ' <span class="dica">· ' + dica + "</span>" : "") +
-      "</span></label>";
+      '"' + marcado(f.modo === valor) + "><span>" + rotulo + "</span></label>";
     const caixa = (campo, rotulo, desl) =>
       '<label class="marcar"><input type="checkbox" id="' + campo + '" data-campo="' + campo + '"' +
       marcado(f[campo]) + desligado(desl) + "><span>" + rotulo + "</span></label>";
 
     html += '<div class="opcoes-grade" id="mais-opcoes">' +
-      '<div class="cartao"><div class="cartao-titulo">' + I("busca", "p") + "Como comparar</div>" +
-      radio("tolerante", "Tolerante", "ignora maiúsculas, acentos e espaços (padrão)") +
-      radio("exata", "Exata", "letra por letra") +
-      radio("regex", "Expressão regular", "para técnicos") +
-      '<div style="margin-top:6px">' + caixa("aproximada", "Aceitar erros de OCR (busca aproximada)", aproxDesligada) + "</div>" +
+      '<div class="cartao"><div class="cartao-titulo">' + I("busca", "p") + "Como comparar" + T.ajuda("comparar") + "</div>" +
+      radio("tolerante", "Tolerante") +
+      radio("exata", "Exata") +
+      radio("regex", "Expressão regular") +
+      '<div class="com-ajuda" style="margin-top:6px">' + caixa("aproximada", "Busca aproximada", aproxDesligada) + T.ajuda("aproximada") + "</div>" +
       (aproxDesligada ? '<span class="dica sub-opcao">Só com a comparação tolerante.</span>'
         : '<div class="sub-opcao' + (erros.limiar ? " campo com-erro" : "") + '"><label for="limiar" class="pequeno">Similaridade mínima</label>' +
           '<input id="limiar" class="entrada curta" data-campo="limiar" inputmode="numeric" value="' + esc(f.limiar) + '"' +
@@ -597,12 +618,19 @@
 
     const r = e.registros;
     return '<div class="tela"><div class="tela-corpo" data-rolagem="preferencias"><div class="coluna">' +
-      '<div class="andamento-topo"><h1>Preferências</h1><p class="muted">Valem para toda busca, aqui e no terminal ' +
-      '(<span class="mono">spdf config</span>). Numa busca, “Mais opções” muda só aquela vez.</p></div>' +
+      "<h1>Preferências</h1>" +
+
+      '<div class="cartao"><div class="cartao-titulo">' + I("sol", "p") + 'Aparência</div><div class="pref-lista">' +
+      '<div class="pref-linha"><span class="rotulo" id="rotulo-tema">Tema</span><div class="controle">' +
+      '<div class="segmentos" role="group" aria-labelledby="rotulo-tema">' +
+      [["sistema", "Como o Windows"], ["claro", "Claro"], ["escuro", "Escuro"]].map((o) =>
+        '<button data-acao="tema" data-valor="' + o[0] + '" id="tema-' + o[0] + '" aria-pressed="' + (p.tema === o[0]) + '">' + o[1] + "</button>").join("") +
+      "</div>" + estadoValor("tema") + "</div>" +
+      '<span class="descricao">“Como o Windows” acompanha o modo claro ou escuro do computador.</span></div></div></div>' +
 
       '<div class="cartao"><div class="cartao-titulo">' + I("busca", "p") + 'Em toda busca</div><div class="pref-lista">' +
       linhaPref("ocr", "Incluir páginas escaneadas (OCR)", "Liga o OCR em toda busca. Dá para desligar numa busca, na tela Procurar.", interruptor("ocr")) +
-      linhaPref("aproximada", "Aceitar erros de OCR (busca aproximada)", "Também encontra nomes lidos com pequenos erros. Essas páginas vão para a subpasta aproximados.", interruptor("aproximada")) +
+      linhaPref("aproximada", "Busca aproximada", "Também encontra nomes lidos com pequenos erros. Essas páginas vão para a subpasta aproximados.", interruptor("aproximada")) +
       linhaPref("limiar", "Similaridade mínima", "De 0 a 100%. Menor encontra mais páginas, e mais nomes parecidos de outras pessoas.", numero("limiar", p.limiar)) +
       linhaPref("workers", "Usar vários processos", "Quantos PDFs são lidos ao mesmo tempo. Menos deixa o computador mais leve durante a busca.", selecao("workers", workers)) +
       "</div></div>" +

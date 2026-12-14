@@ -40,8 +40,18 @@ with sync_playwright() as p:
     pg.click("#sug-pasta [role=option] >> nth=0")
     ok(pg.input_value("#pasta") == "D:\\RH\\2026", "pasta escolhida do histórico")
 
-    # 4. Mais opções: exata desliga a aproximada
+    # 3b. Ajuda do OCR: abre no clique, fecha com Esc
+    pg.click("#ajuda-ocr")
+    ok(pg.locator("#balao-ocr").is_visible(), "ajuda do OCR abre")
+    pg.keyboard.press("Escape")
+    ok(pg.locator("#balao-ocr").count() == 0 and pg.evaluate("document.activeElement.id") == "ajuda-ocr", "Esc fecha a ajuda e volta ao ?")
+
+    # 4. Mais opções: exata desliga a aproximada; ajuda de comparar fecha ao clicar fora
     pg.click("#btn-mais")
+    pg.click("#ajuda-comparar")
+    ok(pg.locator("#balao-comparar").is_visible(), "ajuda de Como comparar abre")
+    pg.click("h1")
+    ok(pg.locator("#balao-comparar").count() == 0, "clicar fora fecha a ajuda")
     pg.check("#aproximada")
     pg.click("#modo-exata")
     ok(pg.locator("#aproximada").is_disabled(), "aproximada desligada com busca exata")
@@ -53,6 +63,7 @@ with sync_playwright() as p:
     ok(pg.locator("#erro-limiar").is_visible(), "limiar 150 é recusado")
     pg.fill("#limiar", "85")
     pg.click("#btn-mais")
+    ok("1 alterada" in pg.inner_text("#btn-mais >> xpath=.."), "Mais opções fechado avisa as alteradas")
 
     # 5. Extrair: pergunta da nuvem, Esc = não baixar
     pg.click("#btn-extrair")
@@ -105,8 +116,13 @@ with sync_playwright() as p:
     pg.click("#btn-voltar-resumo")
     ok(pg.locator("#btn-abrir-pasta").count() == 1, "voltou ao resumo")
 
-    # 8. Preferências: dpi inválido, workers, voltar ao padrão; reflete no Procurar
+    # 8. Preferências: tema, dpi inválido, workers, voltar ao padrão
     pg.click("#aba-preferencias")
+    ok("terminal" not in pg.inner_text(".tela-corpo"), "preferências não falam do terminal")
+    pg.click("#tema-escuro")
+    ok(pg.evaluate("document.documentElement.dataset.tema") == "escuro", "tema escuro aplicado na hora")
+    pg.click("#padrao-tema")
+    ok(pg.locator("#tema-sistema[aria-pressed=true]").count() == 1, "tema volta ao padrão (como o Windows)")
     pg.fill("#pref-dpi", "900"); pg.keyboard.press("Tab")
     ok(pg.locator("#erro-pref-dpi").is_visible(), "dpi 900 recusado")
     pg.select_option("#pref-workers", "2")

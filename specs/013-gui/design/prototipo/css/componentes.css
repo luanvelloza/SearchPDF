@@ -447,7 +447,6 @@ select.entrada {
 }
 .divulgar .icone { transition: transform var(--transicao); color: var(--texto-2); }
 .divulgar[aria-expanded="true"] .icone { transform: rotate(90deg); }
-.resumo-opcoes { font-size: var(--texto-s); color: var(--texto-3); }
 
 /* ---------- Diálogo ---------- */
 
@@ -509,6 +508,52 @@ select.entrada {
   cursor: pointer;
 }
 .lista-escolha label:hover { background: var(--superficie-2); }
+
+/* ---------- Ajuda (?) ---------- */
+
+.ajuda-ancora { position: relative; display: inline-flex; vertical-align: middle; }
+.ajuda {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--borda-forte);
+  background: var(--superficie);
+  color: var(--texto-2);
+  font: 600 12px/1 var(--fonte);
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+.ajuda:hover,
+.ajuda[aria-expanded="true"] {
+  border-color: var(--primaria);
+  color: var(--primaria-texto);
+  background: var(--primaria-suave);
+}
+.balao {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: -12px;
+  z-index: 30;
+  width: 320px;
+  max-width: 70vw;
+  padding: var(--e3) var(--e4);
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-m);
+  box-shadow: var(--sombra-2);
+  font-size: var(--texto-s);
+  font-weight: 400;
+  color: var(--texto);
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  white-space: normal;
+}
+.balao.acima { top: auto; bottom: calc(100% + 8px); }
+.balao-titulo { font-weight: 600; }
+.com-ajuda { display: flex; align-items: center; gap: var(--e2); }
 
 /* ---------- Mensagem rápida ---------- */
 
