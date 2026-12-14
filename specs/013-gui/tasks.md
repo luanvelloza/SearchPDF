@@ -163,7 +163,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - programa não encontrado: `✖ Não encontrei o programa da janela (spdf-gui).` e código 2;
   - argumento a mais: erro de uso do Typer; `spdf --help` lista "Abre a janela do SearchPDF".
 - [X] T032 Implementar `src/spdf/cli/gui_cmd.py` e registrar em `src/spdf/cli/__init__.py` (sem importar `spdf.gui`). Faz passar T031; ouro verde.
-- [ ] T033 Medir a abertura: `uv run spdf-gui` com `SPDF_GUI_SMOKE` 5 vezes e anotar a mediana em `specs/013-gui/checklists/abertura.md` (data, máquina, pelo Python). Esperado próximo do spike (tela pronta ≈ 0,77 s); se passar de 1,5 s, investigar os imports do `main` antes de seguir.
+- [X] T033 Medir a abertura: `uv run spdf-gui` com `SPDF_GUI_SMOKE` 5 vezes e anotar a mediana em `specs/013-gui/checklists/abertura.md` (data, máquina, pelo Python). Esperado próximo do spike (tela pronta ≈ 0,77 s); se passar de 1,5 s, investigar os imports do `main` antes de seguir.
 
 **Checkpoint**: `spdf gui` abre a janela SearchPDF com a tela do protótipo ligada ao Python, sem porta e sem clarão; a CLI está idêntica (ouro verde) e tem `run.workers`.
 
