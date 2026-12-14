@@ -1,7 +1,15 @@
 <!--
 Sync Impact Report
 - Version change: 1.0.0 → 2.0.0 → 2.1.0 → 2.2.0 (2026-11-24) → 2.2.1 (2026-11-25)
-  → 2.3.0 (2026-12-08)
+  → 2.3.0 (2026-12-08) → 2.4.0 (2026-12-14)
+- 2.4.0 (MINOR): "Restrições de Arquitetura e Tecnologia" amplia a interface: além do console,
+  uma janela opcional (`spdf gui`, aplicativo SearchPDF), segundo cliente do `search`, com as
+  mesmas funções, a mesma configuração e o mesmo cache; opções do console em inglês, textos da
+  janela em português. A lista de subcomandos é atualizada (`find`, `config` e `ocr` já existem).
+  O Princípio II ganha a regra dos dados da janela (perfil local, fora da configuração, apagáveis
+  pela própria janela). Nenhum princípio muda de sentido.
+  Follow-up: ADR 0019 (janela com pywebview), docs/ARQUITETURA.md (`gui` como segundo cliente),
+  specs/013-gui (plan.md: Constitution Check e Complexity Tracking).
 - 2.3.0 (MINOR): "Restrições de Arquitetura e Tecnologia" troca a instalação via `pip` pelo
   registro de versões com hashes (`uv.lock`), pela atualização deliberada e pela conferência de
   uma dependência nova (nome, autor, origem, licença). A regra de licença ganha o alcance: vale
@@ -59,6 +67,9 @@ Todo o processamento DEVE acontecer na máquina do usuário.
   (incluindo OCR em nuvem).
 - Caches e arquivos auxiliares DEVEM ficar no perfil do usuário (ex.: `%LOCALAPPDATA%\spdf`),
   nunca dentro da pasta de entrada, e DEVEM poder ser apagados por um comando do próprio programa.
+- Os dados da janela (histórico de pastas e termos, preferências só da janela, registros técnicos)
+  seguem a mesma regra: DEVEM ficar no perfil local (ex.: `%LOCALAPPDATA%\spdf\janela`), fora da
+  configuração e de pastas sincronizadas, e DEVEM poder ser apagados pela própria janela.
 
 **Justificativa:** os documentos contêm dados pessoais de funcionários (LGPD).
 
@@ -135,8 +146,12 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
   e licença. Ver `docs/adr/0017`.
 - **Estilo arquitetural:** pipeline (pipes and filters) em um único programa, conforme
   `docs/ARQUITETURA.md` e `docs/adr/0001`. Mudanças de estilo exigem um novo ADR.
-- **Interface:** aplicação de console com subcomandos (`spdf extract`, futuros `find` e `index`).
-  Todas as opções do console são em inglês.
+- **Interface:** aplicação de console com subcomandos (`spdf extract`, `find`, `config`, `ocr`)
+  e, como componente opcional (Princípio IV), uma janela (`spdf gui`, aplicativo SearchPDF) para
+  quem não usa o terminal. A janela é um segundo cliente do `search`, ao lado do console: usa as
+  mesmas funções, a mesma configuração e o mesmo cache, sem regras de busca próprias, e com as
+  mesmas escolhas DEVE dar o mesmo resultado. Todas as opções do console são em inglês; os textos
+  da janela são em português.
 - **Decisões arquiteturais** DEVEM ser registradas como ADR em `docs/adr/`.
 - **Licença:** o projeto é open source sob **MIT**. Toda dependência, obrigatória ou opcional,
   DEVE ter licença compatível com MIT (ex.: MIT, BSD, Apache-2.0). Dependências copyleft
@@ -176,4 +191,4 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
   funcionalidade (seção de rastreamento de complexidade).
 - A conformidade é verificada no `/speckit-plan` e no `/speckit-analyze`.
 
-**Version**: 2.3.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-08
+**Version**: 2.4.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-14
