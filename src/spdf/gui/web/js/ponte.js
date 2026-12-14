@@ -37,8 +37,18 @@
     }
   }
 
+  /* Depois do próximo quadro desenhado. Uma janela escondida (modo de verificação) não
+     desenha quadros, então ali vale o próximo giro do laço de eventos. */
+  function depoisDoQuadro(f) {
+    if (document.hidden) setTimeout(f, 0);
+    else requestAnimationFrame(() => requestAnimationFrame(f));
+  }
+
   function proximoQuadro() {
-    return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+    return new Promise((resolve) => {
+      if (document.hidden) setTimeout(resolve, 0);
+      else requestAnimationFrame(() => resolve());
+    });
   }
 
   /*
@@ -62,7 +72,7 @@
     }
   }
 
-  window.Ponte = { pronta, chamar, acompanhar };
+  window.Ponte = { pronta, chamar, acompanhar, depoisDoQuadro };
 
   /* Ganchos chamados pelo Python (spdf.gui.app). A tela troca as funções quando quiser. */
   window.searchpdf = window.searchpdf || {

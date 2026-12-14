@@ -149,13 +149,13 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### A janela e o comando ([R13](research.md#r13-spdf-gui-e-o-programa-da-janela), [R15](research.md#r15-abertura-rápida-sc-002), [R16](research.md#r16-integração-com-o-windows))
 
-- [ ] T028 Implementar `src/spdf/gui/app.py`, o único módulo que importa `webview`:
+- [X] T028 Implementar `src/spdf/gui/app.py`, o único módulo que importa `webview`:
   - `create_window("SearchPDF", url=file:///…/web/index.html, js_api=GuiApi, background_color=<do tema>, width/height 1024 × 680 limitados à área útil, min_size=(760, 480))`;
   - `webview.start(gui="edgechromium", http_server=False, private_mode=False, storage_path=<janela>\webview)`. Duas janelas abertas usam a mesma pasta `webview\` (o WebView2 aceita, com as mesmas opções);
   - com `WindowPrefs.apagar_webview`, apaga `webview\` antes de abrir e desliga a marca; se a pasta estiver em uso (outra janela aberta), não apaga nada, mantém a marca e abre normalmente;
   - os eventos `closing` e `drop` ficam como ganchos (completados na US2 e na US1).
-- [ ] T029 `src/spdf/gui/__init__.py::main()` de verdade: `freeze_support()`; sem WebView2 Runtime, `message_box` com a explicação (o que falta, onde baixar da Microsoft, que a linha de comando continua) e `return 1`; `Records.prune()`; janela. Erro inesperado ao abrir: grava em `erros\`, caixa de mensagem com o caminho e `return 1` ([contracts/cli.md §2](contracts/cli.md#2-spdf-gui-programa-da-janela)).
-- [ ] T030 [P] Modo de verificação (`SPDF_GUI_SMOKE=<arquivo>`): janela escondida; ao `ready()`, grava em JSON os tempos (início do processo, janela criada, tela pronta, `search` carregado) e fecha com 0. Teste em `tests/unit/gui/test_smoke_mode.py` com a janela trocada por um dublê.
+- [X] T029 `src/spdf/gui/__init__.py::main()` de verdade: `freeze_support()`; sem WebView2 Runtime, `message_box` com a explicação (o que falta, onde baixar da Microsoft, que a linha de comando continua) e `return 1`; `Records.prune()`; janela. Erro inesperado ao abrir: grava em `erros\`, caixa de mensagem com o caminho e `return 1` ([contracts/cli.md §2](contracts/cli.md#2-spdf-gui-programa-da-janela)).
+- [X] T030 [P] Modo de verificação (`SPDF_GUI_SMOKE=<arquivo>`): janela escondida; ao `ready()`, grava em JSON os tempos (início do processo, janela criada, tela pronta, `search` carregado) e fecha com 0. Teste em `tests/unit/gui/test_smoke_mode.py` com a janela trocada por um dublê.
 - [ ] T031 [P] Testes do comando em `tests/integration/test_gui_cmd.py` ([contracts/cli.md §1](contracts/cli.md#1-spdf-gui)), com `subprocess.Popen` trocado por um dublê:
   - abre o programa desligado do terminal (`DETACHED_PROCESS`, sem herdar o console) e devolve 0;
   - ordem de procura: `spdf-gui.exe` ao lado do executável; `spdf-gui` da pasta de scripts; `pythonw.exe -m spdf.gui`;

@@ -138,3 +138,27 @@ def message_box(title: str, text: str) -> None:
 
 def cpu_count() -> int:
     return os.cpu_count() or 1
+
+
+def _process_age_raw() -> float | None:
+    """Seconds since this process was created (GetProcessTimes), or None."""
+    if sys.platform != "win32":
+        return None
+    creation, exit_, kernel, user = (ctypes.c_ulonglong() for _ in range(4))
+    kernel32 = ctypes.windll.kernel32
+    kernel32.GetCurrentProcess.restype = ctypes.c_void_p
+    if not kernel32.GetProcessTimes(ctypes.c_void_p(kernel32.GetCurrentProcess()),
+                                    ctypes.byref(creation), ctypes.byref(exit_),
+                                    ctypes.byref(kernel), ctypes.byref(user)):
+        return None
+    now = ctypes.c_ulonglong()
+    kernel32.GetSystemTimeAsFileTime(ctypes.byref(now))
+    return (now.value - creation.value) / 10_000_000
+
+
+def process_age() -> float | None:
+    """How long ago the process started, for the opening measurement (R15)."""
+    try:
+        return _process_age_raw()
+    except (OSError, AttributeError):
+        return None

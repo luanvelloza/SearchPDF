@@ -1,0 +1,212 @@
+"""spdf.gui.app with the window replaced by a double (013 T028-T030, research R15, R16)."""
+
+import json
+import threading
+from types import SimpleNamespace
+
+import pytest
+
+import spdf.gui as gui
+from spdf.gui import app, winsys
+from spdf.gui.store import WindowPrefs, WindowStore
+
+
+class _Event:
+    def __init__(self):
+        self.handlers = []
+
+    def __iadd__(self, handler):
+        self.handlers.append(handler)
+        return self
+
+    def fire(self):
+        return [h() for h in self.handlers]
+
+
+class FakeWindow:
+    def __init__(self, **kwargs):
+        self.kwargs = kwargs
+        self.events = SimpleNamespace(closing=_Event(), loaded=_Event())
+        self.destroyed = threading.Event()
+        self.scripts = []
+
+    def destroy(self):
+        self.destroyed.set()
+
+    def evaluate_js(self, script):
+        self.scripts.append(script)
+
+
+class FakeWebview:
+    """create_window + start; start plays the page: bootstrap(), then ready()."""
+
+    def __init__(self, page=True):
+        self.window = None
+        self.start_kwargs = None
+        self.page = page
+
+    def create_window(self, title, **kwargs):
+        self.window = FakeWindow(title=title, **kwargs)
+        return self.window
+
+    def start(self, **kwargs):
+        self.start_kwargs = kwargs
+        if self.page:
+            api = self.window.kwargs["js_api"]
+            api.bootstrap()
+            api.ready()
+            self.window.destroyed.wait(30)
+
+
+@pytest.fixture
+def store(tmp_path):
+    return WindowStore(tmp_path / "janela")
+
+
+@pytest.fixture(autouse=True)
+def screen(monkeypatch):
+    monkeypatch.setattr(winsys, "work_area", lambda: (1920, 1040))
+    monkeypatch.setattr(winsys, "system_dark", lambda: False)
+
+
+# -- smoke mode -------------------------------------------------------------------------
+def test_smoke_mode_writes_the_times_and_closes(store, tmp_path):
+    fake = FakeWebview()
+    out = tmp_path / "tempos.json"
+    assert app.run(store, smoke=str(out), webview=fake) == 0
+    times = json.loads(out.read_text(encoding="utf-8"))
+    assert set(times) == {"window_created", "screen_ready", "search_loaded"}
+    assert all(isinstance(v, float) for v in times.values())
+    assert times["window_created"] <= times["screen_ready"] <= times["search_loaded"]
+    assert fake.window.kwargs["hidden"] is True
+    assert fake.window.destroyed.is_set()
+
+
+def test_main_runs_the_smoke_mode(monkeypatch, tmp_path):
+    out = tmp_path / "tempos.json"
+    monkeypatch.setenv("SPDF_GUI_DIR", str(tmp_path / "janela"))
+    monkeypatch.setenv("SPDF_GUI_SMOKE", str(out))
+    monkeypatch.setattr(winsys, "webview2_version", lambda: "131.0.0.1")
+    fake = FakeWebview()
+    real_run = app.run
+    monkeypatch.setattr(app, "run", lambda store, smoke=None: real_run(store, smoke=smoke,
+                                                                        webview=fake))
+    assert gui.main() == 0
+    assert json.loads(out.read_text(encoding="utf-8"))["screen_ready"] is not None
+
+
+# -- the window -------------------------------------------------------------------------
+def test_window_options(store):
+    fake = FakeWebview(page=False)
+    assert app.run(store, webview=fake) == 0
+    kwargs = fake.window.kwargs
+    assert kwargs["title"] == "SearchPDF"
+    assert kwargs["url"].startswith("file:///") and kwargs["url"].endswith("/web/index.html")
+    assert (kwargs["width"], kwargs["height"]) == (1024, 680)
+    assert kwargs["min_size"] == (760, 480)
+    assert kwargs["background_color"] == "#F6F1F0" and kwargs["hidden"] is False
+    assert fake.start_kwargs == {"gui": "edgechromium", "http_server": False,
+                                 "private_mode": False,
+                                 "storage_path": str(store.webview_dir)}
+
+
+@pytest.mark.parametrize("area, size", [(None, (1024, 680)), ((1366, 728), (1024, 680)),
+                                        ((911, 480), (911, 480)), ((700, 400), (760, 480))])
+def test_window_size(area, size):
+    assert app.window_size(area) == size
+
+
+@pytest.mark.parametrize("tema, dark, expected", [("claro", True, "claro"),
+                                                  ("escuro", False, "escuro"),
+                                                  ("sistema", True, "escuro"),
+                                                  ("sistema", False, "claro")])
+def test_theme_before_the_page(monkeypatch, tema, dark, expected):
+    monkeypatch.setattr(winsys, "system_dark", lambda: dark)
+    assert app.theme(WindowPrefs(tema=tema)) == expected
+
+
+def test_dark_background(store):
+    store.update_prefs(tema="escuro")
+    fake = FakeWebview(page=False)
+    app.run(store, webview=fake)
+    assert fake.window.kwargs["background_color"] == "#171112"
+
+
+def test_closing_without_a_run(store):
+    fake = FakeWebview(page=False)
+    app.run(store, webview=fake)
+    assert fake.window.events.closing.fire() == [True]
+    assert fake.window.scripts == []
+
+
+def test_closing_with_a_run_asks_the_page(store):
+    fake = FakeWebview(page=False)
+    app.run(store, webview=fake)
+    api = fake.window.kwargs["js_api"]
+    gate = threading.Event()
+    api._session.start("extract", lambda listener, control: gate.wait(5))
+    try:
+        assert fake.window.events.closing.fire() == [False]
+        assert fake.window.scripts == [
+            "window.searchpdf && window.searchpdf.onCloseRequested()"]
+    finally:
+        gate.set()
+        api._session.join(5)
+
+
+# -- "Apagar registros" and webview\ ----------------------------------------------------
+def test_webview_folder_is_cleared_when_marked(store):
+    (store.webview_dir / "EBWebView").mkdir(parents=True)
+    store.update_prefs(apagar_webview=True)
+    app.run(store, webview=FakeWebview(page=False))
+    assert not (store.webview_dir / "EBWebView").exists()
+    assert store.prefs().apagar_webview is False
+
+
+def test_webview_folder_in_use_stays_marked(store, monkeypatch):
+    (store.webview_dir / "EBWebView").mkdir(parents=True)
+    store.update_prefs(apagar_webview=True)
+
+    def busy(path):
+        raise PermissionError("em uso")
+
+    monkeypatch.setattr(app.shutil, "rmtree", busy)
+    app.run(store, webview=FakeWebview(page=False))
+    assert store.prefs().apagar_webview is True
+
+
+# -- main() -----------------------------------------------------------------------------
+def test_main_without_the_runtime(monkeypatch, tmp_path):
+    shown = []
+    monkeypatch.setenv("SPDF_GUI_DIR", str(tmp_path / "janela"))
+    monkeypatch.setattr(winsys, "webview2_version", lambda: None)
+    monkeypatch.setattr(winsys, "message_box", lambda title, text: shown.append((title, text)))
+    assert gui.main() == 1
+    title, text = shown[0]
+    assert title == "SearchPDF" and "WebView2 Runtime" in text
+    assert "microsoft" in text.lower() and "continua funcionando" in text
+
+
+def test_main_when_the_window_fails(monkeypatch, tmp_path):
+    shown = []
+    monkeypatch.setenv("SPDF_GUI_DIR", str(tmp_path / "janela"))
+    monkeypatch.delenv("SPDF_GUI_SMOKE", raising=False)
+    monkeypatch.setattr(winsys, "webview2_version", lambda: "131.0.0.1")
+    monkeypatch.setattr(winsys, "message_box", lambda title, text: shown.append(text))
+
+    def broken(store, smoke=None):
+        raise RuntimeError("falhou ao criar a janela")
+
+    monkeypatch.setattr(app, "run", broken)
+    assert gui.main() == 1
+    errors = list((tmp_path / "janela" / "erros").iterdir())
+    assert len(errors) == 1 and str(errors[0]) in shown[0]
+
+
+def test_main_prunes_old_records(monkeypatch, tmp_path):
+    calls = []
+    monkeypatch.setenv("SPDF_GUI_DIR", str(tmp_path / "janela"))
+    monkeypatch.setattr(winsys, "webview2_version", lambda: "131.0.0.1")
+    monkeypatch.setattr("spdf.gui.records.Records.prune", lambda self: calls.append("prune"))
+    monkeypatch.setattr(app, "run", lambda store, smoke=None: 0)
+    assert gui.main() == 0 and calls == ["prune"]

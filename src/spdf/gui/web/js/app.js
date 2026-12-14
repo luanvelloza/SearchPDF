@@ -416,7 +416,7 @@
     App.render();
     if (b.error) App.erroInesperado(b.error);
     // Depois do primeiro desenho: o Python começa a carregar a busca por trás (R15).
-    requestAnimationFrame(() => requestAnimationFrame(() => window.Ponte.chamar("ready")));
+    window.Ponte.depoisDoQuadro(() => window.Ponte.chamar("ready"));
   };
 
   /* Erro inesperado: a mensagem simples e, se houver, o link "Ver detalhes" (FR-028). */
