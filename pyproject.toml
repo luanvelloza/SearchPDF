@@ -96,10 +96,10 @@ root_package = "spdf"
 include_external_packages = true  # to forbid rich below (012)
 
 [[tool.importlinter.contracts]]
-name = "Pipeline layers: cli > search > filters > shared"
+name = "Pipeline layers: cli | gui > search > filters > shared"
 type = "layers"
 layers = [
-    "spdf.cli",
+    "spdf.cli | spdf.gui",  # two independent clients (013, research R18)
     "spdf.search",
     "spdf.config | spdf.discovery | spdf.extraction | spdf.matching | spdf.export | spdf.report",
     "spdf.shared",
@@ -135,3 +135,47 @@ forbidden_modules = [
     "spdf.report.console_listener",
     "rich",
 ]
+
+[[tool.importlinter.contracts]]
+name = "The window uses only search and shared, never the terminal (013 R18)"
+type = "forbidden"
+source_modules = ["spdf.gui"]
+forbidden_modules = [
+    "spdf.config",
+    "spdf.discovery",
+    "spdf.extraction",
+    "spdf.matching",
+    "spdf.export",
+    "spdf.report",
+    "rich",
+]
+
+[[tool.importlinter.contracts]]
+name = "The window libraries stay in spdf.gui (013 R18)"
+type = "forbidden"
+source_modules = [
+    "spdf.cli",
+    "spdf.search",
+    "spdf.shared",
+    "spdf.config",
+    "spdf.discovery",
+    "spdf.extraction",
+    "spdf.matching",
+    "spdf.export",
+    "spdf.report",
+]
+forbidden_modules = ["webview", "PIL", "clr"]
+
+[[tool.importlinter.contracts]]
+name = "Only spdf.gui.app imports webview (013 R4)"
+type = "forbidden"
+source_modules = [
+    "spdf.gui.api",
+    "spdf.gui.runs",
+    "spdf.gui.form",
+    "spdf.gui.pages",
+    "spdf.gui.store",
+    "spdf.gui.records",
+    "spdf.gui.winsys",
+]
+forbidden_modules = ["webview", "clr"]

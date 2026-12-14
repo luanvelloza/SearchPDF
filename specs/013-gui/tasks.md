@@ -47,20 +47,20 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - **SDK do WebView2:** `LICENSE.txt` e `NOTICE.txt` do pacote NuGet `Microsoft.Web.WebView2` 1.0.3856.49 (DLLs idênticas às do pywebview, conferidas por SHA-256) em `packaging/third_party/webview2-sdk/`. `scripts/licenses.py` ganhou os componentes embutidos (`[embedded]`), que entram na lista e na pasta `licencas` quando o pacote que os traz vai com o spdf.
   - **`packaging/license-overrides.toml`:** a entrada `[embedded."Microsoft.Web.WebView2"]` com a origem, e `[packages.clr-loader]` (MIT, sem licença nos metadados).
   - **Conferência:** `uv run python scripts/licenses.py` passa e lista pywebview, pythonnet, clr-loader, cffi, pycparser, proxy-tools, bottle, typing-extensions e Pillow; `--tools` passa com o Playwright e o greenlet. `uv run python scripts/audit_deps.py` sem vulnerabilidade nova.
-- [ ] T005 Esqueleto do pacote `src/spdf/gui/` ([plan.md, Project Structure](plan.md#source-code-repository-root)):
+- [X] T005 Esqueleto do pacote `src/spdf/gui/` ([plan.md, Project Structure](plan.md#source-code-repository-root)):
   - `__init__.py` com `main()` provisório (só `multiprocessing.freeze_support()` e `return 0`) e `__main__.py` (`python -m spdf.gui`);
   - módulos vazios, com docstring do papel de cada um: `app.py`, `api.py`, `runs.py`, `form.py`, `pages.py`, `store.py`, `records.py`, `winsys.py`.
-- [ ] T006 [P] Tela de partida em `src/spdf/gui/web/`, copiada do protótipo aprovado ([contracts/ui.md §1](contracts/ui.md#1-do-protótipo-para-a-janela)):
+- [X] T006 [P] Tela de partida em `src/spdf/gui/web/`, copiada do protótipo aprovado ([contracts/ui.md §1](contracts/ui.md#1-do-protótipo-para-a-janela)):
   - `css/tokens.css`, `base.css`, `componentes.css`, `telas.css` e `js/icones.js`, `telas.js`, `acoes.js`, `app.js` como estão em `specs/013-gui/design/prototipo/`;
   - **saem:** `css/prototipo.css`, `js/painel.js`, `js/simulacao.js`, `js/dados.js` e a moldura do `index.html`;
   - **entram, vazios por enquanto:** `js/ponte.js` e `js/textos.js`;
   - `index.html` novo, só com a raiz do app, os scripts clássicos (sem módulos ES) e `<title>SearchPDF</title>`.
-- [ ] T007 [P] Contratos do import-linter em `pyproject.toml` e conferência em `tests/architecture/test_import_contracts.py` ([R18](research.md#r18-regras-de-arquitetura)):
+- [X] T007 [P] Contratos do import-linter em `pyproject.toml` e conferência em `tests/architecture/test_import_contracts.py` ([R18](research.md#r18-regras-de-arquitetura)):
   - **Camadas:** `spdf.cli | spdf.gui` no topo, depois `spdf.search`, os filtros e o `shared`;
   - **Independência:** `spdf.cli` e `spdf.gui` não se importam;
   - **`forbidden`:** nenhum módulo fora do `spdf.gui` importa `webview`, `PIL` ou `clr`; o `spdf.gui` não importa `spdf.report.console`, `spdf.report.fill_console`, `spdf.report.console_listener` nem `rich`;
   - `uv run lint-imports` mostra os contratos novos como `KEPT`.
-- [ ] T008 [P] Teste "nada de fora" em `tests/architecture/test_gui_web_offline.py` (FR-031, [R3](research.md#r3-carregar-a-tela-sem-rede)): nenhum arquivo de `src/spdf/gui/web/` cita `http://`, `https://` ou `//` em `src`, `href`, `url()`, `@import` ou `import`; nenhum `<script type="module">`.
+- [X] T008 [P] Teste "nada de fora" em `tests/architecture/test_gui_web_offline.py` (FR-031, [R3](research.md#r3-carregar-a-tela-sem-rede)): nenhum arquivo de `src/spdf/gui/web/` cita `http://`, `https://` ou `//` em `src`, `href`, `url()`, `@import` ou `import`; nenhum `<script type="module">`.
 
 **Checkpoint**: dependências travadas, licenças conferidas, `spdf.gui` existe e as regras de arquitetura valem. A CLI não mudou.
 
