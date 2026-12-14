@@ -7,9 +7,6 @@ The CLI knows ``spdf.search`` and ``spdf.shared``, and the terminal listener of
 from __future__ import annotations
 
 import dataclasses
-from dataclasses import dataclass
-from datetime import datetime
-from pathlib import Path
 from typing import Annotated, NoReturn
 
 import typer
@@ -19,26 +16,20 @@ from spdf.cli import options as opt
 from spdf.cli.aliases import AliasGroup
 from spdf.cli.common import (
     check_parent,
-    check_quiet_verbose,
     console_listener,
     listener_error,
     usage_error,
-    validated_input,
-    validated_log,
-    validated_workers,
-    verbosity,
 )
 from spdf.cli.config_cmd import config_app, warn
 from spdf.cli.ocr_cmd import ocr_app
 from spdf.search import (
-    ConfigUsageError,
-    ExtractRequest,
-    ExtractSettings,
     ListFormatError,
     ListPlan,
     ListUsageError,
+    PreparedRun,
+    SearchRequest,
+    SearchUsageError,
     build_list_plan,
-    effective_extract_settings,
     engine_name,
     list_engines,
     list_file,
@@ -46,20 +37,18 @@ from spdf.search import (
     read_list,
     run_extract,
     run_extract_list,
+    prepare_extract,
+    prepare_find,
     run_find,
     typed_engine,
     validate_ocr,
-    validate_target,
 )
 from spdf.shared import (
     ROTATE_CHOICES,  # noqa: F401 - old name kept (moved to spdf.shared in 009)
     ExtractOptions,
-    FindOptions,
     GuardViolation,
-    InputGuard,
     ListenerError,
     MatchMode,
-    Verbosity,
     clean_user_path,
     current_edition,
     resolve,
@@ -115,81 +104,35 @@ def _validated_target(values: list[str] | None) -> str:
     return target
 
 
-@dataclass(frozen=True)
-class _Prepared:
-    """What extract and find have in common, validated (007 research R7)."""
-
-    term: str
-    mode: MatchMode
-    input_path: Path
-    guard: InputGuard
-    log_path: Path | None
-    workers: int
-    verbosity: Verbosity
-    settings: ExtractSettings
-    fields: dict  # keyword arguments shared by ExtractOptions and FindOptions
-
-
-def _prepare(*, target, input_dir, no_recursive, include, exclude, skip_cloud, exact, regex,
+def _request(*, target, input_dir, no_recursive, include, exclude, skip_cloud, exact, regex,
              fuzzy, no_fuzzy, fuzzy_threshold, workers, quiet, verbose, log_file, ocr, no_ocr,
              ocr_engine, ocr_force, ocr_min_chars, ocr_dpi, no_cache, ocr_rotate,
-             guard: InputGuard | None = None, from_list: bool = False) -> _Prepared:
-    """Validate the common options in the order of 0.3.0-0.5.0 and resolve the configuration
-    (command line > config.toml > default). Exits with 2 on a usage error. ``guard``
-    replaces the input folder's guard (extract --from-csv: the folders of the listed PDFs)."""
-    term = _validated_target(target)
-    request = ExtractRequest(
-        ocr=ocr, no_ocr=no_ocr, engine=ocr_engine, dpi=ocr_dpi, rotate=ocr_rotate,
-        min_chars=ocr_min_chars, ocr_force=ocr_force, no_cache=no_cache,
-        fuzzy=fuzzy, no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, exact=exact,
-        regex=regex, from_list=from_list,
+             output_dir=None, per_page=False, no_report=False, dry_run=False,
+             from_list: bool = False) -> SearchRequest:
+    """The options typed, as a SearchRequest (spdf.search.requests, 013 research R6)."""
+    return SearchRequest(
+        term=_validated_target(target), input_dir=input_dir, output_dir=output_dir,
+        exact=exact, regex=regex, recursive=not no_recursive, include=tuple(include or ()),
+        exclude=tuple(exclude or ()), skip_cloud=skip_cloud, per_page=per_page,
+        write_report=not no_report, dry_run=dry_run, ocr=ocr, no_ocr=no_ocr,
+        ocr_engine=ocr_engine, ocr_dpi=ocr_dpi, ocr_rotate=ocr_rotate,
+        ocr_min_chars=ocr_min_chars, ocr_force=ocr_force, no_cache=no_cache, fuzzy=fuzzy,
+        no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, workers=workers,
+        log_file=log_file, quiet=quiet, verbose=verbose, from_list=from_list,
     )
-    try:  # command line > config.toml > default; OCR on/off rules (specs/009-config)
-        settings = effective_extract_settings(request)
-    except ConfigUsageError as exc:
-        usage_error(str(exc))
-    warn(w.message for w in settings.warnings)  # stderr, also with --quiet (FR-016 of 009)
-    if exact and regex:
-        usage_error("--exact e --regex não podem ser usados juntos.")
-    check_quiet_verbose(quiet, verbose)
-    mode = MatchMode.REGEX if regex else MatchMode.EXACT if exact else MatchMode.NORMALIZED
+
+
+def _prepared(prepare, request: SearchRequest, **kwargs) -> PreparedRun:
+    """Validate and resolve the configuration (command line > config.toml > default). Prints
+    the configuration warnings (stderr, also with --quiet: FR-016 of 009) and exits with 2 on a
+    usage error, with the messages of 0.3.0-0.10.0."""
     try:
-        validate_target(mode, term)
-    except ValueError as exc:
-        usage_error(str(exc))
-    input_path = validated_input(input_dir)
-    guard = guard or InputGuard(input_path)
-    log_path = validated_log(guard, log_file)
-    n_workers = validated_workers(workers)
-    level = verbosity(quiet, verbose)
-    fields = dict(
-        target=term,
-        input_dir=input_path,
-        mode=mode,
-        recursive=not no_recursive,
-        include=tuple(include or ()),
-        exclude=tuple(exclude or ()),
-        skip_cloud=skip_cloud,
-        workers=n_workers,
-        verbosity=level,
-        log_file=log_path,
-        ocr=settings.ocr,
-        ocr_engine=settings.engine,
-        ocr_engine_source=settings.engine_source.value,
-        ocr_source=settings.ocr_source,
-        ocr_cache_limit=settings.cache_limit,
-        ocr_force=ocr_force,
-        ocr_min_chars=settings.min_chars,
-        ocr_dpi=settings.dpi,
-        use_cache=not no_cache,
-        ocr_rotate=settings.rotate,
-        config_warnings=tuple(w.message for w in settings.warnings),
-        fuzzy=settings.fuzzy,
-        fuzzy_threshold=settings.fuzzy_threshold,
-        fuzzy_source=settings.fuzzy_source,
-        fuzzy_skipped=settings.fuzzy_skipped,
-    )
-    return _Prepared(term, mode, input_path, guard, log_path, n_workers, level, settings, fields)
+        prepared = prepare(request, **kwargs)
+    except SearchUsageError as exc:
+        warn(exc.warnings)
+        usage_error(exc.message)
+    warn(prepared.warnings)
+    return prepared
 
 
 _LIST_ONLY = (("--target", "target"), ("--input", "input_dir"),
@@ -308,31 +251,17 @@ def extract(
         target, input_dir = [plan.term], str(plan.path.parent)
         exact, regex = plan.mode is MatchMode.EXACT, plan.mode is MatchMode.REGEX
         guard = list_guard(plan)
-    prepared = _prepare(
+    request = _request(
         target=target, input_dir=input_dir, no_recursive=no_recursive, include=include,
         exclude=exclude, skip_cloud=skip_cloud, exact=exact, regex=regex, fuzzy=fuzzy,
         no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, workers=workers, quiet=quiet,
         verbose=verbose, log_file=log_file, ocr=ocr, no_ocr=no_ocr, ocr_engine=ocr_engine,
         ocr_force=ocr_force, ocr_min_chars=ocr_min_chars, ocr_dpi=ocr_dpi, no_cache=no_cache,
-        ocr_rotate=ocr_rotate, guard=guard, from_list=plan is not None,
+        ocr_rotate=ocr_rotate, output_dir=output_dir, per_page=per_page, no_report=no_report,
+        dry_run=dry_run, from_list=plan is not None,
     )
-    if plan is not None and prepared.log_path is not None and same_path(plan.path,
-                                                                         prepared.log_path):
-        usage_error("--log não pode ser a própria lista: a lista é somente leitura.")
-    try:
-        output_path = prepared.guard.validate_output_dir(
-            clean_user_path(output_dir) if output_dir else Path.cwd()
-        )
-    except GuardViolation as exc:
-        usage_error(str(exc))
-    options = ExtractOptions(
-        **prepared.fields,
-        output_dir=output_path,
-        started_at=datetime.now(),
-        per_page=per_page,
-        write_report=not no_report,
-        dry_run=dry_run,
-    )
+    options = _prepared(prepare_extract, request, guard=guard,
+                        list_path=plan.path if plan is not None else None).options
     if plan is None:
         _run_checked(options, "extract", run_extract)
     options = dataclasses.replace(options, from_csv=plan.path, mode_source=plan.mode_source,
@@ -383,7 +312,7 @@ def find(
       spdf find -t "maria jose" -i D:\RH --csv C:\Processos\lista.csv
       spdf find -t "maria jose" -i D:\RH --csv D:\Listas    (cria lista-maria-jose.csv)
     """
-    prepared = _prepare(
+    request = _request(
         target=target, input_dir=input_dir, no_recursive=no_recursive, include=include,
         exclude=exclude, skip_cloud=skip_cloud, exact=exact, regex=regex, fuzzy=fuzzy,
         no_fuzzy=no_fuzzy, fuzzy_threshold=fuzzy_threshold, workers=workers, quiet=quiet,
@@ -391,16 +320,18 @@ def find(
         ocr_force=ocr_force, ocr_min_chars=ocr_min_chars, ocr_dpi=ocr_dpi, no_cache=no_cache,
         ocr_rotate=ocr_rotate,
     )
+    prepared = _prepared(prepare_find, request)
+    options = prepared.options
     csv_path = None
     if csv_file is not None:
-        csv_path = list_file(resolve(clean_user_path(csv_file)), prepared.term, prepared.mode,
+        csv_path = list_file(resolve(clean_user_path(csv_file)), options.target, options.mode,
                              as_folder=typed_as_folder(csv_file))
         try:
             csv_path = prepared.guard.validate_file_target(csv_path, "O arquivo da lista")
         except GuardViolation as exc:
             usage_error(str(exc))
         check_parent(csv_path, "O arquivo da lista")
-        if prepared.log_path is not None and same_path(csv_path, prepared.log_path):
+        if options.log_file is not None and same_path(csv_path, options.log_file):
             usage_error("--csv e --log não podem ser o mesmo arquivo.")
-    options = FindOptions(**prepared.fields, csv_path=csv_path, files_only=files_only)
+    options = dataclasses.replace(options, csv_path=csv_path, files_only=files_only)
     _run_checked(options, "find", run_find)

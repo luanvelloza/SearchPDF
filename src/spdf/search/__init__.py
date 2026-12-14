@@ -28,6 +28,13 @@ from spdf.search.list_pipeline import (
     typed_engine,
 )
 from spdf.search.list_plan import ListPlan, ListUsageError, build_list_plan
+from spdf.search.requests import (
+    PreparedRun,
+    SearchRequest,
+    SearchUsageError,
+    prepare_extract,
+    prepare_find,
+)
 from spdf.search.ocr_admin import (
     CacheInUseError,
     clear_ocr_cache,
@@ -57,6 +64,9 @@ __all__ = [
     "ListFormatError",
     "ListPlan",
     "ListUsageError",
+    "PreparedRun",
+    "SearchRequest",
+    "SearchUsageError",
     "SettingView",
     "SettingsListing",
     "UpdateOutcome",
@@ -73,6 +83,8 @@ __all__ = [
     "needs_ocr",
     "typed_engine",
     "ocr_status",
+    "prepare_extract",
+    "prepare_find",
     "read_list",
     "reset_all",
     "reset_setting",

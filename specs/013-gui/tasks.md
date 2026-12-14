@@ -74,15 +74,15 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### A montagem das opções vai para o `search` ([R6](research.md#r6-as-mesmas-opções-que-a-cli))
 
-- [ ] T009 [P] Testes em `tests/unit/search/test_requests.py`:
+- [X] T009 [P] Testes em `tests/unit/search/test_requests.py`:
   - **Mesmas opções que a CLI:** para cada combinação dos casos do teste de ouro que passa por `_prepare` (extract, find, `--from-csv`), o `prepare_extract` / `prepare_find` de um `SearchRequest` equivalente devolve o mesmo `ExtractOptions` / `FindOptions` que o `_prepare` de hoje, campo a campo (fora a hora);
   - **Erros:** cada problema vira `SearchUsageError` com `data-model.md: SearchUsageError.field`, `SearchUsageError.code` e `SearchUsageError.message` (o texto exato de hoje da CLI): termo vazio (`term_empty`), pasta dos PDFs que não existe ou não é pasta, destino dentro da origem (`output_inside_input`), um arquivo no caminho do destino (`output_blocked`), regex inválida (`regex_invalid`), limiar fora de 0 a 100 (`threshold_range`), `--exact` com `--regex`, log dentro da entrada;
   - **Avisos da configuração** voltam no resultado (a CLI continua escrevendo-os na saída de erro).
-- [ ] T010 Implementar `src/spdf/search/requests.py` e exportar em `src/spdf/search/__init__.py`. Faz passar T009.
+- [X] T010 Implementar `src/spdf/search/requests.py` e exportar em `src/spdf/search/__init__.py`. Faz passar T009.
   - **`SearchRequest`**, com as regras de `data-model.md: SearchRequest.term`, `SearchRequest.mode`, `SearchRequest.input_dir`, `SearchRequest.output_dir`, `SearchRequest.recursive`, `SearchRequest.include`, `SearchRequest.exclude`, `SearchRequest.skip_cloud`, `SearchRequest.per_page`, `SearchRequest.write_report`, `SearchRequest.dry_run`, `SearchRequest.ocr`, `SearchRequest.ocr_engine`, `SearchRequest.ocr_dpi`, `SearchRequest.ocr_rotate`, `SearchRequest.ocr_min_chars`, `SearchRequest.ocr_force`, `SearchRequest.no_cache`, `SearchRequest.fuzzy`, `SearchRequest.fuzzy_threshold`, `SearchRequest.workers`, `SearchRequest.log_file`, `SearchRequest.quiet`, `SearchRequest.verbose` e `SearchRequest.from_list`;
   - **`prepare_extract` / `prepare_find`:** a lógica de hoje de `cli/app.py::_prepare` e de `cli/common.py` (`validated_input`, `validated_log`, `validated_workers`), na mesma ordem de conferência, sem `typer` nem `rich`. As funções de `cli/common.py` que só a CLI usa ficam lá, chamando as do `search`;
   - **`SearchUsageError(field, code, message)`** ([data-model.md](data-model.md#searchrequest-spdfsearchrequests-novo)).
-- [ ] T011 `src/spdf/cli/app.py::_prepare` passa a montar um `SearchRequest` e chamar `prepare_extract` / `prepare_find`; um `SearchUsageError` vira o `usage_error(message)` de hoje. **`uv run pytest tests/golden`** verde sem regravar; suíte inteira verde.
+- [X] T011 `src/spdf/cli/app.py::_prepare` passa a montar um `SearchRequest` e chamar `prepare_extract` / `prepare_find`; um `SearchUsageError` vira o `usage_error(message)` de hoje. **`uv run pytest tests/golden`** verde sem regravar; suíte inteira verde.
 
 ### Chave `run.workers` ([R10](research.md#r10-chave-runworkers))
 

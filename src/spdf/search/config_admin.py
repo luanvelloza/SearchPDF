@@ -35,7 +35,17 @@ from spdf.shared import format_bytes
 
 
 class ConfigUsageError(ValueError):
-    """Unknown key, invalid value, engine not installed, invalid option combination (exit 2)."""
+    """Unknown key, invalid value, engine not installed, invalid option combination (exit 2).
+
+    ``field`` and ``code`` say which choice is wrong, for the window (013, research R6); the
+    command line shows only the message.
+    """
+
+    def __init__(self, message: str, *, field: str | None = None,
+                 code: str | None = None) -> None:
+        super().__init__(message)
+        self.field = field
+        self.code = code
 
 
 class ConfigFileError(ValueError):
@@ -292,11 +302,14 @@ def _check_cli_ranges(request: ExtractRequest) -> None:
     """Ranges of the typed OCR options, with the 0.3.0 messages."""
     rotate = find_key("ocr.rotate")
     if request.rotate is not None and request.rotate not in rotate.choices:
-        raise ConfigUsageError(f"--ocr-rotate aceita: {', '.join(rotate.choices)}.")
+        raise ConfigUsageError(f"--ocr-rotate aceita: {', '.join(rotate.choices)}.",
+                               field="ocr_rotate", code="value_range")
     if request.min_chars is not None and request.min_chars < 0:
-        raise ConfigUsageError("--ocr-min-chars fora da faixa permitida (0 ou mais).")
+        raise ConfigUsageError("--ocr-min-chars fora da faixa permitida (0 ou mais).",
+                               field="ocr_min_chars", code="value_range")
     if request.dpi is not None and not 72 <= request.dpi <= 600:
-        raise ConfigUsageError("--ocr-dpi fora da faixa permitida (72 a 600).")
+        raise ConfigUsageError("--ocr-dpi fora da faixa permitida (72 a 600).",
+                               field="ocr_dpi", code="value_range")
 
 
 def _fuzzy_on(request: ExtractRequest, enabled: bool) -> tuple[bool, str | None, str | None]:
@@ -340,7 +353,8 @@ def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
     engine = value("ocr.engine", request.engine)
     fuzzy, fuzzy_source, fuzzy_skipped = _fuzzy_on(request, bool(value("fuzzy.enabled").value))
     if request.fuzzy_threshold is not None and not 0 <= request.fuzzy_threshold <= 100:
-        raise ConfigUsageError("--fuzzy-threshold fora da faixa permitida (0 a 100).")
+        raise ConfigUsageError("--fuzzy-threshold fora da faixa permitida (0 a 100).",
+                               field="fuzzy_threshold", code="threshold_range")
     return ExtractSettings(
         ocr=ocr,
         ocr_source=ocr_source,
