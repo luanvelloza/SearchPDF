@@ -343,7 +343,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - `update_setting(name, value)` grava no mesmo `config.toml` e aparece na hora no `spdf config` (SC-009); valor inválido → `invalid_value` com `field = name` e `params.min/max/choices`; `reset_setting(name)`;
   - `run.workers` com `auto` e com um número;
   - arquivo de configuração com problema: `config_unreadable`, e a janela usa os padrões;
-  - `window_prefs(changes)` grava `janela.json` (tema, lembrar termos, log completo); desligar "Lembrar os últimos termos" apaga os termos guardados;
+  - `window_prefs(changes)` grava `janela.json` (tema, lembrar termos, log completo); desligar "Lembrar os últimos termos" apaga na hora os termos guardados, e as pastas continuam (FR-027);
   - `clear_history()`, `records()` (espaço de `erros\` e `logs\`), `clear_records()` (marca `apagar_webview`);
   - com o log completo ligado, cada execução grava um `logs\log-*.txt` com o conteúdo do `--log` (FR-032).
 

@@ -132,6 +132,9 @@
   cima da lista, centrada, com o mesmo zoom, Anterior e Próxima (também ← e →), "Extrair esta
   página" e "Abrir o PDF"; Esc ou clicar fora fecha e volta à lista no mesmo ponto. Com mais zoom,
   a página é desenhada de novo em resolução maior, para continuar nítida (FR-020).
+- Q: Desligar "Lembrar os últimos termos" apaga os termos já guardados? → A: **Sim.** Desligar
+  apaga na hora os termos guardados e para de guardar os novos; as pastas continuam no histórico
+  (FR-027).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -522,7 +525,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **FR-026**: Esse histórico DEVE ficar só no computador, no perfil do usuário, separado da
   configuração (que continua sem termos nem caminhos), e NÃO DEVE sair da máquina (Princípio II).
 - **FR-027**: A colega DEVE poder apagar o histórico pela própria janela e desligar a lembrança dos
-  termos; um histórico ilegível DEVE ser ignorado, sem travar a janela.
+  termos; desligar DEVE apagar na hora os termos já guardados (as pastas continuam). Um histórico
+  ilegível DEVE ser ignorado, sem travar a janela.
 
 **Qualidade da interface**
 
