@@ -33,6 +33,10 @@
     carregando: '<path d="M12 3.5a8.5 8.5 0 1 1-8.5 8.5" />',
     sol: '<circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6 18 18M6 18l1.4-1.4M16.6 7.4 18 6"/>',
     chave: '<circle cx="8" cy="15" r="4"/><path d="m11 12 8.5-8.5M16.5 6.5l2.5 2.5"/>',
+    mais: '<path d="M12 5.5v13M5.5 12h13"/>',
+    menos: '<path d="M5.5 12h13"/>',
+    ajustar: '<path d="M3.5 12h17M7 8.5 3.5 12 7 15.5M17 8.5l3.5 3.5-3.5 3.5"/>',
+    ampliar: '<path d="M14 4.5h5.5V10M19.5 4.5 13.5 10.5M10 19.5H4.5V14M4.5 19.5l6-6"/>',
   };
 
   function svg(nome, tamanho) {

@@ -26,9 +26,10 @@ O endereço também leva direto a uma tela, por exemplo `index.html#resumo&tema=
 | Funciona como no aplicativo | Simulado no protótipo |
 |---|---|
 | Campos, validação, sugestões do histórico, teclado (Enter, Esc, setas, espaço) | A busca: tempo acelerado e dados fictícios de `D:\RH\2026` |
-| Andamento, Parar, perguntas, resumos, lista com marcar e desmarcar, página ao lado | As caixas do Windows ("Escolher…", "Salvar lista…", "Abrir lista…") viram uma lista simples |
+| Andamento, Parar, perguntas, resumos, lista com marcar e desmarcar, página ao lado com zoom e "Ampliar" | As caixas do Windows ("Escolher…", "Salvar lista…", "Abrir lista…") viram uma lista simples |
 | Preferências com a conferência dos valores e "voltar ao padrão" | "Abrir a pasta", "Abrir o relatório", "Abrir o PDF" só mostram uma mensagem |
 | Tema claro e escuro, janela pequena | A barra de título: no aplicativo é a do Windows |
+| | A página é um desenho: no aplicativo é a página do PDF, desenhada de novo a cada zoom para ficar nítida |
 
 Na busca simulada, o termo "Mario Silva" não encontra nada (tela de nada encontrado). Qualquer
 outro nome encontra páginas fictícias com esse nome.
@@ -45,7 +46,7 @@ outro nome encontra páginas fictícias com esse nome.
 | `js/telas.js`, `js/acoes.js`, `js/app.js` | Telas, cliques e teclado | Sim, como base. A ligação com a busca de verdade é decidida no plano |
 | `js/simulacao.js`, `js/dados.js` | Busca simulada e dados fictícios | Não: no aplicativo são os eventos da 012 |
 | `css/prototipo.css`, `js/painel.js` | Painel e moldura da janela | Não |
-| `verificar.py` | Percorre os fluxos clicando, no Edge (30 conferências) | Não: ferramenta do protótipo |
+| `verificar.py` | Percorre os fluxos clicando, no Edge (52 conferências) | Não: ferramenta do protótipo |
 
 O protótipo não usa biblioteca nem nada da internet (FR-031). O ícone vem de
 [packaging/icon/](../../../../packaging/icon/README.md).
@@ -90,7 +91,7 @@ Na tela principal, peça que a pessoa diga em voz alta o que faria. Não ajude.
 1. "Separe as páginas da Maria José da Silva da pasta D:\RH\2026." O que acha das cores e de
    ver o andamento?
 2. "Agora revise antes de extrair e tire o Mario, que tem nome parecido." Ela usa as setas e o
-   espaço, ou o mouse? A página ao lado ajuda?
+   espaço, ou o mouse? A página ao lado ajuda? Ela acha o zoom e o "Ampliar" sozinha?
 3. "Faça a mesma busca sem as escaneadas." Ela nota o aviso âmbar do resumo?
 4. Troque para o tema escuro e para o tamanho do notebook. Dá para ler tudo? Algo fica
    escondido?
@@ -114,6 +115,24 @@ As explicações que ajudam no primeiro uso, mas depois só ocupam espaço, fora
   similaridade mínima e a subpasta `aproximados`.
 - **Preferências:** novo cartão **Aparência**, com o tema (Como o Windows, Claro, Escuro), que
   muda na hora; e a tela não fala mais do terminal.
+
+## Zoom e página ampliada (2026-12-14)
+
+A página ao lado da lista agora tem zoom, e dá para vê-la grande sem sair da lista.
+
+- **Na lista:** a página começa **ajustada à largura** e centrada no termo destacado. Uma barra
+  em cima tem **−**, o valor (ex.: 35%), **+** e **Ajustar à largura** (↔). Também funcionam as
+  teclas **+**, **−** e **0** (ajustar) e **Ctrl + roda do mouse**. Quando a página não cabe,
+  o cursor vira uma mão e a página pode ser **arrastada**.
+- **"Ampliar"** (ou **Enter** na lista, ou **duplo clique** na página) abre a página grande numa
+  janela centrada por cima da lista, com o mesmo zoom, **Anterior** e **Próxima** (também **←**
+  e **→**), a posição ("3 de 14"), **"Extrair esta página"** e **"Abrir o PDF"**. **Esc**, o ✕ ou
+  um clique fora fecham e voltam para a lista no mesmo ponto; desmarcar ali vale para a lista.
+- 100% é o tamanho real da página (A4 a 96 dpi); o zoom vai de 25% a 400%. Trocar de página
+  mantém o zoom escolhido e centra de novo no termo.
+- Na janela estreita (1366 × 768 a 150%), Anterior e Próxima da prévia ficam só com a seta, e
+  "Ajustar à largura" vira "Ajustar"; abaixo de 760 px a prévia some, e o Enter continua
+  abrindo a página ampliada.
 
 ## Novidades em relação aos esboços (para confirmar)
 

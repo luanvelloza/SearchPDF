@@ -439,9 +439,8 @@
       (a.ocr ? ' <span class="etiqueta ocr" title="Lida com OCR">OCR</span>' : "");
   }
 
-  function previa(l) {
-    const a = l.itens[l.atual];
-    if (!a) return '<aside class="previa"><div class="previa-pagina"><p class="muted pequeno">Nenhuma página.</p></div></aside>';
+  /* Página desenhada (fictícia). No aplicativo, é a página do PDF desenhada de verdade. */
+  function paginaDesenhada(a) {
     const p = D.pagina(a);
     const linhas = [];
     for (let i = 0; i < p.linhas; i++) {
@@ -449,22 +448,77 @@
       if (i === 2) linhas.push('<div><span class="rotulo-doc">' + p.rotulo + '</span> <mark>' + esc(a.trecho) + "</mark></div>");
       if (i === 5 && p.grade) linhas.push('<div class="grade">' + "<i></i>".repeat(24) + "</div>");
     }
+    return '<div class="zoom-alvo"><div class="pagina' + (p.escaneada ? " escaneada" : "") + '" role="img" aria-label="Página ' +
+      a.pagina + " de " + esc(App.nomeArquivo(a.arquivo)) + ', com o trecho destacado">' +
+      '<div class="topo"><span>' + esc(p.topo[0]) + "</span><span>" + esc(p.topo[1]) + "</span></div>" +
+      '<div class="titulo-doc">' + esc(p.titulo) + "</div>" + linhas.join("") + "</div></div>";
+  }
+
+  /* Zoom: −, valor, + e "Ajustar à largura". O valor e os limites são acertados depois de desenhar
+     (App.vistas.ajustar), porque "Ajustar" depende da largura da janela. */
+  function zoomControles(vista, prefixo, comTexto) {
+    return '<div class="zoom" role="group" aria-label="Zoom da página">' +
+      '<button class="botao so-icone" data-acao="zoom" data-vista="' + vista + '" data-passo="-1" id="' + prefixo + '-zoom-menos" ' +
+      'title="Diminuir (−)" aria-label="Diminuir o zoom">' + I("menos", "p") + "</button>" +
+      '<output class="zoom-valor" data-vista="' + vista + '" aria-live="polite"></output>' +
+      '<button class="botao so-icone" data-acao="zoom" data-vista="' + vista + '" data-passo="1" id="' + prefixo + '-zoom-mais" ' +
+      'title="Aumentar (+)" aria-label="Aumentar o zoom">' + I("mais", "p") + "</button>" +
+      '<button class="botao zoom-ajustar' + (comTexto ? "" : " so-icone") + '" data-acao="zoomAjustar" data-vista="' + vista + '" id="' +
+      prefixo + '-zoom-ajustar" title="Ajustar à largura (0)" aria-label="Ajustar à largura" aria-pressed="false">' +
+      I("ajustar", "p") + (comTexto ? '<span>Ajustar<span class="some-estreito"> à largura</span></span>' : "") + "</button></div>";
+  }
+
+  function previa(l) {
+    const a = l.itens[l.atual];
+    if (!a) return '<aside class="previa"><div class="previa-pagina"><p class="muted pequeno">Nenhuma página.</p></div></aside>';
     const visiveis = T.itensVisiveis(l).map((x) => x.i);
     const pos = visiveis.indexOf(l.atual);
     return '<aside class="previa" aria-label="Página encontrada">' +
       '<div class="previa-cabeca"><b>' + esc(App.nomeArquivo(a.arquivo)) + "</b>" +
       '<span class="muted">' + esc(App.pastaDoArquivo(a.arquivo)) + " · página " + a.pagina + "</span>" +
       '<span style="margin-top:4px">' + etiquetaTipo(a) + "</span></div>" +
-      '<div class="previa-pagina"><div class="pagina' + (p.escaneada ? " escaneada" : "") + '" role="img" aria-label="Prévia da página ' +
-      a.pagina + " de " + esc(App.nomeArquivo(a.arquivo)) + ', com o trecho destacado">' +
-      '<div class="topo"><span>' + esc(p.topo[0]) + "</span><span>" + esc(p.topo[1]) + "</span></div>" +
-      '<div class="titulo-doc">' + esc(p.titulo) + "</div>" + linhas.join("") + "</div></div>" +
+      '<div class="vista-barra">' + zoomControles("previa", "previa", false) +
+      '<button class="botao" data-acao="ampliar" id="btn-ampliar" title="Ver a página grande (Enter)">' + I("ampliar", "p") + "Ampliar</button></div>" +
+      '<div class="previa-pagina vista-caixa" data-vista="previa" data-rolagem="previa" id="vista-previa" tabindex="0" ' +
+      'aria-label="Página. + e − mudam o zoom; arraste para mover">' + paginaDesenhada(a) + "</div>" +
       '<div class="previa-pe">' +
-      '<button class="botao" data-acao="previaAnterior" id="btn-anterior"' + desligado(pos <= 0) + ">" + I("setaEsq", "p") + "Anterior</button>" +
+      '<button class="botao" data-acao="previaAnterior" id="btn-anterior" aria-label="Anterior" title="Página encontrada anterior"' +
+      desligado(pos <= 0) + ">" + I("setaEsq", "p") + '<span class="some-estreito">Anterior</span></button>' +
       '<button class="botao" data-acao="abrirPdf" id="btn-abrir-pdf" title="Abre o PDF inteiro no leitor de PDF">' + I("abrir", "p") + "Abrir o PDF</button>" +
-      '<button class="botao" data-acao="previaProxima" id="btn-proxima"' + desligado(pos >= visiveis.length - 1) + ">Próxima" + I("seta", "p") + "</button>" +
+      '<button class="botao" data-acao="previaProxima" id="btn-proxima" aria-label="Próxima" title="Próxima página encontrada"' +
+      desligado(pos >= visiveis.length - 1) + '><span class="some-estreito">Próxima</span>' + I("seta", "p") + "</button>" +
       "</div></aside>";
   }
+
+  /* Página ampliada: janela centrada por cima da lista, com zoom e as mesmas setas da prévia. */
+  T.ampliada = function () {
+    const l = App.estado.lista;
+    const a = l.itens[l.atual];
+    if (!a) return "";
+    const ver = l.modo === "ver";
+    const visiveis = T.itensVisiveis(l).map((x) => x.i);
+    const pos = visiveis.indexOf(l.atual);
+    const nome = esc(App.nomeArquivo(a.arquivo));
+    return '<div class="veu veu-vista">' +
+      '<div class="visualizador" role="dialog" aria-modal="true" aria-labelledby="vis-titulo">' +
+      '<div class="vis-cabeca"><div class="vis-info"><h2 id="vis-titulo">' + nome + "</h2>" +
+      '<span class="muted">' + esc(App.pastaDoArquivo(a.arquivo)) + " · página " + a.pagina + "</span>" + etiquetaTipo(a) + "</div>" +
+      '<button class="botao so-icone texto" data-acao="fecharAmpliada" id="amp-fechar" title="Fechar (Esc)" aria-label="Fechar">' +
+      I("fechar") + "</button></div>" +
+      '<div class="vis-caixa vista-caixa" data-vista="ampliada" data-rolagem="ampliada" id="vista-ampliada" tabindex="0" ' +
+      'aria-label="Página ' + a.pagina + " de " + nome + '. + e − mudam o zoom; setas ← e → trocam de página">' + paginaDesenhada(a) + "</div>" +
+      '<div class="vis-pe">' +
+      '<button class="botao" data-acao="previaAnterior" id="amp-anterior" title="Página encontrada anterior (←)"' + desligado(pos <= 0) + ">" +
+      I("setaEsq", "p") + "Anterior</button>" +
+      '<span class="vis-posicao">' + num(pos + 1) + " de " + num(visiveis.length) + "</span>" +
+      '<button class="botao" data-acao="previaProxima" id="amp-proxima" title="Próxima página encontrada (→)"' + desligado(pos >= visiveis.length - 1) + ">" +
+      "Próxima" + I("seta", "p") + "</button>" +
+      '<span class="espaco"></span>' + zoomControles("ampliada", "amp", true) + '<span class="espaco"></span>' +
+      (ver ? "" : '<label class="marcar vis-marcar"><input type="checkbox" data-acao="marcarLinha" data-i="' + l.atual + '" id="amp-marcar"' +
+        marcado(a.marcada) + "> Extrair esta página</label>") +
+      '<button class="botao" data-acao="abrirPdf" id="amp-abrir-pdf" title="Abre o PDF inteiro no leitor de PDF">' + I("abrir", "p") + "Abrir o PDF</button>" +
+      "</div></div></div>";
+  };
 
   T.lista = function () {
     const l = App.estado.lista;

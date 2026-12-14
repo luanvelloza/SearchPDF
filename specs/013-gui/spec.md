@@ -123,6 +123,13 @@
 - Q: A janela fala do terminal? → A: Não. Quem usa a janela não usa o terminal: nenhum texto da
   janela menciona a linha de comando ou o `spdf config`, embora as preferências continuem sendo
   as mesmas por baixo (FR-024).
+- Q: Dá para dar zoom na página que aparece na lista? → A: Sim. A página começa **ajustada à
+  largura** e centrada no termo destacado; tem **−**, **+** e **Ajustar à largura** (também pelas
+  teclas +, − e 0 e por Ctrl + roda do mouse), e, quando não cabe, a colega a arrasta com o mouse.
+  **Ampliar** (ou Enter na lista, ou duplo clique na página) abre a página grande numa janela por
+  cima da lista, centrada, com o mesmo zoom, Anterior e Próxima (também ← e →), "Extrair esta
+  página" e "Abrir o PDF"; Esc ou clicar fora fecha e volta à lista no mesmo ponto. Com mais zoom,
+  a página é desenhada de novo em resolução maior, para continuar nítida (FR-020).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -288,6 +295,12 @@ e volta à lista no mesmo ponto; a busca e a extração não mudam por isso.
 6. **Given** uma página na lista ou na visualização, **When** a colega escolhe "Abrir o PDF",
    **Then** o PDF de origem inteiro abre no leitor padrão do Windows, como o link do `find` no
    terminal (para ler o documento todo ou imprimir).
+7. **Given** uma página mostrada na lista, **When** a colega aumenta o zoom (botão +, tecla + ou
+   Ctrl + roda do mouse), **Then** a página cresce e continua nítida, pode ser arrastada com o
+   mouse, e "Ajustar à largura" (ou a tecla 0) a devolve à largura da vista.
+8. **Given** uma página mostrada na lista, **When** a colega escolhe "Ampliar" (ou Enter), **Then**
+   a página abre grande numa janela centrada, com zoom, Anterior e Próxima e "Extrair esta
+   página"; desmarcar ali vale para a lista, e Esc fecha e volta à lista no mesmo ponto.
 
 ---
 
@@ -472,9 +485,15 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 - **FR-020**: Em toda lista de páginas encontradas (resumo de uma extração ou lista de uma busca
   sem extrair), a colega DEVE poder ver a página dentro da janela, legível, com o termo destacado
-  quando possível, e passar para a página encontrada seguinte ou anterior. DEVE poder também abrir
-  o PDF de origem inteiro no leitor padrão do Windows ("Abrir o PDF"), como o link do `find` no
-  terminal.
+  quando possível, e passar para a página encontrada seguinte ou anterior. A página DEVE começar
+  ajustada à largura e centrada no termo destacado, e DEVE ter zoom: diminuir, aumentar (de 25% a
+  400%) e "Ajustar à largura", pelos botões, pelas teclas +, − e 0 e por Ctrl + roda do mouse;
+  quando a página não cabe, a colega DEVE poder arrastá-la com o mouse. Com mais zoom, a página
+  DEVE ser desenhada de novo em resolução maior, para continuar nítida. "Ampliar" (ou Enter na
+  lista) DEVE abrir a página grande numa janela centrada por cima da lista, com o mesmo zoom,
+  Anterior e Próxima, "Extrair esta página" (quando a lista permite marcar) e "Abrir o PDF"; Esc ou
+  clicar fora fecha e volta à lista no mesmo ponto. DEVE poder também abrir o PDF de origem inteiro
+  no leitor padrão do Windows ("Abrir o PDF"), como o link do `find` no terminal.
 - **FR-021**: Ver a página NÃO DEVE interromper nem alterar a busca ou a extração, NÃO DEVE gravar
   nada na pasta dos PDFs e DEVE abrir o PDF de origem só para leitura (Princípio I).
 
@@ -578,7 +597,7 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 - **SC-012**: Repetir uma busca recente (mesma pasta, termo já usado) leva **até 20 s** do abrir
   da janela ao clique em procurar, sem digitar caminhos.
 - **SC-013**: Uma página encontrada aparece na janela em **até 2 s** depois de escolhida, também
-  em PDFs de centenas de páginas.
+  em PDFs de centenas de páginas; o mesmo vale para mudar o zoom ou ampliar a página.
 - **SC-014**: Revisar uma lista com 20 aproximados (vendo cada página), desmarcar os que não são da
   pessoa e extrair as marcadas leva **até 3 minutos**, sem usar o Excel.
 

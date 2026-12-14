@@ -226,9 +226,6 @@
 .previa-pagina {
   flex: 1;
   min-height: 0;
-  overflow: auto;
-  display: grid;
-  place-items: start center;
   padding: var(--e4);
 }
 .previa-pe {
@@ -273,6 +270,99 @@
 }
 .pagina .rotulo-doc { color: rgba(0, 0, 0, 0.55); }
 
+/* ---------- Vista da página: zoom, arrastar e Ampliar ---------- */
+
+.vista-barra {
+  display: flex;
+  align-items: center;
+  gap: var(--e1);
+  padding: var(--e2) var(--e3);
+  border-bottom: 1px solid var(--borda);
+}
+.vista-barra #btn-ampliar { margin-left: auto; padding-inline: var(--e2); }
+
+.zoom { display: inline-flex; align-items: center; gap: 2px; }
+.zoom .botao.so-icone { min-width: 30px; min-height: 30px; padding: 4px; }
+.zoom-valor {
+  min-width: 44px;
+  text-align: center;
+  font-size: var(--texto-s);
+  font-variant-numeric: tabular-nums;
+  color: var(--texto-2);
+}
+.zoom-ajustar { margin-left: var(--e1); }
+.zoom-ajustar[aria-pressed="true"] {
+  background: var(--primaria-suave);
+  border-color: var(--primaria-texto);
+  color: var(--primaria-texto);
+}
+
+/* A página fica centrada; margem automática (e não "center") deixa rolar até a borda esquerda
+   quando o zoom passa da largura. */
+.vista-caixa {
+  overflow: auto;
+  scrollbar-gutter: stable;
+  display: flex;
+  align-items: flex-start;
+}
+.vista-caixa > .zoom-alvo { flex: none; margin: 0 auto; }
+.vista-caixa.pode-arrastar { cursor: grab; }
+.vista-caixa.arrastando { cursor: grabbing; user-select: none; }
+.vista-caixa:focus-visible { outline-offset: -3px; }
+
+.veu-vista { padding: var(--e4); }
+.visualizador {
+  width: min(960px, 100%);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  background: var(--superficie);
+  border: 1px solid var(--borda);
+  border-radius: var(--canto-l);
+  box-shadow: var(--sombra-3);
+  overflow: hidden;
+}
+.vis-cabeca {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--e3);
+  padding: var(--e3) var(--e3) var(--e3) var(--e5);
+  border-bottom: 1px solid var(--borda);
+}
+.vis-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--e3);
+  font-size: var(--texto-s);
+}
+.vis-info h2 { font-size: var(--texto-l); overflow-wrap: anywhere; }
+.vis-cabeca .botao { color: var(--texto-2); }
+.vis-caixa {
+  flex: 1;
+  min-height: 0;
+  padding: var(--e5);
+  background: var(--superficie-2);
+}
+.vis-pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--e2);
+  padding: var(--e2) var(--e4);
+  border-top: 1px solid var(--borda);
+}
+.vis-posicao {
+  min-width: 56px;
+  text-align: center;
+  font-size: var(--texto-s);
+  color: var(--texto-2);
+  font-variant-numeric: tabular-nums;
+}
+.vis-marcar { font-size: var(--texto-m); margin-right: var(--e2); }
+
 /* ---------- Páginas escaneadas e Preferências ---------- */
 
 .tabela-simples { border: 1px solid var(--borda); border-radius: var(--canto-m); overflow: hidden; }
@@ -304,7 +394,7 @@
   .tela-corpo { padding: var(--e4) var(--e5); }
   .barra-acoes { padding: var(--e2) var(--e5); }
   .divisao { grid-template-columns: minmax(0, 1fr) 280px; }
-  .pagina { width: 200px; }
+  .some-estreito { display: none; }
 }
 @container janela (max-width: 760px) {
   .opcoes-grade,

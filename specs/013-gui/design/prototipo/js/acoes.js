@@ -283,7 +283,10 @@
     const itens = opcoes.itens.map((a) => Object.assign({}, a, { marcada: true }));
     const filtro = opcoes.filtro === "aprox" ? "aprox" : "todas";
     const visiveis = itens.map((a, i) => ({ a, i })).filter((x) => filtro !== "aprox" || x.a.tipo === "aprox");
-    e.lista = Object.assign({ filtro, atual: visiveis.length ? visiveis[0].i : 0, salva: false }, opcoes, { itens, filtro });
+    e.lista = Object.assign({
+      filtro, atual: visiveis.length ? visiveis[0].i : 0, salva: false,
+      zoom: "ajustar", zoomAmpliada: "ajustar", ampliada: false, centrar: true,
+    }, opcoes, { itens, filtro });
     e.tela = "lista";
     e.aba = "procurar";
     App.focar = "lista-tabela";
@@ -293,10 +296,15 @@
   function irParaLinha(i) {
     const l = App.estado.lista;
     l.atual = i;
-    App.focar = "lista-tabela";
+    l.centrar = true;
+    if (!l.ampliada) App.focar = "lista-tabela";
     App.render();
     const linha = document.getElementById("linha-" + i);
     if (linha) linha.scrollIntoView({ block: "nearest" });
+    // Na página ampliada o foco fica nela; se o botão usado ficou desligado (fim da lista), vai para a página.
+    if (l.ampliada && (!document.activeElement || document.activeElement === document.body)) {
+      document.getElementById("vista-ampliada").focus();
+    }
   }
 
   A.linha = (el) => irParaLinha(Number(el.dataset.i));
@@ -306,7 +314,7 @@
     const i = Number(el.dataset.i);
     l.itens[i].marcada = !l.itens[i].marcada;
     l.atual = i;
-    App.focar = "lista-tabela";
+    App.focar = l.ampliada ? "amp-marcar" : "lista-tabela";
     App.render();
   };
 
@@ -344,6 +352,68 @@
   }
   A.previaAnterior = () => andarNaPrevia(-1);
   A.previaProxima = () => andarNaPrevia(1);
+
+  /* ---------- Zoom e página ampliada ---------- */
+
+  A.zoom = (el) => App.vistas.mudar(el.dataset.vista, Number(el.dataset.passo));
+  A.zoomAjustar = (el) => App.vistas.ajustarLargura(el.dataset.vista);
+
+  A.ampliar = function () {
+    const l = App.estado.lista;
+    if (!l || !l.itens[l.atual] || l.ampliada) return;
+    const ativo = document.activeElement && document.activeElement.id;
+    l.ampliarDe = ativo || "lista-tabela";
+    l.ampliada = true;
+    l.centrar = true;
+    App.focar = "vista-ampliada";
+    App.render();
+  };
+
+  A.fecharAmpliada = function () {
+    const l = App.estado.lista;
+    if (!l || !l.ampliada) return;
+    l.ampliada = false;
+    l.centrar = true;
+    App.focar = l.ampliarDe || "lista-tabela";
+    App.render();
+  };
+
+  /* Teclas da página: + e − mudam o zoom, 0 ajusta à largura (com ou sem Ctrl). */
+  function teclaDeZoom(ev, vista) {
+    if (ev.altKey) return false;
+    if (ev.key === "+" || ev.key === "=") App.vistas.mudar(vista, 1);
+    else if (ev.key === "-" || ev.key === "_") App.vistas.mudar(vista, -1);
+    else if (ev.key === "0") App.vistas.ajustarLargura(vista);
+    else return false;
+    ev.preventDefault();
+    return true;
+  }
+
+  function teclaAmpliada(ev) {
+    const alvo = ev.target;
+    if (ev.key === "Escape") {
+      ev.preventDefault();
+      A.fecharAmpliada();
+      return;
+    }
+    if (ev.key === "Tab") {
+      // O foco circula só dentro da página ampliada.
+      const caixa = document.querySelector(".visualizador");
+      const itens = Array.from(caixa.querySelectorAll("button:not([disabled]), input, [tabindex='0']"));
+      const pos = itens.indexOf(alvo);
+      const novo = ev.shiftKey ? (pos <= 0 ? itens.length - 1 : pos - 1) : (pos === itens.length - 1 ? 0 : pos + 1);
+      ev.preventDefault();
+      itens[novo].focus();
+      return;
+    }
+    if (alvo.tagName === "INPUT" || (alvo.tagName === "BUTTON" && (ev.key === "Enter" || ev.key === " "))) return;
+    if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
+      ev.preventDefault();
+      andarNaPrevia(ev.key === "ArrowRight" ? 1 : -1);
+      return;
+    }
+    teclaDeZoom(ev, "ampliada");
+  }
 
   A.abrirPdf = function () {
     const l = App.estado.lista;
@@ -703,6 +773,19 @@
       ev.preventDefault();
       fecharAjuda(true);
       return;
+    }
+
+    if (e.tela === "lista" && e.lista && e.lista.ampliada) {
+      teclaAmpliada(ev);
+      return;
+    }
+    if (e.tela === "lista" && e.lista && (alvo.id === "lista-tabela" || alvo.id === "vista-previa")) {
+      if (teclaDeZoom(ev, "previa")) return;
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        A.ampliar();
+        return;
+      }
     }
 
     if (e.tela === "procurar" && (alvo.id === "termo" || alvo.id === "pasta")) {
