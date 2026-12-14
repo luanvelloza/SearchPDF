@@ -39,14 +39,14 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 - [ ] T003 Dependências em `pyproject.toml` e `uv.lock` ([R13](research.md#r13-spdf-gui-e-o-programa-da-janela), [R17](research.md#r17-testes)):
   - **Extra `gui`:** `pywebview>=6.2.1,<7` e `pillow>=13,<14`.
   - **Programa:** `[project.gui-scripts] spdf-gui = "spdf.gui:main"`.
-  - **Grupo `ui`:** `playwright` (versão do registro na entrega, com teto na próxima menor). Entra no `default-groups = "all"` como os outros grupos (um ambiente só); nenhum navegador é baixado (`playwright install` não é usado: os testes usam o Edge instalado).
+  - **Grupo `ui`:** `playwright>=1.65.2,<2` (traz o `greenlet` 3.5.6; os dois conferidos na ADR 0019). Entra no `default-groups = "all"` como os outros grupos (um ambiente só); nenhum navegador é baixado (`playwright install` não é usado: os testes usam o Edge instalado).
   - **Marcador `ui`** em `[tool.pytest.ini_options]` e `-m 'not benchmark and not packaging and not ui'` no `addopts`.
-  - **Quarentena:** se a data de publicação do pywebview 6.2.1 (ou de uma dependência dele) for posterior ao `exclude-newer`, mover a data com `scripts/update_deps.py`, nunca com uma duração relativa (ADR 0017).
+  - **Quarentena:** as versões da ADR 0019 (pywebview 6.2.1 e dependências, Pillow 13.0.0, Playwright 1.65.2, greenlet 3.5.6) já resolvem com o `exclude-newer` de hoje (conferido em 2026-12-14); o `exclude-newer` não muda. Uma versão diferente da ADR no `uv.lock` volta para a conferência antes do commit (ADR 0017).
   - `uv lock` e `uv sync --locked --all-extras`. O teste de arquitetura das faixas (`tests/architecture/test_core_dependencies.py`) continua verde.
 - [ ] T004 [P] Licenças das dependências novas:
   - **SDK do WebView2:** texto da licença (página do NuGet de `Microsoft.Web.WebView2` 1.0.3856.49) em `packaging/third_party/webview2-sdk-license.txt`. `scripts/licenses.py` o copia para a pasta `licencas` do pacote junto com o do pywebview.
   - **`packaging/license-overrides.toml`:** entrada que registra a origem do texto do SDK, no formato das outras.
-  - **Conferência:** `uv run python scripts/licenses.py` passa e lista pywebview, pythonnet, clr-loader, cffi, pycparser, proxy-tools, bottle, typing-extensions e Pillow; `--tools` passa com o Playwright. `uv run python scripts/audit_deps.py` sem vulnerabilidade nova.
+  - **Conferência:** `uv run python scripts/licenses.py` passa e lista pywebview, pythonnet, clr-loader, cffi, pycparser, proxy-tools, bottle, typing-extensions e Pillow; `--tools` passa com o Playwright e o greenlet. `uv run python scripts/audit_deps.py` sem vulnerabilidade nova.
 - [ ] T005 Esqueleto do pacote `src/spdf/gui/` ([plan.md, Project Structure](plan.md#source-code-repository-root)):
   - `__init__.py` com `main()` provisório (só `multiprocessing.freeze_support()` e `return 0`) e `__main__.py` (`python -m spdf.gui`);
   - módulos vazios, com docstring do papel de cada um: `app.py`, `api.py`, `runs.py`, `form.py`, `pages.py`, `store.py`, `records.py`, `winsys.py`.
@@ -79,7 +79,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - **Erros:** cada problema vira `SearchUsageError` com `data-model.md: SearchUsageError.field`, `SearchUsageError.code` e `SearchUsageError.message` (o texto exato de hoje da CLI): termo vazio (`term_empty`), pasta dos PDFs que não existe ou não é pasta, destino dentro da origem (`output_inside_input`), um arquivo no caminho do destino (`output_blocked`), regex inválida (`regex_invalid`), limiar fora de 0 a 100 (`threshold_range`), `--exact` com `--regex`, log dentro da entrada;
   - **Avisos da configuração** voltam no resultado (a CLI continua escrevendo-os na saída de erro).
 - [ ] T010 Implementar `src/spdf/search/requests.py` e exportar em `src/spdf/search/__init__.py`. Faz passar T009.
-  - **`SearchRequest`**, com as regras de `data-model.md: SearchRequest.term`, `SearchRequest.mode`, `SearchRequest.input_dir`, `SearchRequest.output_dir`, `SearchRequest.fuzzy_threshold`, `SearchRequest.workers`, `SearchRequest.log_file` e `SearchRequest.from_list`;
+  - **`SearchRequest`**, com as regras de `data-model.md: SearchRequest.term`, `SearchRequest.mode`, `SearchRequest.input_dir`, `SearchRequest.output_dir`, `SearchRequest.recursive`, `SearchRequest.include`, `SearchRequest.exclude`, `SearchRequest.skip_cloud`, `SearchRequest.per_page`, `SearchRequest.write_report`, `SearchRequest.dry_run`, `SearchRequest.ocr`, `SearchRequest.ocr_engine`, `SearchRequest.ocr_dpi`, `SearchRequest.ocr_rotate`, `SearchRequest.ocr_min_chars`, `SearchRequest.ocr_force`, `SearchRequest.no_cache`, `SearchRequest.fuzzy`, `SearchRequest.fuzzy_threshold`, `SearchRequest.workers`, `SearchRequest.log_file`, `SearchRequest.quiet`, `SearchRequest.verbose` e `SearchRequest.from_list`;
   - **`prepare_extract` / `prepare_find`:** a lógica de hoje de `cli/app.py::_prepare` e de `cli/common.py` (`validated_input`, `validated_log`, `validated_workers`), na mesma ordem de conferência, sem `typer` nem `rich`. As funções de `cli/common.py` que só a CLI usa ficam lá, chamando as do `search`;
   - **`SearchUsageError(field, code, message)`** ([data-model.md](data-model.md#searchrequest-spdfsearchrequests-novo)).
 - [ ] T011 `src/spdf/cli/app.py::_prepare` passa a montar um `SearchRequest` e chamar `prepare_extract` / `prepare_find`; um `SearchUsageError` vira o `usage_error(message)` de hoje. **`uv run pytest tests/golden`** verde sem regravar; suíte inteira verde.
@@ -101,15 +101,17 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - pasta que não existe mais volta com `available: false`;
   - arquivo ilegível ou de outra versão é ignorado e trocado ao gravar, sem exceção (FR-027);
   - gravação atômica (temporário na mesma pasta + troca);
+  - **duas janelas:** dois `WindowStore` na mesma pasta gravando em seguida não corrompem os arquivos (vale a última gravação, sem exceção);
   - nada vai para o `config.toml`.
-- [ ] T015 Implementar `src/spdf/gui/store.py` (`WindowStore`: ler, gravar e apagar `janela.json` e `historico.json`). Faz passar T014.
+- [ ] T015 Implementar `src/spdf/gui/store.py` (`WindowStore`: ler, gravar e apagar `janela.json` e `historico.json`, com `data-model.md: History.versao` = 1). Faz passar T014.
 - [ ] T016 [P] Testes em `tests/unit/gui/test_records.py`:
   - nome de `data-model.md: ErrorRecord.Nome` (`erro-AAAAMMDD-HHMMSS.txt`) e `LogRecord.Nome`, com versão, edição, Windows, operação e traceback;
   - **mesmo erro em seguida:** o último arquivo ganha "Aconteceu de novo em …" e a contagem, sem arquivo novo;
   - **limites:** 100 erros seguidos deixam no máximo 10 arquivos (SC-015); os de mais de 30 dias saem ao abrir;
   - espaço ocupado e "Apagar registros" (marca `apagar_webview`);
-  - **falha ao gravar** (pasta sem permissão): devolve `None` para o link, sem exceção (FR-034).
-- [ ] T017 Implementar `src/spdf/gui/records.py` (`Records`: `error(operation, exc) -> Path | None`, `new_log() -> Path`, `prune()`, `usage()`, `clear()`). Faz passar T016.
+  - **falha ao gravar** (pasta sem permissão): devolve `None` para o link, sem exceção (FR-034);
+  - **duas janelas:** dois `Records` na mesma pasta gravando e limpando ao mesmo tempo não levantam exceção (arquivo já apagado pela outra é ignorado).
+- [ ] T017 Implementar `src/spdf/gui/records.py` (`Records`: `error(operation, exc) -> Path | None`, `new_log() -> Path`, `prune()`, `usage()`, `clear()`), com `data-model.md: ErrorRecord.Limite` e `LogRecord.Limite` (10 arquivos, 30 dias). Faz passar T016.
 - [ ] T018 [P] Testes em `tests/unit/gui/test_winsys.py`, com o `winreg` e as chamadas do Windows trocados por dublês:
   - **WebView2 Runtime:** presente pela chave `{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}` em HKLM ou HKCU, com `pv` válido; ausente com a chave vazia ou `0.0.0.0` ([R2](research.md#r2-webview2-runtime));
   - **Documentos** pelo `SHGetKnownFolderPath(FOLDERID_Documents)`, com o destino da primeira vez `Documentos\SearchPDF` (não criado);
@@ -140,7 +142,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 - [ ] T025 Implementar `src/spdf/gui/api.py` (`GuiApi`, com trava do estado, `bootstrap`, `ready`, `options`, `validate` e o decorador do envelope de erro). Sem importar `webview`. Faz passar T024.
 - [ ] T026 [P] Textos da tela em `src/spdf/gui/web/js/textos.js` e teste em `tests/architecture/test_gui_texts.py`:
   - todos os textos do protótipo saem de `telas.js` para `textos.js`;
-  - **todo** `FailureReason`, todo código de erro da ponte e todo `SearchUsageError.code` tem texto (o teste lê os nomes do Python e as chaves de `textos.js`);
+  - **todo** `FailureReason`, todo código de erro da ponte e todo `SearchUsageError.code` tem texto (o teste lê os nomes do Python e as chaves de `textos.js`); o texto de `WRITE_ERROR` e o de "nenhum PDF" dizem o que fazer (SC-010);
   - nenhum texto menciona "terminal", "linha de comando", `spdf config` ou opções com `--` (FR-024, [contracts/ui.md §4](contracts/ui.md#4-regras-de-texto)).
 - [ ] T027 Ponte do lado da tela em `src/spdf/gui/web/js/ponte.js`: chamadas a `window.pywebview.api`, espera do `pywebviewready`, laço do `next_events` que desenha um lote por quadro (`requestAnimationFrame`), `window.searchpdf.onCloseRequested` e `window.searchpdf.onDrop` como ganchos. `app.js` passa a pedir o `bootstrap()` em vez de ler `dados.js`, aplicar o tema (`data-tema`) e a escala de texto, e chamar `ready()` depois do primeiro desenho.
 
@@ -148,7 +150,8 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 - [ ] T028 Implementar `src/spdf/gui/app.py`, o único módulo que importa `webview`:
   - `create_window("SearchPDF", url=file:///…/web/index.html, js_api=GuiApi, background_color=<do tema>, width/height 1024 × 680 limitados à área útil, min_size=(760, 480))`;
-  - `webview.start(gui="edgechromium", http_server=False, private_mode=False, storage_path=<janela>\webview)`; com `WindowPrefs.apagar_webview`, apaga `webview\` antes de abrir e desliga a marca;
+  - `webview.start(gui="edgechromium", http_server=False, private_mode=False, storage_path=<janela>\webview)`. Duas janelas abertas usam a mesma pasta `webview\` (o WebView2 aceita, com as mesmas opções);
+  - com `WindowPrefs.apagar_webview`, apaga `webview\` antes de abrir e desliga a marca; se a pasta estiver em uso (outra janela aberta), não apaga nada, mantém a marca e abre normalmente;
   - os eventos `closing` e `drop` ficam como ganchos (completados na US2 e na US1).
 - [ ] T029 `src/spdf/gui/__init__.py::main()` de verdade: `freeze_support()`; sem WebView2 Runtime, `message_box` com a explicação (o que falta, onde baixar da Microsoft, que a linha de comando continua) e `return 1`; `Records.prune()`; janela. Erro inesperado ao abrir: grava em `erros\`, caixa de mensagem com o caminho e `return 1` ([contracts/cli.md §2](contracts/cli.md#2-spdf-gui-programa-da-janela)).
 - [ ] T030 [P] Modo de verificação (`SPDF_GUI_SMOKE=<arquivo>`): janela escondida; ao `ready()`, grava em JSON os tempos (início do processo, janela criada, tela pronta, `search` carregado) e fecha com 0. Teste em `tests/unit/gui/test_smoke_mode.py` com a janela trocada por um dublê.
@@ -180,7 +183,8 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - OCR pedido sem motor: `engine_missing` com o guia (Princípio IV);
   - o histórico ganha a pasta dos PDFs, a de destino e o termo **depois** do `run_started`, não antes (uma busca recusada não grava);
   - `open_path("folder" | "report" | "pdf", path)` chama `os.startfile` (dublê); caminho que sumiu → `missing`;
-  - `choose_folder(field, start)` com a caixa do Windows trocada por um dublê.
+  - `choose_folder(field, start)` com a caixa do Windows trocada por um dublê;
+  - uma busca com opções de "Mais opções" diferentes das preferências não muda o `config.toml` (hash igual antes e depois; US1, cenário 7).
 - [ ] T036 [P] [US1] Testes em `tests/integration/gui/test_same_as_cli.py` (SC-003): para cada caso do teste de ouro que a janela consegue pedir (normalizado, exato, regex, aproximada, OCR com o motor falso, subpastas desligadas, filtros, uma página por arquivo, sem relatório), o `SearchRequest` montado pelo formulário e o montado pela CLI dão o mesmo `ExtractOptions` (fora a hora), e as duas pastas de resultado têm os mesmos PDFs, a mesma subpasta `aproximados\` e o mesmo relatório.
 - [ ] T037 [P] [US1] Testes em `tests/integration/gui/test_input_untouched.py`: hash e listagem da árvore de entrada iguais antes e depois de extrair pela janela (com e sem OCR). As histórias seguintes acrescentam os seus fluxos neste arquivo.
 
@@ -200,9 +204,11 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - cada não verificado ou com falha, com o motivo (texto de `textos.js` por `FailureReason`);
   - nada encontrado: dito claramente, com quantos PDFs foram verificados;
   - com o OCR desligado e páginas sem texto: aviso em destaque e "Procurar de novo incluindo as escaneadas" (repete a busca com `ocr=true`);
+  - uso do OCR: páginas lidas, motor e quantas vieram do texto guardado (FR-009);
+  - **casos extremos com as regras da CLI, sem regra nova:** pasta sem nenhum PDF (zero verificados: "Nenhum PDF nesta pasta", com a dica das subpastas); pasta que some no meio (`READ_ERROR`); destino sem permissão ou disco cheio (`WRITE_ERROR`: o que foi gravado e "escolha outra pasta de destino");
   - "Abrir a pasta do resultado", "Abrir o relatório" e cada PDF gerado.
 - [ ] T042 [US1] Erro inesperado na tela: mensagem simples com "Ver detalhes" (`open_path("details", …)`); sem `details_file`, a mensagem aparece sem o link (FR-028, FR-034).
-- [ ] T043 [P] [US1] Testes da tela em `tests/ui/test_extract_keyboard.py` e `tests/ui/test_form_errors.py` (marcador `ui`; fixture em `tests/ui/conftest.py` que abre `web/index.html` no Edge com `channel="msedge"` e liga `window.pywebview.api` a uma `GuiApi` real por `page.expose_binding`): extrair só com o teclado, do termo ao resumo e "Abrir a pasta do resultado" (SC-011); erros do formulário junto do campo, com o foco nele.
+- [ ] T043 [P] [US1] Testes da tela em `tests/ui/test_extract_keyboard.py` e `tests/ui/test_form_errors.py` (marcador `ui`; fixture em `tests/ui/conftest.py` que abre `web/index.html` no Edge com `channel="msedge"` e liga `window.pywebview.api` a uma `GuiApi` real por `page.expose_binding`): extrair só com o teclado, do termo ao resumo e "Abrir a pasta do resultado" (SC-011); erros do formulário junto do campo, com o foco nele. E `tests/ui/test_summary_failures.py`: extrair na `sample_tree` (com senha, corrompido, em branco, só na nuvem com "Pular") e numa pasta sem PDF; **todo** não verificado aparece no resumo com o motivo, igual à lista da CLI para a mesma pasta (SC-006).
 
 **Checkpoint**: a US1 funciona sozinha: extrair pela janela dá a mesma pasta que a CLI, sem tocar na entrada.
 
@@ -226,9 +232,9 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 - [ ] T045 [US2] Perguntas e parada em `src/spdf/gui/runs.py` (`GuiListener.ask` com `data-model.md: RunSession.pending_question`; `stop`; `close_and_wait(timeout)`) e os métodos `answer`, `stop` e `confirm_close` em `src/spdf/gui/api.py`. Faz passar T044.
 - [ ] T046 [US2] Fechar com execução em `src/spdf/gui/app.py`: o evento `closing` cancela o fechamento quando há execução e chama `window.searchpdf.onCloseRequested()`; depois do `confirm_close`, fecha a janela (FR-014).
-- [ ] T047 [US2] Tela "Andamento" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-011, FR-012): etapa, PDFs feitos de quantos, página em leitura de cada PDF com OCR, tempo estimado; só os números e a barra mudam, uma vez por quadro; Parar (e Esc) mostra "Parando…" na hora, antes da resposta do Python (SC-004).
+- [ ] T047 [US2] Tela "Andamento" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-011, FR-012): etapa, PDFs feitos de quantos, página em leitura de cada PDF com OCR, tempo estimado; a estimativa é calculada na tela pelo ritmo dos `file_finished` e dos `page_progress` (os avisos da 012 não trazem estimativa; no terminal, ela vem do Rich) e só aparece depois de alguns itens; só os números e a barra mudam, uma vez por quadro; Parar (e Esc) mostra "Parando…" na hora, antes da resposta do Python (SC-004).
 - [ ] T048 [US2] Diálogos em `src/spdf/gui/web/js/telas.js` e `acoes.js`: pergunta da nuvem ("Baixar e verificar", padrão / "Pular", com a quantidade e o tamanho); "Parar e fechar" / "Continuar a busca" ao fechar; Enter no botão padrão, Esc cancela.
-- [ ] T049 [P] [US2] Testes da tela em `tests/ui/test_stop_and_cloud.py`: Parar mostra "Parando…" na hora e termina no resumo de execução interrompida; "Pular" lista os não verificados.
+- [ ] T049 [P] [US2] Testes da tela em `tests/ui/test_stop_and_cloud.py`, **só com o teclado** (SC-011): Esc no andamento mostra "Parando…" na hora e termina no resumo de execução interrompida; na pergunta da nuvem, Tab até "Pular" e Enter lista os não verificados, e Enter direto baixa; ao fechar com execução, Esc em "Continuar a busca" mantém a busca.
 
 **Checkpoint**: US1 + US2 = o mínimo para entregar. Fazer aqui o teste da abertura com um colega (quickstart, item 9) antes de seguir.
 
@@ -255,11 +261,11 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 ### Implementation for User Story 3
 
 - [ ] T054 [P] [US3] Implementar `table_from_rows` em `src/spdf/discovery/listing.py`. Faz passar T050.
-- [ ] T055 [US3] Implementar `plan_from_rows` e `save_find_list` em `src/spdf/search/list_plan.py` (ou no módulo onde está o `build_list_plan`) e exportar em `src/spdf/search/__init__.py`. Faz passar T051.
+- [ ] T055 [US3] Implementar `plan_from_rows` e `save_find_list` em `src/spdf/search/list_plan.py` (ao lado do `build_list_plan`) e exportar em `src/spdf/search/__init__.py`. Faz passar T051.
 - [ ] T056 [US3] `start_run("review" | "extract_marked" | "check_list")`, `save_list` e `choose_list` em `src/spdf/gui/api.py`; as linhas da lista a partir de `data-model.md: RunSession.result`, guardado pela sessão. Faz passar T052 e T053.
 - [ ] T057 [US3] Lista virtual em `src/spdf/gui/web/js/lista.js` (novo): só as linhas visíveis existem, altura fixa por linha; marcar e desmarcar (uma, todas, todos os aproximados), filtro dos aproximados, contagem, botão "Extrair N páginas" (indisponível com zero, com a explicação); ↑ / ↓, Home / End, Espaço (FR-016, FR-017, SC-005).
 - [ ] T058 [US3] Tela "Lista" em `src/spdf/gui/web/js/telas.js` e `acoes.js`: "Revisar antes de extrair" ao lado de "Extrair páginas"; "Salvar lista…"; "Abrir uma lista salva…" com a conferência (andamento e Parar) e o aviso das linhas inválidas e das páginas que não conferem, antes de extrair; confirmação ao fechar uma lista com marcas mudadas, como no protótipo.
-- [ ] T059 [P] [US3] Testes da tela em `tests/ui/test_review.py` e `tests/ui/test_list_5000.py`: revisar, desmarcar e extrair as marcadas (contagem e botão com o número); lista de 5.000 linhas: rolar, marcar e andar com as setas respondem em < 0,5 s (SC-005).
+- [ ] T059 [P] [US3] Testes da tela em `tests/ui/test_review.py` e `tests/ui/test_list_5000.py`: revisar, desmarcar e extrair as marcadas (contagem e botão com o número); lista de 5.000 linhas: rolar, marcar e andar com as setas respondem em < 0,5 s (SC-005), também com uma busca rodando ao mesmo tempo (uma conferência de lista com o motor falso lento).
 
 **Checkpoint**: US3 funciona com a lista sem a prévia; o resultado é o do `extract --from-csv`.
 
@@ -294,7 +300,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 - [ ] T068 [US4] Vista da página em `src/spdf/gui/web/js/acoes.js`, `app.js` e `telas.js`: a `.pagina` desenhada do protótipo vira `<img>` com os destaques por cima (em frações); começa ajustada à largura e centrada no termo (topo, se `ocr` ou `none`); zoom de 25% a 400% pelos botões, + / − / 0 e Ctrl + roda (escala na hora, imagem nova 200 ms depois do último passo, na largura × `devicePixelRatio`); arrastar quando não cabe; "Abrir o PDF" (`open_path("pdf", origem)`); arquivo que sumiu explicado (FR-020, FR-021).
 - [ ] T069 [US4] Página ampliada em `src/spdf/gui/web/js/telas.js` e `acoes.js`: "Ampliar", Enter na lista e duplo clique abrem a janela centrada com o mesmo zoom; Anterior / Próxima (← / →); "Extrair esta página" quando a lista permite marcar (vale para a lista); Esc ou clique fora volta à lista no mesmo ponto; foco preso no diálogo.
 - [ ] T070 [US4] Ver a página também no **resumo** de uma extração (FR-020): as páginas encontradas do `RunReport` viram uma lista só de leitura (sem marcar), com a mesma vista.
-- [ ] T071 [P] [US4] Testes da tela em `tests/ui/test_preview.py`: imagem e destaque, zoom com os botões e as teclas, ampliar, ← e →, Esc volta à lista no mesmo ponto.
+- [ ] T071 [P] [US4] Testes da tela em `tests/ui/test_preview.py`: imagem e destaque, zoom com os botões e as teclas, ampliar, ← e →, Esc volta à lista no mesmo ponto; a imagem nova depois de um zoom e a página ampliada chegam em até 2 s (SC-013).
 
 **Checkpoint**: US3 + US4 = a revisão na janela com a página ao lado.
 
@@ -365,7 +371,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 - [ ] T085 [P] `docs/CLI.md`: seção `spdf gui` e a chave `run.workers` (na tabela do `spdf config` e no `--workers`) ([contracts/cli.md](contracts/cli.md)).
 - [ ] T086 [P] `docs/INSTALACAO.md` e `README.md`: o extra `gui`, o WebView2 Runtime, o `spdf-gui.exe` e como abrir a janela.
 - [ ] T087 Versão 0.11.0 em `src/spdf/__init__.py` e `pyproject.toml`; `CHANGELOG.md` (janela SearchPDF, `spdf gui`, `run.workers`); `docs/ROADMAP.md` (013 entregue).
-- [ ] T088 Rodar o [quickstart](quickstart.md), itens 1 a 8: `uv run pytest`, `uv run lint-imports`, ouro sem regravar, `uv run --group ui pytest -m ui`, os fluxos manuais e o pacote (anotar o tamanho do `.zip`).
+- [ ] T088 Rodar o [quickstart](quickstart.md), itens 1 a 8: `uv run pytest`, `uv run lint-imports`, ouro sem regravar, `uv run --group ui pytest -m ui`, os fluxos manuais (incluindo duas janelas e a linha de comando ao mesmo tempo, FR-015) e o pacote (anotar o tamanho do `.zip`).
 - [ ] T089 Abertura num computador do escritório (quickstart, item 9): duas medições com `SPDF_GUI_SMOKE`, anotadas em `specs/013-gui/checklists/abertura.md` (SC-002).
 - [ ] T090 Teste com 5 colegas (quickstart, item 10; SC-001, SC-012, SC-014), registrado em `specs/013-gui/checklists/validation.md`.
 

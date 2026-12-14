@@ -95,9 +95,14 @@ processo):
 | typing-extensions | 4.16.0 | Guido van Rossum e outros | github.com/python/typing_extensions | PSF-2.0 | pywebview (já está no `uv.lock`) |
 | SDK do WebView2 (DLLs) | 1.0.3856.49 | Microsoft | pacote NuGet `Microsoft.Web.WebView2`, dentro do pacote do pywebview | licença da Microsoft de três cláusulas, no estilo BSD-3-Clause | pywebview |
 | Pillow | 13.0.0 | Jeffrey A. Clark e colaboradores | github.com/python-pillow/Pillow | MIT-CMU | extra `gui` (já está no `uv.lock`, pelo grupo `dev`) |
-| Playwright | a fixar na tarefa | Microsoft | github.com/microsoft/playwright-python | Apache-2.0 | grupo `ui`, só nos testes |
+| Playwright | 1.65.2 | Microsoft Corporation | github.com/microsoft/playwright-python | Apache-2.0 | grupo `ui`, só nos testes |
+| greenlet | 3.5.6 | Alexey Borzenkov; mantido por Jason Madden | github.com/python-greenlet/greenlet | MIT AND PSF-2.0 | Playwright, só nos testes |
 
 - Nenhum copyleft. Todas as licenças já estão na lista permitida de `scripts/licenses.py`.
+- **Quarentena:** todas as versões da tabela resolvem com o `exclude-newer` de hoje
+  (2026-12-01), conferido em 2026-12-14.
+- **Playwright:** o pacote traz o driver do Playwright com o Node.js (cerca de 113 MB
+  instalados), só no ambiente de desenvolvimento; nada disso vai no pacote do SearchPDF.
 - **DLLs do WebView2:** são as do pacote do pywebview: `Microsoft.Web.WebView2.Core.dll`,
   `Microsoft.Web.WebView2.WinForms.dll` e `WebView2Loader.dll` de cada arquitetura.
   - Licença conferida na página do NuGet da versão 1.0.3856.49 (2026-12-14). É uma licença de três

@@ -236,12 +236,13 @@ packaging/license-overrides.toml    # SDK do WebView2 (texto da licença na past
 
 tests/
 ├── unit/gui/                       # test_api_*.py, test_runs.py, test_form.py, test_store.py,
-│                                   # test_records.py, test_pages.py
+│                                   # test_records.py, test_winsys.py, test_smoke_mode.py
 ├── unit/search/test_requests.py    # SearchRequest → options; códigos e mensagens
 ├── unit/matching/test_locate.py    # trechos nos 4 modos
 ├── unit/config/test_workers_key.py # run.workers: valores, -w por cima
 ├── integration/gui/                # test_run_session.py, test_same_as_cli.py,
 │                                   # test_input_untouched.py, test_page_view.py, test_lists.py
+├── integration/test_gui_cmd.py     # spdf gui
 ├── ui/                             # NOVO (marcador ui): Playwright + Edge + GuiApi real
 ├── architecture/
 │   ├── test_import_contracts.py    # contratos novos

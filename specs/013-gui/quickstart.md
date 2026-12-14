@@ -78,7 +78,10 @@ Com a janela aberta (`uv run spdf-gui`), na pasta de teste:
    apagar um PDF de origem e tentar vê-lo: a explicação de que o arquivo não está mais lá.
 5. **US5:** preparar a pasta (estimativa, pergunta, Parar, preparar de novo só o que faltava),
    conferir com `uv run spdf ocr` os mesmos números, apagar o texto guardado.
-6. **US6:** ligar o OCR nas preferências e ver em `uv run spdf config`; mudar "Usar vários
+6. **Duas janelas e a linha de comando (FR-015):** abrir duas janelas e, ao mesmo tempo, rodar
+   um `uv run spdf extract` na mesma pasta; as três terminam com o resultado certo, sem estragar
+   o texto guardado nem o histórico.
+7. **US6:** ligar o OCR nas preferências e ver em `uv run spdf config`; mudar "Usar vários
    processos" para 2 e ver `run.workers = 2`; `spdf config reset run.workers` volta ao automático
    na janela ao reabrir as preferências.
 
