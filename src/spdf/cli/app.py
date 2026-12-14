@@ -21,6 +21,7 @@ from spdf.cli.common import (
     usage_error,
 )
 from spdf.cli.config_cmd import config_app, warn
+from spdf.cli.gui_cmd import gui
 from spdf.cli.ocr_cmd import ocr_app
 from spdf.search import (
     ListFormatError,
@@ -335,3 +336,7 @@ def find(
             usage_error("--csv e --log não podem ser o mesmo arquivo.")
     options = dataclasses.replace(options, csv_path=csv_path, files_only=files_only)
     _run_checked(options, "find", run_find)
+
+
+# 013: the window app. No one-letter alias, like config and ocr.
+app.command(name="gui", help="Abre a janela do SearchPDF. Sem atalho.")(gui)

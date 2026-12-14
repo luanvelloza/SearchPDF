@@ -156,13 +156,13 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - os eventos `closing` e `drop` ficam como ganchos (completados na US2 e na US1).
 - [X] T029 `src/spdf/gui/__init__.py::main()` de verdade: `freeze_support()`; sem WebView2 Runtime, `message_box` com a explicação (o que falta, onde baixar da Microsoft, que a linha de comando continua) e `return 1`; `Records.prune()`; janela. Erro inesperado ao abrir: grava em `erros\`, caixa de mensagem com o caminho e `return 1` ([contracts/cli.md §2](contracts/cli.md#2-spdf-gui-programa-da-janela)).
 - [X] T030 [P] Modo de verificação (`SPDF_GUI_SMOKE=<arquivo>`): janela escondida; ao `ready()`, grava em JSON os tempos (início do processo, janela criada, tela pronta, `search` carregado) e fecha com 0. Teste em `tests/unit/gui/test_smoke_mode.py` com a janela trocada por um dublê.
-- [ ] T031 [P] Testes do comando em `tests/integration/test_gui_cmd.py` ([contracts/cli.md §1](contracts/cli.md#1-spdf-gui)), com `subprocess.Popen` trocado por um dublê:
+- [X] T031 [P] Testes do comando em `tests/integration/test_gui_cmd.py` ([contracts/cli.md §1](contracts/cli.md#1-spdf-gui)), com `subprocess.Popen` trocado por um dublê:
   - abre o programa desligado do terminal (`DETACHED_PROCESS`, sem herdar o console) e devolve 0;
   - ordem de procura: `spdf-gui.exe` ao lado do executável; `spdf-gui` da pasta de scripts; `pythonw.exe -m spdf.gui`;
   - sem o pacote `webview` (`importlib.util.find_spec` → `None`): `✖ A janela do SearchPDF não está instalada.` com o comando de instalar e código 2;
   - programa não encontrado: `✖ Não encontrei o programa da janela (spdf-gui).` e código 2;
   - argumento a mais: erro de uso do Typer; `spdf --help` lista "Abre a janela do SearchPDF".
-- [ ] T032 Implementar `src/spdf/cli/gui_cmd.py` e registrar em `src/spdf/cli/__init__.py` (sem importar `spdf.gui`). Faz passar T031; ouro verde.
+- [X] T032 Implementar `src/spdf/cli/gui_cmd.py` e registrar em `src/spdf/cli/__init__.py` (sem importar `spdf.gui`). Faz passar T031; ouro verde.
 - [ ] T033 Medir a abertura: `uv run spdf-gui` com `SPDF_GUI_SMOKE` 5 vezes e anotar a mediana em `specs/013-gui/checklists/abertura.md` (data, máquina, pelo Python). Esperado próximo do spike (tela pronta ≈ 0,77 s); se passar de 1,5 s, investigar os imports do `main` antes de seguir.
 
 **Checkpoint**: `spdf gui` abre a janela SearchPDF com a tela do protótipo ligada ao Python, sem porta e sem clarão; a CLI está idêntica (ouro verde) e tem `run.workers`.
