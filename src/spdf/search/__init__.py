@@ -31,6 +31,7 @@ from spdf.search.list_plan import ListPlan, ListUsageError, build_list_plan
 from spdf.search.ocr_admin import (
     CacheInUseError,
     clear_ocr_cache,
+    engine_list,
     engine_name,
     ocr_status,
     validate_ocr,
@@ -75,6 +76,7 @@ __all__ = [
     "build_list_plan",
     "clear_ocr_cache",
     "effective_extract_settings",
+    "engine_list",
     "engine_name",
     "get_setting",
     "list_file",

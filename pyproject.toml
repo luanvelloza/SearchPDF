@@ -149,6 +149,7 @@ forbidden_modules = [
     "spdf.report",
     "rich",
 ]
+allow_indirect_imports = true  # it uses spdf.search, which uses the rest of the pipeline
 
 [[tool.importlinter.contracts]]
 name = "The window libraries stay in spdf.gui (013 R18)"

@@ -63,6 +63,11 @@ def validate_ocr(options: ExtractOptions) -> int:
     return min(options.workers, limit) if limit else options.workers
 
 
+def engine_list(default_engine: str = DEFAULT_ENGINE) -> list[EngineStatus]:
+    """The installed engines and whether each is ready, without opening the cache (013)."""
+    return engine_statuses(default_engine)
+
+
 def engine_problem(name: str) -> str | None:
     """Why an installed engine cannot be used now (None if it is ready)."""
     try:

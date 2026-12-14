@@ -133,13 +133,13 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - opções de "Mais opções" iguais às preferências vão como `None`;
   - `workers=None` sempre; `log_file` vem da preferência "log completo" (um arquivo novo de `Records`), nunca do formulário.
 - [X] T023 Implementar `src/spdf/gui/form.py` (`form_to_request(form, prefs, records)`). Faz passar T022.
-- [ ] T024 [P] Testes em `tests/unit/gui/test_api_basics.py` ([contracts/bridge.md §1 e §2](contracts/bridge.md#1-regras-gerais)):
+- [X] T024 [P] Testes em `tests/unit/gui/test_api_basics.py` ([contracts/bridge.md §1 e §2](contracts/bridge.md#1-regras-gerais)):
   - `bootstrap()` responde sem importar `spdf.search` (conferido por `sys.modules`), com app, versão, edição, preferências da janela, sistema, padrões (`Documentos\SearchPDF` na primeira vez; depois a última pasta de destino) e histórico;
   - `ready()` começa a carregar o `search` por trás; uma chamada que precisa dele espera essa carga;
   - `options()` devolve as preferências efetivas e os motores instalados;
   - `validate(form)` devolve `{"ok": true}` ou o erro com `code` e `field` da tabela do contrato;
   - **envelope de erro:** um erro conhecido vira `{"error": {...}}`; uma exceção inesperada grava o detalhe e vira `code: "unexpected"` com `details_file`; nada de texto técnico.
-- [ ] T025 Implementar `src/spdf/gui/api.py` (`GuiApi`, com trava do estado, `bootstrap`, `ready`, `options`, `validate` e o decorador do envelope de erro). Sem importar `webview`. Faz passar T024.
+- [X] T025 Implementar `src/spdf/gui/api.py` (`GuiApi`, com trava do estado, `bootstrap`, `ready`, `options`, `validate` e o decorador do envelope de erro). Sem importar `webview`. Faz passar T024.
 - [ ] T026 [P] Textos da tela em `src/spdf/gui/web/js/textos.js` e teste em `tests/architecture/test_gui_texts.py`:
   - todos os textos do protótipo saem de `telas.js` para `textos.js`;
   - **todo** `FailureReason`, todo código de erro da ponte e todo `SearchUsageError.code` tem texto (o teste lê os nomes do Python e as chaves de `textos.js`); o texto de `WRITE_ERROR` e o de "nenhum PDF" dizem o que fazer (SC-010);
