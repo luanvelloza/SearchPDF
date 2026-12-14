@@ -38,6 +38,8 @@
   gap: var(--e4);
 }
 .coluna.larga { max-width: 880px; }
+/* Formulário da tela Procurar: 24 px entre os campos (16 px deixava tudo junto) */
+.coluna.formulario { gap: var(--e6); }
 
 /* Ações principais sempre à vista, mesmo em tela pequena (FR-030) */
 .barra-acoes {

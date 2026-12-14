@@ -175,7 +175,7 @@
   T.procurar = function () {
     const e = App.estado;
     const f = e.form;
-    return '<div class="tela"><div class="tela-corpo" data-rolagem="procurar"><div class="coluna">' +
+    return '<div class="tela"><div class="tela-corpo" data-rolagem="procurar"><div class="coluna formulario">' +
       '<div class="cabecalho"><img src="' + App.ICONE + '" alt=""><div><h1>Procurar páginas</h1>' +
       '<p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p></div></div>' +
       campoTermo(f, e.erros) + campoPasta(f, e.erros) + campoDestino(f, e.erros) + campoOcr(f) +
