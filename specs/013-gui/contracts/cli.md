@@ -54,8 +54,8 @@ spdf config reset run.workers
 
 - Vale para `extract`, `find`, `extract --from-csv` e `ocr fill` quando o `-w` não é digitado; o
   `-w` vale por cima, só naquela vez.
-- Valor inválido (`0`, `-1`, `dois`): `✖ Valor inválido para run.workers: use auto ou um número
-  inteiro a partir de 1.` e código `2`, como as outras chaves.
+- Valor inválido (`0`, `-1`, `dois`): a mensagem padrão das chaves, `✖ Valor inválido para
+  run.workers: dois. Aceito: auto ou inteiro, 1 ou mais.`, e código `2`.
 - `spdf config` mostra a linha nova na tabela, com a origem (padrão ou arquivo).
 - Com a chave em `auto`, a saída de todos os comandos é a mesma de hoje (teste de ouro).
 

@@ -33,27 +33,34 @@ chamam `prepare_extract` / `prepare_find` (R6).
 | Campo | Tipo | Regra |
 |---|---|---|
 | `term` | `str` | Obrigatório, não vazio depois de `strip()` |
-| `mode` | `MatchMode` | `NORMALIZED` (padrão), `EXACT` ou `REGEX`; regex conferida por `validate_target` |
+| `exact`, `regex` | `bool` | Os dois desligados = `NORMALIZED` (padrão); a propriedade `mode` dá o `MatchMode`. Os dois ligados é erro de uso, na ordem das mensagens de hoje. A regex é conferida por `build_matcher` |
 | `input_dir` | `str \| None` | Limpo por `clean_user_path`; precisa existir e ser pasta. `None` = pasta atual (só a CLI) |
 | `output_dir` | `str \| None` | Só no `extract`; fora da entrada (`InputGuard`); a pasta pode não existir |
 | `recursive` | `bool` | Padrão `True` |
 | `include`, `exclude` | `tuple[str, ...]` | Filtros de caminho, como hoje |
 | `skip_cloud` | `bool` | Padrão `False` (a janela pergunta antes de baixar) |
 | `per_page`, `write_report`, `dry_run` | `bool` | Como no `extract` |
-| `ocr` | `bool \| None` | `True` (`--ocr`), `False` (`--no-ocr`), `None` (vale a configuração) |
+| `ocr`, `no_ocr` | `bool` | `--ocr` e `--no-ocr` como digitados; os dois desligados = vale a configuração. A janela liga sempre um dos dois (o interruptor manda um valor) |
 | `ocr_engine`, `ocr_dpi`, `ocr_rotate`, `ocr_min_chars` | opcionais | `None` = configuração; faixas das chaves `ocr.*` |
 | `ocr_force`, `no_cache` | `bool` | Como hoje |
-| `fuzzy` | `bool \| None` | Como `ocr` |
+| `fuzzy`, `no_fuzzy` | `bool` | Como `ocr`/`no_ocr`; a janela liga um só quando difere da preferência |
 | `fuzzy_threshold` | `int \| None` | 0 a 100; `None` = configuração |
 | `workers` | `int \| None` | ≥ 1; `None` = chave `run.workers` (R10) |
 | `log_file` | `str \| None` | Arquivo fora da entrada, cuja pasta pode existir |
 | `quiet`, `verbose` | `bool` | Só a CLI usa; a janela manda `False` |
 | `from_list` | `bool` | `extract --from-csv`: muda as regras do OCR e da aproximada (010) |
 
-**SearchUsageError(field, code, message):** `field` é o campo do formulário (`term`,
-`input_dir`, `output_dir`, `regex`, `log_file`, `workers`, `fuzzy_threshold`, `ocr_engine`...);
-`code` é estável (ex.: `term_empty`, `input_missing`, `input_not_folder`, `output_inside_input`,
-`regex_invalid`, `engine_missing`); `message` é o texto exato da CLI de hoje.
+**SearchUsageError(field, code, message, warnings):** `field` é o campo do formulário (`term`,
+`input_dir`, `output_dir`, `log_file`, `workers`, `fuzzy_threshold`, `ocr_dpi`...) ou `None`;
+`code` é estável: `term_empty`, `term_invalid`, `regex_invalid`, `options_conflict`,
+`value_range`, `threshold_range`, `input_missing`, `input_not_folder`, `output_inside_input`,
+`log_inside_input`, `log_is_folder`, `log_blocked`, `log_is_list`, `workers_range`; a janela
+acrescenta `input_empty` e `output_empty` (`spdf.gui.form`) e `engine_missing` (conferência do
+motor). `message` é o texto exato da CLI de hoje; `warnings`, os avisos da configuração que a
+CLI mostra antes do erro.
+
+Os pares `exact`/`regex`, `ocr`/`no_ocr` e `fuzzy`/`no_fuzzy` ficam como dois booleanos (e não
+um valor com `None`) para a CLI manter a ordem exata das mensagens de opções que não combinam.
 
 ## SearchForm (`spdf.gui.form`, novo)
 
