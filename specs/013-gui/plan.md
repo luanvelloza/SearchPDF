@@ -73,8 +73,8 @@ clássicos, sem módulos ES, sem Node e sem etapa de build).
 **Primary Dependencies**: extra novo `gui`:
 - **pywebview** ≥ 6.2.1, < 7 (BSD-3-Clause). Traz pythonnet e clr-loader (MIT), cffi (MIT-0),
   pycparser (BSD-3-Clause), proxy-tools e bottle (MIT), typing-extensions (PSF-2.0) e as DLLs do
-  SDK do WebView2 (licença do SDK, a conferir).
-- **Pillow** ≥ 13, < 14 (HPND), já no `uv.lock` pelo reportlab.
+  SDK do WebView2 (licença da Microsoft de três cláusulas, no estilo BSD-3-Clause; ADR 0019).
+- **Pillow** ≥ 13, < 14 (MIT-CMU), já no `uv.lock` pelo reportlab.
 
 O grupo de desenvolvimento novo `ui` traz o Playwright (Apache-2.0), só para os testes da tela.
 O núcleo continua sem dependência nova.
@@ -142,7 +142,7 @@ quickstart:
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 
-Constituição **2.3.0**.
+Constituição **2.4.0** (emenda `e05c1ee`).
 
 | Princípio / Restrição | Como o plano atende | Pré | Pós |
 |---|---|---|---|
@@ -153,15 +153,15 @@ Constituição **2.3.0**.
 | **V. Windows em primeiro lugar** | Caixas de pasta e de arquivo do Windows, `os.startfile`, pasta Documentos pelo Windows (acompanha o OneDrive), tema e tamanho de texto do sistema, caminhos longos e OneDrive pelas funções de sempre; a pergunta da nuvem mostra a quantidade e os bytes antes de baixar | ✅ | ✅ |
 | **VI. Verificado por teste** | Contratos novos do import-linter (`gui` como segundo cliente; `webview`, `PIL` e `clr` só no `gui`); teste de hash da entrada nos fluxos da janela; teste de ouro sem regravar; mesmo resultado que a CLI; nenhum endereço externo em `web/` | ✅ | ✅ |
 | **VII. Simplicidade incremental** | Variação real: um segundo cliente previsto no roadmap desde a 012. Sem framework na tela, sem build, sem servidor; o processo de prévia existe por uma razão medida (PDFium não aceita duas threads). Dependências novas só no extra `gui` | ✅ | ✅ |
-| **Interface: aplicação de console** | ⚠️ A constituição 2.3.0 diz "aplicação de console com subcomandos". **Emenda 2.4.0 antes do código** (primeira tarefa, pelo `/speckit-constitution`): console e, opcionalmente, a janela, com as mesmas funções do `search`. Ver *Complexity Tracking* | ⚠️ | ✅ após a emenda |
+| **Interface: aplicação de console** | A constituição 2.4.0 admite, como componente opcional, a janela (`spdf gui`, SearchPDF): segundo cliente do `search`, com as mesmas funções, configuração e cache, e o mesmo resultado que o console. O plano segue isso à risca (`search/requests.py`, pipelines da 012) | ✅ (após a emenda) | ✅ |
 | **Estilo: pipes and filters** | O pipeline não muda; a janela é mais um cliente do `search`, como a CLI. A prévia é uma composição nova no `search` (`page_view`: extração + comparação), sem um filtro importar outro | ✅ | ✅ |
-| **Licença MIT** | pywebview e suas dependências: BSD, MIT, MIT-0, PSF; Pillow: HPND; SDK do WebView2: licença do SDK, a conferir e registrar em `license-overrides.toml`. Nenhum copyleft. Playwright (Apache-2.0) só nos testes | ✅ | ✅ |
-| **Dependências travadas** | Versões pelo `uv.lock` com hashes, dentro da quarentena; conferência de nome, autor, origem e licença na tarefa da ADR (ADR 0017) | ✅ | ✅ |
-| **ADR / ARQUITETURA** | ADR 0019 antes do código; `docs/ARQUITETURA.md` com o `gui` nas §3, §4, §8, §9 e §11 | ✅ | ✅ |
+| **Licença MIT** | pywebview e suas dependências: BSD, MIT, MIT-0, PSF; Pillow: MIT-CMU; DLLs do SDK do WebView2: licença da Microsoft de três cláusulas, no estilo BSD-3-Clause (conferida na ADR 0019; texto na pasta `licencas`). Nenhum copyleft. Playwright (Apache-2.0) só nos testes | ✅ | ✅ |
+| **Dependências travadas** | Versões pelo `uv.lock` com hashes, dentro da quarentena; nome, autor, origem e licença conferidos na ADR 0019 (regra da ADR 0017) | ✅ | ✅ |
+| **ADR / ARQUITETURA** | ADR 0019 (`docs/adr/0019-janela-pywebview.md`) antes do código; `docs/ARQUITETURA.md` com o `gui` nas §3, §4, §8, §9 e §11 | ✅ | ✅ |
 | **CLI em inglês / commits / SemVer / docs** | Comando `gui` e chave `run.workers` em inglês; textos da janela em português; 0.11.0 (MINOR); CHANGELOG, `docs/CLI.md`, `docs/INSTALACAO.md`, ROADMAP | ✅ | ✅ |
 
-**Resultado:** uma restrição a emendar (a interface), prevista pela spec e pelo roadmap. Nenhuma
-violação de princípio.
+**Resultado:** a única restrição em conflito (a interface) foi resolvida pela emenda 2.4.0,
+prevista pela spec e pelo roadmap. Nenhuma violação de princípio.
 
 **Reconferência depois do desenho:** o desenho da Fase 1 confirmou três pontos:
 - a janela não tem regra de busca própria: tudo passa por `search/requests.py` e pelos pipelines
@@ -232,7 +232,7 @@ packaging/windows/
 pyproject.toml                      # extra gui, [project.gui-scripts], grupo ui, marcador ui,
                                     # contratos novos do import-linter
 scripts/build_exe.py                # teste rápido da janela (SPDF_GUI_SMOKE)
-packaging/license-overrides.toml    # SDK do WebView2, se preciso
+packaging/license-overrides.toml    # SDK do WebView2 (texto da licença na pasta licencas)
 
 tests/
 ├── unit/gui/                       # test_api_*.py, test_runs.py, test_form.py, test_store.py,
@@ -271,7 +271,7 @@ docs/INSTALACAO.md, README.md, CHANGELOG.md, docs/ROADMAP.md, .specify/memory/co
 - **A tela vem do protótipo:** tokens, componentes e telas mudam de pasta, não de forma. Saem a
   simulação e os dados fictícios; entram a ponte, os textos e a lista virtual.
 - **A ordem do trabalho:**
-  1. emenda 2.4.0, ADR 0019 e a dependência travada;
+  1. emenda 2.4.0 (feita), ADR 0019 (feita) e a dependência travada;
   2. `search/requests.py` com o teste de ouro passando, e `run.workers`;
   3. o esqueleto da janela (abrir, tela do protótipo, ponte, modo de verificação), medido;
   4. US1 e US2 (o mínimo para entregar), com o teste com colegas da abertura;
@@ -284,5 +284,5 @@ docs/INSTALACAO.md, README.md, CHANGELOG.md, docs/ROADMAP.md, .specify/memory/co
 
 | Violação | Por que é necessária | Alternativa mais simples recusada porque |
 |---|---|---|
-| Restrição "Interface: aplicação de console com subcomandos" (constituição 2.3.0) | A spec (Clarifications de 2026-12-07) e o roadmap pedem uma janela para quem não usa o terminal | Não fazer a janela deixa de fora o público da 013. A saída é a **emenda 2.4.0 antes do código**, não um desvio: depois dela, a linha deixa de ser violação |
+| ~~Restrição "Interface: aplicação de console com subcomandos" (constituição 2.3.0)~~ **Resolvida pela emenda 2.4.0 (`e05c1ee`)** | A spec (Clarifications de 2026-12-07) e o roadmap pedem uma janela para quem não usa o terminal | Não fazer a janela deixaria de fora o público da 013. A emenda veio antes do código, e a linha deixou de ser violação |
 | Processo de prévia separado (mais um processo, além dos auxiliares da 012) | O pypdfium2 não é thread-safe (ADR 0009); com `-w 1` e na exportação, a execução usa o PDFium no processo da janela ao mesmo tempo que a prévia | Uma trava global exigiria tocar todo uso do PDFium dentro dos pipelines; desenhar na thread da chamada arriscaria derrubar a janela no meio de uma busca |

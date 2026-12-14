@@ -41,8 +41,10 @@ O Python fica com tudo o que não é tela.
 - **Encaixe com a 012:** os avisos já viram JSON (`event_to_json`), o formato que a página recebe.
 - **Licenças:** pywebview BSD-3-Clause; pythonnet, clr-loader, proxy-tools e bottle MIT; cffi
   MIT-0; pycparser BSD-3-Clause; typing-extensions PSF-2.0. As DLLs do SDK do WebView2 que vêm no
-  pacote do pywebview (`Microsoft.Web.WebView2.Core.dll` e `WinForms.dll`) têm a licença do SDK,
-  de estilo BSD (conferir na tarefa da ADR e registrar em `packaging/license-overrides.toml`). O
+  pacote do pywebview (`Microsoft.Web.WebView2.Core.dll`, `WinForms.dll` e `WebView2Loader.dll`,
+  1.0.3856.49) têm uma licença da Microsoft de três cláusulas, no estilo BSD-3-Clause (conferida
+  na ADR 0019; o texto vai para a pasta `licencas` e a origem para
+  `packaging/license-overrides.toml`). O
   WebView2 Runtime é do Windows e não vai no pacote.
 
 **Alternativas:**
@@ -257,7 +259,7 @@ tamanho que a tela precisa.
 | PNG feito à mão com `zlib` | Páginas escaneadas ficariam com vários MB; o JPEG fica com uma fração |
 | Arquivos de imagem temporários com endereço `file://` | Imagens de documentos com dados pessoais em disco |
 
-**Pillow** (HPND, compatível com MIT) já está no `uv.lock` (13.0.0, trazido pelo reportlab no
+**Pillow** (MIT-CMU, compatível com MIT) já está no `uv.lock` (13.0.0, trazido pelo reportlab no
 grupo dev); passa a ser dependência do extra `gui`.
 
 ## R9. Destaque do termo na página
