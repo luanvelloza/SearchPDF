@@ -14,19 +14,29 @@ from __future__ import annotations
 
 import functools
 import importlib
+import os
 import threading
 from collections.abc import Callable
+from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, Protocol
 
 from spdf import __version__
 from spdf.gui import winsys
 from spdf.gui.records import Records
-from spdf.gui.runs import RunSession
+from spdf.gui.runs import Busy, RunRefused, RunSession
 from spdf.gui.store import WindowStore
 from spdf.shared.edition import current_edition
+from spdf.shared.guard import GuardViolation
 
 APP_NAME = "SearchPDF"
+REPORT_NAME = "relatorio.csv"  # spdf.report.csv_report.REPORT_NAME (the window never imports report)
+
+
+class Dialogs(Protocol):
+    """The Windows boxes, given by spdf.gui.app (which owns the webview window)."""
+
+    def choose_folder(self, start: str | None) -> str | None: ...
 
 
 class BridgeError(Exception):
@@ -83,8 +93,12 @@ class GuiApi:
 
     def __init__(self, store: WindowStore | None = None, *,
                  loader: Callable[[], ModuleType] = _load_search,
-                 on_ready: Callable[[], None] | None = None) -> None:
+                 on_ready: Callable[[], None] | None = None,
+                 dialogs: Dialogs | None = None,
+                 startfile: Callable[[str], None] | None = None) -> None:
         self._store = store if store is not None else WindowStore()
+        self._dialogs = dialogs
+        self._startfile = startfile if startfile is not None else getattr(os, "startfile", None)
         self._records = Records(self._store)
         self._session = RunSession(self._records)
         self._lock = threading.RLock()
@@ -217,3 +231,94 @@ class GuiApi:
             raise ValueError(f"tipo de conferência desconhecido: {kind!r}")
         self._prepare(form, kind)
         return {"ok": True}
+
+    # -- runs ---------------------------------------------------------------------------
+    @bridge("start_run")
+    def start_run(self, kind: str, payload: dict) -> dict:
+        if kind == "extract":
+            return self._start_extract(payload["form"])
+        raise ValueError(f"execução desconhecida: {kind!r}")
+
+    def _start_extract(self, form: dict) -> dict:
+        search = self._search_module()
+        with self._lock:
+            if self._session.alive:
+                raise BridgeError("busy")
+            prepared = self._prepare(form, "extract", self._records)
+            options = prepared.options
+            history = (str(options.input_dir), str(options.output_dir), options.target)
+
+            def target(listener, control):
+                try:
+                    return search.run_extract(options, listener, control)
+                except GuardViolation as exc:  # a last-moment refusal, before anything is written
+                    raise RunRefused("input_protected", field="output_dir") from exc
+
+            def finish(report) -> dict:
+                return self._paths_of(report, options.write_report)
+
+            try:
+                run_id = self._session.start("extract", target,
+                                             on_event=self._remember_on_start(*history),
+                                             finish=finish)
+            except Busy as exc:
+                raise BridgeError("busy") from exc
+        return {"run_id": run_id}
+
+    def _remember_on_start(self, input_dir: str, output_dir: str | None, term: str):
+        """The history is written when the run really starts (run_started), not before."""
+
+        def on_event(event) -> None:
+            if event.kind == "run_started":
+                self._store.remember_run(input_dir, output_dir, term)
+
+        return on_event
+
+    @staticmethod
+    def _paths_of(report, write_report: bool) -> dict:
+        run_dir = getattr(report, "output_run_dir", None)
+        report_file = None
+        if run_dir is not None and write_report and (Path(run_dir) / REPORT_NAME).is_file():
+            report_file = str(Path(run_dir) / REPORT_NAME)
+        return {"output_dir": str(run_dir) if run_dir is not None else None,
+                "report_file": report_file}
+
+    @bridge("next_events")
+    def next_events(self, run_id: int, after: int) -> dict:
+        return self._session.next_events(int(run_id), int(after))
+
+    # -- Windows ------------------------------------------------------------------------
+    def _openable(self, kind: str, path: Path) -> bool:
+        if kind == "folder":
+            return path.is_dir()
+        if kind == "report":
+            return path.is_file() and path.suffix.lower() == ".csv"
+        if kind == "pdf":
+            return path.is_file() and path.suffix.lower() == ".pdf"
+        if kind == "details":
+            folders = (self._store.errors_dir.resolve(), self._store.logs_dir.resolve())
+            return path.is_file() and path.resolve().parent in folders
+        raise ValueError(f"tipo de caminho desconhecido: {kind!r}")
+
+    @bridge("open_path")
+    def open_path(self, kind: str, path: str) -> dict:
+        """Open with the Windows default program (Explorer, Excel, the PDF reader, Notepad)."""
+        target = Path(path)
+        if not self._openable(kind, target):
+            if target.exists():
+                raise ValueError(f"{kind} não pode abrir {path!r}")
+            raise BridgeError("missing")
+        if self._startfile is None:
+            raise RuntimeError("abrir arquivos só existe no Windows")
+        self._startfile(str(target))
+        return {"ok": True}
+
+    @bridge("choose_folder")
+    def choose_folder(self, field: str, start: str | None = None) -> dict:
+        if field not in ("input_dir", "output_dir", "fill_dir"):
+            raise ValueError(f"campo desconhecido: {field!r}")
+        if self._dialogs is None:
+            raise RuntimeError("a janela ainda não está pronta para a caixa de pastas")
+        folder = start if start and os.path.isdir(start) else None
+        chosen = self._dialogs.choose_folder(folder)
+        return {"path": chosen} if chosen else {"cancelled": True}

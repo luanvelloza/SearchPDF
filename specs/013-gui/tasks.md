@@ -178,7 +178,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 ### Tests for User Story 1 ⚠️
 
 - [ ] T034 [US1] Conferir que o WebView2 entrega o caminho de uma **pasta** solta na janela (`pywebviewFullPath`), com um protótipo mínimo do evento `drop` em `src/spdf/gui/app.py`; anotar o resultado em `specs/013-gui/checklists/abertura.md`. Se não entregar, registrar a limitação na ADR 0019, tirar "arrastar a pasta" do FR-005 e voltar a spec para revisão antes de seguir ([R16](research.md#r16-integração-com-o-windows)).
-- [ ] T035 [P] [US1] Testes em `tests/unit/gui/test_api_extract.py`:
+- [X] T035 [P] [US1] Testes em `tests/unit/gui/test_api_extract.py`:
   - `start_run("extract", {form})` → avisos → `done` com `output_dir` e `report_file`; o resumo sai do `RunReport` do `run_finished`;
   - erros do formulário iguais aos do `validate`, com `field`;
   - OCR pedido sem motor: `engine_missing` com o guia (Princípio IV);
@@ -186,12 +186,12 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - `open_path("folder" | "report" | "pdf", path)` chama `os.startfile` (dublê); caminho que sumiu → `missing`;
   - `choose_folder(field, start)` com a caixa do Windows trocada por um dublê;
   - uma busca com opções de "Mais opções" diferentes das preferências não muda o `config.toml` (hash igual antes e depois; US1, cenário 7).
-- [ ] T036 [P] [US1] Testes em `tests/integration/gui/test_same_as_cli.py` (SC-003): para cada caso do teste de ouro que a janela consegue pedir (normalizado, exato, regex, aproximada, OCR com o motor falso, subpastas desligadas, filtros, uma página por arquivo, sem relatório), o `SearchRequest` montado pelo formulário e o montado pela CLI dão o mesmo `ExtractOptions` (fora a hora), e as duas pastas de resultado têm os mesmos PDFs, a mesma subpasta `aproximados\` e o mesmo relatório.
-- [ ] T037 [P] [US1] Testes em `tests/integration/gui/test_input_untouched.py`: hash e listagem da árvore de entrada iguais antes e depois de extrair pela janela (com e sem OCR). As histórias seguintes acrescentam os seus fluxos neste arquivo.
+- [X] T036 [P] [US1] Testes em `tests/integration/gui/test_same_as_cli.py` (SC-003): para cada caso do teste de ouro que a janela consegue pedir (normalizado, exato, regex, aproximada, OCR com o motor falso, subpastas desligadas, filtros, uma página por arquivo, sem relatório), o `SearchRequest` montado pelo formulário e o montado pela CLI dão o mesmo `ExtractOptions` (fora a hora), e as duas pastas de resultado têm os mesmos PDFs, a mesma subpasta `aproximados\` e o mesmo relatório.
+- [X] T037 [P] [US1] Testes em `tests/integration/gui/test_input_untouched.py`: hash e listagem da árvore de entrada iguais antes e depois de extrair pela janela (com e sem OCR). As histórias seguintes acrescentam os seus fluxos neste arquivo.
 
 ### Implementation for User Story 1
 
-- [ ] T038 [US1] `GuiApi.start_run("extract")`, `open_path`, `choose_folder` em `src/spdf/gui/api.py`: formulário → `form_to_request` → `prepare_extract` → `RunSession` com `run_extract`; gravação do histórico no `run_started`. Faz passar T035 a T037.
+- [X] T038 [US1] `GuiApi.start_run("extract")`, `open_path`, `choose_folder` em `src/spdf/gui/api.py`: formulário → `form_to_request` → `prepare_extract` → `RunSession` com `run_extract`; gravação do histórico no `run_started`. Faz passar T035 a T037.
 - [ ] T039 [US1] Soltar uma pasta em `src/spdf/gui/app.py`: o evento `drop` da área de soltar chama `window.searchpdf.onDrop({"field", "paths"})`; na tela, uma pasta preenche o campo; um arquivo ou várias pastas mostram o que é aceito.
 - [ ] T040 [US1] Tela "Procurar" ligada à ponte em `src/spdf/gui/web/js/acoes.js` e `telas.js` ([contracts/ui.md §2](contracts/ui.md#2-telas-e-estados)):
   - campos preenchidos pelo `bootstrap()` (destino da primeira vez ou o último; última pasta dos PDFs);

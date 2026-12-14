@@ -19,6 +19,7 @@
     output_empty: "Escolha onde salvar o resultado.",
     output_inside_input: "O resultado não pode ficar dentro da pasta dos PDFs, para nada se misturar aos originais. Escolha outra pasta.",
     output_blocked: "Há um arquivo com este nome no caminho do destino. Escolha outra pasta.",
+    input_protected: "O SearchPDF não grava nada dentro da pasta dos PDFs, e esta busca precisaria gravar ali. Escolha outra pasta de destino.",
     threshold_range: "Use um número de 0 a 100.",
     value_range: "Este valor está fora da faixa permitida. Use um dos valores indicados.",
     options_conflict: "Estas escolhas não combinam entre si. Confira as opções desta busca e as Preferências.",
