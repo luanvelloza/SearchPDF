@@ -33,6 +33,7 @@ class ValueKind(Enum):
     BOOL = "bool"
     SIZE = "size"
     ENGINE_NAME = "engine_name"
+    WORKERS = "workers"  # "auto" or an integer >= minimum (013, run.workers)
 
 
 class ConfigValueError(ValueError):
@@ -56,6 +57,8 @@ def accepted(key: ConfigKey) -> str:
         if key.maximum is None:
             return f"inteiro, {key.minimum} ou mais"
         return f"inteiro de {key.minimum} a {key.maximum}"
+    if kind is ValueKind.WORKERS:
+        return f"auto ou inteiro, {key.minimum} ou mais"
     if kind is ValueKind.SIZE:
         return (f"tamanho em MB ou GB, de {_size_text(key.minimum)} a {_size_text(key.maximum)} "
                 "(ex.: 500MB, 1.5GB)")
@@ -112,6 +115,12 @@ def parse(key: ConfigKey, text: str) -> Value:
         return _check_range(key, int(raw), text)
     if kind is ValueKind.SIZE:
         return _parse_size(key, raw)
+    if kind is ValueKind.WORKERS:
+        if raw.lower() == "auto":
+            return "auto"
+        if not _INT.fullmatch(raw):
+            raise _refuse(key, text)
+        return _check_range(key, int(raw), text)
     if _ENGINE.fullmatch(raw):
         return raw
     raise _refuse(key, text)
@@ -124,9 +133,10 @@ def from_file(key: ConfigKey, raw: object) -> Value:
         if isinstance(raw, bool):
             return raw
         raise _refuse(key, raw)
+    if kind in (ValueKind.INT_RANGE, ValueKind.WORKERS) and isinstance(raw, int) \
+            and not isinstance(raw, bool):
+        return _check_range(key, raw, raw)
     if kind is ValueKind.INT_RANGE:
-        if isinstance(raw, int) and not isinstance(raw, bool):
-            return _check_range(key, raw, raw)
         raise _refuse(key, raw)
     if not isinstance(raw, str):
         raise _refuse(key, raw)

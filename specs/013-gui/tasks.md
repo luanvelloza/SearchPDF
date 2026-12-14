@@ -86,11 +86,11 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Chave `run.workers` ([R10](research.md#r10-chave-runworkers))
 
-- [ ] T012 [P] Testes em `tests/unit/config/test_workers_key.py` e `tests/integration/test_config_cli.py`:
+- [X] T012 [P] Testes em `tests/unit/config/test_workers_key.py` e `tests/integration/test_config_cli.py`:
   - `spdf config set run.workers 2` / `get` / `reset`; `auto` é o padrão; `0`, `-1` e `dois` recusados com `✖ Valor inválido para run.workers: use auto ou um número inteiro a partir de 1.` e código 2 ([contracts/cli.md §3](contracts/cli.md#3-chave-runworkers));
   - **Valor efetivo:** `-w` digitado > `run.workers` > um por núcleo, em `prepare_extract`, `prepare_find`, `extract --from-csv` e no preparo do `ocr fill`;
   - `spdf config` mostra a linha nova com a origem.
-- [ ] T013 Implementar `data-model.md: run.workers.kind` (`ValueKind.WORKERS`: `auto` ou inteiro ≥ 1) em `src/spdf/config/values.py` e a chave (`data-model.md: run.workers.name`, `run.workers.default`, `run.workers.description`, `run.workers.cli_option`) em `src/spdf/config/keys.py`; a resolução em `src/spdf/search/requests.py` e em `src/spdf/search/fill_pipeline.py` (quando o `-w` não vem). Faz passar T012; ouro verde (com a chave em `auto`, a saída não muda).
+- [X] T013 Implementar `data-model.md: run.workers.kind` (`ValueKind.WORKERS`: `auto` ou inteiro ≥ 1) em `src/spdf/config/values.py` e a chave (`data-model.md: run.workers.name`, `run.workers.default`, `run.workers.description`, `run.workers.cli_option`) em `src/spdf/config/keys.py`; a resolução em `src/spdf/search/requests.py` e em `src/spdf/search/fill_pipeline.py` (quando o `-w` não vem). Faz passar T012; ouro verde (com a chave em `auto`, a saída não muda).
 
 ### Dados e registros da janela ([R11](research.md#r11-os-dados-da-janela), [R12](research.md#r12-registros-técnicos-fr-028-fr-032-a-fr-034))
 

@@ -57,6 +57,10 @@ KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("fuzzy.threshold", ValueKind.INT_RANGE, 85,
               "Similaridade mínima da busca aproximada (0 a 100)", "--fuzzy-threshold",
               minimum=0, maximum=100),
+    # Feature 013 (window app): shared by the CLI and the window (research R10)
+    ConfigKey("run.workers", ValueKind.WORKERS, "auto",
+              "Processos usados nas buscas: auto (um por núcleo) ou um número", "--workers",
+              minimum=1),
 )
 
 

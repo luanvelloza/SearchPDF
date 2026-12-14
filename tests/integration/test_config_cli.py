@@ -109,3 +109,20 @@ def test_fuzzy_keys(run_spdf):
     assert run_spdf("config", "get", "fuzzy.threshold").stdout.strip() == "85"
     r = run_spdf("config", "set", "fuzzy.threshold", "150")
     assert r.code == 2 and "inteiro de 0 a 100" in r.stderr
+
+
+# -- 013: run.workers (research R10, contracts/cli.md §3) --------------------------------
+def test_run_workers_key(run_spdf, isolated_config):
+    r = run_spdf("config")
+    line = next(x for x in r.stdout.splitlines() if x.startswith("run.workers"))
+    assert line.split()[:3] == ["run.workers", "auto", "padrão"]
+    assert run_spdf("config", "set", "run.workers", "2").code == 0
+    assert run_spdf("config", "get", "run.workers").stdout.strip() == "2"
+    line = next(x for x in run_spdf("config").stdout.splitlines() if x.startswith("run.workers"))
+    assert line.split()[:3] == ["run.workers", "2", "alterado"]
+    r = run_spdf("config", "set", "run.workers", "dois")
+    assert r.code == 2
+    assert ("✖ Valor inválido para run.workers: dois. Aceito: auto ou inteiro, 1 ou mais."
+            in r.stderr)
+    r = run_spdf("config", "reset", "run.workers")
+    assert r.code == 0 and "✔ run.workers voltou ao padrão (auto)." in r.stdout

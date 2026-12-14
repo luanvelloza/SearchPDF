@@ -6,14 +6,13 @@ the terminal listener of a run and the exit after its failure (012).
 
 from __future__ import annotations
 
-import os
 from pathlib import Path
 from typing import Any, NoReturn
 
 import typer
 
 from spdf.report.console_listener import ConsoleListener
-from spdf.search import blocking_file
+from spdf.search import blocking_file, default_workers
 from spdf.shared import (
     GuardViolation,
     InputGuard,
@@ -86,7 +85,7 @@ def verbosity(quiet: bool, verbose: bool) -> Verbosity:
 
 
 def validated_workers(workers: int | None) -> int:
-    """--workers: 1 or more; default: one per processor."""
+    """--workers: 1 or more; default: the run.workers key (one per processor)."""
     if workers is not None and workers < 1:
         usage_error("--workers deve ser 1 ou mais.")
-    return workers or os.cpu_count() or 1
+    return workers or default_workers()

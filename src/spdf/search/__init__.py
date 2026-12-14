@@ -28,13 +28,6 @@ from spdf.search.list_pipeline import (
     typed_engine,
 )
 from spdf.search.list_plan import ListPlan, ListUsageError, build_list_plan
-from spdf.search.requests import (
-    PreparedRun,
-    SearchRequest,
-    SearchUsageError,
-    prepare_extract,
-    prepare_find,
-)
 from spdf.search.ocr_admin import (
     CacheInUseError,
     clear_ocr_cache,
@@ -42,6 +35,14 @@ from spdf.search.ocr_admin import (
     ocr_status,
     validate_ocr,
 )
+from spdf.search.requests import (
+    PreparedRun,
+    SearchRequest,
+    SearchUsageError,
+    prepare_extract,
+    prepare_find,
+)
+from spdf.search.workers import default_workers
 from spdf.shared import MatchMode
 
 
@@ -84,6 +85,7 @@ __all__ = [
     "typed_engine",
     "ocr_status",
     "prepare_extract",
+    "default_workers",
     "prepare_find",
     "read_list",
     "reset_all",
