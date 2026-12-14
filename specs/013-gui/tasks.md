@@ -94,7 +94,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Dados e registros da janela ([R11](research.md#r11-os-dados-da-janela), [R12](research.md#r12-registros-técnicos-fr-028-fr-032-a-fr-034))
 
-- [ ] T014 [P] Testes em `tests/unit/gui/test_store.py`:
+- [X] T014 [P] Testes em `tests/unit/gui/test_store.py`:
   - pasta em `%LOCALAPPDATA%\spdf\janela\`, ou `SPDF_GUI_DIR`;
   - `janela.json`: padrões de `data-model.md: WindowPrefs.tema`, `WindowPrefs.lembrar_termos`, `WindowPrefs.log_completo`, `WindowPrefs.apagar_webview`, com `data-model.md: WindowPrefs.versao` = 1;
   - `historico.json`: `data-model.md: History.pastas_pdf` e `History.pastas_destino` com até 10, mais recente primeiro, sem repetir (comparação sem maiúsculas, como `same_path`); `data-model.md: History.termos` com até 10 e só com `lembrar_termos`;
@@ -103,20 +103,20 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - gravação atômica (temporário na mesma pasta + troca);
   - **duas janelas:** dois `WindowStore` na mesma pasta gravando em seguida não corrompem os arquivos (vale a última gravação, sem exceção);
   - nada vai para o `config.toml`.
-- [ ] T015 Implementar `src/spdf/gui/store.py` (`WindowStore`: ler, gravar e apagar `janela.json` e `historico.json`, com `data-model.md: History.versao` = 1). Faz passar T014.
-- [ ] T016 [P] Testes em `tests/unit/gui/test_records.py`:
+- [X] T015 Implementar `src/spdf/gui/store.py` (`WindowStore`: ler, gravar e apagar `janela.json` e `historico.json`, com `data-model.md: History.versao` = 1). Faz passar T014.
+- [X] T016 [P] Testes em `tests/unit/gui/test_records.py`:
   - nome de `data-model.md: ErrorRecord.Nome` (`erro-AAAAMMDD-HHMMSS.txt`) e `LogRecord.Nome`, com versão, edição, Windows, operação e traceback;
   - **mesmo erro em seguida:** o último arquivo ganha "Aconteceu de novo em …" e a contagem, sem arquivo novo;
   - **limites:** 100 erros seguidos deixam no máximo 10 arquivos (SC-015); os de mais de 30 dias saem ao abrir;
   - espaço ocupado e "Apagar registros" (marca `apagar_webview`);
   - **falha ao gravar** (pasta sem permissão): devolve `None` para o link, sem exceção (FR-034);
   - **duas janelas:** dois `Records` na mesma pasta gravando e limpando ao mesmo tempo não levantam exceção (arquivo já apagado pela outra é ignorado).
-- [ ] T017 Implementar `src/spdf/gui/records.py` (`Records`: `error(operation, exc) -> Path | None`, `new_log() -> Path`, `prune()`, `usage()`, `clear()`), com `data-model.md: ErrorRecord.Limite` e `LogRecord.Limite` (10 arquivos, 30 dias). Faz passar T016.
-- [ ] T018 [P] Testes em `tests/unit/gui/test_winsys.py`, com o `winreg` e as chamadas do Windows trocados por dublês:
+- [X] T017 Implementar `src/spdf/gui/records.py` (`Records`: `error(operation, exc) -> Path | None`, `new_log() -> Path`, `prune()`, `usage()`, `clear()`), com `data-model.md: ErrorRecord.Limite` e `LogRecord.Limite` (10 arquivos, 30 dias). Faz passar T016.
+- [X] T018 [P] Testes em `tests/unit/gui/test_winsys.py`, com o `winreg` e as chamadas do Windows trocados por dublês:
   - **WebView2 Runtime:** presente pela chave `{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}` em HKLM ou HKCU, com `pv` válido; ausente com a chave vazia ou `0.0.0.0` ([R2](research.md#r2-webview2-runtime));
   - **Documentos** pelo `SHGetKnownFolderPath(FOLDERID_Documents)`, com o destino da primeira vez `Documentos\SearchPDF` (não criado);
   - **tema** pelo `AppsUseLightTheme`; **tamanho de texto** pelo `TextScaleFactor` (100 a 225%, padrão 100).
-- [ ] T019 Implementar `src/spdf/gui/winsys.py` (`webview2_version()`, `documents_dir()`, `system_dark()`, `text_scale()`, `message_box(title, text)` com `MessageBoxW`, sem pywebview). Faz passar T018.
+- [X] T019 Implementar `src/spdf/gui/winsys.py` (`webview2_version()`, `documents_dir()`, `system_dark()`, `text_scale()`, `message_box(title, text)` com `MessageBoxW`, sem pywebview). Faz passar T018.
 
 ### Sessão de execução e ponte básica ([R4](research.md#r4-ponte-entre-a-tela-e-o-python), [R5](research.md#r5-a-execução-na-janela))
 
