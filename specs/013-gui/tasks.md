@@ -140,11 +140,12 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - `validate(form)` devolve `{"ok": true}` ou o erro com `code` e `field` da tabela do contrato;
   - **envelope de erro:** um erro conhecido vira `{"error": {...}}`; uma exceção inesperada grava o detalhe e vira `code: "unexpected"` com `details_file`; nada de texto técnico.
 - [X] T025 Implementar `src/spdf/gui/api.py` (`GuiApi`, com trava do estado, `bootstrap`, `ready`, `options`, `validate` e o decorador do envelope de erro). Sem importar `webview`. Faz passar T024.
-- [ ] T026 [P] Textos da tela em `src/spdf/gui/web/js/textos.js` e teste em `tests/architecture/test_gui_texts.py`:
+- [X] T026 [P] Textos da tela em `src/spdf/gui/web/js/textos.js` e teste em `tests/architecture/test_gui_texts.py`:
   - todos os textos do protótipo saem de `telas.js` para `textos.js`;
   - **todo** `FailureReason`, todo código de erro da ponte e todo `SearchUsageError.code` tem texto (o teste lê os nomes do Python e as chaves de `textos.js`); o texto de `WRITE_ERROR` e o de "nenhum PDF" dizem o que fazer (SC-010);
   - nenhum texto menciona "terminal", "linha de comando", `spdf config` ou opções com `--` (FR-024, [contracts/ui.md §4](contracts/ui.md#4-regras-de-texto)).
-- [ ] T027 Ponte do lado da tela em `src/spdf/gui/web/js/ponte.js`: chamadas a `window.pywebview.api`, espera do `pywebviewready`, laço do `next_events` que desenha um lote por quadro (`requestAnimationFrame`), `window.searchpdf.onCloseRequested` e `window.searchpdf.onDrop` como ganchos. `app.js` passa a pedir o `bootstrap()` em vez de ler `dados.js`, aplicar o tema (`data-tema`) e a escala de texto, e chamar `ready()` depois do primeiro desenho.
+  - *Feito:* códigos de erro, motivos, ajudas, etapas, abas e resumos especiais. Os demais textos de cada tela saem de `telas.js` quando a tela é ligada à ponte (US1 a US6).
+- [X] T027 Ponte do lado da tela em `src/spdf/gui/web/js/ponte.js`: chamadas a `window.pywebview.api`, espera do `pywebviewready`, laço do `next_events` que desenha um lote por quadro (`requestAnimationFrame`), `window.searchpdf.onCloseRequested` e `window.searchpdf.onDrop` como ganchos. `app.js` passa a pedir o `bootstrap()` em vez de ler `dados.js`, aplicar o tema (`data-tema`) e a escala de texto, e chamar `ready()` depois do primeiro desenho.
 
 ### A janela e o comando ([R13](research.md#r13-spdf-gui-e-o-programa-da-janela), [R15](research.md#r15-abertura-rápida-sc-002), [R16](research.md#r16-integração-com-o-windows))
 

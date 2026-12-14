@@ -8,6 +8,7 @@
   const App = window.App;
   const D = App.D;
   const T = App.telas;
+  const X = window.Textos;
   const esc = App.esc;
   const num = App.num;
   const I = (nome, tam) => Icone.svg(nome, tam);
@@ -22,12 +23,12 @@
     const ocupada = !!e.execucao;
     const aba = (id, icone, rotulo) =>
       '<button role="tab" id="aba-' + id + '" data-acao="aba" data-aba="' + id + '" aria-selected="' +
-      (e.aba === id) + '"' + (ocupada && e.aba !== id ? ' disabled title="Disponível quando a busca terminar"' : "") +
+      (e.aba === id) + '"' + (ocupada && e.aba !== id ? ' disabled title="' + X.abas.ocupada + '"' : "") +
       ">" + I(icone, "p") + rotulo + "</button>";
-    return '<nav class="abas" role="tablist" aria-label="Partes do SearchPDF">' +
-      aba("procurar", "busca", "Procurar") +
-      aba("escaneadas", "escaneada", "Páginas escaneadas") +
-      aba("preferencias", "preferencias", "Preferências") + "</nav>";
+    return '<nav class="abas" role="tablist" aria-label="' + X.abas.rotulo + '">' +
+      aba("procurar", "busca", X.abas.procurar) +
+      aba("escaneadas", "escaneada", X.abas.escaneadas) +
+      aba("preferencias", "preferencias", X.abas.preferencias) + "</nav>";
   };
 
   /* ---------- Ajuda (?) ----------
@@ -35,21 +36,7 @@
    * Abre com clique ou Enter; fecha com Esc, com outro clique no "?" ou clicando fora.
    */
 
-  const AJUDAS = {
-    ocr: ["Páginas escaneadas (OCR)",
-      "<p>Uma página escaneada é uma foto do papel: não tem texto para procurar. O <b>OCR</b> lê o texto da imagem, para a busca encontrar o nome nela.</p>" +
-      "<p><b>Por que fica mais lento?</b> Ler uma imagem demora bem mais que ler um texto. Mas só na primeira vez: o que já foi lido fica guardado no computador, e as próximas buscas nas mesmas páginas saem rápidas.</p>" +
-      "<p>Para adiantar, prepare a pasta antes em <b>Páginas escaneadas</b>.</p>"],
-    comparar: ["Como comparar",
-      "<p><b>Tolerante</b> (padrão): ignora maiúsculas, acentos e espaços. “maria jose” encontra “MARIA JOSÉ”.</p>" +
-      "<p><b>Exata</b>: letra por letra, com maiúsculas e acentos.</p>" +
-      "<p><b>Expressão regular</b>: para técnicos; o termo é uma regra de padrão, como um CPF com ou sem pontos.</p>"],
-    aproximada: ["Busca aproximada",
-      "<p>Também encontra o nome escrito ou lido com pequenos erros, comuns nas páginas escaneadas: “MARlA” no lugar de “MARIA”.</p>" +
-      "<p>Pode trazer nomes parecidos de outras pessoas (“Mario” no lugar de “Maria”). Por isso essas páginas vão para a subpasta <b>aproximados</b>, para você revisar.</p>" +
-      "<p><b>Similaridade mínima</b>: o quanto o nome precisa parecer. Menor encontra mais, e erra mais. O padrão é 85%.</p>" +
-      "<p>Funciona só com a comparação tolerante.</p>"],
-  };
+  const AJUDAS = X.ajudas;
 
   T.ajuda = function (id, acima) {
     const aberta = App.estado.ajuda === id;
@@ -224,13 +211,7 @@
 
   /* ---------- Andamento ---------- */
 
-  const ETAPAS = {
-    extrair: ["Procurando os PDFs", "Verificando os PDFs", "Gravando o resultado"],
-    revisar: ["Procurando os PDFs", "Verificando os PDFs", "Montando a lista"],
-    preparar: ["Procurando os PDFs", "Lendo as páginas escaneadas"],
-    conferir: ["Lendo a lista", "Conferindo as páginas"],
-    gravar: ["Gravando o resultado"],
-  };
+  const ETAPAS = X.etapas;
 
   T.andamento = function () {
     const x = App.estado.execucao;
@@ -370,14 +351,14 @@
 
     if (r.tipo === "semPdfs") {
       corpo = '<div class="cartao heroi neutro"><div class="selo neutro">' + I("pasta", "g") + "</div><div>" +
-        "<h1>Nenhum PDF nesta pasta</h1><p class=\"sub\">" + esc(f.pasta) + "</p></div></div>" +
+        "<h1>" + X.resumo.semPdfs + "</h1><p class=\"sub\">" + esc(f.pasta) + "</p></div></div>" +
         (!f.subpastas ? '<div class="alerta info">' + I("info") + '<div class="titulo">Os PDFs podem estar nas subpastas</div>' +
           '<div class="corpo">Esta busca não incluiu as subpastas.</div><div class="acoes">' +
           '<button class="botao primario" data-acao="deNovoComSubpastas" id="btn-subpastas">Procurar de novo incluindo as subpastas</button></div></div>' : "");
       acoes = '<button class="botao grande" data-acao="novaBusca" id="btn-nova">Nova busca</button>';
     } else if (r.tipo === "nada") {
       corpo = '<div class="cartao heroi neutro"><div class="selo neutro">' + I("busca", "g") + "</div><div>" +
-        "<h1>Nenhuma página encontrada</h1><p class=\"sub\">“" + esc(f.termo) + "” em " + esc(f.pasta) + " · terminou em " +
+        "<h1>" + X.resumo.nada + "</h1><p class=\"sub\">“" + esc(f.termo) + "” em " + esc(f.pasta) + " · terminou em " +
         App.duracao(r.duracao) + "</p></div></div>" +
         avisoEscaneadas(r, true) + numeros(r) + listaNaoVerificados(r) +
         '<div class="alerta info">' + I("info") + '<div class="titulo">Confira a grafia</div><div class="corpo">' +
@@ -388,7 +369,7 @@
     } else if (r.tipo === "interrompida") {
       const revisao = r.origem === "revisar";
       corpo = '<div class="cartao heroi interrompido"><div class="selo aviso">' + I("aviso", "g") + "</div><div>" +
-        "<h1>Execução interrompida</h1><p class=\"sub\">Você parou a busca. " +
+        "<h1>" + X.resumo.interrompida + "</h1><p class=\"sub\">Você parou a busca. " +
         (revisao ? "Nada foi extraído." : "O que terminou foi gravado.") + "</p></div></div>" +
         numeros(r) + listaNaoVerificados(r);
       acoes = (revisao && r.encontradas.length

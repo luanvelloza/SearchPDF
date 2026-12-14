@@ -20,7 +20,7 @@ _EXTERNAL = re.compile(
 
 
 def _files():
-    return sorted(p for p in WEB.rglob("*") if p.suffix in {".html", ".css", ".js"})
+    return sorted(p for p in WEB.rglob("*") if p.suffix in {".html", ".css", ".js", ".svg"})
 
 
 def test_the_screen_files_exist():

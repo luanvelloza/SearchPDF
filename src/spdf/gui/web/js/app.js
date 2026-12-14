@@ -1,14 +1,27 @@
 /*
- * Núcleo do protótipo: estado, desenho e eventos.
- * As telas ficam em telas.js; a busca simulada em simulacao.js; o painel em painel.js.
- * Sem bibliotecas e sem módulos ES, para abrir com duplo clique (file://).
+ * Núcleo da tela do SearchPDF: estado, desenho e eventos (veio do protótipo aprovado).
+ * As telas ficam em telas.js, as ações em acoes.js, os textos em textos.js e as chamadas ao
+ * Python em ponte.js. Sem bibliotecas e sem módulos ES (a página abre por file://).
  */
 (function () {
   "use strict";
 
-  const D = window.Dados;
-  const ICONE = "../../../../packaging/icon/SearchPDF.svg";
-  const ICONE_PEQUENO = "../../../../packaging/icon/SearchPDF-small.svg";
+  /* O que a tela sabe do computador, preenchido pelo bootstrap() (antes, dados.js). */
+  const D = {
+    DESTINO_PADRAO: "",
+    DOCUMENTOS: "",
+    historicoTermos: [],
+    historicoPastas: [],
+    pastasExistentes: [],
+    listasSalvas: [],
+    /* Comparação das sugestões: sem acentos, sem maiúsculas, espaços simples. */
+    normalizar(t) {
+      return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+        .replace(/\s+/g, " ").trim();
+    },
+  };
+  const ICONE = "img/SearchPDF.svg";
+  const ICONE_PEQUENO = "img/SearchPDF-small.svg";
 
   const PREFS_PADRAO = {
     ocr: false, aproximada: false, limiar: 85, workers: "auto", motor: "windows", rotate: "auto",
@@ -37,7 +50,6 @@
       prefErros: {},
       prefRascunho: {},
       historico: { termos: D.historicoTermos.slice(), pastas: D.historicoPastas.slice() },
-      cenario: { nuvem: true, escaneadas: true, erro: false },
       execucao: null,
       resultado: null,
       resumoVerTodos: false,
@@ -50,7 +62,8 @@
       mensagem: null,
       fechada: false,
       ajuda: null,
-      proto: { tamanho: "1024" },
+      sistema: { escuro: false, escala: 1, nucleos: 1 },
+      app: { nome: "SearchPDF", versao: "", edicao: "" },
     };
   }
 
@@ -95,7 +108,7 @@
       "<span>" + texto + "</span></div>";
   };
 
-  /* ---------- Tema e tamanho (só do protótipo) ---------- */
+  /* ---------- Tema e tamanho do texto ---------- */
 
   const escuroDoSistema = window.matchMedia("(prefers-color-scheme: dark)");
   App.aplicarTema = function () {
@@ -105,21 +118,10 @@
   };
   escuroDoSistema.addEventListener("change", App.aplicarTema);
 
-  App.aplicarTamanho = function () {
-    const janela = document.getElementById("janela");
-    const t = App.estado.proto.tamanho;
-    janela.classList.toggle("livre", t === "livre");
-    if (t === "livre") {
-      janela.style.width = "";
-      janela.style.height = "";
-    } else if (t === "1366") {
-      // 1366 × 768 com escala de 150%, menos a barra de tarefas: cerca de 911 × 480
-      janela.style.width = "911px";
-      janela.style.height = "480px";
-    } else {
-      janela.style.width = "1024px";
-      janela.style.height = "640px";
-    }
+  /* Acessibilidade > Tamanho do texto do Windows (100 a 225%) na fonte da raiz (FR-030). */
+  App.aplicarEscala = function () {
+    const escala = App.estado.sistema.escala || 1;
+    document.documentElement.style.fontSize = escala === 1 ? "" : (escala * 100).toFixed(0) + "%";
   };
 
   /* ---------- Vista da página: zoom, centrar no termo ---------- */
@@ -313,7 +315,6 @@
     const el = ev.target;
     if (el.dataset.campo) App.acoes.campo(el, ev);
     else if (el.dataset.pref) App.acoes.pref(el, ev);
-    else if (el.dataset.proto) App.acoes.proto(el, ev);
     else if (el.dataset.local) App.acoes.local(el, ev);
   }
 
@@ -372,7 +373,25 @@
     arrasto = null;
   }
 
-  App.iniciar = function () {
+  /* Põe na tela o que o bootstrap() mandou (preferências da janela, sistema, histórico). */
+  App.aplicarBootstrap = function (b) {
+    const e = App.estado;
+    e.app = { nome: b.app, versao: b.version, edicao: b.edition };
+    e.sistema = { escuro: b.system.dark, escala: b.system.text_scale, nucleos: b.system.cpu_count };
+    e.prefs.tema = b.prefs.tema;
+    e.prefs.lembrarTermos = b.prefs.lembrar_termos;
+    e.prefs.log = b.prefs.log_completo;
+    D.DESTINO_PADRAO = b.defaults.output_dir || "";
+    D.historicoTermos = b.history.termos.slice();
+    D.historicoPastas = b.history.pastas_pdf.map((p) => p.path);
+    D.pastasExistentes = b.history.pastas_pdf.concat(b.history.pastas_destino)
+      .filter((p) => p.available).map((p) => p.path);
+    e.historico = { termos: D.historicoTermos.slice(), pastas: D.historicoPastas.slice() };
+    e.form = formInicial(e.prefs);
+    if (b.defaults.input_dir) e.form.pasta = b.defaults.input_dir;
+  };
+
+  App.iniciar = async function () {
     const raiz = document.getElementById("app-raiz");
     raiz.addEventListener("click", aoClicar);
     raiz.addEventListener("wheel", aoRolar, { passive: false });
@@ -388,42 +407,49 @@
     new ResizeObserver(() => App.vistas.ajustar()).observe(raiz);
     raiz.addEventListener("input", aoDigitar);
     raiz.addEventListener("change", aoDigitar);
-    document.getElementById("barra-titulo").addEventListener("click", aoClicar);
-    const painel = document.getElementById("painel");
-    painel.addEventListener("click", aoClicar);
-    painel.addEventListener("change", aoDigitar);
     document.addEventListener("keydown", aoTeclar);
-    document.getElementById("icone-titulo").src = ICONE_PEQUENO;
 
+    const b = await window.Ponte.chamar("bootstrap");
+    if (!b.error) App.aplicarBootstrap(b);
     App.aplicarTema();
-    App.aplicarTamanho();
-    App.painel.render();
+    App.aplicarEscala();
     App.render();
-    App.acoes.porEndereco();
+    if (b.error) App.erroInesperado(b.error);
+    // Depois do primeiro desenho: o Python começa a carregar a busca por trás (R15).
+    requestAnimationFrame(() => requestAnimationFrame(() => window.Ponte.chamar("ready")));
+  };
+
+  /* Erro inesperado: a mensagem simples e, se houver, o link "Ver detalhes" (FR-028). */
+  App.erroInesperado = function (erro) {
+    const X = window.Textos;
+    const detalhes = erro && erro.details_file;
+    App.abrirDialogo({
+      icone: "erro",
+      tom: "aviso",
+      titulo: X.janela.erroTitulo,
+      corpo: "<p>" + App.esc(X.erro(erro)) + "</p>",
+      botoes: (detalhes ? [{ rotulo: X.janela.verDetalhes, aoClicar: () => {
+        window.Ponte.chamar("open_path", "details", detalhes);
+      } }] : []).concat([{ rotulo: "OK", primario: true, padrao: true,
+        aoClicar: () => { App.fecharDialogo(); App.render(); } }]),
+      aoEsc: () => { App.fecharDialogo(); App.render(); },
+    });
   };
 
   App.recomecar = function () {
-    if (App.sim) App.sim.parar();
-    const proto = App.estado.proto;
-    const cenario = App.estado.cenario;
-    const tema = App.estado.prefs.tema;
+    const anterior = App.estado;
     App.estado = estadoInicial();
-    App.estado.prefs.tema = tema;
-    App.estado.proto = proto;
-    App.estado.cenario = cenario;
+    App.estado.prefs = anterior.prefs;
+    App.estado.sistema = anterior.sistema;
+    App.estado.app = anterior.app;
+    App.estado.historico = anterior.historico;
+    App.estado.form = formInicial(anterior.prefs);
   };
 
   App.formInicial = formInicial;
 
   window.addEventListener("error", (ev) => {
-    const raiz = document.getElementById("app-raiz");
-    if (raiz) {
-      const div = document.createElement("div");
-      div.style.cssText = "position:absolute;left:8px;right:8px;bottom:8px;z-index:99;padding:8px;" +
-        "background:#ffe;border:1px solid #c00;color:#900;font:12px monospace";
-      div.textContent = "Erro no protótipo: " + ev.message + " (" + ev.lineno + ")";
-      raiz.appendChild(div);
-    }
+    console.error("tela", ev.message, ev.filename, ev.lineno);
   });
 
   document.addEventListener("DOMContentLoaded", App.iniciar);

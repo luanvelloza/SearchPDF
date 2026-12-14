@@ -460,7 +460,7 @@
           '<div class="campo' + (erro ? " com-erro" : "") + '"><label for="nome-lista">Nome do arquivo, em ' + esc(D.DOCUMENTOS) + "</label>" +
           '<input class="entrada mono" id="nome-lista" value="' + esc(nome) + '">' + App.erro(erro, "erro-nome-lista") + "</div>" +
           '<p class="pequeno muted">Só as ' + App.plural(marcadas, "página marcada", "páginas marcadas") +
-          ", no formato do <span class=\"mono\">spdf find --csv</span>. Abre no Excel; depois dá para abrir de novo aqui.</p>",
+          ", numa lista do SearchPDF. Abre no Excel; depois dá para abrir de novo aqui.</p>",
         foco: "nome-lista",
         botoes: [
           { rotulo: "Cancelar", aoClicar: () => { App.fecharDialogo(); App.focar = el.id; App.render(); } },
@@ -631,7 +631,6 @@
     aplicarNoForm(chave, e.prefs[chave]);
     if (chave === "tema") {
       App.aplicarTema();
-      App.painel.render();
     }
     App.focar = "pref-" + chave;
     App.render();
@@ -672,7 +671,6 @@
     App.aplicarTema();
     App.focar = el.id;
     App.render();
-    App.painel.render();
   };
 
   /* ---------- Ajuda (?) ---------- */
