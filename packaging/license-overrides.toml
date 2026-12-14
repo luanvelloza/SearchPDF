@@ -15,3 +15,21 @@ source = "protobuf-*.dist-info/LICENSE (texto BSD 3-Clause; metadados: \"3-Claus
 [packages.lief]
 license = "Apache-2.0"
 source = "Metadados: \"Apache License 2.0\" (fora do formato SPDX); lief.re e repositório lief-project/LIEF. Ferramenta do grupo build (dependência do cx_Freeze), não vai no pacote."
+
+[packages.clr-loader]
+license = "MIT"
+source = "clr_loader-*.dist-info/licenses/LICENSE (texto MIT, Benedikt Reinartz); metadados sem licença. Dependência do pythonnet, extra gui (ADR 0019)."
+
+# Componentes embutidos num pacote Python, sem metadados próprios (013, ADR 0019). Entram na
+# lista e na pasta licencas quando o pacote que os traz vai com o spdf.
+
+[embedded."Microsoft.Web.WebView2"]
+version = "1.0.3856.49"
+license = "BSD-3-Clause"
+inside = "pywebview"
+files = ["third_party/webview2-sdk/LICENSE.txt", "third_party/webview2-sdk/NOTICE.txt"]
+source = """DLLs do SDK do WebView2 dentro do pacote do pywebview (webview/lib:
+Microsoft.Web.WebView2.Core.dll, Microsoft.Web.WebView2.WinForms.dll e WebView2Loader.dll de
+cada arquitetura), idênticas (SHA-256) às do pacote NuGet Microsoft.Web.WebView2 1.0.3856.49.
+LICENSE.txt e NOTICE.txt copiados desse pacote em 2026-12-14. A licença é a BSD 3-Clause com o
+nome da Microsoft na cláusula de endosso (variação prevista no modelo SPDX)."""

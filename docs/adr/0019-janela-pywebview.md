@@ -110,6 +110,9 @@ processo):
   - Ela pede que o aviso acompanhe a distribuição em binário. Por isso o texto vai para a pasta
     `licencas` do pacote, e a origem fica registrada em `packaging/license-overrides.toml`.
 - **`WebBrowserInterop.*.dll`:** são do próprio pywebview e estão na licença dele.
+- **Outras plataformas:** o `uv.lock` registra também o que o pywebview pede só no macOS
+  (pyobjc 13.1, MIT) e numa plataforma que o spdf não usa (qtpy 2.4.3, MIT). Ficam no registro
+  com o hash, mas nunca são instaladas no Windows nem vão no pacote.
 - **O que não vai no pacote:**
   - o WebView2 Runtime é do Windows;
   - o Playwright usa o Edge instalado (`channel="msedge"`) e não baixa navegadores.

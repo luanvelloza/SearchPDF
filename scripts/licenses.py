@@ -18,6 +18,8 @@ Reads the distributions of the environment it runs in (development or the execut
 
 A license comes from License-Expression (PEP 639), else the classifiers, else the License field
 when it is a valid SPDX expression, else packaging/license-overrides.toml (filled by hand).
+Components bundled inside a library with no metadata of their own (e.g. the WebView2 SDK DLLs
+inside pywebview, 013) are listed in the same file under [embedded] and ship with that library.
 Standard library only (packaging.markers is used when available, to evaluate markers exactly).
 """
 
@@ -242,6 +244,28 @@ def installed_dists() -> list[Dist]:
     return list(seen.values())
 
 
+@dataclass(frozen=True)
+class Embedded:
+    """A component bundled inside a library, with no metadata of its own ([embedded])."""
+
+    name: str
+    version: str
+    license: str
+    inside: str
+    files: tuple[Path, ...] = field(default=(), compare=False)
+
+
+def load_embedded(path: Path = OVERRIDES, *, base: Path | None = None) -> list[Embedded]:
+    """[embedded] of license-overrides.toml; files are relative to the file's folder."""
+    if not path.exists():
+        return []
+    base = path.parent if base is None else base
+    table = tomllib.loads(path.read_text(encoding="utf-8")).get("embedded", {})
+    return [Embedded(name, entry["version"], entry["license"], entry["inside"],
+                     tuple(base / f for f in entry.get("files", ())))
+            for name, entry in table.items()]
+
+
 def load_overrides(path: Path = OVERRIDES) -> dict[str, str]:
     if not path.exists():
         return {}
@@ -333,6 +357,14 @@ def program_items(dists: list[Dist], overrides: dict[str, str]) -> list[Item]:
     return sorted(items, key=lambda i: normalize(i.name))
 
 
+def embedded_items(dists: list[Dist], embedded: list[Embedded]) -> list[Item]:
+    """The components bundled inside a library that ships with spdf."""
+    shipped = set(program_scope(dists))
+    return [Item(e.name, e.version, e.license, "license-overrides.toml", f"embutida ({e.inside})",
+                 program_status(e.license, "indireta"), e.files)
+            for e in embedded if normalize(e.inside) in shipped]
+
+
 def tool_items(dists: list[Dist], overrides: dict[str, str]) -> list[Item]:
     shipped = set(program_scope(dists)) | {PROJECT}
     items = []
@@ -367,8 +399,8 @@ def bundle_items(dists: list[Dist], overrides: dict[str, str]) -> list[Item]:
 MARKDOWN_HEADER = """# Licenças de terceiros
 
 Gerado por `scripts/licenses.py`; não edite à mão. Bibliotecas distribuídas com o `spdf`: as
-dependências do programa e de todos os extras (motores de OCR). As ferramentas de
-desenvolvimento não são distribuídas e não entram nesta lista.
+dependências do programa e de todos os extras (motores de OCR e janela), e os componentes
+embutidos nelas. As ferramentas de desenvolvimento não são distribuídas e não entram nesta lista.
 
 | Biblioteca | Versão | Licença | Relação |
 |---|---|---|---|
@@ -413,7 +445,8 @@ def _describe(item: Item) -> str:
 
 
 def main(argv: list[str] | None = None, *, dists: list[Dist] | None = None,
-         overrides: dict[str, str] | None = None) -> int:
+         overrides: dict[str, str] | None = None,
+         embedded: list[Embedded] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--output", type=Path, help="grava a lista (.md ou .txt)")
     parser.add_argument("--texts", type=Path, help="copia os textos das licenças para a pasta")
@@ -423,6 +456,7 @@ def main(argv: list[str] | None = None, *, dists: list[Dist] | None = None,
     args = parser.parse_args(argv)
     dists = installed_dists() if dists is None else dists
     overrides = load_overrides() if overrides is None else overrides
+    embedded = load_embedded() if embedded is None else embedded
 
     if args.tools:
         items = tool_items(dists, overrides)
@@ -437,7 +471,7 @@ def main(argv: list[str] | None = None, *, dists: list[Dist] | None = None,
         print(f"✔ {len(items)} ferramentas, todas com licença aceita.")
         return 0
 
-    items = program_items(dists, overrides)
+    items = program_items(dists, overrides) + embedded_items(dists, embedded)
     if args.bundle:
         items = bundle_items(dists, overrides) + items
     if args.output:

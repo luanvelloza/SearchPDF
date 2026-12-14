@@ -34,6 +34,11 @@ rapidocr = [
     "onnxruntime>=1.32.0,<2",
 ]
 ocr = ["spdf[windows-ocr,rapidocr]"]
+# The window app (SearchPDF), an optional component (specs/013-gui, research R13, ADR 0019).
+gui = [
+    "pywebview>=6.2.1,<7",
+    "pillow>=13,<14",
+]
 
 # Development tools (PEP 735): not offered to people who install spdf.
 # The OCR engines come from the extras (--all-extras), not from this group.
@@ -46,6 +51,9 @@ dev = [
 ]
 audit = ["pip-audit>=2.9"]  # scripts/audit_deps.py (research R6)
 build = ["cx_Freeze>=8.5"]  # scripts/build_exe.py: the executable package (research R8)
+# Screen tests of the window (tests/ui, marker ui): Playwright drives the installed Edge, no
+# browser download (specs/013-gui, research R17; checked in ADR 0019).
+ui = ["playwright>=1.65.2,<2"]
 
 # The registry (uv.lock) is the only source of versions (specs/005-install-packaging, R3, R5).
 [tool.uv]
@@ -59,6 +67,10 @@ default-groups = "all"
 [project.scripts]
 spdf = "spdf.cli:main"
 
+# The window program, with no console (specs/013-gui, research R13).
+[project.gui-scripts]
+spdf-gui = "spdf.gui:main"
+
 [project.entry-points."spdf.ocr_engines"]
 windows = "spdf.extraction.ocr.engines.windows:WindowsOcrEngine"
 rapidocr = "spdf.extraction.ocr.engines.rapidocr:RapidOcrEngine"
@@ -71,10 +83,11 @@ packages = ["src/spdf"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-m 'not benchmark and not packaging'"
+addopts = "-m 'not benchmark and not packaging and not ui'"
 markers = [
     "benchmark: performance measurements (excluded by default; run with -m benchmark)",
     "packaging: builds and tests the executable package (excluded by default; run with -m packaging)",
+    "ui: screen tests of the window with Playwright and Edge (excluded by default; run with -m ui)",
 ]
 
 # Architecture rules (docs/ARQUITETURA.md §4), checked by tests/architecture.

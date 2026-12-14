@@ -119,3 +119,55 @@ def test_tools_mode(licenses, environment, dist, expression, expected, capsys):
     assert licenses.main(["--tools"], dists=environment, overrides={}) == expected
     out = capsys.readouterr().out
     assert "pytest" in out and "rich" not in out   # only the tools are checked
+
+
+# -- components bundled inside a library, with no metadata of their own (013, ADR 0019) ------
+@pytest.fixture
+def embedded(licenses, tmp_path):
+    text = tmp_path / "LICENSE.txt"
+    text.write_text("Copyright (C) Microsoft Corporation.", encoding="utf-8")
+    return [licenses.Embedded(name="Microsoft.Web.WebView2", version="1.0.3856.49",
+                              license="BSD-3-Clause", inside="pywebview", files=(text,))]
+
+
+def test_an_embedded_component_is_listed_when_its_library_ships(licenses, environment, dist,
+                                                                 embedded, tmp_path):
+    environment[0] = dist("spdf", "0.11.0", expression="MIT",
+                          requires=["rich>=15,<16", 'pywebview>=6.2.1,<7; extra == "gui"'],
+                          extras=["gui"])
+    environment.append(dist("pywebview", "6.2.1", expression="BSD-3-Clause"))
+    out = tmp_path / "THIRD_PARTY_LICENSES.md"
+    texts = tmp_path / "licencas"
+    code = licenses.main(["--check", "--output", str(out), "--texts", str(texts)],
+                         dists=environment, overrides={}, embedded=embedded)
+    assert code == 0
+    assert ("| Microsoft.Web.WebView2 | 1.0.3856.49 | BSD-3-Clause | embutida (pywebview) |"
+            in out.read_text(encoding="utf-8"))
+    assert (texts / "Microsoft.Web.WebView2-1.0.3856.49" / "LICENSE.txt").is_file()
+
+
+def test_an_embedded_component_is_left_out_when_its_library_does_not_ship(licenses,
+                                                                          environment, embedded,
+                                                                          tmp_path):
+    out = tmp_path / "THIRD_PARTY_LICENSES.md"
+    licenses.main(["--output", str(out)], dists=environment, overrides={}, embedded=embedded)
+    assert "WebView2" not in out.read_text(encoding="utf-8")
+
+
+def test_the_embedded_registry_is_read_from_the_overrides_file(licenses, tmp_path):
+    (tmp_path / "LICENSE.txt").write_text("x", encoding="utf-8")
+    registry = tmp_path / "license-overrides.toml"
+    registry.write_text(
+        '[embedded."Microsoft.Web.WebView2"]\nversion = "1.0.3856.49"\n'
+        'license = "BSD-3-Clause"\ninside = "pywebview"\nfiles = ["LICENSE.txt"]\n'
+        'source = "nupkg"\n', encoding="utf-8")
+    [item] = licenses.load_embedded(registry, base=tmp_path)
+    assert (item.name, item.version, item.license, item.inside) == (
+        "Microsoft.Web.WebView2", "1.0.3856.49", "BSD-3-Clause", "pywebview")
+    assert item.files == (tmp_path / "LICENSE.txt",)
+
+
+def test_the_real_registry_has_the_webview2_sdk_texts(licenses):
+    [item] = [e for e in licenses.load_embedded() if e.name == "Microsoft.Web.WebView2"]
+    assert item.inside == "pywebview" and item.license == "BSD-3-Clause"
+    assert item.files and all(path.is_file() for path in item.files)

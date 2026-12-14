@@ -36,16 +36,16 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 - [X] T001 Emenda da constituição 2.4.0 em `.specify/memory/constitution.md` (Interface: console e, opcionalmente, a janela; dados da janela no perfil local, no Princípio II). Feita em `e05c1ee`.
 - [X] T002 ADR 0019 em `docs/adr/0019-janela-pywebview.md` e a linha no `docs/adr/README.md`, com a conferência das dependências novas (ADR 0017). Feita em `4bff843`.
-- [ ] T003 Dependências em `pyproject.toml` e `uv.lock` ([R13](research.md#r13-spdf-gui-e-o-programa-da-janela), [R17](research.md#r17-testes)):
+- [X] T003 Dependências em `pyproject.toml` e `uv.lock` ([R13](research.md#r13-spdf-gui-e-o-programa-da-janela), [R17](research.md#r17-testes)):
   - **Extra `gui`:** `pywebview>=6.2.1,<7` e `pillow>=13,<14`.
   - **Programa:** `[project.gui-scripts] spdf-gui = "spdf.gui:main"`.
   - **Grupo `ui`:** `playwright>=1.65.2,<2` (traz o `greenlet` 3.5.6; os dois conferidos na ADR 0019). Entra no `default-groups = "all"` como os outros grupos (um ambiente só); nenhum navegador é baixado (`playwright install` não é usado: os testes usam o Edge instalado).
   - **Marcador `ui`** em `[tool.pytest.ini_options]` e `-m 'not benchmark and not packaging and not ui'` no `addopts`.
   - **Quarentena:** as versões da ADR 0019 (pywebview 6.2.1 e dependências, Pillow 13.0.0, Playwright 1.65.2, greenlet 3.5.6) já resolvem com o `exclude-newer` de hoje (conferido em 2026-12-14); o `exclude-newer` não muda. Uma versão diferente da ADR no `uv.lock` volta para a conferência antes do commit (ADR 0017).
   - `uv lock` e `uv sync --locked --all-extras`. O teste de arquitetura das faixas (`tests/architecture/test_core_dependencies.py`) continua verde.
-- [ ] T004 [P] Licenças das dependências novas:
-  - **SDK do WebView2:** texto da licença (página do NuGet de `Microsoft.Web.WebView2` 1.0.3856.49) em `packaging/third_party/webview2-sdk-license.txt`. `scripts/licenses.py` o copia para a pasta `licencas` do pacote junto com o do pywebview.
-  - **`packaging/license-overrides.toml`:** entrada que registra a origem do texto do SDK, no formato das outras.
+- [X] T004 [P] Licenças das dependências novas:
+  - **SDK do WebView2:** `LICENSE.txt` e `NOTICE.txt` do pacote NuGet `Microsoft.Web.WebView2` 1.0.3856.49 (DLLs idênticas às do pywebview, conferidas por SHA-256) em `packaging/third_party/webview2-sdk/`. `scripts/licenses.py` ganhou os componentes embutidos (`[embedded]`), que entram na lista e na pasta `licencas` quando o pacote que os traz vai com o spdf.
+  - **`packaging/license-overrides.toml`:** a entrada `[embedded."Microsoft.Web.WebView2"]` com a origem, e `[packages.clr-loader]` (MIT, sem licença nos metadados).
   - **Conferência:** `uv run python scripts/licenses.py` passa e lista pywebview, pythonnet, clr-loader, cffi, pycparser, proxy-tools, bottle, typing-extensions e Pillow; `--tools` passa com o Playwright e o greenlet. `uv run python scripts/audit_deps.py` sem vulnerabilidade nova.
 - [ ] T005 Esqueleto do pacote `src/spdf/gui/` ([plan.md, Project Structure](plan.md#source-code-repository-root)):
   - `__init__.py` com `main()` provisório (só `multiprocessing.freeze_support()` e `return 0`) e `__main__.py` (`python -m spdf.gui`);
