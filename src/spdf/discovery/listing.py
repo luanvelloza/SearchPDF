@@ -10,6 +10,7 @@ import csv
 import io
 import os
 import stat
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path, PurePath
 
@@ -18,6 +19,7 @@ from spdf.shared import PdfFile, fold, to_extended
 
 REQUIRED = ("termo", "arquivo", "pagina")
 OPTIONAL = ("tipo", "similaridade", "via_ocr", "situacao", "modo")
+MEMORY_NAME = "lista.csv"  # the name a list in memory would have; never written
 ENCODINGS = ("utf-8-sig", "cp1252")  # UTF-8 first: UTF-8 bytes always decode as cp1252 (R3)
 
 
@@ -57,8 +59,26 @@ def _decode(data: bytes) -> tuple[str, str]:
         return data.decode(ENCODINGS[1], errors="replace"), ENCODINGS[1]
 
 
-def _blank(record: list[str]) -> bool:
+def _blank(record: Sequence[str]) -> bool:
     return not any(cell.strip() for cell in record)
+
+
+def _value(name: str, value: str) -> str:
+    """A cell without the surrounding spaces; the term stays as typed, because spaces may
+    matter with --exact and --regex."""
+    return value if name == "termo" and value.strip() else value.strip()
+
+
+def table_from_rows(rows: Iterable[Sequence[object]], list_dir: Path) -> ListTable:
+    """The table ``read_list`` gives for a CSV in ``list_dir`` with these rows, without a file
+    (013 research R7). Each row has the columns of REQUIRED + OPTIONAL, in this order."""
+    columns = (*REQUIRED, *OPTIONAL)
+    found = []
+    for number, row in enumerate(rows, start=2):
+        cells = [str(cell) for cell in row]
+        if not _blank(cells):
+            found.append(ListRow(number, *map(_value, columns, cells)))
+    return ListTable(Path(list_dir) / MEMORY_NAME, ENCODINGS[0], ";", columns, tuple(found))
 
 
 def read_list(path: Path) -> ListTable:
@@ -99,10 +119,7 @@ def read_list(path: Path) -> ListTable:
         if name not in index:
             return None
         i = index[name]
-        value = record[i] if i < len(record) else ""
-        if name == "termo" and value.strip():
-            return value  # as typed: spaces may matter with --exact and --regex
-        return value.strip()
+        return _value(name, record[i] if i < len(record) else "")
 
     rows = []
     for number, record in enumerate(records[header_at + 1:], start=header_at + 2):

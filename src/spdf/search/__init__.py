@@ -27,7 +27,13 @@ from spdf.search.list_pipeline import (
     run_extract_list,
     typed_engine,
 )
-from spdf.search.list_plan import ListPlan, ListUsageError, build_list_plan
+from spdf.search.list_plan import (
+    ListPlan,
+    ListUsageError,
+    build_list_plan,
+    plan_from_rows,
+    save_find_list,
+)
 from spdf.search.ocr_admin import (
     CacheInUseError,
     clear_ocr_cache,
@@ -86,6 +92,7 @@ __all__ = [
     "needs_ocr",
     "typed_engine",
     "ocr_status",
+    "plan_from_rows",
     "prepare_extract",
     "default_workers",
     "prepare_find",
@@ -96,6 +103,7 @@ __all__ = [
     "run_extract_list",
     "run_fill",
     "run_find",
+    "save_find_list",
     "update_setting",
     "validate_ocr",
     "validate_target",

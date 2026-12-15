@@ -8,6 +8,7 @@ because comparing terms needs the matching filter.
 
 from __future__ import annotations
 
+import dataclasses
 import logging
 import os
 import re
@@ -15,17 +16,20 @@ from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path, PurePath
 
-from spdf.discovery import ListRow, ListTable, stat_listed
+from spdf.discovery import ListRow, ListTable, stat_listed, table_from_rows
 from spdf.extraction import installed_engine_names
 from spdf.matching import build_matcher
 from spdf.matching.normalize import normalize
+from spdf.report import find_rows, write_find_csv
 from spdf.shared import (
+    InputGuard,
     ListedFile,
     ListedPage,
     ListIssue,
     ListIssueKind,
     MatchMode,
     PdfFile,
+    RunReport,
     clean_user_path,
     fold,
     resolve,
@@ -294,3 +298,29 @@ def build_list_plan(table: ListTable, *, exact: bool = False, regex: bool = Fals
     return ListPlan(Path(table.path), term, mode, mode_source, tuple(listed), tuple(issues),
                     len(table.rows), folders, bool(used), encoding=table.encoding,
                     delimiter=table.delimiter, engines=tuple(sorted(used)))
+
+
+# -- the marked pages of the window (013 research R7) --------------------------------------
+def _marked(report: RunReport, ids: Iterable[int]) -> RunReport:
+    """The report with only the pages ``ids`` (positions in ``report.matches``)."""
+    wanted = sorted(set(ids))
+    if wanted and not 0 <= wanted[0] <= wanted[-1] < len(report.matches):
+        raise ValueError(f"página fora da lista: {wanted[0]} a {wanted[-1]}")
+    return dataclasses.replace(report, matches=tuple(report.matches[i] for i in wanted),
+                               failures=(), ocr_failures=())
+
+
+def plan_from_rows(report: RunReport, ids: Iterable[int], term: str, mode: MatchMode,
+                   list_dir: Path) -> ListPlan:
+    """The plan of ``extract --from-csv`` with a list of only the pages ``ids`` of a search,
+    without writing the list."""
+    rows = find_rows(_marked(report, ids), term, mode)
+    return build_list_plan(table_from_rows(rows, list_dir))
+
+
+def save_find_list(report: RunReport, ids: Iterable[int], path: Path, term: str, mode: MatchMode,
+                   guard: InputGuard) -> Path:
+    """Write the pages ``ids`` as ``find --csv`` does. Raises FileExistsError (nothing is ever
+    overwritten) and GuardViolation (``guard``: the folders of the PDFs, read-only)."""
+    target = guard.validate_file_target(path, "A lista")
+    return write_find_csv(_marked(report, ids), target, term, False, target.parent, mode)

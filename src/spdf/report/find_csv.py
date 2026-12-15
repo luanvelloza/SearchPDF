@@ -17,6 +17,23 @@ FIND_COLUMNS = ["termo", "arquivo", "pagina", "tipo", "similaridade", "via_ocr",
                 "modo"]
 
 
+def find_rows(report: RunReport, term: str, mode: MatchMode = MatchMode.NORMALIZED,
+              files_only: bool = False) -> list[list[object]]:
+    """The ``ok`` rows of the list, one per page found, in the order of the file."""
+    matches = sorted(report.matches,
+                     key=lambda fm: (source_sort_key(fm[0].relative_path), fm[1].page_number))
+    return [[
+        term,
+        strip_extended(pdf_file.path),
+        "" if files_only else match.page_number,
+        match.kind.value,
+        f"{match.similarity}%",
+        match.ocr_engine if match.via_ocr else "não",
+        "ok",
+        mode.list_name,
+    ] for pdf_file, match in matches]
+
+
 def write_find_csv(report: RunReport, path: Path, term: str, files_only: bool,
                    input_dir: Path, mode: MatchMode = MatchMode.NORMALIZED) -> Path:
     """Write the list to ``path`` (created exclusively: raises FileExistsError if it exists).
@@ -26,21 +43,9 @@ def write_find_csv(report: RunReport, path: Path, term: str, files_only: bool,
     failures only carry the path relative to ``input_dir``. ``modo`` is on every row.
     """
     modo = mode.list_name
-    rows = sorted(report.matches,
-                  key=lambda fm: (source_sort_key(fm[0].relative_path), fm[1].page_number))
     with open_spdf_csv(path) as writer:
         writer.writerow(FIND_COLUMNS)
-        for pdf_file, match in rows:
-            writer.writerow([
-                term,
-                strip_extended(pdf_file.path),
-                "" if files_only else match.page_number,
-                match.kind.value,
-                f"{match.similarity}%",
-                match.ocr_engine if match.via_ocr else "não",
-                "ok",
-                modo,
-            ])
+        writer.writerows(find_rows(report, term, mode, files_only))
         for relative_path, page, situacao in unverified_items(report):
             writer.writerow([term, strip_extended(input_dir / relative_path),
                              "" if page is None else page, "", "", "", situacao, modo])
