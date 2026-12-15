@@ -177,7 +177,7 @@
     const f = e.form;
     return '<div class="tela"><div class="tela-corpo" data-rolagem="procurar"><div class="coluna formulario">' +
       '<div class="cabecalho"><img src="' + App.ICONE + '" alt=""><div><h1>' + P.titulo + "</h1>" +
-      '<p class="sub">' + P.sub + "</p></div></div>" +
+      '<p class="sub">' + P.sub + "</p></div></div>" + T.avisoDasPreferencias() +
       campoTermo(f, e.erros) + campoPasta(f, e.erros) + campoDestino(f, e.erros) + campoOcr(f, e.erros) +
       maisOpcoes(f, e.maisOpcoes, e.erros) +
       "</div></div>" +
@@ -634,80 +634,6 @@
       '<div class="lista-cabeca"><div><h1 id="titulo-lista">' + titulo + '</h1><p class="muted pequeno">' + sub + "</p></div>" + filtros + "</div>" +
       avisosDaLista(l) + lote + App.linhas.html(l) + destino +
       '<div class="lista-acoes">' + acoes + "</div></div>" + T.previa(l) + "</div></div>";
-  };
-
-  /* ---------- Preferências ---------- */
-
-  function estadoValor(chave) {
-    const p = App.estado.prefs;
-    const igual = String(p[chave]) === String(App.PREFS_PADRAO[chave]);
-    return '<span class="estado-valor">' + (igual ? "padrão" : 'alterado · <button class="botao texto" data-acao="voltarPadrao" data-chave="' +
-      chave + '" id="padrao-' + chave + '">voltar ao padrão</button>') + "</span>";
-  }
-
-  function linhaPref(chave, rotulo, descricao, controle) {
-    const erro = App.estado.prefErros[chave];
-    return '<div class="pref-linha"><label class="rotulo" for="pref-' + chave + '">' + rotulo + "</label>" +
-      '<div class="controle">' + controle + estadoValor(chave) + "</div>" +
-      '<span class="descricao">' + descricao + "</span>" + (erro ? App.erroHtml(erro, "erro-pref-" + chave) : "") + "</div>";
-  }
-
-  T.preferencias = function () {
-    const e = App.estado;
-    const p = e.prefs;
-    const interruptor = (chave) => '<label class="interruptor"><input type="checkbox" role="switch" id="pref-' + chave + '" data-pref="' + chave + '"' +
-      marcado(p[chave]) + '><span class="estado">' + (p[chave] ? "Ligado" : "Desligado") + "</span></label>";
-    const numero = (chave, valor) => '<input class="entrada curta" id="pref-' + chave + '" data-pref="' + chave + '" inputmode="numeric" value="' +
-      esc(e.prefErros[chave] ? e.prefRascunho[chave] : valor) + '"' + (e.prefErros[chave] ? ' aria-invalid="true"' : "") + ">";
-    const selecao = (chave, opcoes) => '<select class="entrada" id="pref-' + chave + '" data-pref="' + chave + '">' +
-      opcoes.map((o) => '<option value="' + o[0] + '"' + (String(p[chave]) === o[0] ? " selected" : "") + (o[2] ? " disabled" : "") + ">" + o[1] + "</option>").join("") + "</select>";
-
-    const workers = [["auto", "Automático (8 núcleos)"]];
-    for (let n = 1; n <= 8; n++) workers.push([String(n), n === 1 ? "1 (um PDF por vez)" : String(n)]);
-
-    const r = e.registros;
-    return '<div class="tela"><div class="tela-corpo" data-rolagem="preferencias"><div class="coluna">' +
-      "<h1>Preferências</h1>" +
-
-      '<div class="cartao"><div class="cartao-titulo">' + I("sol", "p") + 'Aparência</div><div class="pref-lista">' +
-      '<div class="pref-linha"><span class="rotulo" id="rotulo-tema">Tema</span><div class="controle">' +
-      '<div class="segmentos" role="group" aria-labelledby="rotulo-tema">' +
-      [["sistema", "Como o Windows"], ["claro", "Claro"], ["escuro", "Escuro"]].map((o) =>
-        '<button data-acao="tema" data-valor="' + o[0] + '" id="tema-' + o[0] + '" aria-pressed="' + (p.tema === o[0]) + '">' + o[1] + "</button>").join("") +
-      "</div>" + estadoValor("tema") + "</div>" +
-      '<span class="descricao">“Como o Windows” acompanha o modo claro ou escuro do computador.</span></div></div></div>' +
-
-      '<div class="cartao"><div class="cartao-titulo">' + I("busca", "p") + 'Em toda busca</div><div class="pref-lista">' +
-      linhaPref("ocr", "Incluir páginas escaneadas (OCR)", "Liga o OCR em toda busca. Dá para desligar numa busca, na tela Procurar.", interruptor("ocr")) +
-      linhaPref("aproximada", "Busca aproximada", "Também encontra nomes lidos com pequenos erros. Essas páginas vão para a subpasta aproximados.", interruptor("aproximada")) +
-      linhaPref("limiar", "Similaridade mínima", "De 0 a 100%. Menor encontra mais páginas, e mais nomes parecidos de outras pessoas.", numero("limiar", p.limiar)) +
-      linhaPref("workers", "Usar vários processos", "Quantos PDFs são lidos ao mesmo tempo. Menos deixa o computador mais leve durante a busca.", selecao("workers", workers)) +
-      "</div></div>" +
-
-      '<div class="cartao"><div class="cartao-titulo">' + I("escaneada", "p") + 'Páginas escaneadas (OCR)</div><div class="pref-lista">' +
-      linhaPref("motor", "Motor", "Quem lê as páginas escaneadas.", selecao("motor", [["windows", "Windows (padrão)"], ["rapidocr", "RapidOCR (não instalado)", true]])) +
-      linhaPref("rotate", "Orientação do conteúdo", "Para páginas escaneadas de lado ou de cabeça para baixo.", seletorRotacao("pref-rotate", p.rotate, "data-pref")) +
-      linhaPref("dpi", "Resolução da leitura", "De 72 a 600 pontos por polegada. Maior lê melhor letras pequenas, mas demora mais.", numero("dpi", p.dpi)) +
-      linhaPref("minChars", "Páginas com pouco texto", "Páginas com menos letras que isto passam pelo OCR.", numero("minChars", p.minChars)) +
-      linhaPref("cacheMax", "Limite do texto guardado", "Espaço máximo do texto já lido. Ao passar, sai o usado há mais tempo.",
-        selecao("cacheMax", [["500 MB", "500 MB"], ["1 GB", "1 GB"], ["2 GB", "2 GB"], ["5 GB", "5 GB"], ["10 GB", "10 GB"]])) +
-      "</div></div>" +
-
-      '<div class="cartao"><div class="cartao-titulo">' + I("historico", "p") + 'Histórico</div><div class="pref-lista">' +
-      '<div class="pref-linha"><label class="marcar"><input type="checkbox" id="pref-lembrarTermos" data-pref="lembrarTermos"' + marcado(p.lembrarTermos) +
-      '><span>Lembrar os últimos termos procurados</span></label><div class="controle"><button class="botao" data-acao="apagarHistorico" id="btn-apagar-historico">' +
-      I("lixeira", "p") + "Apagar histórico</button></div>" +
-      '<span class="descricao">As últimas ' + num(e.historico.pastas.length) + " pastas e " + num(e.historico.termos.length) +
-      " termos ficam só neste computador e nunca saem dele.</span></div></div></div>" +
-
-      '<div class="cartao"><div class="cartao-titulo">' + I("documento", "p") + 'Registros técnicos</div><div class="pref-lista">' +
-      '<div class="pref-linha"><label class="marcar"><input type="checkbox" id="pref-log" data-pref="log"' + marcado(p.log) +
-      '><span>Gravar o registro completo de cada busca (para investigar problemas)</span></label><div class="controle">' +
-      '<button class="botao" data-acao="apagarRegistros" id="btn-apagar-registros"' + desligado(!r.kb) + ">" + I("lixeira", "p") + "Apagar registros</button></div>" +
-      '<span class="descricao">' + (r.kb ? "Ocupam " + num(r.kb) + " KB · " + App.plural(r.erros, "detalhe de erro", "detalhes de erro") + " · " +
-        (r.logs ? App.plural(r.logs, "registro", "registros") : "nenhum registro completo") : "Nada guardado.") +
-      ". Ficam no máximo os 10 mais recentes de cada, por 30 dias.</span></div></div></div>" +
-      "</div></div></div>";
   };
 
   /* ---------- Diálogo ---------- */

@@ -782,93 +782,6 @@
     abrir("pdf", l.itens[l.atual].caminho);
   };
 
-  /* ---------- Preferências ---------- */
-
-  const LIMITES = { limiar: [0, 100], dpi: [72, 600], minChars: [0, 100000] };
-
-  A.pref = function (el, ev) {
-    const e = App.estado;
-    const chave = el.dataset.pref;
-    e.prefRascunho = e.prefRascunho || {};
-    let valor = el.type === "checkbox" ? el.checked : el.value;
-    if (LIMITES[chave]) {
-      if (ev.type === "input") return;
-      const [min, max] = LIMITES[chave];
-      const n = Number(String(valor).trim());
-      if (!/^\d+$/.test(String(valor).trim()) || n < min || n > max) {
-        e.prefErros[chave] = chave === "dpi" ? "Use um número de 72 a 600. O valor anterior continua valendo."
-          : chave === "limiar" ? "Use um número de 0 a 100. O valor anterior continua valendo."
-            : "Use um número inteiro, 0 ou mais. O valor anterior continua valendo.";
-        e.prefRascunho[chave] = valor;
-        App.focar = el.id;
-        App.render();
-        return;
-      }
-      valor = n;
-    }
-    delete e.prefErros[chave];
-    e.prefs[chave] = valor;
-    aplicarNoForm(chave, valor);
-    App.focar = el.id;
-    App.render();
-  };
-
-  function aplicarNoForm(chave, valor) {
-    const f = App.estado.form;
-    if (chave in f && ["ocr", "aproximada", "limiar", "motor", "rotate"].includes(chave)) f[chave] = valor;
-  }
-
-  A.voltarPadrao = function (el) {
-    const e = App.estado;
-    const chave = el.dataset.chave;
-    e.prefs[chave] = App.PREFS_PADRAO[chave];
-    delete e.prefErros[chave];
-    aplicarNoForm(chave, e.prefs[chave]);
-    if (chave === "tema") {
-      App.aplicarTema();
-    }
-    App.focar = "pref-" + chave;
-    App.render();
-  };
-
-  A.apagarHistorico = function (el) {
-    const e = App.estado;
-    App.abrirDialogo({
-      icone: "lixeira",
-      tom: "aviso",
-      titulo: "Apagar o histórico?",
-      corpo: "<p>As últimas pastas e os últimos termos procurados deixam de ser sugeridos. Os resultados já gravados não mudam.</p>",
-      botoes: [
-        { rotulo: "Cancelar", padrao: true, aoClicar: () => { App.fecharDialogo(); App.render(); } },
-        { rotulo: "Apagar histórico", primario: true, aoClicar: async () => {
-          const r = await Ponte.chamar("clear_history");
-          if (r.error) return App.erroInesperado(r.error);
-          e.historico = { termos: [], pastas: [], destinos: [] };
-          e.sugestao = null;
-          App.fecharDialogo();
-          App.mensagem("Histórico apagado.");
-        } },
-      ],
-      aoEsc: () => { App.fecharDialogo(); App.render(); },
-    });
-  };
-
-  A.apagarRegistros = function () {
-    const r = App.estado.registros;
-    const kb = r.kb;
-    r.kb = 0;
-    r.erros = 0;
-    r.logs = 0;
-    App.mensagem("Registros apagados: " + kb + " KB liberados.");
-  };
-
-  A.tema = function (el) {
-    App.estado.prefs.tema = el.dataset.valor;
-    App.aplicarTema();
-    App.focar = el.id;
-    App.render();
-  };
-
   /* ---------- Ajuda (?) ---------- */
 
   A.ajuda = function (el) {
@@ -905,6 +818,7 @@
     } else {
       e.tela = aba;
       if (aba === "escaneadas") A.abrirEscaneadas();
+      else A.abrirPreferencias();
     }
     App.focar = el.id;
     App.render();

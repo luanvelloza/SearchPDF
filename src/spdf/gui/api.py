@@ -142,8 +142,7 @@ class GuiApi:
             "app": APP_NAME,
             "version": __version__,
             "edition": _edition(),
-            "prefs": {"tema": prefs.tema, "lembrar_termos": prefs.lembrar_termos,
-                      "log_completo": prefs.log_completo},
+            "prefs": self._window_prefs(prefs),
             "system": {"dark": winsys.system_dark(), "text_scale": winsys.text_scale(),
                        "cpu_count": winsys.cpu_count()},
             "defaults": {"output_dir": last_output, "input_dir": last_input},
@@ -188,15 +187,21 @@ class GuiApi:
         return self._loaded.is_set() and self._search is not None
 
     # -- form ---------------------------------------------------------------------------
-    def _settings(self) -> tuple[dict[str, Any], list[str]]:
-        listing = self._search_module().list_settings()
-        values = {view.key.name: view.value for view in listing.settings}
-        return values, [w.message for w in listing.warnings]
+    def _settings(self) -> dict[str, Any]:
+        return {view.key.name: view.value
+                for view in self._search_module().list_settings().settings}
+
+    @staticmethod
+    def _config_problem(listing) -> str | None:
+        """ "unreadable": only the defaults are in effect; "values": some of the file is ignored."""
+        kinds = {w.kind.value for w in listing.warnings}
+        return None if not kinds else "unreadable" if "unreadable" in kinds else "values"
 
     @bridge("options")
     def options(self) -> dict:
         search = self._search_module()
-        values, warnings = self._settings()
+        listing = search.list_settings()
+        values = {view.key.name: view.value for view in listing.settings}
         engines = search.engine_list(str(values["ocr.engine"]))
         return {
             "mode": "normalized",
@@ -210,13 +215,13 @@ class GuiApi:
             "workers": values["run.workers"],
             "engines": [{"name": e.name, "ready": e.ready, "is_default": e.is_default}
                         for e in engines],
-            "warnings": warnings,
+            "config_problem": self._config_problem(listing),
         }
 
     def _form_defaults(self):
         from spdf.gui.form import FormDefaults
 
-        values, _ = self._settings()
+        values = self._settings()
         return FormDefaults(
             ocr=bool(values["ocr.enabled"]), ocr_engine=str(values["ocr.engine"]),
             ocr_rotate=str(values["ocr.rotate"]), fuzzy=bool(values["fuzzy.enabled"]),
@@ -446,7 +451,7 @@ class GuiApi:
     def ocr_status(self) -> dict:
         """What ``spdf ocr`` shows: the engines, the one in use and the text kept."""
         search = self._search_module()
-        values, _ = self._settings()
+        values = self._settings()
         engine = str(values["ocr.engine"])
         statuses, stats = search.ocr_status(engine, int(values["ocr.cache_max"]))
         return {
@@ -576,6 +581,85 @@ class GuiApi:
         if self._close is not None:
             self._close()
         return {"ok": True}
+
+    # -- preferences (US6) --------------------------------------------------------------
+    @bridge("settings")
+    def settings(self) -> dict:
+        """The keys of ``spdf config``, read from the file now (it may have changed outside)."""
+        search = self._search_module()
+        listing = search.list_settings()
+        values = {view.key.name: view.value for view in listing.settings}
+        return {
+            "settings": [{
+                "name": view.key.name, "value": view.value, "default": view.key.default,
+                "source": view.source.value, "changed": view.value != view.key.default,
+                "description": view.key.description, "min": view.key.minimum,
+                "max": view.key.maximum, "choices": list(view.key.choices),
+            } for view in listing.settings],
+            "problem": self._config_problem(listing),
+            "warnings": [{"kind": w.kind.value, "key": w.key} for w in listing.warnings],
+            "engines": [{"name": e.name, "ready": e.ready}
+                        for e in search.engine_list(str(values["ocr.engine"]))],
+            "cache_bytes": search.ocr_cache_usage(),
+        }
+
+    def _change_settings(self, change: Callable[[], object], name: str | None = None) -> dict:
+        """One change to config.toml, then every key as it is now."""
+        search = self._search_module()
+        try:
+            with self._lock:  # two changes at once would lose one of them
+                change()
+        except search.ConfigUsageError as exc:
+            view = next((v for v in search.list_settings().settings if v.key.name == name), None)
+            if view is None:
+                raise
+            raise BridgeError("invalid_value", field=name, params={
+                "min": view.key.minimum, "max": view.key.maximum,
+                "choices": list(view.key.choices)}) from exc
+        except search.ConfigFileError as exc:
+            if self._config_problem(search.list_settings()) == "unreadable":
+                raise BridgeError("config_unreadable") from exc
+            raise BridgeError("config_not_saved") from exc
+        return self.settings()
+
+    @bridge("update_setting")
+    def update_setting(self, name: str, value: str) -> dict:
+        """As ``spdf config set``: the same rules and the same file."""
+        search = self._search_module()
+        return self._change_settings(lambda: search.update_setting(name, str(value)), name)
+
+    @bridge("reset_setting")
+    def reset_setting(self, name: str) -> dict:
+        search = self._search_module()
+        return self._change_settings(lambda: search.reset_setting(name), name)
+
+    @bridge("reset_settings")
+    def reset_settings(self) -> dict:
+        """Every key back to the default: the way out of an unreadable file (kept as a copy)."""
+        return self._change_settings(self._search_module().reset_all)
+
+    @bridge("window_prefs")
+    def window_prefs(self, changes: dict) -> dict:
+        """Theme, remember the terms (off erases them, FR-027) and the complete log."""
+        unknown = set(changes) - {"tema", "lembrar_termos", "log_completo"}
+        if unknown:
+            raise ValueError(f"preferência desconhecida: {sorted(unknown)}")
+        return self._window_prefs(self._store.update_prefs(**changes))
+
+    @staticmethod
+    def _window_prefs(prefs) -> dict:
+        return {"tema": prefs.tema, "lembrar_termos": prefs.lembrar_termos,
+                "log_completo": prefs.log_completo}
+
+    @bridge("records")
+    def records(self) -> dict:
+        """Space used by erros\\ and logs\\ (FR-034)."""
+        return self._records.usage()
+
+    @bridge("clear_records")
+    def clear_records(self) -> dict:
+        self._records.clear()
+        return self._records.usage()
 
     # -- window data --------------------------------------------------------------------
     @bridge("clear_history")

@@ -23,10 +23,9 @@
   const ICONE = "img/SearchPDF.svg";
   const ICONE_PEQUENO = "img/SearchPDF-small.svg";
 
-  const PREFS_PADRAO = {
-    ocr: false, aproximada: false, limiar: 85, workers: "auto", motor: "windows", rotate: "auto",
-    dpi: 300, minChars: 50, cacheMax: "1 GB", lembrarTermos: true, log: false, tema: "sistema",
-  };
+  /* Até o options() responder, valem os padrões do programa. */
+  const PREFS_INICIAIS = { ocr: false, aproximada: false, limiar: 85, motor: "windows", rotate: "auto",
+    lembrarTermos: true, log: false, tema: "sistema" };
 
   function formInicial(prefs) {
     return {
@@ -38,7 +37,7 @@
   }
 
   function estadoInicial() {
-    const prefs = Object.assign({}, PREFS_PADRAO);
+    const prefs = Object.assign({}, PREFS_INICIAIS);
     return {
       aba: "procurar",
       tela: "procurar",
@@ -56,7 +55,10 @@
       resumoVerTodos: {},
       lista: null,
       escaneadas: { pasta: "", subpastas: true, erro: "", situacao: null, resultado: null },
-      registros: { kb: 48, erros: 2, logs: 0 },
+      ajustes: null, // o settings(), lido ao abrir as Preferências
+      registros: null,
+      problemaConfig: null,
+      avisoConfigVisto: false,
       dialogo: null,
       mensagem: null,
       fechando: false,
@@ -69,7 +71,7 @@
   }
 
   const App = {
-    D, ICONE, ICONE_PEQUENO, PREFS_PADRAO,
+    D, ICONE, ICONE_PEQUENO,
     estado: estadoInicial(),
     telas: {},
     acoes: {},
@@ -319,8 +321,9 @@
     const antes = formInicial(e.prefs);
     Object.assign(e.prefs, {
       ocr: !!o.ocr, aproximada: !!o.fuzzy, limiar: o.fuzzy_threshold, motor: o.ocr_engine,
-      rotate: o.ocr_rotate, dpi: o.ocr_dpi, minChars: o.ocr_min_chars, workers: String(o.workers),
+      rotate: o.ocr_rotate,
     });
+    e.problemaConfig = o.config_problem;
     e.motores = o.engines || [];
     e.opcoesLidas = true;
     const depois = formInicial(e.prefs);

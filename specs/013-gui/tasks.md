@@ -339,7 +339,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Tests for User Story 6 ⚠️
 
-- [ ] T076 [P] [US6] Testes em `tests/unit/gui/test_api_settings.py`:
+- [X] T076 [P] [US6] Testes em `tests/unit/gui/test_api_settings.py`:
   - `settings()` igual ao `list_settings()` (valor, padrão, origem, descrição, avisos do arquivo);
   - `update_setting(name, value)` grava no mesmo `config.toml` e aparece na hora no `spdf config` (SC-009); valor inválido → `invalid_value` com `field = name` e `params.min/max/choices`; `reset_setting(name)`;
   - `run.workers` com `auto` e com um número;
@@ -350,9 +350,9 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Implementation for User Story 6
 
-- [ ] T077 [US6] `settings`, `update_setting`, `reset_setting`, `window_prefs`, `clear_history`, `records` e `clear_records` em `src/spdf/gui/api.py`. Faz passar T076.
-- [ ] T078 [US6] Tela "Preferências" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-024, FR-027, FR-032 a FR-034): cada chave com explicação, padrão e "Voltar ao padrão"; valor inválido junto do campo; "Usar vários processos" com "Automático (N)" e um número; Aparência (Como o Windows, Claro, Escuro) aplicada na hora; histórico ("Apagar histórico", "Lembrar os últimos termos"); log completo; espaço dos registros e "Apagar registros"; aviso de configuração com problema.
-- [ ] T079 [P] [US6] Testes da tela em `tests/ui/test_preferences.py`: valor inválido recusado junto do campo; voltar ao padrão; `run.workers`; tema aplicado na hora.
+- [X] T077 [US6] `settings`, `update_setting`, `reset_setting`, `window_prefs`, `clear_history`, `records` e `clear_records` em `src/spdf/gui/api.py`. Faz passar T076.
+- [X] T078 [US6] Tela "Preferências" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-024, FR-027, FR-032 a FR-034): cada chave com explicação, padrão e "Voltar ao padrão"; valor inválido junto do campo; "Usar vários processos" com "Automático (N)" e um número; Aparência (Como o Windows, Claro, Escuro) aplicada na hora; histórico ("Apagar histórico", "Lembrar os últimos termos"); log completo; espaço dos registros e "Apagar registros"; aviso de configuração com problema.
+- [X] T079 [P] [US6] Testes da tela em `tests/ui/test_preferences.py`: valor inválido recusado junto do campo; voltar ao padrão; `run.workers`; tema aplicado na hora.
 
 **Checkpoint**: todas as histórias funcionam sozinhas.
 

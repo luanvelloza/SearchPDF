@@ -148,7 +148,7 @@ def test_options_are_the_effective_preferences(api, write_config):
 def test_options_with_an_unreadable_config(api, write_config):
     write_config("isto não é toml [")
     data = api.options()
-    assert data["ocr"] is False and data["warnings"]
+    assert data["ocr"] is False and data["config_problem"] == "unreadable"
 
 
 # -- validate ---------------------------------------------------------------------------

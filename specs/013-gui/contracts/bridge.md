@@ -47,6 +47,8 @@ carregar o `search` e o processo de prévia por trás.
 
 As preferências efetivas para preencher "Mais opções" e saber o que está "alterado" (FR-006):
 modo, OCR ligado, motor, resolução, orientação, aproximada e limiar, motores instalados.
+`config_problem` diz se o arquivo das preferências tem problema (`null`, `"unreadable"` ou
+`"values"`, como em `settings()`): a tela Procurar avisa e leva às Preferências.
 
 ### `validate(form) -> {"ok": true} | error`
 
@@ -190,15 +192,17 @@ pastas: a tela explica o que aceita.
 
 | Método | O que faz |
 |---|---|
-| `settings()` | `list_settings()`: cada chave com valor, padrão, origem e descrição; avisos do arquivo |
-| `update_setting(name, value)` | `update_setting` do `search`; `ConfigUsageError` → `code: "invalid_value"` com `field = name`, `params.min/max/choices` |
-| `reset_setting(name)` | `reset_setting` do `search` |
+| `settings()` | `list_settings()`: `settings` (cada chave com `value`, `default`, `source`, `changed`, `description`, `min`, `max`, `choices`), `problem` (`null`, `"unreadable"`, `"values"`), `warnings` (`kind`, `key`), `engines` (`name`, `ready`) e `cache_bytes` |
+| `update_setting(name, value)` | `update_setting` do `search`; devolve o `settings()` novo. `ConfigUsageError` → `code: "invalid_value"` com `field = name`, `params.min/max/choices` |
+| `reset_setting(name)` | `reset_setting` do `search`; devolve o `settings()` novo |
+| `reset_settings()` | `reset_all` do `search`: todas as chaves no padrão; a saída para um arquivo ilegível, que fica guardado como cópia (`.bak`). Devolve o `settings()` novo |
 | `window_prefs(changes)` | Grava `janela.json` (tema, lembrar termos, log completo) e devolve as preferências |
 | `clear_history()` | Apaga `historico.json` |
-| `records()` | Espaço de `erros\` e `logs\` |
-| `clear_records()` | Apaga `erros\` e `logs\`; marca `webview\` para a próxima abertura |
+| `records()` | Espaço de `erros\` e `logs\`: `bytes` e `files` |
+| `clear_records()` | Apaga `erros\` e `logs\`; marca `webview\` para a próxima abertura; devolve o `records()` novo |
 
-`ConfigFileError` → `code: "config_unreadable"` (a janela avisa e usa os padrões, US6 cenário 3).
+`ConfigFileError` → `code: "config_unreadable"` (a janela avisa e usa os padrões, US6 cenário 3) ou,
+se o arquivo está bom e só não pôde ser gravado, `code: "config_not_saved"`. Nos dois, nada muda.
 
 ## 9. Garantias verificadas por teste
 

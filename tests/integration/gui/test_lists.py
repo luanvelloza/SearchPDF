@@ -287,3 +287,31 @@ def test_one_run_at_a_time(api, clean_tree, tmp_path):
         if "error" in result:  # the review may have ended already on a fast machine
             assert result["error"]["code"] in ("busy", "not_listed", "list_unusable")
     finish(api, started["run_id"])
+
+
+# -- the complete log (US6, FR-032) ----------------------------------------------------------
+def test_every_run_writes_its_own_complete_log(api, sample_tree, tmp_path):
+    api.window_prefs({"log_completo": True})
+    logs = tmp_path / "dados-janela" / "logs"
+    data = form(sample_tree.root, tmp_path / "saida")
+
+    def new_log(kind: str, payload: dict) -> tuple[int, dict]:
+        before = set(logs.glob("log-*.txt"))
+        run_id, done = _run(api, kind, payload)
+        added = set(logs.glob("log-*.txt")) - before
+        assert len(added) == 1, (kind, added)
+        assert "start " in added.pop().read_text(encoding="utf-8")
+        return run_id, done
+
+    new_log("extract", {"form": data})
+    review, done = new_log("review", {"form": data})
+    ids = [row["id"] for row in done["list_rows"]]
+    new_log("extract_marked", {"run_id": review, "ids": ids, "output_dir": data["output_dir"]})
+    api._dialogs.answer = str(tmp_path / "lista.csv")
+    api.save_list(review, ids)
+    new_log("check_list", {"path": str(tmp_path / "lista.csv")})
+
+    api.window_prefs({"log_completo": False})
+    before = set(logs.glob("log-*.txt"))
+    _run(api, "review", {"form": data})
+    assert set(logs.glob("log-*.txt")) == before

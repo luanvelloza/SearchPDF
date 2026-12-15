@@ -44,6 +44,7 @@ from spdf.search.ocr_admin import (
     clear_ocr_cache,
     engine_list,
     engine_name,
+    ocr_cache_usage,
     ocr_status,
     validate_ocr,
 )
@@ -100,6 +101,7 @@ __all__ = [
     "list_engines",
     "needs_ocr",
     "typed_engine",
+    "ocr_cache_usage",
     "ocr_status",
     "page_view",
     "plan_from_rows",

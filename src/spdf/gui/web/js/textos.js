@@ -43,7 +43,8 @@
     missing: "Este arquivo ou pasta não existe mais. Talvez tenha sido movido ou apagado.",
     cache_in_use: "O texto guardado está em uso por outra busca. Tente de novo quando ela terminar.",
     invalid_value: "Valor não aceito. Use um dos valores indicados.",
-    config_unreadable: "As preferências não puderam ser lidas e voltaram ao padrão. Uma cópia do arquivo antigo foi guardada.",
+    config_unreadable: "O arquivo das preferências está com defeito, e nada foi mudado. Nas Preferências, escolha “Começar de novo com os valores padrão”.",
+    config_not_saved: "As preferências não puderam ser gravadas, e nada foi mudado. Confira se há espaço no disco e tente de novo.",
     unexpected: "Algo deu errado e a ação não foi concluída. Tente de novo; se repetir, mande os detalhes para quem dá suporte.",
   };
 
@@ -52,6 +53,7 @@
     windows: "No Windows, abra Configurações, Hora e idioma, Idioma e região, Português (Brasil), Opções de idioma, e instale o Reconhecimento óptico de caracteres.",
     outro: "Peça a instalação a quem cuida do computador, ou escolha outro motor nas Preferências.",
   };
+  const comoInstalar = (motor) => instalarMotor[motor] || instalarMotor.outro;
 
   /* Por que um PDF não foi verificado (FailureReason). O que aconteceu e o que fazer. */
   const motivos = {
@@ -79,6 +81,8 @@
     fill_too_big: "Não cabe no limite do texto guardado",
     cache_unusable: "Não deu para preparar a pasta",
     cache_in_use: "O texto não foi apagado",
+    config_unreadable: "As preferências não foram mudadas",
+    config_not_saved: "As preferências não foram mudadas",
     outro: "Não deu para continuar",
   };
 
@@ -391,9 +395,77 @@
     apagadoDepois: "Texto apagado: {paginas}. O espaço é liberado quando a outra busca em andamento terminar.",
   };
 
+  /* A aba "Preferências" (FR-024, FR-027, FR-032 a FR-034). chaves: [rótulo, explicação]. */
+  const preferencias = {
+    titulo: "Preferências",
+    carregando: "Lendo as preferências…",
+    padrao: "padrão",
+    alterado: "alterado",
+    voltar: "voltar ao padrão",
+    voltarRotulo: "Voltar ao padrão: {nome}",
+    ligado: "Ligado",
+    desligado: "Desligado",
+    aparencia: "Aparência",
+    tema: "Tema",
+    temas: [["sistema", "Como o Windows"], ["claro", "Claro"], ["escuro", "Escuro"]],
+    temaDescricao: "“Como o Windows” acompanha o modo claro ou escuro do computador.",
+    emTodaBusca: "Em toda busca",
+    cartaoOcr: "Páginas escaneadas (OCR)",
+    chaves: {
+      "ocr.enabled": ["Incluir páginas escaneadas (OCR)", "Lê também as páginas que são só imagem. Dá para mudar em cada busca, na tela Procurar."],
+      "fuzzy.enabled": ["Busca aproximada", "Também encontra nomes lidos com pequenos erros. Essas páginas vão para a subpasta aproximados."],
+      "fuzzy.threshold": ["Similaridade mínima", "De 0 a 100%. Menor encontra mais páginas, e mais nomes parecidos de outras pessoas."],
+      "run.workers": ["Usar vários processos", "Quantos PDFs são lidos ao mesmo tempo. Menos deixa o computador mais leve durante a busca."],
+      "ocr.engine": ["Motor", "Quem lê as páginas escaneadas."],
+      "ocr.rotate": ["Orientação do conteúdo", "Para páginas escaneadas de lado ou de cabeça para baixo."],
+      "ocr.dpi": ["Resolução da leitura", "De 72 a 600 pontos por polegada. Maior lê melhor letras pequenas, mas demora mais."],
+      "ocr.min_chars": ["Páginas com pouco texto", "Páginas com menos letras que isto são lidas como escaneadas."],
+      "ocr.cache_max": ["Limite do texto guardado", "Espaço máximo do texto já lido. Ao passar, sai o usado há mais tempo."],
+    },
+    automatico: "Automático ({n})",
+    umPorVez: "1 (um PDF por vez)",
+    naoPronto: "não está pronto",
+    motorNaoPronto: "Este motor não está pronto.",
+    excedente: "Hoje ele ocupa {tamanho}: o excesso sai na próxima busca com páginas escaneadas.",
+    invalidoFaixa: "Use um número de {min} a {max}. O valor anterior continua valendo.",
+    invalidoMinimo: "Use um número inteiro, {min} ou mais. O valor anterior continua valendo.",
+    invalido: "Este valor não vale. O anterior continua valendo.",
+    historico: "Histórico",
+    lembrarTermos: "Lembrar os últimos termos procurados",
+    historicoDescricao: "Guardados: {pastas} e {termos}. Ficam só neste computador e nunca saem dele. Desligar apaga os termos guardados.",
+    apagarHistoricoTitulo: "Apagar o histórico?",
+    apagarHistoricoCorpo: "As últimas pastas e os últimos termos procurados deixam de ser sugeridos. Os resultados já gravados não mudam.",
+    historicoApagado: "Histórico apagado.",
+    registros: "Registros técnicos",
+    gravarLog: "Gravar o registro completo de cada busca",
+    logDescricao: "Serve para investigar um problema; inclui o que foi procurado e os nomes dos arquivos. Ficam no máximo os 10 mais recentes, por 30 dias.",
+    registrosOcupam: "Ocupam {tamanho}, em {arquivos}.",
+    semRegistros: "Nada guardado agora.",
+    apagarRegistros: "Apagar registros",
+    apagarRegistrosTitulo: "Apagar os registros técnicos?",
+    apagarRegistrosCorpo: "Os detalhes dos erros e os registros completos das buscas são apagados deste computador.",
+    registrosApagados: "Registros apagados: {tamanho} liberados.",
+    cancelar: "Cancelar",
+    ilegivelTitulo: "As preferências não puderam ser lidas",
+    ilegivelCorpo: "O arquivo delas está com defeito, e valem os valores padrão. Para mudar uma preferência, é preciso começar de novo; uma cópia do arquivo antigo fica guardada.",
+    recomecar: "Começar de novo com os valores padrão",
+    recomecado: "Preferências de volta ao padrão. A cópia do arquivo antigo ficou guardada.",
+    problemaTitulo: "Parte das preferências não pôde ser usada",
+    problemaCorpo: "No lugar dela, valem os valores padrão. Mudar qualquer preferência aqui corrige o arquivo.",
+    valorIgnorado: "{nome}: o valor gravado não é aceito",
+    itemDesconhecido: "“{nome}”: este item não existe no SearchPDF",
+    avisoIlegivel: "O arquivo delas está com defeito. As buscas funcionam, com os valores padrão.",
+    avisoProblema: "As buscas funcionam; no lugar do que não vale, são usados os valores padrão.",
+    abrir: "Abrir as Preferências",
+    fecharAviso: "Fechar o aviso",
+  };
+
   /* Palavras com singular e plural: [um, vários]. */
   const palavras = {
     pdf: ["PDF", "PDFs"],
+    pasta: ["pasta", "pastas"],
+    termo: ["termo", "termos"],
+    arquivo: ["arquivo", "arquivos"],
     pagina: ["página", "páginas"],
     paginaLida: ["página lida", "páginas lidas"],
     paginaALer: ["página escaneada ainda não lida", "páginas escaneadas ainda não lidas"],
@@ -471,13 +543,13 @@
     const codigo = e && e.code;
     const params = Object.assign({}, e && e.params);
     if (params.engine) {
-      params.instalar = instalarMotor[params.engine] || instalarMotor.outro;
+      params.instalar = comoInstalar(params.engine);
       params.engine = motoresCurtos[params.engine] || params.engine;
     }
     ["bytes", "limit_bytes"].forEach((n) => { if (n in params) params[n] = App.tamanho(params[n]); });
     return formatar(erros[codigo] || erros.unexpected, params);
   }
 
-  window.Textos = { erros, titulos, motivos, naoConfere, lista, vista, escaneadas, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
+  window.Textos = { erros, titulos, motivos, naoConfere, lista, vista, escaneadas, preferencias, comoInstalar, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
     abas, ajudas, etapas, janela, formatar, erro };
 })();
