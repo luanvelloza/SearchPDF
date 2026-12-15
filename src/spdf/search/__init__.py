@@ -42,6 +42,7 @@ from spdf.search.ocr_admin import (
     ocr_status,
     validate_ocr,
 )
+from spdf.search.page_view import Highlight, PageView, page_view
 from spdf.search.requests import (
     PreparedRun,
     SearchRequest,
@@ -69,9 +70,11 @@ __all__ = [
     "ExtractSettings",
     "FillCapacityError",
     "FillUsageError",
+    "Highlight",
     "ListFormatError",
     "ListPlan",
     "ListUsageError",
+    "PageView",
     "PreparedRun",
     "SearchRequest",
     "SearchUsageError",
@@ -92,6 +95,7 @@ __all__ = [
     "needs_ocr",
     "typed_engine",
     "ocr_status",
+    "page_view",
     "plan_from_rows",
     "prepare_extract",
     "default_workers",

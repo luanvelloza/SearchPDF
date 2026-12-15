@@ -6,6 +6,7 @@ from spdf.matching.fuzzy import (
     fuzzy_applicable,
     fuzzy_skip_reason,
 )
+from spdf.matching.locate import locate
 from spdf.matching.matchers import Matcher, build_matcher
 
 __all__ = [
@@ -15,4 +16,5 @@ __all__ = [
     "build_matcher",
     "fuzzy_applicable",
     "fuzzy_skip_reason",
+    "locate",
 ]

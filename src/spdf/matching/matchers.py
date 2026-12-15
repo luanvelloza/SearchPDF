@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+from collections.abc import Iterator
 from typing import Protocol
 
 from spdf.matching.normalize import NormalizedText, normalize
@@ -11,8 +12,13 @@ from spdf.shared import Match, MatchMode, PageText
 SNIPPET_MAX = 120
 
 
+Span = tuple[int, int]  # (start, end) in the original text
+
+
 class Matcher(Protocol):
     def match_page(self, page: PageText) -> Match | None: ...
+
+    def spans(self, text: str) -> Iterator[Span]: ...
 
 
 def _snippet(text: str) -> str:
@@ -33,12 +39,19 @@ class NormalizedMatcher:
 
     def match_normalized(self, page_number: int, page: NormalizedText) -> Match | None:
         """Same as match_page, for a page already normalized (shared with the fuzzy search)."""
+        for start, end in self.normalized_spans(page):
+            return Match(page_number=page_number, snippet=_snippet(page.text[start:end]))
+        return None
+
+    def spans(self, text: str) -> Iterator[Span]:
+        return self.normalized_spans(NormalizedText.of(text))
+
+    def normalized_spans(self, page: NormalizedText) -> Iterator[Span]:
         pos = page.norm.find(self._needle)
-        if pos < 0:
-            return None
-        start = page.index[pos]
-        end = page.index[pos + len(self._needle) - 1] + 1
-        return Match(page_number=page_number, snippet=_snippet(page.text[start:end]))
+        while pos >= 0:
+            end = pos + len(self._needle)
+            yield page.index[pos], page.index[end - 1] + 1
+            pos = page.norm.find(self._needle, end)
 
 
 class ExactMatcher:
@@ -50,10 +63,16 @@ class ExactMatcher:
         self._target = target
 
     def match_page(self, page: PageText) -> Match | None:
-        pos = page.text.find(self._target)
-        if pos < 0:
-            return None
-        return Match(page.page_number, _snippet(page.text[pos: pos + len(self._target)]))
+        for start, end in self.spans(page.text):
+            return Match(page.page_number, _snippet(page.text[start:end]))
+        return None
+
+    def spans(self, text: str) -> Iterator[Span]:
+        pos = text.find(self._target)
+        while pos >= 0:
+            end = pos + len(self._target)
+            yield pos, end
+            pos = text.find(self._target, end)
 
 
 class RegexMatcher:
@@ -66,10 +85,14 @@ class RegexMatcher:
             raise ValueError(f"Expressão regular inválida: {exc}") from exc
 
     def match_page(self, page: PageText) -> Match | None:
-        for found in self._regex.finditer(page.text):
-            if found.group(0):  # ignore empty matches (e.g. "x*")
-                return Match(page.page_number, _snippet(found.group(0)))
+        for start, end in self.spans(page.text):
+            return Match(page.page_number, _snippet(page.text[start:end]))
         return None
+
+    def spans(self, text: str) -> Iterator[Span]:
+        for found in self._regex.finditer(text):
+            if found.group(0):  # ignore empty matches (e.g. "x*")
+                yield found.span()
 
 
 def build_matcher(mode: MatchMode, target: str) -> Matcher:

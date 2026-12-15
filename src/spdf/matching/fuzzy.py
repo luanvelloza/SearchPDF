@@ -16,6 +16,7 @@ load it (SC-004).
 from __future__ import annotations
 
 import math
+from collections.abc import Iterator
 
 from spdf.matching.normalize import NormalizedText, normalize, normalized_words
 from spdf.shared import Match, MatchKind
@@ -76,11 +77,18 @@ class FuzzyMatcher:
             pos += len(word)
 
     def match(self, page_number: int, page: NormalizedText) -> Match | None:
-        if not self._compact:
-            return None
+        for score, start, end in self.spans(page):
+            snippet = " ".join(page.text[start:end].split())[:SNIPPET_MAX]
+            return Match(page_number, snippet, kind=MatchKind.APPROXIMATE,
+                         similarity=math.floor(score))
+        return None
+
+    def spans(self, page: NormalizedText) -> Iterator[tuple[float, int, int]]:
+        """``(score, start, end)`` in the original text, the most similar stretch first; each
+        one, accepted or rejected, uses one of the MAX_ATTEMPTS."""
         tokens = _tokens(page.norm)
-        if not tokens:
-            return None
+        if not self._compact or not tokens:
+            return
         chars: list[str] = []
         owner: list[int] = []
         starts: list[int] = []
@@ -91,20 +99,15 @@ class FuzzyMatcher:
         for _ in range(MAX_ATTEMPTS):
             found = self._align(self._compact, "".join(chars), score_cutoff=self.threshold)
             if found is None or found.dest_end <= found.dest_start:
-                return None
+                return
             k0 = owner[found.dest_start]
             k1 = owner[found.dest_end - 1]
             best = self._best_window(tokens, k0, k1)
             if best is not None:
                 score, a, b = best
-                start = page.index[tokens[a][0]]
-                end = page.index[tokens[b][1] - 1] + 1
-                snippet = " ".join(page.text[start:end].split())[:SNIPPET_MAX]
-                return Match(page_number, snippet, kind=MatchKind.APPROXIMATE,
-                             similarity=math.floor(score))
+                yield score, page.index[tokens[a][0]], page.index[tokens[b][1] - 1] + 1
             for i in range(starts[k0], starts[k1] + len(tokens[k1][2])):  # mask and retry (R4)
                 chars[i] = _MASK
-        return None
 
     def _best_window(self, tokens, k0: int, k1: int) -> tuple[float, int, int] | None:
         """Best whole-word window around the alignment that passes every rule.

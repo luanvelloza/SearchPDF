@@ -11,6 +11,7 @@ from spdf.extraction.ocr import (
 from spdf.extraction.ocr.context import OcrContext, OcrSettings, needs_ocr
 from spdf.extraction.ocr.orientation import MODES as ROTATE_MODES
 from spdf.extraction.ocr.orientation import OrientationChooser
+from spdf.extraction.page_view import PageUnreadable, ViewImage, render_view
 from spdf.extraction.pdf_text import (
     classify_failure,
     iter_listed_pages,
@@ -26,6 +27,8 @@ __all__ = [
     "OrientationChooser",
     "default_cache_dir",
     "OcrSettings",
+    "PageUnreadable",
+    "ViewImage",
     "classify_failure",
     "discover_engines",
     "engine_statuses",
@@ -35,5 +38,6 @@ __all__ = [
     "iter_page_texts",
     "load_engine",
     "needs_ocr",
+    "render_view",
     "survey_pages",
 ]
