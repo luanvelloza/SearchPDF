@@ -23,12 +23,25 @@ class _Event:
         return [h() for h in self.handlers]
 
 
+class _Handler:
+    def __init__(self, callback, prevent_default=False):
+        self.callback = callback
+        self.prevent_default = prevent_default
+
+
 class FakeWindow:
     def __init__(self, **kwargs):
         self.kwargs = kwargs
         self.events = SimpleNamespace(closing=_Event(), loaded=_Event())
+        self.dom = SimpleNamespace(document=SimpleNamespace(events=SimpleNamespace(drop=_Event())))
         self.destroyed = threading.Event()
         self.scripts = []
+        self.dialogs = []
+        self.chosen = None
+
+    def create_file_dialog(self, dialog_type, directory=""):
+        self.dialogs.append((dialog_type, directory))
+        return self.chosen
 
     def destroy(self):
         self.destroyed.set()
@@ -39,6 +52,9 @@ class FakeWindow:
 
 class FakeWebview:
     """create_window + start; start plays the page: bootstrap(), then ready()."""
+
+    FileDialog = SimpleNamespace(FOLDER=20)
+    dom = SimpleNamespace(DOMEventHandler=_Handler)
 
     def __init__(self, page=True):
         self.window = None
@@ -152,6 +168,36 @@ def test_closing_with_a_run_asks_the_page(store):
     finally:
         gate.set()
         api._session.join(5)
+
+
+# -- dropping a folder and the folder box (T039, R16) ---------------------------------
+def test_drop_gives_the_page_the_full_paths(store):
+    fake = FakeWebview(page=False)
+    app.run(store, webview=fake)
+    fake.window.events.loaded.fire()
+    [handler] = fake.window.dom.document.events.drop.handlers
+    assert handler.prevent_default is True
+    handler.callback({"dataTransfer": {"files": [
+        {"name": "2026", "pywebviewFullPath": "D:\\RH\\2026"},
+        {"name": "sem caminho"}]}})
+    assert fake.window.scripts == [
+        'window.searchpdf && window.searchpdf.onDrop({"paths": ["D:\\\\RH\\\\2026"]})']
+
+
+def test_drop_of_nothing_usable():
+    assert app.dropped_paths({}) == []
+    assert app.dropped_paths({"dataTransfer": {"files": [{"name": "x.txt"}]}}) == []
+
+
+def test_choose_folder_uses_the_windows_box(store, tmp_path):
+    fake = FakeWebview(page=False)
+    app.run(store, webview=fake)
+    api = fake.window.kwargs["js_api"]
+    fake.window.chosen = (str(tmp_path),)
+    assert api.choose_folder("input_dir", str(tmp_path)) == {"path": str(tmp_path)}
+    fake.window.chosen = None
+    assert api.choose_folder("output_dir", None) == {"cancelled": True}
+    assert fake.window.dialogs[0] == (20, str(tmp_path))
 
 
 # -- "Apagar registros" and webview\ ----------------------------------------------------

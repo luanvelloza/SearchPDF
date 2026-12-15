@@ -123,6 +123,10 @@ select.entrada {
   font-size: var(--texto-s);
 }
 .mensagem-erro .icone { margin-top: 1px; }
+.lugar-erro:empty { display: none; }
+
+/* A área onde a pasta vai cair, enquanto a pessoa a arrasta sobre a janela. */
+.soltando .entrada { outline: 2px dashed var(--primaria); outline-offset: 2px; }
 
 /* ---------- Sugestões (histórico) ---------- */
 

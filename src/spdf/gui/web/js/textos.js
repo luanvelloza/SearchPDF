@@ -53,12 +53,136 @@
     INTERRUPTED: "execução interrompida antes de chegar nele. Procure de novo para verificá-lo",
   };
 
-  /* Resumos especiais. */
+  /* A tela Procurar (FR-005 a FR-007). */
+  const procurar = {
+    titulo: "Procurar páginas",
+    sub: "Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.",
+    termo: "O que procurar",
+    termoExemplo: "Nome, CPF ou matrícula. Ex.: Maria José da Silva",
+    pasta: "Onde estão os PDFs",
+    pastaExemplo: "Escolha a pasta ou arraste-a para esta janela",
+    ultimasPastas: "Últimas pastas usadas",
+    escolher: "Escolher…",
+    escolherOutra: "Escolher outra…",
+    destino: "Onde salvar o resultado",
+    ocr: "Incluir páginas escaneadas (OCR)",
+    maisOpcoes: "Mais opções",
+    alteradasDica: "Opções diferentes das Preferências, só nesta busca",
+    comoComparar: "Como comparar",
+    tolerante: "Tolerante",
+    exata: "Exata",
+    regex: "Expressão regular",
+    aproximada: "Busca aproximada",
+    soTolerante: "Só com a comparação tolerante.",
+    similaridade: "Similaridade mínima",
+    ondeProcurar: "Onde procurar",
+    subpastas: "Incluir subpastas",
+    nuvem: "Baixar os arquivos que estão só na nuvem do OneDrive",
+    incluir: "Só caminhos com",
+    incluirExemplo: "(ex.: *2026*)",
+    excluir: "Ignorar caminhos com",
+    excluirExemplo: "(ex.: *backup*)",
+    semFiltro: "nenhum filtro",
+    cartaoOcr: "Páginas escaneadas (OCR)",
+    motor: "Motor",
+    orientacao: "Orientação do conteúdo",
+    ocrDesligado: "Valem quando “Incluir páginas escaneadas” está ligado.",
+    resultado: "Resultado",
+    relatorio: "Gerar o relatório (relatorio.csv)",
+    porPagina: "Um PDF por página encontrada",
+    extrair: "Extrair páginas",
+    revisar: "Revisar antes de extrair",
+    abrirLista: "Abrir uma lista salva…",
+    termosRecentes: "Últimos termos procurados · só neste computador",
+    pastasRecentes: "Últimas pastas usadas · só neste computador",
+    apagarHistorico: "Apagar histórico",
+    naoEncontrada: "não encontrada",
+    escolherPasta: "Escolher a pasta dos PDFs",
+    escolherDestino: "Onde salvar o resultado",
+  };
+
+  /* Os motores de OCR e a orientação das páginas escaneadas. */
+  const motores = {
+    windows: "Windows (já vem no computador)",
+    rapidocr: "RapidOCR",
+    naoInstalado: "não instalado",
+  };
+  const motoresCurtos = { windows: "Windows", rapidocr: "RapidOCR" };
+  const rotacoes = [["auto", "Automática (padrão)"], ["cw", "Girar para a direita"],
+    ["ccw", "Girar para a esquerda"], ["180", "De cabeça para baixo"], ["none", "Não girar"]];
+
+  /* Soltar uma pasta na janela (FR-005). */
+  const soltar = {
+    varias: "Solte uma pasta só: a pasta onde estão os PDFs.",
+    nada: "Não deu para ler o caminho do que foi solto. Use “Escolher…”.",
+  };
+
+  /* Perguntas durante a busca (FR-013). {n} e {tamanho} vêm da pergunta. */
+  const perguntas = {
+    nuvemTitulo: "Arquivos só na nuvem do OneDrive",
+    nuvemCorpo: "{n} desta pasta estão só na nuvem ({tamanho}). Para verificá-los, é preciso baixá-los agora.",
+    nuvemDica: "Os que forem pulados aparecem no resumo como não verificados.",
+    baixar: "Baixar e verificar",
+    pular: "Pular",
+  };
+
+  /* O resumo de uma busca (FR-009, FR-010). {nome} vem dos números da execução. */
   const resumo = {
     semPdfs: "Nenhum PDF nesta pasta",
     semPdfsDica: "Confira se escolheu a pasta certa, ou inclua as subpastas em Mais opções.",
+    subpastasTitulo: "Os PDFs podem estar nas subpastas",
+    subpastasCorpo: "Esta busca não incluiu as subpastas.",
+    deNovoSubpastas: "Procurar de novo incluindo as subpastas",
     nada: "Nenhuma página encontrada",
     interrompida: "Execução interrompida",
+    interrompidaSub: "Você parou a busca. O que terminou foi gravado.",
+    interrompidaNada: "Você parou a busca. Nada foi gravado.",
+    naoGravou: "Nenhuma página pôde ser gravada",
+    naoGravouSub: "As páginas foram encontradas, mas o resultado não pôde ser gravado. Veja o motivo abaixo.",
+    extraidas: "{paginas} de {pdfs}",
+    terminouEm: "terminou em {tempo}",
+    semEscaneadas: "sem as páginas escaneadas",
+    grafiaTitulo: "Confira a grafia",
+    grafiaTolerante: "A busca tolerante já ignora maiúsculas, acentos e espaços. Tente só o sobrenome, ou o CPF.",
+    grafiaExata: "A busca exata compara letra por letra. Tente a comparação tolerante em Mais opções.",
+    grafiaRegex: "A busca por expressão regular segue a regra digitada. Tente a comparação tolerante em Mais opções.",
+    naoVerificadosCorpo: "A pessoa pode estar neles. Veja o motivo de cada um:",
+    falhasOcrCorpo: "O texto destas páginas não pôde ser lido; a pessoa pode estar nelas. Procure de novo; se repetir, tente outro motor nas Preferências.",
+    pagina: "página {n}",
+    semTextoTitulo: "{paginas} sem texto não foram verificadas",
+    semTextoCorpo: "Estão em {pdfs} e podem ser escaneadas (folhas de ponto, por exemplo). Esta busca não incluiu as páginas escaneadas; a pessoa pode aparecer nelas.",
+    deNovoOcr: "Procurar de novo incluindo as escaneadas",
+    deNovoOcrDica: "o que já foi lido antes é reaproveitado",
+    aproxTitulo: "{paginas} em {pdfs} — revise",
+    aproxCorpo: "Estão na subpasta aproximados. Nomes parecidos de outras pessoas podem aparecer.",
+    verificados: "PDFs verificados · {paginas}",
+    semTextoEntre: "{n} sem texto",
+    todasExatas: "todas exatas",
+    exatasAprox: "{exatas} exatas, {aprox} aproximadas",
+    ocrLidas: "páginas escaneadas lidas com OCR ({motor})",
+    ocrGuardadas: "{n} do texto já guardado",
+    ocrNaoIncluidas: "páginas escaneadas não incluídas nesta busca",
+    aproxDesligadaCurta: "A busca aproximada não vale para termos com menos de 3 letras e ficou desligada nesta busca.",
+    aproxDesligadaExata: "A busca aproximada só vale com a comparação tolerante e ficou desligada nesta busca.",
+    gerados: "PDFs gerados",
+    resultadoEm: "Resultado em",
+    abrirPasta: "Abrir a pasta do resultado",
+    abrirRelatorio: "Abrir o relatório",
+    novaBusca: "Nova busca",
+    maisN: "… e mais {n}",
+    verTodos: "ver todos",
+  };
+
+  /* Palavras com singular e plural: [um, vários]. */
+  const palavras = {
+    pdf: ["PDF", "PDFs"],
+    pagina: ["página", "páginas"],
+    paginaExtraida: ["página extraída", "páginas extraídas"],
+    paginaEncontrada: ["página encontrada", "páginas encontradas"],
+    paginaAprox: ["página aproximada", "páginas aproximadas"],
+    naoVerificado: ["PDF não verificado", "PDFs não verificados"],
+    falhaOcr: ["página com falha no OCR", "páginas com falha no OCR"],
+    alterada: ["alterada", "alteradas"],
   };
 
   const abas = {
@@ -115,8 +239,11 @@
   /* O texto de um erro da ponte. */
   function erro(e) {
     const codigo = e && e.code;
-    return formatar(erros[codigo] || erros.unexpected, e && e.params);
+    const params = Object.assign({}, e && e.params);
+    if (params.engine) params.engine = motoresCurtos[params.engine] || params.engine;
+    return formatar(erros[codigo] || erros.unexpected, params);
   }
 
-  window.Textos = { erros, motivos, resumo, abas, ajudas, etapas, janela, formatar, erro };
+  window.Textos = { erros, motivos, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, palavras,
+    abas, ajudas, etapas, janela, formatar, erro };
 })();

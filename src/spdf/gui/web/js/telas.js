@@ -49,6 +49,8 @@
 
   /* ---------- Procurar ---------- */
 
+  const P = X.procurar;
+
   /* Quantas opções desta busca estão diferentes das preferências (para nada ficar escondido) */
   function opcoesAlteradas(f) {
     const base = App.formInicial(App.estado.prefs);
@@ -58,52 +60,63 @@
 
   function campoTermo(f, erros) {
     return '<div class="campo' + (erros.termo ? " com-erro" : "") + '">' +
-      '<label for="termo">O que procurar</label>' +
+      '<label for="termo">' + P.termo + "</label>" +
       '<div class="ancora"><input id="termo" class="entrada" data-campo="termo" autocomplete="off" ' +
       'role="combobox" aria-autocomplete="list" aria-controls="sug-termo" aria-expanded="false" ' +
       (erros.termo ? 'aria-invalid="true" aria-describedby="erro-termo" ' : "") +
-      'placeholder="Nome, CPF ou matrícula. Ex.: Maria José da Silva" value="' + esc(f.termo) + '">' +
+      'placeholder="' + esc(P.termoExemplo) + '" value="' + esc(f.termo) + '">' +
       '<div id="sug-termo-raiz"></div></div>' + App.erro(erros.termo, "erro-termo") + "</div>";
   }
 
   function campoPasta(f, erros) {
-    return '<div class="campo' + (erros.pasta ? " com-erro" : "") + '">' +
-      '<label for="pasta">Onde estão os PDFs</label>' +
+    return '<div class="campo' + (erros.pasta ? " com-erro" : "") + '" data-soltar="pasta">' +
+      '<label for="pasta">' + P.pasta + "</label>" +
       '<div class="ancora"><div class="linha-entrada">' +
       '<input id="pasta" class="entrada" data-campo="pasta" autocomplete="off" ' +
       (erros.pasta ? 'aria-invalid="true" aria-describedby="erro-pasta" ' : "") +
-      'placeholder="Escolha a pasta ou arraste-a para esta janela" value="' + esc(f.pasta) + '">' +
-      '<button class="botao so-icone" id="btn-ultimas-pastas" data-acao="ultimasPastas" title="Últimas pastas usadas" ' +
-      'aria-label="Últimas pastas usadas">' + I("historico") + "</button>" +
+      'placeholder="' + esc(P.pastaExemplo) + '" value="' + esc(f.pasta) + '">' +
+      '<button class="botao so-icone" id="btn-ultimas-pastas" data-acao="ultimasPastas" title="' + P.ultimasPastas + '" ' +
+      'aria-label="' + P.ultimasPastas + '">' + I("historico") + "</button>" +
       '<button class="botao" id="btn-escolher-pasta" data-acao="escolherPasta" data-alvo="pasta">' + I("pasta") +
-      "Escolher…</button></div>" +
+      P.escolher + "</button></div>" +
       '<div id="sug-pasta-raiz"></div></div>' + App.erro(erros.pasta, "erro-pasta") + "</div>";
   }
 
   function campoDestino(f, erros) {
-    return '<div class="campo' + (erros.destino ? " com-erro" : "") + '">' +
-      '<label for="destino">Onde salvar o resultado</label>' +
-      '<div class="linha-entrada"><input id="destino" class="entrada" data-campo="destino" autocomplete="off" ' +
+    return '<div class="campo' + (erros.destino ? " com-erro" : "") + '" data-soltar="destino">' +
+      '<label for="destino">' + P.destino + "</label>" +
+      '<div class="ancora"><div class="linha-entrada"><input id="destino" class="entrada" data-campo="destino" autocomplete="off" ' +
       (erros.destino ? 'aria-invalid="true" aria-describedby="erro-destino" ' : "") +
       'value="' + esc(f.destino) + '">' +
       '<button class="botao" id="btn-escolher-destino" data-acao="escolherPasta" data-alvo="destino">' + I("pasta") +
-      (erros.destino ? "Escolher outra…" : "Escolher…") + "</button></div>" +
-      (erros.destino ? App.erro(erros.destino, "erro-destino")
-        : "") + "</div>";
+      (erros.destino ? P.escolherOutra : P.escolher) + '</button></div><div id="sug-destino-raiz"></div></div>' +
+      App.erro(erros.destino, "erro-destino") + "</div>";
   }
 
-  function campoOcr(f) {
-    return '<div class="campo-ocr' + (f.ocr ? " ligado" : "") + '">' +
-      '<label class="interruptor"><input type="checkbox" role="switch" id="ocr" data-campo="ocr"' + marcado(f.ocr) + ">" +
-      '<span class="forte">Incluir páginas escaneadas (OCR)</span></label>' + T.ajuda("ocr", true) + "</div>";
+  function campoOcr(f, erros) {
+    return '<div class="campo-ocr' + (f.ocr ? " ligado" : "") + (erros.ocr ? " com-erro" : "") + '">' +
+      '<label class="interruptor"><input type="checkbox" role="switch" id="ocr" data-campo="ocr"' + marcado(f.ocr) +
+      (erros.ocr ? ' aria-invalid="true" aria-describedby="erro-ocr"' : "") + ">" +
+      '<span class="forte">' + P.ocr + "</span></label>" + T.ajuda("ocr", true) + "</div>" +
+      App.erro(erros.ocr, "erro-ocr");
+  }
+
+  /* Os motores instalados (options()); um motor que não está pronto aparece desligado. */
+  function opcoesMotor(valor) {
+    const motores = App.estado.motores.length ? App.estado.motores : [{ name: valor, ready: true }];
+    return motores.map((m) => {
+      const nome = X.motores[m.name] || m.name;
+      return '<option value="' + esc(m.name) + '"' + (m.name === valor ? " selected" : "") + (m.ready ? "" : " disabled") + ">" +
+        esc(m.ready ? nome : nome + " (" + X.motores.naoInstalado + ")") + "</option>";
+    }).join("");
   }
 
   function maisOpcoes(f, aberto, erros) {
     const alteradas = opcoesAlteradas(f);
     let html = '<div><button class="divulgar" id="btn-mais" data-acao="maisOpcoes" aria-expanded="' + aberto +
-      '" aria-controls="mais-opcoes">' + I("seta", "p") + "Mais opções</button>" +
-      (alteradas ? ' <span class="etiqueta" title="Opções diferentes das Preferências, só nesta busca">' +
-        App.plural(alteradas, "alterada", "alteradas") + "</span>" : "") + "</div>";
+      '" aria-controls="mais-opcoes">' + I("seta", "p") + P.maisOpcoes + "</button>" +
+      (alteradas ? ' <span class="etiqueta" title="' + P.alteradasDica + '">' +
+        App.contar(alteradas, X.palavras.alterada) + "</span>" : "") + "</div>";
     if (!aberto) return html;
 
     const aproxDesligada = f.modo !== "tolerante";
@@ -115,47 +128,45 @@
       marcado(f[campo]) + desligado(desl) + "><span>" + rotulo + "</span></label>";
 
     html += '<div class="opcoes-grade" id="mais-opcoes">' +
-      '<div class="cartao"><div class="cartao-titulo">' + I("busca", "p") + "Como comparar" + T.ajuda("comparar") + "</div>" +
-      radio("tolerante", "Tolerante") +
-      radio("exata", "Exata") +
-      radio("regex", "Expressão regular") +
-      '<div class="com-ajuda" style="margin-top:6px">' + caixa("aproximada", "Busca aproximada", aproxDesligada) + T.ajuda("aproximada") + "</div>" +
-      (aproxDesligada ? '<span class="dica sub-opcao">Só com a comparação tolerante.</span>'
-        : '<div class="sub-opcao' + (erros.limiar ? " campo com-erro" : "") + '"><label for="limiar" class="pequeno">Similaridade mínima</label>' +
+      '<div class="cartao"><div class="cartao-titulo">' + I("busca", "p") + P.comoComparar + T.ajuda("comparar") + "</div>" +
+      radio("tolerante", P.tolerante) +
+      radio("exata", P.exata) +
+      radio("regex", P.regex) +
+      '<div class="com-ajuda" style="margin-top:6px">' + caixa("aproximada", P.aproximada, aproxDesligada) + T.ajuda("aproximada") + "</div>" +
+      (aproxDesligada ? '<span class="dica sub-opcao">' + P.soTolerante + "</span>"
+        : '<div class="sub-opcao' + (erros.limiar ? " campo com-erro" : "") + '"><label for="limiar" class="pequeno">' + P.similaridade + "</label>" +
           '<input id="limiar" class="entrada curta" data-campo="limiar" inputmode="numeric" value="' + esc(f.limiar) + '"' +
-          desligado(!f.aproximada) + '><span class="pequeno">%</span></div>' +
-          (erros.limiar ? '<div class="sub-opcao">' + App.erro(erros.limiar, "erro-limiar") + "</div>" : "")) +
+          desligado(!f.aproximada) + (erros.limiar ? ' aria-invalid="true" aria-describedby="erro-limiar"' : "") +
+          '><span class="pequeno">%</span></div>' +
+          App.erro(erros.limiar, "erro-limiar")) +
       "</div>" +
 
-      '<div class="cartao"><div class="cartao-titulo">' + I("pasta", "p") + "Onde procurar</div>" +
-      caixa("subpastas", "Incluir subpastas") +
-      caixa("nuvem", "Baixar os arquivos que estão só na nuvem do OneDrive") +
-      '<div class="campo"><label for="incluir" class="pequeno">Só caminhos com <span class="dica">(ex.: *2026*)</span></label>' +
-      '<input id="incluir" class="entrada" data-campo="incluir" placeholder="nenhum filtro" value="' + esc(f.incluir) + '"></div>' +
-      '<div class="campo"><label for="excluir" class="pequeno">Ignorar caminhos com <span class="dica">(ex.: *backup*)</span></label>' +
-      '<input id="excluir" class="entrada" data-campo="excluir" placeholder="nenhum filtro" value="' + esc(f.excluir) + '"></div>' +
+      '<div class="cartao"><div class="cartao-titulo">' + I("pasta", "p") + P.ondeProcurar + "</div>" +
+      caixa("subpastas", P.subpastas) +
+      caixa("nuvem", P.nuvem) +
+      '<div class="campo"><label for="incluir" class="pequeno">' + P.incluir + ' <span class="dica">' + P.incluirExemplo + "</span></label>" +
+      '<input id="incluir" class="entrada" data-campo="incluir" placeholder="' + P.semFiltro + '" value="' + esc(f.incluir) + '"></div>' +
+      '<div class="campo"><label for="excluir" class="pequeno">' + P.excluir + ' <span class="dica">' + P.excluirExemplo + "</span></label>" +
+      '<input id="excluir" class="entrada" data-campo="excluir" placeholder="' + P.semFiltro + '" value="' + esc(f.excluir) + '"></div>' +
       "</div>" +
 
-      '<div class="cartao"><div class="cartao-titulo">' + I("escaneada", "p") + "Páginas escaneadas (OCR)</div>" +
-      '<div class="campo"><label for="motor" class="pequeno">Motor</label><select id="motor" class="entrada" data-campo="motor">' +
-      '<option value="windows"' + (f.motor === "windows" ? " selected" : "") + ">Windows (já vem no computador)</option>" +
-      '<option value="rapidocr" disabled>RapidOCR (não instalado)</option></select></div>' +
-      '<div class="campo"><label for="rotate" class="pequeno">Orientação do conteúdo</label>' + seletorRotacao("rotate", f.rotate, "data-campo") + "</div>" +
-      (f.ocr ? "" : '<span class="dica">Valem quando “Incluir páginas escaneadas” está ligado.</span>') +
+      '<div class="cartao"><div class="cartao-titulo">' + I("escaneada", "p") + P.cartaoOcr + "</div>" +
+      '<div class="campo"><label for="motor" class="pequeno">' + P.motor + '</label><select id="motor" class="entrada" data-campo="motor">' +
+      opcoesMotor(f.motor) + "</select></div>" +
+      '<div class="campo"><label for="rotate" class="pequeno">' + P.orientacao + "</label>" + seletorRotacao("rotate", f.rotate, "data-campo") + "</div>" +
+      (f.ocr ? "" : '<span class="dica">' + P.ocrDesligado + "</span>") +
       "</div>" +
 
-      '<div class="cartao"><div class="cartao-titulo">' + I("documento", "p") + "Resultado</div>" +
-      caixa("relatorio", "Gerar o relatório (relatorio.csv)") +
-      caixa("porPagina", "Um PDF por página encontrada") +
+      '<div class="cartao"><div class="cartao-titulo">' + I("documento", "p") + P.resultado + "</div>" +
+      caixa("relatorio", P.relatorio) +
+      caixa("porPagina", P.porPagina) +
       "</div></div>";
     return html;
   }
 
   function seletorRotacao(id, valor, atributo) {
-    const op = [["auto", "Automática (padrão)"], ["cw", "Girar para a direita"], ["ccw", "Girar para a esquerda"],
-      ["180", "De cabeça para baixo"], ["none", "Não girar"]];
     return '<select id="' + id + '" class="entrada" ' + atributo + '="rotate">' +
-      op.map((o) => '<option value="' + o[0] + '"' + (o[0] === valor ? " selected" : "") + ">" + o[1] + "</option>").join("") +
+      X.rotacoes.map((o) => '<option value="' + o[0] + '"' + (o[0] === valor ? " selected" : "") + ">" + o[1] + "</option>").join("") +
       "</select>";
   }
 
@@ -163,16 +174,16 @@
     const e = App.estado;
     const f = e.form;
     return '<div class="tela"><div class="tela-corpo" data-rolagem="procurar"><div class="coluna formulario">' +
-      '<div class="cabecalho"><img src="' + App.ICONE + '" alt=""><div><h1>Procurar páginas</h1>' +
-      '<p class="sub">Encontre as páginas de uma pessoa em vários PDFs e separe-as em PDFs novos.</p></div></div>' +
-      campoTermo(f, e.erros) + campoPasta(f, e.erros) + campoDestino(f, e.erros) + campoOcr(f) +
+      '<div class="cabecalho"><img src="' + App.ICONE + '" alt=""><div><h1>' + P.titulo + "</h1>" +
+      '<p class="sub">' + P.sub + "</p></div></div>" +
+      campoTermo(f, e.erros) + campoPasta(f, e.erros) + campoDestino(f, e.erros) + campoOcr(f, e.erros) +
       maisOpcoes(f, e.maisOpcoes, e.erros) +
       "</div></div>" +
       '<div class="barra-acoes"><div class="coluna">' +
-      '<button class="botao primario grande" id="btn-extrair" data-acao="extrair">Extrair páginas</button>' +
-      '<button class="botao grande" id="btn-revisar" data-acao="revisar">' + I("lista") + "Revisar antes de extrair</button>" +
+      '<button class="botao primario grande" id="btn-extrair" data-acao="extrair">' + P.extrair + "</button>" +
+      '<button class="botao grande" id="btn-revisar" data-acao="revisar">' + I("lista") + P.revisar + "</button>" +
       '<button class="botao texto link-lista" id="btn-abrir-lista" data-acao="abrirLista">' + I("documento", "p") +
-      "Abrir uma lista salva…</button>" +
+      P.abrirLista + "</button>" +
       "</div></div></div>";
   };
 
@@ -180,7 +191,7 @@
   T.sugestoes = function () {
     const e = App.estado;
     const s = e.sugestao;
-    ["termo", "pasta"].forEach((campo) => {
+    ["termo", "pasta", "destino"].forEach((campo) => {
       const raiz = document.getElementById("sug-" + campo + "-raiz");
       if (raiz) raiz.innerHTML = "";
       const entrada = document.getElementById(campo);
@@ -196,11 +207,10 @@
         return '<div role="option" id="sug-' + s.campo + "-" + i + '" data-acao="escolherSugestao" data-i="' + i + '" ' +
           'aria-selected="' + (i === s.indice) + '"' + (indisponivel ? ' class="indisponivel" aria-disabled="true"' : "") + ">" +
           I(termos ? "historico" : "pasta", "p") + "<span>" + esc(item) + "</span>" +
-          (indisponivel ? '<span class="dica" style="margin-left:auto">não encontrada</span>' : "") + "</div>";
+          (indisponivel ? '<span class="dica" style="margin-left:auto">' + P.naoEncontrada + "</span>" : "") + "</div>";
       }).join("") +
-      '<div class="rodape"><span>' + (termos ? "Últimos termos procurados" : "Últimas pastas usadas") +
-      " · só neste computador</span>" +
-      '<button class="botao texto" data-acao="apagarHistorico">Apagar histórico</button></div></div>';
+      '<div class="rodape"><span>' + (termos ? P.termosRecentes : P.pastasRecentes) + "</span>" +
+      '<button class="botao texto" data-acao="apagarHistorico">' + P.apagarHistorico + "</button></div></div>";
     const entrada = document.getElementById(s.campo);
     if (entrada) {
       entrada.setAttribute("aria-expanded", "true");
@@ -254,7 +264,7 @@
     else if (x.tipo === "conferir" || x.tipo === "gravar") contagem = num(x.feitos) + " de " + num(x.total) + " páginas";
     else contagem = x.etapa === 0 ? "Procurando os PDFs em " + esc(f.pasta) + "…" : num(x.feitos) + " de " + num(x.total) + " PDFs";
     if (x.parando) restante = "terminando a página em leitura";
-    else restante = App.sim.tempoRestante(x);
+    else restante = App.tempoRestante(x);
 
     const fracao = x.tipo === "preparar" ? (x.paginasTotal ? x.paginasFeitas / x.paginasTotal : 0)
       : (x.total ? x.feitos / x.total : 0);
@@ -302,107 +312,137 @@
 
   /* ---------- Resumo ---------- */
 
-  function listaNaoVerificados(r) {
-    const nv = r.naoVerificados;
-    if (!nv.length) return "";
-    const todos = App.estado.resumoVerTodos;
-    const mostrar = todos ? nv : nv.slice(0, 5);
-    return '<div class="alerta erro">' + I("erro") + '<div class="titulo">' +
-      App.plural(nv.length, "PDF não verificado", "PDFs não verificados") + "</div>" +
-      '<div class="corpo">A pessoa pode estar neles. Veja o motivo de cada um:</div>' +
-      "<ul>" + mostrar.map((n) => "<li>" + esc(n.arquivo) + " — " + esc(n.motivo) + "</li>").join("") +
-      (!todos && nv.length > 5 ? '<li>… e mais ' + num(nv.length - 5) + ' <button class="botao texto" data-acao="verTodosNaoVerificados">ver todos</button></li>' : "") +
-      "</ul></div>";
+  const R = X.resumo;
+  const W = X.palavras;
+  const trocar = X.formatar;
+  const LINHAS = 5; // linhas à mostra antes do "ver todos"
+
+  /* Os itens de uma lista do resumo, com "… e mais N" até a pessoa pedir todos. */
+  function itensDoResumo(nome, itens, desenhar) {
+    const todos = App.estado.resumoVerTodos[nome];
+    const mostrar = todos ? itens : itens.slice(0, LINHAS);
+    return "<ul>" + mostrar.map((n) => "<li>" + desenhar(n) + "</li>").join("") +
+      (mostrar.length < itens.length ? "<li>" + trocar(R.maisN, { n: num(itens.length - LINHAS) }) +
+        ' <button class="botao texto" data-acao="verTodos" data-lista="' + nome + '" id="ver-todos-' + nome + '">' +
+        R.verTodos + "</button></li>" : "") + "</ul>";
   }
 
-  function avisoEscaneadas(r, primario) {
-    if (r.form.ocr || !r.semTexto) return "";
-    return '<div class="alerta aviso" style="border-width:1px 1px 1px 5px">' + I("aviso", "g") +
-      '<div class="titulo">' + num(r.semTexto) + " páginas sem texto não foram verificadas</div>" +
-      '<div class="corpo">Estão em ' + App.plural(r.arquivosSemTexto, "PDF", "PDFs") + " e podem ser escaneadas " +
-      "(folhas de ponto, por exemplo). Esta busca não incluiu as páginas escaneadas; a pessoa pode aparecer nelas.</div>" +
-      '<div class="acoes"><button class="botao' + (primario ? " primario" : "") + '" id="btn-de-novo-ocr" data-acao="deNovoComOcr">' +
-      "Procurar de novo incluindo as escaneadas</button>" +
-      '<span class="dica">o que já foi lido antes é reaproveitado</span></div></div>';
+  function listaNaoVerificados(r) {
+    if (!r.naoVerificados.length) return "";
+    return '<div class="alerta erro" id="nao-verificados">' + I("erro") + '<div class="titulo">' +
+      App.contar(r.naoVerificados.length, W.naoVerificado) + "</div>" +
+      '<div class="corpo">' + R.naoVerificadosCorpo + "</div>" +
+      itensDoResumo("naoVerificados", r.naoVerificados, (n) => esc(n.arquivo) + " — " + esc(n.motivo)) + "</div>";
+  }
+
+  function listaFalhasOcr(r) {
+    if (!r.falhasOcr.length) return "";
+    return '<div class="alerta erro" id="falhas-ocr">' + I("erro") + '<div class="titulo">' +
+      App.contar(r.falhasOcr.length, W.falhaOcr) + "</div>" +
+      '<div class="corpo">' + R.falhasOcrCorpo + "</div>" +
+      itensDoResumo("falhasOcr", r.falhasOcr,
+        (n) => esc(n.arquivo) + " — " + trocar(R.pagina, { n: num(n.pagina) })) + "</div>";
+  }
+
+  /* Cada PDF gerado abre no leitor de PDF (FR-010). */
+  function listaGerados(r) {
+    if (!r.gerados.length) return "";
+    return '<div class="cartao" id="gerados"><div class="cartao-titulo">' + I("documento", "p") + R.gerados +
+      " (" + num(r.gerados.length) + ")</div>" +
+      itensDoResumo("gerados", r.gerados.map((g, i) => Object.assign({ i }, g)), (g) =>
+        '<button class="botao texto" data-acao="abrirGerado" data-i="' + g.i + '" id="gerado-' + g.i + '" title="' +
+        esc(g.caminho) + '">' + esc(g.nome) + "</button>") + "</div>";
+  }
+
+  function caminhoResultado(r) {
+    if (!r.destinoFinal) return "";
+    return '<div class="caminho-resultado">' + I("pasta", "p") + "<span>" + R.resultadoEm + ' <span class="mono">' +
+      esc(r.destinoFinal) + "</span></span></div>";
+  }
+
+  function avisoEscaneadas(r) {
+    if (r.ocr || !r.semTexto) return "";
+    return '<div class="alerta aviso" id="aviso-escaneadas" style="border-width:1px 1px 1px 5px">' + I("aviso", "g") +
+      '<div class="titulo">' + trocar(R.semTextoTitulo, { paginas: App.contar(r.semTexto, W.pagina) }) + "</div>" +
+      '<div class="corpo">' + trocar(R.semTextoCorpo, { pdfs: App.contar(r.arquivosSemTexto, W.pdf) }) + "</div>" +
+      '<div class="acoes"><button class="botao primario" id="btn-de-novo-ocr" data-acao="deNovoComOcr">' + R.deNovoOcr +
+      '</button><span class="dica">' + R.deNovoOcrDica + "</span></div></div>";
+  }
+
+  /* A busca aproximada ficou desligada por causa do termo ou do modo (a mesma regra do terminal). */
+  function avisoAproximada(r) {
+    const texto = r.aproxDesligada === "short_term" ? R.aproxDesligadaCurta : r.aproxDesligada ? R.aproxDesligadaExata : "";
+    return texto ? '<div class="alerta info">' + I("info") + '<div class="corpo">' + texto + "</div></div>" : "";
   }
 
   function numeros(r) {
-    const ex = r.encontradas.filter((a) => a.tipo === "exato").length;
-    const ap = r.encontradas.length - ex;
-    const ocr = r.form.ocr
-      ? '<div class="cartao numero"><b>' + num(r.ocrLidas + r.ocrCache) + "</b><span>páginas escaneadas lidas com OCR" +
-        (r.ocrCache ? " · " + num(r.ocrCache) + " do texto já guardado" : "") + "</span></div>"
-      : '<div class="cartao numero"><b>—</b><span>páginas escaneadas não incluídas nesta busca</span></div>';
+    const ap = r.encontradas.filter((a) => a.tipo === "aprox").length;
+    const ex = r.encontradas.length - ap;
+    const cartao = (numero, texto) => '<div class="cartao numero"><b>' + numero + "</b><span>" + texto + "</span></div>";
     return '<div class="numeros">' +
-      '<div class="cartao numero"><b>' + num(r.pdfs) + "</b><span>PDFs verificados · " + num(r.paginas) + " páginas" +
-      (r.semTexto && !r.form.ocr ? " (" + num(r.semTexto) + " sem texto)" : "") + "</span></div>" +
-      '<div class="cartao numero"><b>' + num(r.encontradas.length) + "</b><span>" +
-      (r.encontradas.length === 1 ? "página encontrada" : "páginas encontradas") +
-      (r.encontradas.length ? " · " + (ap ? num(ex) + " exatas, " + num(ap) + " aproximadas" : "todas exatas") : "") +
-      "</span></div>" + ocr + "</div>";
+      cartao(num(r.pdfs), trocar(R.verificados, { paginas: App.contar(r.paginas, W.pagina) }) +
+        (r.semTexto && !r.ocr ? " (" + trocar(R.semTextoEntre, { n: num(r.semTexto) }) + ")" : "")) +
+      cartao(num(r.encontradas.length), W.paginaEncontrada[r.encontradas.length === 1 ? 0 : 1] +
+        (r.encontradas.length ? " · " + (ap ? trocar(R.exatasAprox, { exatas: num(ex), aprox: num(ap) }) : R.todasExatas) : "")) +
+      (r.ocr
+        ? cartao(num(r.ocrLidas), trocar(R.ocrLidas, { motor: esc(X.motoresCurtos[r.motor] || r.motor) }) +
+          (r.ocrCache ? " · " + trocar(R.ocrGuardadas, { n: num(r.ocrCache) }) : ""))
+        : cartao("—", R.ocrNaoIncluidas)) + "</div>";
+  }
+
+  function heroi(classe, icone, titulo, sub) {
+    const selo = { "": "selo", neutro: "selo neutro", interrompido: "selo aviso" }[classe];
+    return '<div class="cartao heroi ' + classe + '"><div class="' + selo + '">' + I(icone, "g") + '</div><div><h1 id="titulo-resumo">' +
+      titulo + '</h1><p class="sub">' + sub + "</p></div></div>";
   }
 
   T.resumo = function () {
     const r = App.estado.resultado;
     if (!r) return "";
     const f = r.form;
-    let corpo = "";
-    let acoes = "";
+    const onde = "“" + esc(f.termo) + "” em " + esc(f.pasta);
+    const tempo = " · " + trocar(R.terminouEm, { tempo: App.duracao(r.duracao) });
+    const avisos = avisoAproximada(r) + listaNaoVerificados(r) + listaFalhasOcr(r);
+    const botaoNova = (principal) => '<button class="botao grande' + (principal ? " primario" : "") +
+      '" data-acao="novaBusca" id="btn-nova">' + R.novaBusca + "</button>";
+    const botaoPasta = (principal) => r.destinoFinal
+      ? '<button class="botao grande' + (principal ? " primario" : "") + '" data-acao="abrirPastaResultado" id="btn-abrir-pasta">' +
+        I("pastaAbrir") + R.abrirPasta + "</button>" : "";
+    const botaoRelatorio = r.relatorio
+      ? '<button class="botao grande" data-acao="abrirRelatorio" id="btn-relatorio">' + R.abrirRelatorio + "</button>" : "";
+    let corpo;
+    let acoes;
 
     if (r.tipo === "semPdfs") {
-      corpo = '<div class="cartao heroi neutro"><div class="selo neutro">' + I("pasta", "g") + "</div><div>" +
-        "<h1>" + X.resumo.semPdfs + "</h1><p class=\"sub\">" + esc(f.pasta) + "</p></div></div>" +
-        (!f.subpastas ? '<div class="alerta info">' + I("info") + '<div class="titulo">Os PDFs podem estar nas subpastas</div>' +
-          '<div class="corpo">Esta busca não incluiu as subpastas.</div><div class="acoes">' +
-          '<button class="botao primario" data-acao="deNovoComSubpastas" id="btn-subpastas">Procurar de novo incluindo as subpastas</button></div></div>' : "");
-      acoes = '<button class="botao grande" data-acao="novaBusca" id="btn-nova">Nova busca</button>';
+      corpo = heroi("neutro", "pasta", R.semPdfs, esc(f.pasta)) +
+        (f.subpastas ? '<div class="alerta info">' + I("info") + '<div class="corpo">' + R.semPdfsDica + "</div></div>"
+          : '<div class="alerta info">' + I("info") + '<div class="titulo">' + R.subpastasTitulo + "</div>" +
+            '<div class="corpo">' + R.subpastasCorpo + '</div><div class="acoes">' +
+            '<button class="botao primario" data-acao="deNovoComSubpastas" id="btn-subpastas">' + R.deNovoSubpastas + "</button></div></div>");
+      acoes = botaoNova(f.subpastas);
     } else if (r.tipo === "nada") {
-      corpo = '<div class="cartao heroi neutro"><div class="selo neutro">' + I("busca", "g") + "</div><div>" +
-        "<h1>" + X.resumo.nada + "</h1><p class=\"sub\">“" + esc(f.termo) + "” em " + esc(f.pasta) + " · terminou em " +
-        App.duracao(r.duracao) + "</p></div></div>" +
-        avisoEscaneadas(r, true) + numeros(r) + listaNaoVerificados(r) +
-        '<div class="alerta info">' + I("info") + '<div class="titulo">Confira a grafia</div><div class="corpo">' +
-        (f.modo === "tolerante" ? "A busca tolerante já ignora maiúsculas, acentos e espaços. Tente só o sobrenome, ou o CPF."
-          : "A busca " + (f.modo === "exata" ? "exata compara letra por letra" : "por expressão regular segue a regra digitada") +
-            ". Tente a comparação tolerante em Mais opções.") + "</div></div>";
-      acoes = '<button class="botao primario grande" data-acao="novaBusca" id="btn-nova">Nova busca</button>';
+      const grafia = { tolerante: R.grafiaTolerante, exata: R.grafiaExata, regex: R.grafiaRegex }[f.modo];
+      corpo = heroi("neutro", "busca", R.nada, onde + tempo) + avisoEscaneadas(r) + numeros(r) + avisos +
+        '<div class="alerta info">' + I("info") + '<div class="titulo">' + R.grafiaTitulo + '</div><div class="corpo">' + grafia + "</div></div>";
+      acoes = botaoNova(r.ocr || !r.semTexto);
     } else if (r.tipo === "interrompida") {
-      const revisao = r.origem === "revisar";
-      corpo = '<div class="cartao heroi interrompido"><div class="selo aviso">' + I("aviso", "g") + "</div><div>" +
-        "<h1>" + X.resumo.interrompida + "</h1><p class=\"sub\">Você parou a busca. " +
-        (revisao ? "Nada foi extraído." : "O que terminou foi gravado.") + "</p></div></div>" +
-        numeros(r) + listaNaoVerificados(r);
-      acoes = (revisao && r.encontradas.length
-        ? '<button class="botao primario grande" data-acao="listaParcial" id="btn-lista-parcial">' + I("lista") + "Revisar o que foi encontrado</button>"
-        : (r.encontradas.length ? '<button class="botao primario grande" data-acao="abrirPastaResultado" id="btn-abrir-pasta">' + I("pastaAbrir") + "Abrir a pasta do resultado</button>" : "")) +
-        '<span class="espaco"></span><button class="botao grande" data-acao="novaBusca" id="btn-nova">Nova busca</button>';
+      corpo = heroi("interrompido", "aviso", R.interrompida, r.gerados.length ? R.interrompidaSub : R.interrompidaNada) + numeros(r) + avisos +
+        listaGerados(r) + caminhoResultado(r);
+      acoes = botaoPasta(true) + botaoRelatorio + '<span class="espaco"></span>' + botaoNova(!r.destinoFinal);
+    } else if (r.tipo === "naoGravou") {
+      corpo = heroi("interrompido", "aviso", R.naoGravou, R.naoGravouSub) + numeros(r) + avisos;
+      acoes = botaoNova(true);
     } else {
-      const ex = r.encontradas.filter((a) => a.tipo === "exato").length;
-      const ap = r.encontradas.length - ex;
-      const arquivosAprox = new Set(r.encontradas.filter((a) => a.tipo === "aprox").map((a) => a.arquivo)).size;
-      const arquivos = new Set(r.encontradas.map((a) => a.arquivo)).size;
-      const temAvisoOcr = !f.ocr && r.semTexto > 0;
-      const daLista = r.origem === "lista";
-      corpo = '<div class="cartao heroi"><div class="selo">' + I("certo", "g") + "</div><div>" +
-        "<h1>" + App.plural(r.encontradas.length, "página extraída", "páginas extraídas") + " de " +
-        App.plural(arquivos, "PDF", "PDFs") + "</h1>" +
-        '<p class="sub">“' + esc(f.termo) + "” " + (daLista ? "· só as páginas marcadas na lista" +
-          (r.desmarcadas ? " (" + App.plural(r.desmarcadas, "desmarcada ficou", "desmarcadas ficaram") + " de fora)" : "")
-          : "em " + esc(f.pasta) + (f.ocr ? "" : " · sem as páginas escaneadas")) +
-        " · terminou em " + App.duracao(r.duracao) + "</p></div></div>" +
-        avisoEscaneadas(r, true) + numeros(r) +
-        (ap ? '<div class="alerta aviso">' + I("aviso") + '<div class="titulo">' + App.plural(ap, "página aproximada", "páginas aproximadas") +
-          " em " + App.plural(arquivosAprox, "PDF", "PDFs") + " — revise</div>" +
-          '<div class="corpo">Estão na subpasta <span class="mono">aproximados</span>. Nomes parecidos de outras pessoas podem aparecer.</div>' +
-          '<div class="acoes"><button class="botao" data-acao="verPaginas" data-filtro="aprox" id="btn-ver-aprox">' + I("lista", "p") +
-          "Ver as páginas aproximadas</button></div></div>" : "") +
-        listaNaoVerificados(r) +
-        '<div class="caminho-resultado">' + I("pasta", "p") + '<span>Resultado em <span class="mono">' + esc(r.destinoFinal) + "</span></span></div>";
-      acoes = '<button class="botao grande' + (temAvisoOcr ? "" : " primario") + '" data-acao="abrirPastaResultado" id="btn-abrir-pasta">' +
-        I("pastaAbrir") + "Abrir a pasta do resultado</button>" +
-        (f.relatorio ? '<button class="botao grande" data-acao="abrirRelatorio" id="btn-relatorio">Abrir o relatório</button>' : "") +
-        '<button class="botao grande" data-acao="verPaginas" data-filtro="todas" id="btn-ver-todas">Ver as páginas</button>' +
-        '<span class="espaco"></span><button class="botao grande" data-acao="novaBusca" id="btn-nova">Nova busca</button>';
+      const aprox = r.encontradas.filter((a) => a.tipo === "aprox");
+      const contarPdfs = (itens) => App.contar(new Set(itens.map((a) => a.arquivo)).size, W.pdf);
+      corpo = heroi("", "certo", trocar(R.extraidas, { paginas: App.contar(r.paginasGravadas, W.paginaExtraida),
+        pdfs: App.contar(r.pdfsGravados, W.pdf) }), onde + (r.ocr ? "" : " · " + R.semEscaneadas) + tempo) +
+        avisoEscaneadas(r) + numeros(r) +
+        (aprox.length ? '<div class="alerta aviso" id="aviso-aproximadas">' + I("aviso") + '<div class="titulo">' +
+          trocar(R.aproxTitulo, { paginas: App.contar(aprox.length, W.paginaAprox), pdfs: contarPdfs(aprox) }) + "</div>" +
+          '<div class="corpo">' + R.aproxCorpo + "</div></div>" : "") +
+        avisos + listaGerados(r) + caminhoResultado(r);
+      acoes = botaoPasta(r.ocr || !r.semTexto) + botaoRelatorio + '<span class="espaco"></span>' + botaoNova(false);
     }
 
     return '<div class="tela"><div class="tela-corpo" data-rolagem="resumo"><div class="coluna">' + corpo + "</div></div>" +
@@ -635,7 +675,7 @@
     const erro = App.estado.prefErros[chave];
     return '<div class="pref-linha"><label class="rotulo" for="pref-' + chave + '">' + rotulo + "</label>" +
       '<div class="controle">' + controle + estadoValor(chave) + "</div>" +
-      '<span class="descricao">' + descricao + "</span>" + (erro ? App.erro(erro, "erro-pref-" + chave) : "") + "</div>";
+      '<span class="descricao">' + descricao + "</span>" + (erro ? App.erroHtml(erro, "erro-pref-" + chave) : "") + "</div>";
   }
 
   T.preferencias = function () {

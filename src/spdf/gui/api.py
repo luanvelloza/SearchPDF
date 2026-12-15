@@ -287,6 +287,24 @@ class GuiApi:
     def next_events(self, run_id: int, after: int) -> dict:
         return self._session.next_events(int(run_id), int(after))
 
+    @bridge("answer")
+    def answer(self, question_id: int, yes: bool) -> dict:
+        """The pending question; an answer to one that is no longer pending is ignored."""
+        self._session.answer(int(question_id), bool(yes))
+        return {"ok": True}
+
+    @bridge("stop")
+    def stop(self, run_id: int) -> dict:
+        """control.cancel(StopReason.CANCEL); asking again changes nothing (012 FR-012)."""
+        self._session.stop(int(run_id))
+        return {"ok": True}
+
+    # -- window data --------------------------------------------------------------------
+    @bridge("clear_history")
+    def clear_history(self) -> dict:
+        self._store.clear_history()
+        return {"ok": True}
+
     # -- Windows ------------------------------------------------------------------------
     def _openable(self, kind: str, path: Path) -> bool:
         if kind == "folder":

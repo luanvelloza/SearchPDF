@@ -192,15 +192,15 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 ### Implementation for User Story 1
 
 - [X] T038 [US1] `GuiApi.start_run("extract")`, `open_path`, `choose_folder` em `src/spdf/gui/api.py`: formulário → `form_to_request` → `prepare_extract` → `RunSession` com `run_extract`; gravação do histórico no `run_started`. Faz passar T035 a T037.
-- [ ] T039 [US1] Soltar uma pasta em `src/spdf/gui/app.py`: o evento `drop` da área de soltar chama `window.searchpdf.onDrop({"field", "paths"})`; na tela, uma pasta preenche o campo; um arquivo ou várias pastas mostram o que é aceito.
-- [ ] T040 [US1] Tela "Procurar" ligada à ponte em `src/spdf/gui/web/js/acoes.js` e `telas.js` ([contracts/ui.md §2](contracts/ui.md#2-telas-e-estados)):
+- [X] T039 [US1] Soltar uma pasta em `src/spdf/gui/app.py`: o evento `drop` da área de soltar chama `window.searchpdf.onDrop({"paths"})`; na tela, uma pasta preenche o campo; um arquivo ou várias pastas mostram o que é aceito.
+- [X] T040 [US1] Tela "Procurar" ligada à ponte em `src/spdf/gui/web/js/acoes.js` e `telas.js` ([contracts/ui.md §2](contracts/ui.md#2-telas-e-estados)):
   - campos preenchidos pelo `bootstrap()` (destino da primeira vez ou o último; última pasta dos PDFs);
   - sugestões do histórico ao digitar o termo e ao abrir as pastas (↓ / ↑, Enter, Esc), com as pastas indisponíveis marcadas e não escolhíveis;
   - `validate` ao sair de um campo e ao extrair: erro junto do campo, com o foco nele; nada começa (FR-007);
   - "Mais opções" fechado, com a etiqueta "N alteradas" quando alguma opção difere das preferências (`options()`);
   - ajudas "?" (OCR, "Como comparar", "Busca aproximada"), abertas por clique ou Enter e fechadas por Esc ou clique fora;
   - Enter em qualquer campo extrai.
-- [ ] T041 [US1] Tela "Resumo" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-009, FR-010):
+- [X] T041 [US1] Tela "Resumo" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-009, FR-010):
   - PDFs e páginas verificados; encontradas, exatas e aproximadas separadas, com a recomendação de revisar;
   - cada não verificado ou com falha, com o motivo (texto de `textos.js` por `FailureReason`);
   - nada encontrado: dito claramente, com quantos PDFs foram verificados;
@@ -208,8 +208,8 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - uso do OCR: páginas lidas, motor e quantas vieram do texto guardado (FR-009);
   - **casos extremos com as regras da CLI, sem regra nova:** pasta sem nenhum PDF (zero verificados: "Nenhum PDF nesta pasta", com a dica das subpastas); pasta que some no meio (`READ_ERROR`); destino sem permissão ou disco cheio (`WRITE_ERROR`: o que foi gravado e "escolha outra pasta de destino");
   - "Abrir a pasta do resultado", "Abrir o relatório" e cada PDF gerado.
-- [ ] T042 [US1] Erro inesperado na tela: mensagem simples com "Ver detalhes" (`open_path("details", …)`); sem `details_file`, a mensagem aparece sem o link (FR-028, FR-034).
-- [ ] T043 [P] [US1] Testes da tela em `tests/ui/test_extract_keyboard.py` e `tests/ui/test_form_errors.py` (marcador `ui`; fixture em `tests/ui/conftest.py` que abre `web/index.html` no Edge com `channel="msedge"` e liga `window.pywebview.api` a uma `GuiApi` real por `page.expose_binding`): extrair só com o teclado, do termo ao resumo e "Abrir a pasta do resultado" (SC-011); erros do formulário junto do campo, com o foco nele. E `tests/ui/test_summary_failures.py`: extrair na `sample_tree` (com senha, corrompido, em branco, só na nuvem com "Pular") e numa pasta sem PDF; **todo** não verificado aparece no resumo com o motivo, igual à lista da CLI para a mesma pasta (SC-006).
+- [X] T042 [US1] Erro inesperado na tela: mensagem simples com "Ver detalhes" (`open_path("details", …)`); sem `details_file`, a mensagem aparece sem o link (FR-028, FR-034).
+- [X] T043 [P] [US1] Testes da tela em `tests/ui/test_extract_keyboard.py` e `tests/ui/test_form_errors.py` (marcador `ui`; fixture em `tests/ui/conftest.py` que abre `web/index.html` no Edge com `channel="msedge"` e liga `window.pywebview.api` a uma `GuiApi` real por `page.expose_binding`): extrair só com o teclado, do termo ao resumo e "Abrir a pasta do resultado" (SC-011); erros do formulário junto do campo, com o foco nele. E `tests/ui/test_summary_failures.py`: extrair na `sample_tree` (com senha, corrompido, em branco, só na nuvem com "Pular") e numa pasta sem PDF; **todo** não verificado aparece no resumo com o motivo, igual à lista da CLI para a mesma pasta (SC-006).
 
 **Checkpoint**: a US1 funciona sozinha: extrair pela janela dá a mesma pasta que a CLI, sem tocar na entrada.
 

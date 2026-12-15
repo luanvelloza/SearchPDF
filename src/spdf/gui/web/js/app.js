@@ -12,6 +12,7 @@
     DOCUMENTOS: "",
     historicoTermos: [],
     historicoPastas: [],
+    historicoDestinos: [],
     pastasExistentes: [],
     listasSalvas: [],
     /* Comparação das sugestões: sem acentos, sem maiúsculas, espaços simples. */
@@ -49,10 +50,11 @@
       prefs,
       prefErros: {},
       prefRascunho: {},
-      historico: { termos: D.historicoTermos.slice(), pastas: D.historicoPastas.slice() },
+      historico: { termos: D.historicoTermos.slice(), pastas: D.historicoPastas.slice(),
+        destinos: D.historicoDestinos.slice() },
       execucao: null,
       resultado: null,
-      resumoVerTodos: false,
+      resumoVerTodos: {},
       lista: null,
       escaneadas: { pasta: "D:\\RH\\2026\\Ponto", subpastas: true, estimativa: null,
         preparadas: new Set(), cacheMb: 312, lidasAntes: 120 },
@@ -63,6 +65,8 @@
       fechada: false,
       ajuda: null,
       sistema: { escuro: false, escala: 1, nucleos: 1 },
+      motores: [],
+      opcoesLidas: false,
       app: { nome: "SearchPDF", versao: "", edicao: "" },
     };
   }
@@ -83,7 +87,20 @@
   };
   App.num = (n) => Number(n).toLocaleString("pt-BR");
   App.plural = (n, um, varios) => App.num(n) + " " + (n === 1 ? um : varios);
-  App.nomeArquivo = (caminho) => caminho.split("\\").pop();
+  /* Um número com a palavra de textos.js: App.contar(3, X.palavras.pdf) = "3 PDFs". */
+  App.contar = (n, par) => App.plural(n, par[0], par[1]);
+  /* Tamanho com vírgula decimal, como no terminal: 2,3 GB. */
+  App.tamanho = function (bytes) {
+    let n = Number(bytes) || 0;
+    for (const unidade of ["B", "KB", "MB", "GB"]) {
+      if (n < 1024 || unidade === "GB") {
+        return (unidade === "B" ? n.toFixed(0) : n.toFixed(1)).replace(".", ",") + " " + unidade;
+      }
+      n /= 1024;
+    }
+    return "";
+  };
+  App.nomeArquivo = (caminho) => String(caminho).split("\\").pop();
   App.pastaDoArquivo = (caminho) => {
     const p = caminho.split("\\");
     p.pop();
@@ -91,6 +108,7 @@
   };
   App.duracao = function (segundos) {
     const s = Math.round(segundos);
+    if (s < 1) return "menos de 1 s";
     if (s < 60) return s + " s";
     const m = Math.floor(s / 60);
     return m + " min " + (s % 60) + " s";
@@ -102,11 +120,13 @@
     return f === m || f.startsWith(m + "\\");
   };
   App.pastaExiste = (p) => D.pastasExistentes.some((x) => App.mesmaPasta(x, p));
-  App.erro = function (texto, id) {
+  App.erroHtml = function (texto, id) {
     if (!texto) return "";
     return '<div class="mensagem-erro" id="' + id + '" role="alert">' + Icone.svg("aviso", "p") +
       "<span>" + texto + "</span></div>";
   };
+  /* O lugar do erro de um campo: acoes.js troca só o conteúdo, sem redesenhar a tela. */
+  App.erro = (texto, id) => '<div class="lugar-erro" id="lugar-' + id + '">' + App.erroHtml(texto, id) + "</div>";
 
   /* ---------- Tema e tamanho do texto ---------- */
 
@@ -252,6 +272,7 @@
       App.vistas.centrar("previa");
       App.vistas.centrar("ampliada");
     }
+    if (e.sugestao) App.telas.sugestoes(); // abertas antes do redesenho: continuam abertas
     const alvo = App.focar || ativo;
     App.focar = null;
     if (alvo) {
@@ -373,6 +394,23 @@
     arrasto = null;
   }
 
+  /* As preferências de busca (o mesmo config.toml da linha de comando), pelo options().
+     As opções do formulário que a pessoa ainda não mexeu passam a seguir as preferências. */
+  App.aplicarOpcoes = function (o) {
+    const e = App.estado;
+    const antes = formInicial(e.prefs);
+    Object.assign(e.prefs, {
+      ocr: !!o.ocr, aproximada: !!o.fuzzy, limiar: o.fuzzy_threshold, motor: o.ocr_engine,
+      rotate: o.ocr_rotate, dpi: o.ocr_dpi, minChars: o.ocr_min_chars, workers: String(o.workers),
+    });
+    e.motores = o.engines || [];
+    e.opcoesLidas = true;
+    const depois = formInicial(e.prefs);
+    ["ocr", "aproximada", "limiar", "motor", "rotate"].forEach((c) => {
+      if (String(e.form[c]) === String(antes[c])) e.form[c] = depois[c];
+    });
+  };
+
   /* Põe na tela o que o bootstrap() mandou (preferências da janela, sistema, histórico). */
   App.aplicarBootstrap = function (b) {
     const e = App.estado;
@@ -384,9 +422,11 @@
     D.DESTINO_PADRAO = b.defaults.output_dir || "";
     D.historicoTermos = b.history.termos.slice();
     D.historicoPastas = b.history.pastas_pdf.map((p) => p.path);
+    D.historicoDestinos = b.history.pastas_destino.map((p) => p.path);
     D.pastasExistentes = b.history.pastas_pdf.concat(b.history.pastas_destino)
       .filter((p) => p.available).map((p) => p.path);
-    e.historico = { termos: D.historicoTermos.slice(), pastas: D.historicoPastas.slice() };
+    e.historico = { termos: D.historicoTermos.slice(), pastas: D.historicoPastas.slice(),
+      destinos: D.historicoDestinos.slice() };
     e.form = formInicial(e.prefs);
     if (b.defaults.input_dir) e.form.pasta = b.defaults.input_dir;
   };
@@ -416,7 +456,13 @@
     App.render();
     if (b.error) App.erroInesperado(b.error);
     // Depois do primeiro desenho: o Python começa a carregar a busca por trás (R15).
-    window.Ponte.depoisDoQuadro(() => window.Ponte.chamar("ready"));
+    window.Ponte.depoisDoQuadro(async () => {
+      await window.Ponte.chamar("ready");
+      const o = await window.Ponte.chamar("options");
+      if (o.error) return;
+      App.aplicarOpcoes(o);
+      if (!App.estado.execucao) App.render();
+    });
   };
 
   /* Erro inesperado: a mensagem simples e, se houver, o link "Ver detalhes" (FR-028). */
@@ -442,6 +488,8 @@
     App.estado.prefs = anterior.prefs;
     App.estado.sistema = anterior.sistema;
     App.estado.app = anterior.app;
+    App.estado.motores = anterior.motores;
+    App.estado.opcoesLidas = anterior.opcoesLidas;
     App.estado.historico = anterior.historico;
     App.estado.form = formInicial(anterior.prefs);
   };

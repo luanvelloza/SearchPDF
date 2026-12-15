@@ -8,38 +8,120 @@
   const D = App.D;
   const A = App.acoes;
   const esc = App.esc;
+  const X = window.Textos;
+  const Ponte = window.Ponte;
 
   /* ---------- Campos da tela Procurar ---------- */
+
+  /* Os campos do formulário na ponte (contracts/bridge.md §3) e na tela. */
+  const CAMPO_DA_PONTE = { term: "termo", input_dir: "pasta", output_dir: "destino",
+    fuzzy_threshold: "limiar", ocr: "ocr", ocr_engine: "ocr" };
+  const CONFERIDOS = ["termo", "pasta", "destino", "limiar", "ocr"];
+  const MODOS = { tolerante: "normalized", exata: "exact", regex: "regex" };
+
+  function paraPonte(f) {
+    return {
+      term: f.termo, input_dir: f.pasta, output_dir: f.destino, mode: MODOS[f.modo],
+      ocr: !!f.ocr, ocr_engine: f.motor, ocr_rotate: f.rotate,
+      fuzzy: !!f.aproximada, fuzzy_threshold: f.limiar,
+      recursive: !!f.subpastas, download_cloud: !!f.nuvem, include: f.incluir, exclude: f.excluir,
+      write_report: !!f.relatorio, per_page: !!f.porPagina,
+    };
+  }
+
+  /* Mostra ou tira o erro de um campo sem redesenhar a tela: o foco e o clique em curso ficam. */
+  function pintarErro(campo, texto) {
+    const e = App.estado;
+    if (texto) e.erros[campo] = texto;
+    else delete e.erros[campo];
+    const lugar = document.getElementById("lugar-erro-" + campo);
+    const entrada = document.getElementById(campo);
+    if (!lugar || !entrada) return;
+    lugar.innerHTML = App.erroHtml(texto, "erro-" + campo);
+    const caixa = entrada.closest(".campo-ocr, .sub-opcao, .campo");
+    if (caixa) caixa.classList.toggle("com-erro", !!texto);
+    if (texto) {
+      entrada.setAttribute("aria-invalid", "true");
+      entrada.setAttribute("aria-describedby", "erro-" + campo);
+    } else {
+      entrada.removeAttribute("aria-invalid");
+      entrada.removeAttribute("aria-describedby");
+    }
+  }
 
   A.campo = function (el, ev) {
     const e = App.estado;
     const campo = el.dataset.campo;
     const valor = el.type === "checkbox" ? el.checked : el.value;
+    if (el.type === "radio" && !el.checked) return;
     e.form[campo] = valor;
-    if (e.erros[campo]) {
-      delete e.erros[campo];
-      if (ev.type === "change" || el.type === "checkbox" || el.type === "radio") App.render();
-      else {
-        const caixa = el.closest(".campo");
-        if (caixa) {
-          caixa.classList.remove("com-erro");
-          const msg = caixa.querySelector(".mensagem-erro");
-          if (msg) msg.remove();
-        }
-      }
-    }
-    if (campo === "termo" || campo === "pasta") {
+    if (e.erros[campo] && ev.type === "input") pintarErro(campo, "");
+    if (SUGERIDOS[campo]) {
       if (ev.type === "input") abrirSugestoes(campo, valor);
       return;
     }
-    if (el.type === "checkbox" || el.type === "radio" || el.tagName === "SELECT") App.render();
+    if (el.type === "checkbox" || el.type === "radio" || el.tagName === "SELECT") {
+      if (campo === "modo" && e.erros.termo) delete e.erros.termo;
+      if (campo === "aproximada" || campo === "modo") delete e.erros.limiar;
+      if (campo === "motor") delete e.erros.ocr;
+      App.render();
+      if (campo === "ocr" || campo === "motor") conferirCampo("ocr");
+    }
+  };
+
+  /*
+   * Confere um campo ao sair dele (FR-007), pela mesma conferência da busca. Só o erro deste
+   * campo aparece: os outros recebem um valor que não barra a conferência, para um campo ainda
+   * vazio não esconder o erro deste. Campo vazio só é apontado ao extrair.
+   */
+  async function conferirCampo(campo) {
+    const e = App.estado;
+    if (e.tela !== "procurar" || !CONFERIDOS.includes(campo)) return;
+    const valor = e.form[campo];
+    if (campo === "ocr") return conferirMotor();
+    if (!String(valor).trim()) return pintarErro(campo, "");
+    const form = paraPonte(e.form);
+    if (campo !== "termo") Object.assign(form, { term: "termo", mode: "normalized" });
+    if (!form.input_dir.trim()) form.input_dir = "pasta ainda não escolhida";
+    if (!form.output_dir.trim()) form.output_dir = "destino ainda não escolhido";
+    if (campo !== "limiar") form.fuzzy = false;
+    form.ocr = false;
+    const r = await Ponte.chamar("validate", form);
+    // A pessoa já mudou o campo ou a tela: esta resposta não vale mais.
+    if (App.estado !== e || e.tela !== "procurar" || e.form[campo] !== valor) return;
+    const erro = r.error && CAMPO_DA_PONTE[r.error.field] === campo ? esc(X.erro(r.error)) : "";
+    pintarErro(campo, erro);
+  }
+
+  /* O motor escolhido está pronto? Vem do options(), e vale antes de escolher as pastas
+     (Princípio IV); o começo da busca confere de novo. */
+  function conferirMotor() {
+    const e = App.estado;
+    const pronto = e.motores.some((m) => m.name === e.form.motor && m.ready);
+    const falta = e.form.ocr && e.opcoesLidas && !pronto;
+    pintarErro("ocr", falta ? esc(X.erro({ code: "engine_missing",
+      params: { engine: e.form.motor } })) : "");
+  }
+
+  document.addEventListener("focusout", (ev) => {
+    const caixa = ev.target.closest && ev.target.closest(".ancora");
+    if (caixa && ev.relatedTarget && !caixa.contains(ev.relatedTarget)) fecharSugestoes();
+    const campo = ev.target.dataset && ev.target.dataset.campo;
+    if (campo && campo !== "ocr" && ev.target.isConnected) conferirCampo(campo);
+  });
+
+  /* Os campos com sugestões do histórico (FR-025), e de onde elas vêm. */
+  const SUGERIDOS = {
+    termo: (e) => (e.prefs.lembrarTermos ? e.historico.termos : []),
+    pasta: (e) => e.historico.pastas,
+    destino: (e) => e.historico.destinos,
   };
 
   function abrirSugestoes(campo, valor) {
     const e = App.estado;
-    const fonte = campo === "termo" ? (e.prefs.lembrarTermos ? e.historico.termos : []) : e.historico.pastas;
     const v = D.normalizar(valor);
-    const itens = fonte.filter((t) => !v || D.normalizar(t).includes(v)).filter((t) => D.normalizar(t) !== v).slice(0, 10);
+    const itens = SUGERIDOS[campo](e).filter((t) => !v || D.normalizar(t).includes(v))
+      .filter((t) => D.normalizar(t) !== v).slice(0, 10);
     e.sugestao = itens.length ? { campo, itens, indice: -1 } : null;
     App.telas.sugestoes();
   }
@@ -55,6 +137,8 @@
     if (e.sugestao && e.sugestao.campo === "pasta") return fecharSugestoes();
     e.sugestao = { campo: "pasta", itens: e.historico.pastas.slice(), indice: -1 };
     App.telas.sugestoes();
+    const entrada = document.getElementById("pasta");
+    if (entrada) entrada.focus(); // as setas andam nas sugestões a partir do campo
   };
 
   A.escolherSugestao = function (el) {
@@ -62,17 +146,22 @@
     const s = e.sugestao;
     const item = s && s.itens[Number(el.dataset.i)];
     if (!item) return;
-    if (s.campo === "pasta" && !App.pastaExiste(item)) return;
-    // O campo recebe o valor antes de ser redesenhado: ao sair do foco, o navegador manda um
-    // "change" com o valor que estiver nele.
-    const entrada = document.getElementById(s.campo);
-    if (entrada) entrada.value = item;
-    e.form[s.campo] = item;
-    delete e.erros[s.campo];
+    if (s.campo !== "termo" && !App.pastaExiste(item)) return;
     e.sugestao = null;
-    App.focar = s.campo;
-    App.render();
+    App.telas.sugestoes();
+    porNoCampo(s.campo, item);
   };
+
+  /* Um valor que não foi digitado (sugestão, caixa do Windows, pasta solta). */
+  function porNoCampo(campo, valor) {
+    const entrada = document.getElementById(campo);
+    App.estado.form[campo] = valor;
+    if (entrada) {
+      entrada.value = valor;
+      entrada.focus();
+    }
+    return conferirCampo(campo);
+  }
 
   document.addEventListener("click", (ev) => {
     if (!App.estado.sugestao) return;
@@ -86,116 +175,237 @@
     App.render();
   };
 
-  /* ---------- Validação e começo ---------- */
+  /* ---------- Soltar uma pasta na janela (FR-005) ---------- */
 
-  function validar() {
-    const e = App.estado;
-    const f = e.form;
-    const erros = {};
-    if (!f.termo.trim()) erros.termo = "Digite o que procurar: um nome, CPF ou matrícula.";
-    else if (f.modo === "regex") {
-      try { new RegExp(f.termo); } catch (err) {
-        erros.termo = "A expressão regular tem um erro. Confira, ou escolha a comparação tolerante em Mais opções.";
-      }
-    }
-    if (!f.pasta.trim()) erros.pasta = "Escolha a pasta onde estão os PDFs.";
-    else if (!App.pastaExiste(f.pasta)) {
-      erros.pasta = "Esta pasta não existe ou não está acessível: <span class=\"mono\">" + esc(f.pasta) + "</span>. Confira o caminho ou use “Escolher…”.";
-    }
-    if (!f.destino.trim()) erros.destino = "Escolha onde salvar o resultado.";
-    else if (f.pasta.trim() && !erros.pasta && App.dentroDe(f.destino, f.pasta)) {
-      erros.destino = "<b>Esta pasta fica dentro da pasta dos PDFs.</b> O SearchPDF nunca grava onde estão os originais. " +
-        "Escolha outra pasta, por exemplo a Área de Trabalho.";
-    }
-    if (f.aproximada && f.modo === "tolerante") {
-      const n = Number(f.limiar);
-      if (!/^\d+$/.test(String(f.limiar).trim()) || n < 0 || n > 100) erros.limiar = "Use um número de 0 a 100.";
-      else f.limiar = n;
-    }
-    e.erros = erros;
-    if (erros.limiar) e.maisOpcoes = true;
-    const primeiro = ["termo", "pasta", "destino", "limiar"].find((c) => erros[c]);
-    if (primeiro) {
-      App.focar = primeiro;
-      App.render();
-      return false;
-    }
-    return true;
+  function zonaDe(alvo) {
+    const zona = alvo && alvo.closest && alvo.closest("[data-soltar]");
+    return zona ? zona.dataset.soltar : null;
+  }
+  function marcarZona(campo) {
+    document.querySelectorAll("[data-soltar]").forEach((z) => {
+      z.classList.toggle("soltando", z.dataset.soltar === campo);
+    });
   }
 
-  function lembrar() {
+  document.addEventListener("dragover", (ev) => {
+    ev.preventDefault(); // sem isto o navegador não aceita soltar
     const e = App.estado;
-    const f = e.form;
-    const add = (lista, v) => {
-      const i = lista.findIndex((x) => D.normalizar(x) === D.normalizar(v));
+    e.soltarEm = zonaDe(ev.target) || "pasta";
+    marcarZona(e.tela === "procurar" ? e.soltarEm : null);
+  });
+  document.addEventListener("dragleave", (ev) => { if (!ev.relatedTarget) marcarZona(null); });
+  document.addEventListener("drop", (ev) => { ev.preventDefault(); marcarZona(null); });
+
+  /* Chamado pelo Python com os caminhos do que foi solto ({"paths": [...]}). */
+  A.soltar = function (dados) {
+    const e = App.estado;
+    const caminhos = (dados && dados.paths) || [];
+    const campo = e.soltarEm || "pasta";
+    e.soltarEm = null;
+    if (e.tela !== "procurar" || e.execucao || e.dialogo) return;
+    if (caminhos.length === 1) return porNoCampo(campo, caminhos[0]);
+    App.mensagem(caminhos.length ? X.soltar.varias : X.soltar.nada);
+  };
+
+  /* ---------- Começar uma busca ---------- */
+
+  /* Um erro da ponte: junto do campo, com o foco nele; sem campo, numa caixa. */
+  function mostrarErro(erro) {
+    const e = App.estado;
+    const campo = CAMPO_DA_PONTE[erro.field];
+    if (!campo) {
+      App.render();
+      return App.erroInesperado(erro);
+    }
+    e.tela = "procurar";
+    e.aba = "procurar";
+    e.erros = { [campo]: esc(X.erro(erro)) };
+    if (campo === "limiar") e.maisOpcoes = true;
+    App.focar = campo;
+    App.render();
+  }
+
+  /* O histórico da tela acompanha o do Python, que grava quando a busca começa de verdade. */
+  function lembrar(f) {
+    const e = App.estado;
+    const por = (lista, v) => {
+      const i = lista.findIndex((x) => x.toLowerCase() === v.toLowerCase());
       if (i >= 0) lista.splice(i, 1);
       lista.unshift(v);
       lista.length = Math.min(lista.length, 10);
     };
-    if (e.prefs.lembrarTermos) add(e.historico.termos, f.termo.trim());
-    add(e.historico.pastas, f.pasta.trim());
+    if (e.prefs.lembrarTermos) por(e.historico.termos, f.termo.trim());
+    por(e.historico.pastas, f.pasta.trim());
+    por(e.historico.destinos, f.destino.trim());
+    D.pastasExistentes.push(f.pasta.trim(), f.destino.trim());
   }
 
-  A.extrair = function () {
+  function novaExecucao(tipo, runId, form) {
+    return { tipo, runId, form: Object.assign({}, form), etapa: 0, total: 0, feitos: 0, parando: false,
+      vias: [], encontradas: [], arquivosSemTexto: 0, relatorio: null, inicio: Date.now() };
+  }
+
+  async function buscar(form) {
+    const e = App.estado;
+    if (e.execucao || e.comecando) return;
     fecharSugestoes();
-    if (!validar()) return;
-    lembrar();
-    App.sim.buscar("extrair");
-  };
+    e.comecando = true;
+    const r = await Ponte.chamar("start_run", "extract", { form: paraPonte(form) });
+    e.comecando = false;
+    if (r.error) return mostrarErro(r.error);
+    const x = novaExecucao("extrair", r.run_id, form);
+    Object.assign(e, { execucao: x, erros: {}, dialogo: null, resumoVerTodos: {}, tela: "andamento", aba: "procurar" });
+    App.focar = "btn-parar";
+    App.render();
+    const fim = await Ponte.acompanhar(x.runId, (lote) => aoLote(x, lote));
+    if (fim.error && e.execucao === x) {
+      e.execucao = null;
+      App.irPara("procurar", "procurar");
+      App.erroInesperado(fim.error);
+    }
+  }
+
+  A.extrair = () => buscar(App.estado.form);
 
   A.revisar = function () {
-    fecharSugestoes();
-    if (!validar()) return;
-    lembrar();
     App.sim.buscar("revisar");
   };
 
   A.parar = function () {
-    App.sim.pedirParada();
+    const x = App.estado.execucao;
+    if (!x || x.parando) return;
+    x.parando = true; // "Parando…" aparece na hora, antes da resposta do Python (SC-004)
+    App.render();
+    Ponte.chamar("stop", x.runId);
   };
 
-  /* ---------- Escolher pasta e arquivo (no aplicativo: as caixas do Windows) ---------- */
+  /* ---------- Os avisos da execução (012 contracts/events.md) ---------- */
 
-  A.escolherPasta = function (el) {
+  function aoLote(x, lote) {
+    if (App.estado.execucao !== x) return;
+    lote.messages.forEach((m) => { if (AVISOS[m.kind]) AVISOS[m.kind](x, m); });
+    if (App.estado.execucao === x) App.render();
+  }
+
+  function pagina(arquivo, m) {
+    return { tipo: m.kind === "APPROXIMATE" ? "aprox" : "exato", arquivo: arquivo.relative_path, caminho: arquivo.path,
+      pagina: m.page_number, sim: m.similarity, trecho: m.snippet, ocr: m.via_ocr };
+  }
+
+  const AVISOS = {
+    run_started(x) { lembrar(x.form); },
+    processing_started(x, m) {
+      x.total = m.total;
+      x.etapa = 1;
+    },
+    page_progress(x, m) {
+      let via = x.vias.find((v) => v.arquivo.caminho === m.relative_path);
+      if (!via) {
+        via = { ocr: true, arquivo: { caminho: m.relative_path, paginas: m.total }, pagina: 0 };
+        x.vias.push(via);
+      }
+      via.pagina = m.done;
+    },
+    file_finished(x, m) {
+      const r = m.result;
+      x.feitos += 1;
+      x.vias = x.vias.filter((v) => v.arquivo.caminho !== r.file.relative_path);
+      if (r.pages_without_text) x.arquivosSemTexto += 1;
+      r.matches.forEach((achada) => x.encontradas.push(pagina(r.file, achada)));
+    },
+    processing_finished(x) {
+      x.etapa = 2;
+      x.vias = [];
+    },
+    stopping(x) { x.parando = true; },
+    question(x, m) { perguntarNuvem(m); },
+    run_finished(x, m) { x.relatorio = m.report; },
+    done(x, m) { terminar(x, m); },
+    refused(x, m) {
+      App.estado.execucao = null;
+      App.estado.tela = "procurar";
+      mostrarErro(m);
+    },
+    failed(x, m) {
+      App.estado.execucao = null;
+      App.irPara("procurar", "procurar");
+      App.erroInesperado({ code: "unexpected", details_file: m.details_file });
+    },
+  };
+
+  /* "Baixar e verificar" é o padrão (Enter); Esc pula (FR-013). */
+  function perguntarNuvem(m) {
+    const q = m.question;
+    const responder = (sim) => () => {
+      App.fecharDialogo();
+      App.focar = "btn-parar";
+      App.render();
+      Ponte.chamar("answer", m.question_id, sim);
+    };
+    App.abrirDialogo({
+      icone: "info",
+      titulo: X.perguntas.nuvemTitulo,
+      corpo: "<p>" + X.formatar(X.perguntas.nuvemCorpo, { n: App.contar(q.count, X.palavras.pdf), tamanho: App.tamanho(q.bytes) }) +
+        '</p><p class="pequeno muted">' + X.perguntas.nuvemDica + "</p>",
+      botoes: [
+        { rotulo: X.perguntas.pular, aoClicar: responder(false) },
+        { rotulo: X.perguntas.baixar, primario: true, padrao: true, aoClicar: responder(true) },
+      ],
+      aoEsc: responder(false),
+    });
+  }
+
+  /* O resumo sai do RunReport do run_finished (o mesmo do terminal). */
+  function resultadoDe(x, fim) {
+    const r = x.relatorio;
+    const encontradas = r.matches.map((par) => pagina(par[0], par[1]));
+    const tipo = r.interrupted ? "interrompida" : !r.files_found ? "semPdfs" : !encontradas.length ? "nada"
+      : r.exports.length ? "extracao" : "naoGravou";
+    return {
+      tipo, form: x.form, encontradas, pdfs: r.files_verified, paginas: r.pages_verified,
+      semTexto: r.pages_without_text, arquivosSemTexto: x.arquivosSemTexto,
+      ocr: r.ocr_engine !== null, motor: r.ocr_engine, ocrLidas: r.pages_ocr, ocrCache: r.pages_ocr_cached,
+      aproxDesligada: r.fuzzy_skipped,
+      naoVerificados: r.failures.map((f) => ({ arquivo: f.relative_path, motivo: X.motivos[f.reason] })),
+      falhasOcr: r.ocr_failures.map((f) => ({ arquivo: f.relative_path, pagina: f.page_number })),
+      gerados: r.exports.map((g) => ({ caminho: g.output_path, nome: App.nomeArquivo(g.output_path), aprox: g.approximate })),
+      paginasGravadas: r.exports.reduce((n, g) => n + g.pages.length, 0),
+      pdfsGravados: new Set(r.exports.map((g) => g.source)).size,
+      duracao: r.elapsed / 1e6, destinoFinal: fim.output_dir, relatorio: fim.report_file,
+    };
+  }
+
+  function terminar(x, fim) {
+    const e = App.estado;
+    e.execucao = null;
+    e.dialogo = null;
+    e.resultado = resultadoDe(x, fim);
+    e.tela = "resumo";
+    e.aba = "procurar";
+    App.render();
+    // O foco vai para a ação principal do resumo (SC-011).
+    const alvo = ["btn-de-novo-ocr", "btn-subpastas", "btn-abrir-pasta", "btn-nova"]
+      .map((id) => document.getElementById(id)).find(Boolean);
+    if (alvo) alvo.focus({ preventScroll: true });
+  }
+
+  App.tempoRestante = () => "";
+
+  /* ---------- Caixas do Windows ---------- */
+
+  const PASTA_NA_PONTE = { pasta: "input_dir", destino: "output_dir", escaneadas: "fill_dir" };
+
+  A.escolherPasta = async function (el) {
     const alvo = el.dataset.alvo;
     const e = App.estado;
     const atual = alvo === "escaneadas" ? e.escaneadas.pasta : e.form[alvo];
-    const opcoes = D.pastasExistentes;
-    const sel = opcoes.find((p) => App.mesmaPasta(p, atual || "")) || opcoes[0];
-    App.abrirDialogo({
-      icone: "pasta",
-      titulo: alvo === "destino" ? "Onde salvar o resultado" : "Escolher a pasta dos PDFs",
-      corpo: '<p class="dica">No aplicativo, aqui abre a caixa de pastas do Windows, começando em ' + esc(atual || "Documentos") + ".</p>" +
-        '<div class="lista-escolha" role="radiogroup">' + opcoes.map((p, i) =>
-          '<label class="marcar"><input type="radio" name="escolha-pasta" value="' + esc(p) + '" id="escolha-' + i + '"' +
-          (p === sel ? " checked" : "") + '><span class="mono">' + esc(p) + "</span></label>").join("") + "</div>",
-      foco: "escolha-" + opcoes.indexOf(sel),
-      botoes: [
-        { rotulo: "Cancelar", aoClicar: fechar },
-        { rotulo: "Selecionar pasta", primario: true, padrao: true, aoClicar: escolher },
-      ],
-      aoEsc: fechar,
-    });
-    function fechar() {
-      App.fecharDialogo();
-      App.focar = el.id;
-      App.render();
-    }
-    function escolher() {
-      const marcada = document.querySelector('input[name="escolha-pasta"]:checked');
-      App.fecharDialogo();
-      if (marcada) {
-        if (alvo === "escaneadas") {
-          e.escaneadas.pasta = marcada.value;
-          A.calcularEstimativa();
-        } else {
-          e.form[alvo] = marcada.value;
-          delete e.erros[alvo];
-        }
-      }
-      App.focar = el.id;
-      App.render();
-    }
+    const r = await Ponte.chamar("choose_folder", PASTA_NA_PONTE[alvo], atual || null);
+    if (r.error) return App.erroInesperado(r.error);
+    if (r.cancelled) return;
+    if (alvo === "escaneadas") {
+      e.escaneadas.pasta = r.path;
+      A.calcularEstimativa();
+    } else porNoCampo(alvo, r.path);
   };
 
   A.abrirLista = function (el) {
@@ -232,11 +442,19 @@
 
   /* ---------- Resumo ---------- */
 
-  A.abrirPastaResultado = () => App.mensagem("No aplicativo, abre a pasta do resultado no Explorador de Arquivos.");
-  A.abrirRelatorio = () => App.mensagem("No aplicativo, abre o relatorio.csv no Excel.");
-  A.verDetalhesErro = () => App.mensagem("No aplicativo, abre o arquivo com o detalhe técnico do erro.");
-  A.verTodosNaoVerificados = function () {
-    App.estado.resumoVerTodos = true;
+  /* Abre com o programa padrão do Windows; o que sumiu vira um aviso, sem caixa. */
+  async function abrir(tipo, caminho) {
+    const r = await Ponte.chamar("open_path", tipo, caminho);
+    if (!r.error) return;
+    if (r.error.code === "unexpected") App.erroInesperado(r.error);
+    else App.mensagem(esc(X.erro(r.error)));
+  }
+
+  A.abrirPastaResultado = () => abrir("folder", App.estado.resultado.destinoFinal);
+  A.abrirRelatorio = () => abrir("report", App.estado.resultado.relatorio);
+  A.abrirGerado = (el) => abrir("pdf", App.estado.resultado.gerados[Number(el.dataset.i)].caminho);
+  A.verTodos = function (el) {
+    App.estado.resumoVerTodos[el.dataset.lista] = true;
     App.render();
   };
 
@@ -250,15 +468,13 @@
     if (t) t.select();
   };
 
-  A.deNovoComOcr = function () {
-    App.estado.form = Object.assign({}, App.estado.resultado.form, { ocr: true });
-    App.sim.buscar("extrair");
-  };
-
-  A.deNovoComSubpastas = function () {
-    App.estado.form = Object.assign({}, App.estado.resultado.form, { subpastas: true });
-    App.sim.buscar("extrair");
-  };
+  function deNovo(mudanca) {
+    const e = App.estado;
+    e.form = Object.assign({}, e.resultado.form, mudanca);
+    return buscar(e.form);
+  }
+  A.deNovoComOcr = () => deNovo({ ocr: true });
+  A.deNovoComSubpastas = () => deNovo({ subpastas: true });
 
   A.verPaginas = function (el) {
     const r = App.estado.resultado;
@@ -458,7 +674,7 @@
         titulo: "Salvar a lista",
         corpo: '<p class="dica">No aplicativo, aqui abre a caixa “Salvar como” do Windows.</p>' +
           '<div class="campo' + (erro ? " com-erro" : "") + '"><label for="nome-lista">Nome do arquivo, em ' + esc(D.DOCUMENTOS) + "</label>" +
-          '<input class="entrada mono" id="nome-lista" value="' + esc(nome) + '">' + App.erro(erro, "erro-nome-lista") + "</div>" +
+          '<input class="entrada mono" id="nome-lista" value="' + esc(nome) + '">' + App.erroHtml(erro, "erro-nome-lista") + "</div>" +
           '<p class="pequeno muted">Só as ' + App.plural(marcadas, "página marcada", "páginas marcadas") +
           ", numa lista do SearchPDF. Abre no Excel; depois dá para abrir de novo aqui.</p>",
         foco: "nome-lista",
@@ -645,9 +861,10 @@
       corpo: "<p>As últimas pastas e os últimos termos procurados deixam de ser sugeridos. Os resultados já gravados não mudam.</p>",
       botoes: [
         { rotulo: "Cancelar", padrao: true, aoClicar: () => { App.fecharDialogo(); App.render(); } },
-        { rotulo: "Apagar histórico", primario: true, aoClicar: () => {
-          e.historico.termos = [];
-          e.historico.pastas = [];
+        { rotulo: "Apagar histórico", primario: true, aoClicar: async () => {
+          const r = await Ponte.chamar("clear_history");
+          if (r.error) return App.erroInesperado(r.error);
+          e.historico = { termos: [], pastas: [], destinos: [] };
           e.sugestao = null;
           App.fecharDialogo();
           App.mensagem("Histórico apagado.");
@@ -786,7 +1003,7 @@
       }
     }
 
-    if (e.tela === "procurar" && (alvo.id === "termo" || alvo.id === "pasta")) {
+    if (e.tela === "procurar" && SUGERIDOS[alvo.id]) {
       const s = e.sugestao;
       if (s && s.campo === alvo.id) {
         if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
@@ -806,9 +1023,10 @@
           fecharSugestoes();
           return;
         }
-      } else if (ev.key === "ArrowDown" && alvo.id === "termo") {
+      } else if (ev.key === "ArrowDown") {
+        // Campo preenchido: ↓ mostra o histórico todo, como o botão das últimas pastas.
         ev.preventDefault();
-        abrirSugestoes("termo", alvo.value);
+        abrirSugestoes(alvo.id, "");
         return;
       }
     }

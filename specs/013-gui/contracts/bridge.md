@@ -157,7 +157,8 @@ Caixa de pastas do Windows, partindo de `start` (ou da pasta do campo). `field` 
 ### Soltar uma pasta
 
 Sem método: o `spdf.gui.app` registra o evento `drop` da área de soltar pelo DOM do pywebview e
-chama `window.searchpdf.onDrop({"field": ..., "paths": [...]})` na tela. Um arquivo ou várias
+chama `window.searchpdf.onDrop({"paths": [...]})` na tela. A tela sabe em que área a pasta caiu
+(ela marca a área no `dragover`; fora de uma área, vale a pasta dos PDFs). Um arquivo ou várias
 pastas: a tela explica o que aceita.
 
 ## 7. Páginas escaneadas (US5)

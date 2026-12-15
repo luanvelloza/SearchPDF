@@ -55,6 +55,36 @@ def clear_webview_data(store: WindowStore) -> None:
     store.update_prefs(apagar_webview=False)
 
 
+class _Dialogs:
+    """The Windows folder box of the window, for GuiApi.choose_folder (R16)."""
+
+    def __init__(self, webview: ModuleType, window) -> None:
+        self._webview = webview
+        self._window = window
+
+    def choose_folder(self, start: str | None) -> str | None:
+        first = start or str(winsys.documents_dir() or "")
+        chosen = self._window.create_file_dialog(self._webview.FileDialog.FOLDER, directory=first)
+        return str(chosen[0]) if chosen else None
+
+
+def dropped_paths(event: dict) -> list[str]:
+    """The full paths of what was dropped; WebView2 gives them as pywebviewFullPath (R16)."""
+    files = (event.get("dataTransfer") or {}).get("files") or []
+    return [f["pywebviewFullPath"] for f in files
+            if isinstance(f, dict) and f.get("pywebviewFullPath")]
+
+
+def _on_drop(window):
+    """The page knows which area it was dropped on; Python only gives the paths (FR-005)."""
+
+    def handler(event: dict) -> None:
+        data = json.dumps({"paths": dropped_paths(event)}, ensure_ascii=False)
+        window.evaluate_js(f"window.searchpdf && window.searchpdf.onDrop({data})")
+
+    return handler
+
+
 class _Smoke:
     """The opening measurement: times in seconds since the process started."""
 
@@ -115,6 +145,15 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
         return True
 
     window.events.closing += on_closing
+
+    def on_loaded() -> None:
+        """The drop of the whole page; each load of the page registers it again."""
+        handler = webview.dom.DOMEventHandler(_on_drop(window), prevent_default=True)
+        window.dom.document.events.drop += handler
+
+    if measure is None:
+        window.events.loaded += on_loaded
+    api._dialogs = _Dialogs(webview, window)
     store.webview_dir.mkdir(parents=True, exist_ok=True)
     webview.start(gui="edgechromium", http_server=False, private_mode=False,
                   storage_path=str(store.webview_dir))
