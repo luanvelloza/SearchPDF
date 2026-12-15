@@ -115,3 +115,23 @@ def test_seeing_pages_leaves_the_input_untouched(api, sample_tree, tmp_path):
         api._viewer.close()
     assert snapshot(root) == hashes and _listing(root) == names
     assert _listing(tmp_path) == everything
+
+
+def test_preparing_a_folder_leaves_the_input_untouched(api, ocr_tree, write_config):
+    write_config('[run]\nworkers = 1\n[ocr]\nengine = "fake"\n')
+    root = ocr_tree.root
+    hashes, names = snapshot(root), _listing(root)
+    for answer in (False, True):  # only the estimate and the sample; then everything
+        run_id = api.start_run("fill", {"input_dir": str(root)})["run_id"]
+        after, messages = 0, []
+        while not any(m["kind"] in ("done", "refused", "failed") for m in messages):
+            batch = api.next_events(run_id, after)
+            after = batch["last"]
+            messages += batch["messages"]
+            for message in batch["messages"]:
+                if message["kind"] == "question":
+                    api.answer(message["question_id"], answer)
+        assert messages[-1]["kind"] == "done"
+    api.ocr_status()
+    api.clear_ocr(None)
+    assert snapshot(root) == hashes and _listing(root) == names

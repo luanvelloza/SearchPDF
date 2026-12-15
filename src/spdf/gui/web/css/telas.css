@@ -404,6 +404,11 @@
 
 /* ---------- Páginas escaneadas e Preferências ---------- */
 
+.preparo { display: grid; gap: 12px; }
+.acoes-preparo { display: flex; align-items: center; gap: var(--e3); flex-wrap: wrap; }
+.cartao-titulo.entre { justify-content: space-between; }
+.cartao-titulo.entre > span { display: flex; align-items: center; gap: 8px; }
+.cartao > .dica { margin-top: 8px; }
 .tabela-simples { border: 1px solid var(--borda); border-radius: var(--canto-m); overflow: hidden; }
 .tabela-simples .tabela th { position: static; }
 

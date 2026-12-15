@@ -315,17 +315,17 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Tests for User Story 5 ⚠️
 
-- [ ] T072 [P] [US5] Testes em `tests/unit/gui/test_api_ocr.py`:
+- [X] T072 [P] [US5] Testes em `tests/unit/gui/test_api_ocr.py`:
   - `ocr_status()` devolve o mesmo que o `ocr_status` do `search` (motores, motor em uso, espaço por motor, limite);
   - `clear_ocr(engine)` e `clear_ocr(None)`; `CacheInUseError` → `cache_in_use`;
   - `start_run("fill", {...})`: estimativa, `confirm_ocr` como `question`; "Agora não" vale como `--dry-run` (`FillReport.declined`); Parar; preparar de novo lê só o que faltava;
   - `FillUsageError` / `FillCapacityError` → `refused` com o código.
-- [ ] T073 [US5] Acrescentar a `tests/integration/gui/test_input_untouched.py`: preparar uma pasta deixa a entrada intacta.
+- [X] T073 [US5] Acrescentar a `tests/integration/gui/test_input_untouched.py`: preparar uma pasta deixa a entrada intacta.
 
 ### Implementation for User Story 5
 
-- [ ] T074 [US5] `ocr_status`, `clear_ocr` e `start_run("fill")` em `src/spdf/gui/api.py` (o `fill` com `run.workers`). Faz passar T072 e T073.
-- [ ] T075 [US5] Tela "Páginas escaneadas" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-022, FR-023): situação por motor; "Preparar uma pasta" com a escolha da pasta (`choose_folder("fill_dir")`), estimativa, pergunta "Continuar" / "Agora não", andamento e Parar; "Apagar" por motor ou todos, com confirmação; sem motor instalado, o guia só ao pedir o OCR.
+- [X] T074 [US5] `ocr_status`, `clear_ocr` e `start_run("fill")` em `src/spdf/gui/api.py` (o `fill` com `run.workers`). Faz passar T072 e T073.
+- [X] T075 [US5] Tela "Páginas escaneadas" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-022, FR-023): situação por motor; "Preparar uma pasta" com a escolha da pasta (`choose_folder("fill_dir")`), estimativa, pergunta "Continuar" / "Agora não", andamento e Parar; "Apagar" por motor ou todos, com confirmação; sem motor instalado, o guia só ao pedir o OCR.
 
 **Checkpoint**: US5 funciona sozinha e bate com o `spdf ocr`.
 

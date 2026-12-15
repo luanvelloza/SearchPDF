@@ -79,7 +79,7 @@ def test_progress_by_page_and_stop_with_esc(janela_ocr, scanned, tmp_path):
 
 def test_time_estimate(janela):
     """Only after some items and some seconds; then by the rhythm of this run."""
-    estimate = """(x) => App.tempoRestante(Object.assign({ etapa: 1, vias: [], paginasLidas: 0 }, x,
+    estimate = """(x) => App.tempoRestante(Object.assign({ etapa: 1, ativa: true, vias: [], paginasLidas: 0 }, x,
         { inicio: Date.now() - x.segundos * 1000 }))"""
     run = janela.page.evaluate
     assert run(estimate, {"total": 100, "feitos": 2, "segundos": 60}) == "calculando o tempo…"

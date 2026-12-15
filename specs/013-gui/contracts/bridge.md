@@ -78,6 +78,11 @@ Confere o formulário sem começar (ao sair de um campo e ao clicar em extrair):
 - Erro da lista no `check_list` (`ListFormatError`, `ListUsageError`): `code: "list_unusable"`,
   `params.detail` (o motivo, sem a dica da linha de comando). Motor nomeado pela lista que não está
   pronto: `code: "list_engine_missing"`, `params.engine`.
+- `fill`: opções montadas pelo `prepare_fill` do `search`, o mesmo do `spdf ocr fill`; motor, resolução e
+  orientação são sempre os das preferências. Motor que não está pronto: `code: "fill_engine_missing"`,
+  `params.engine`. Recusas depois de começar (`refused`): `code: "fill_too_big"` (`params.bytes`,
+  `limit_bytes`, `suggested_gb`), `code: "cache_unusable"` e `code: "cache_inside_input"` (`field:
+  "input_dir"`).
 - `extract_marked`: `run_id` que não é o da última lista da janela: `code: "not_listed"`; destino
   vazio ou dentro da pasta da busca (ou das pastas dos PDFs da lista): `output_empty`,
   `output_inside_input`, com `field: "output_dir"`.
@@ -177,7 +182,7 @@ pastas: a tela explica o que aceita.
 
 | Método | Retorno |
 |---|---|
-| `ocr_status()` | Motores, motor em uso, espaço por motor, limite (o `ocr_status` do `search`) |
+| `ocr_status()` | `{engine, engines: [{name, ready, is_default}], size_bytes, limit_bytes, pages, usage: [{engine, pages, approx_bytes}]}` (o `ocr_status` do `search`) |
 | `clear_ocr(engine)` | `engine` = nome ou `null` (todos); o `clear_ocr_cache` de hoje; `CacheInUseError` → `code: "cache_in_use"` |
 | `start_run("fill", ...)` | Ver §3: estimativa, pergunta `confirm_ocr`, andamento, Parar |
 

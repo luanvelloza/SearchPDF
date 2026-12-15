@@ -23,7 +23,11 @@
     threshold_range: "Use um número de 0 a 100.",
     value_range: "Este valor está fora da faixa permitida. Use um dos valores indicados.",
     options_conflict: "Estas escolhas não combinam entre si. Confira as opções desta busca e as Preferências.",
-    engine_missing: "O leitor de páginas escaneadas ({engine}) não está pronto neste computador. Desligue “Incluir páginas escaneadas” ou escolha outro motor nas Preferências.",
+    engine_missing: "O leitor de páginas escaneadas ({engine}) não está pronto neste computador. {instalar} Ou desligue “Incluir páginas escaneadas”.",
+    fill_engine_missing: "O leitor de páginas escaneadas ({engine}) não está pronto neste computador, e a preparação depende dele. {instalar}",
+    fill_too_big: "O texto desta pasta ocuparia cerca de {bytes}, e o limite do texto guardado é {limit_bytes}. Aumente o limite nas Preferências para {suggested_gb} GB, ou prepare uma pasta menor.",
+    cache_unusable: "O texto guardado não pode ser usado agora. Feche outros programas que estejam lendo páginas escaneadas e tente de novo.",
+    cache_inside_input: "O texto lido é guardado neste computador, e o lugar dele fica dentro desta pasta. O SearchPDF não grava nada na pasta dos PDFs: escolha outra pasta.",
     log_inside_input: "O registro completo não pode ficar dentro da pasta dos PDFs. Desligue “Gravar o registro completo” nas Preferências.",
     log_is_folder: "O registro completo não pôde ser criado. Apague os registros nas Preferências e tente de novo.",
     log_blocked: "O registro completo não pôde ser gravado. Apague os registros nas Preferências e tente de novo.",
@@ -41,6 +45,12 @@
     invalid_value: "Valor não aceito. Use um dos valores indicados.",
     config_unreadable: "As preferências não puderam ser lidas e voltaram ao padrão. Uma cópia do arquivo antigo foi guardada.",
     unexpected: "Algo deu errado e a ação não foi concluída. Tente de novo; se repetir, mande os detalhes para quem dá suporte.",
+  };
+
+  /* Como instalar o leitor de páginas escaneadas, só quando a pessoa pede o OCR (US5). */
+  const instalarMotor = {
+    windows: "No Windows, abra Configurações, Hora e idioma, Idioma e região, Português (Brasil), Opções de idioma, e instale o Reconhecimento óptico de caracteres.",
+    outro: "Peça a instalação a quem cuida do computador, ou escolha outro motor nas Preferências.",
   };
 
   /* Por que um PDF não foi verificado (FailureReason). O que aconteceu e o que fazer. */
@@ -65,6 +75,10 @@
     list_inside_input: "A lista não foi salva",
     list_not_saved: "A lista não foi salva",
     missing: "Não encontrado",
+    fill_engine_missing: "O leitor de páginas escaneadas não está pronto",
+    fill_too_big: "Não cabe no limite do texto guardado",
+    cache_unusable: "Não deu para preparar a pasta",
+    cache_in_use: "O texto não foi apagado",
     outro: "Não deu para continuar",
   };
 
@@ -319,10 +333,71 @@
     dicaPreparar: "O que já foi lido fica guardado.",
   };
 
+  /* A aba "Páginas escaneadas" (FR-022, FR-023). */
+  const escaneadas = {
+    titulo: "Preparar uma pasta",
+    explicacao: "Leia antes as páginas escaneadas de uma pasta, por exemplo no fim do dia, para as buscas seguintes saírem rápidas. As buscas continuam precisando de “Incluir páginas escaneadas”.",
+    subpastas: "Incluir subpastas",
+    preparar: "Preparar a pasta",
+    prepararDica: "Primeiro conta as páginas e mede o tempo; depois pergunta se deve continuar.",
+    semPdfs: "Confira se escolheu a pasta certa.",
+    semPdfsSubpastas: "Confira se escolheu a pasta certa, ou marque “Incluir subpastas”.",
+    parado: "Parado: {lidas}",
+    paradoCorpo: "O que foi lido fica guardado. Preparar de novo continua de onde parou.",
+    paradoNaContagem: "A contagem das páginas não terminou, e nada foi lido.",
+    continuarPreparo: "Continuar a preparação",
+    adiado: "{faltam}",
+    adiadoCorpo: "{lidas} para medir o tempo, que ficam guardadas. O resto ficou para depois.",
+    adiadoNada: "Nada foi lido. A leitura ficou para depois.",
+    prepararAgora: "Preparar agora",
+    pronta: "Pasta pronta",
+    prontaCorpo: "{lidas}. As buscas nesta pasta com “Incluir páginas escaneadas” vão sair rápidas.",
+    jaLida: "{paginas}, já lidas antes. As buscas nesta pasta com “Incluir páginas escaneadas” vão sair rápidas.",
+    semEscaneadas: "Nenhuma página escaneada nesta pasta",
+    semEscaneadasCorpo: "Todas as páginas têm texto. As buscas aqui já são rápidas.",
+    comProblemas: "{lidas}, com problemas",
+    comProblemasCorpo: "O que foi lido fica guardado. Veja abaixo o que não pôde ser lido.",
+    naoCouberam: "{paginas} agora não couberam no limite do texto guardado e já saíram. Aumente o limite nas Preferências.",
+    naoLidosCorpo: "As páginas deles não foram preparadas. Veja o motivo de cada um:",
+    falhasCorpo: "O texto destas páginas não pôde ser lido ou guardado. Prepare de novo; se repetir, tente outro motor nas Preferências.",
+    textoGuardado: "Texto já lido, guardado neste computador",
+    apagar: "Apagar…",
+    carregando: "Vendo o que já foi lido…",
+    motor: "Motor",
+    situacao: "Situação",
+    paginas: "Páginas",
+    espaco: "Espaço",
+    emUso: "em uso",
+    motorPronto: "pronto",
+    naoPronto: "não está pronto",
+    naoInstalado: "não instalado",
+    vazio: "vazio",
+    ocupa: "Ocupa {usado} de {limite}. Ao passar do limite, sai o texto usado há mais tempo; o limite muda nas Preferências.",
+    privado: "É texto dos documentos (dados pessoais) e nunca sai deste computador.",
+    perguntaTitulo: "Ler mais {paginas}?",
+    perguntaTempo: "A leitura leva {tempo}.",
+    perguntaSemTempo: "Não deu para medir quanto tempo a leitura leva.",
+    perguntaSai: "Para caber no limite, {tamanho} do texto usado há mais tempo vão sair.",
+    perguntaDica: "Dá para continuar usando o computador, e para parar e continuar depois sem perder o que foi lido.",
+    agoraNao: "Agora não",
+    continuar: "Continuar",
+    apagarTitulo: "Apagar o texto já lido?",
+    apagarQual: "De qual motor",
+    todosOsMotores: "Todos os motores",
+    apagarCorpo: "As páginas escaneadas vão precisar ser lidas de novo na próxima busca que as incluir. Os PDFs não mudam.",
+    cancelar: "Cancelar",
+    apagarAgora: "Apagar",
+    apagado: "Texto apagado: {paginas}, {tamanho} liberados.",
+    apagadoDepois: "Texto apagado: {paginas}. O espaço é liberado quando a outra busca em andamento terminar.",
+  };
+
   /* Palavras com singular e plural: [um, vários]. */
   const palavras = {
     pdf: ["PDF", "PDFs"],
     pagina: ["página", "páginas"],
+    paginaLida: ["página lida", "páginas lidas"],
+    paginaALer: ["página escaneada ainda não lida", "páginas escaneadas ainda não lidas"],
+    paginaEscaneada: ["página escaneada", "páginas escaneadas"],
     paginaExtraida: ["página extraída", "páginas extraídas"],
     paginaEncontrada: ["página encontrada", "páginas encontradas"],
     paginaAprox: ["página aproximada", "páginas aproximadas"],
@@ -364,7 +439,7 @@
   const etapas = {
     extrair: ["Procurando os PDFs", "Verificando os PDFs", "Gravando o resultado"],
     revisar: ["Procurando os PDFs", "Verificando os PDFs", "Montando a lista"],
-    preparar: ["Procurando os PDFs", "Lendo as páginas escaneadas"],
+    preparar: ["Procurando os PDFs", "Contando as páginas", "Medindo o tempo", "Lendo as páginas"],
     conferir: ["Lendo a lista", "Conferindo as páginas"],
     gravar: ["Lendo a lista", "Conferindo as páginas marcadas", "Gravando o resultado"],
   };
@@ -375,6 +450,8 @@
     verDetalhes: "Ver detalhes",
     fecharTitulo: "Parar a busca e fechar?",
     fecharCorpo: "O que já terminou fica gravado. Os PDFs que faltam não serão verificados.",
+    fecharTituloPreparar: "Parar a preparação e fechar?",
+    continuarPreparo: "Continuar a preparação",
     fecharPreparar: "O que já foi lido fica guardado, e dá para continuar depois.",
     fecharNada: "Nada foi extraído ainda. Será preciso procurar de novo.",
     pararEFechar: "Parar e fechar",
@@ -393,10 +470,14 @@
   function erro(e) {
     const codigo = e && e.code;
     const params = Object.assign({}, e && e.params);
-    if (params.engine) params.engine = motoresCurtos[params.engine] || params.engine;
+    if (params.engine) {
+      params.instalar = instalarMotor[params.engine] || instalarMotor.outro;
+      params.engine = motoresCurtos[params.engine] || params.engine;
+    }
+    ["bytes", "limit_bytes"].forEach((n) => { if (n in params) params[n] = App.tamanho(params[n]); });
     return formatar(erros[codigo] || erros.unexpected, params);
   }
 
-  window.Textos = { erros, titulos, motivos, naoConfere, lista, vista, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
+  window.Textos = { erros, titulos, motivos, naoConfere, lista, vista, escaneadas, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
     abas, ajudas, etapas, janela, formatar, erro };
 })();

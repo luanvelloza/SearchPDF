@@ -230,6 +230,7 @@
     const e = App.estado;
     const f = x.form;
     const busca = x.tipo === "extrair" || x.tipo === "revisar";
+    const le = busca || x.tipo === "preparar";
     const grava = x.tipo === "extrair" || x.tipo === "gravar";
     const por = (lista, v) => {
       D.pastasExistentes.push(v);
@@ -239,7 +240,7 @@
       lista.length = Math.min(lista.length, 10);
     };
     if (busca && e.prefs.lembrarTermos) por(e.historico.termos, f.termo.trim());
-    if (busca) por(e.historico.pastas, f.pasta.trim());
+    if (le) por(e.historico.pastas, f.pasta.trim());
     if (grava) por(e.historico.destinos, f.destino.trim());
   }
 
@@ -258,7 +259,8 @@
     e.comecando = false;
     if (r.error) return r.error;
     x.runId = r.run_id;
-    Object.assign(e, { execucao: x, erros: {}, dialogo: null, resumoVerTodos: {}, tela: "andamento", aba: "procurar" });
+    Object.assign(e, { execucao: x, erros: {}, dialogo: null, resumoVerTodos: {}, tela: "andamento",
+      aba: tipo === "fill" ? "escaneadas" : "procurar" });
     App.focar = "btn-parar";
     App.render();
     Ponte.acompanhar(x.runId, (lote) => aoLote(x, lote)).then((fim) => {
@@ -271,6 +273,8 @@
   function naoTerminou(x, erro) {
     const e = App.estado;
     e.execucao = null;
+    e.dialogo = null;
+    if (x.tipo === "preparar") return App.preparoNaoTerminou(erro);
     if (x.tipo === "gravar" && e.lista) {
       App.irPara("lista", "procurar");
       if (erro.field === "output_dir") return trocarDestino(erro);
@@ -280,6 +284,9 @@
     e.tela = "procurar";
     return mostrarErro(erro);
   }
+
+  App.comecar = comecar;
+  App.novaExecucao = novaExecucao;
 
   async function buscar(form, tipo) {
     const erro = await comecar(tipo === "revisar" ? "review" : "extract", { form: paraPonte(form) },
@@ -316,9 +323,16 @@
   const AVISOS = {
     run_started(x) { lembrar(x); },
     processing_started(x, m) {
-      x.total = m.total;
-      x.etapa = 1;
-      x.inicio = Date.now();
+      const fase = { SURVEY: 1, SAMPLE: 2, FILL: 3 }[m.phase] || 1; // FILES: a única das buscas
+      if (fase === 1) x.pdfs = m.total;
+      x.emPaginas = fase > 1;
+      Object.assign(x, { total: m.total, feitos: 0, paginasLidas: 0, vias: [], etapa: fase, ativa: true, inicio: Date.now() });
+    },
+    survey_finished(x) { x.feitos += 1; },
+    fill_estimated(x, m) { x.estimativa = m.estimate; },
+    fill_file_finished(x, m) {
+      x.feitos += m.pages;
+      x.vias = x.vias.filter((v) => v.arquivo.caminho !== m.result.file.relative_path);
     },
     page_progress(x, m) {
       let via = x.vias.find((v) => v.arquivo.caminho === m.relative_path);
@@ -337,12 +351,17 @@
       r.matches.forEach((achada) => x.encontradas.push(pagina(r.file, achada)));
     },
     processing_finished(x) {
-      x.etapa = 2;
+      x.ativa = false;
       x.vias = [];
+      if (x.tipo !== "preparar") x.etapa = 2;
     },
     stopping(x) { x.parando = true; },
-    question(x, m) { perguntarNuvem(m); },
+    question(x, m) {
+      if (m.question.kind === "confirm_ocr") App.perguntarOcr(x, m);
+      else perguntarNuvem(m);
+    },
     run_finished(x, m) { x.relatorio = m.report; },
+    fill_finished(x, m) { x.relatorio = m.report; },
     done(x, m) { terminar(x, m); },
     refused(x, m) { naoTerminou(x, m); },
     failed(x, m) { naoTerminou(x, { code: "unexpected", details_file: m.details_file }); },
@@ -395,6 +414,7 @@
     const e = App.estado;
     e.execucao = null;
     e.dialogo = null;
+    if (x.tipo === "preparar") return App.terminarPreparo(x);
     const resultado = resultadoDe(x, fim);
     // Parada no meio: o resumo diz o que faltou, e a revisão do que foi achado sai dele.
     if (x.tipo === "conferir" && resultado.tipo !== "interrompida") return A.mostrarLista(listaDe(resultado, "excel"));
@@ -412,10 +432,11 @@
     if (alvo) alvo.focus({ preventScroll: true });
   }
 
-  /* Quanto já foi feito, de 0 a 1: os PDFs prontos mais a parte lida dos que estão no OCR. */
+  /* Quanto já foi feito, de 0 a 1: os PDFs prontos mais a parte lida dos que estão no OCR
+     (ou as páginas, na leitura de uma preparação). */
   App.fracao = function (x) {
     if (!x.total) return 0;
-    const emLeitura = x.vias.reduce((n, v) => n + v.pagina / v.arquivo.paginas, 0);
+    const emLeitura = x.vias.reduce((n, v) => n + (x.emPaginas ? v.pagina : v.pagina / v.arquivo.paginas), 0);
     return Math.min(1, (x.feitos + emLeitura) / x.total);
   };
 
@@ -424,13 +445,16 @@
   const ITENS_PARA_ESTIMAR = 5;
   const SEGUNDOS_PARA_ESTIMAR = 3;
   App.tempoRestante = function (x) {
-    if (x.etapa !== 1) return "";
+    if (!x.ativa) return "";
     const passados = (Date.now() - x.inicio) / 1000;
     const fracao = App.fracao(x);
     if (x.feitos + x.paginasLidas < ITENS_PARA_ESTIMAR || passados < SEGUNDOS_PARA_ESTIMAR || !fracao) {
       return X.andamento.calculando;
     }
-    const minutos = Math.round((passados * (1 - fracao)) / fracao / 60);
+    return App.tempoAproximado((passados * (1 - fracao)) / fracao);
+  };
+  App.tempoAproximado = function (segundos) {
+    const minutos = Math.round(segundos / 60);
     if (minutos < 1) return X.andamento.menosDeUmMin;
     if (minutos < 60) return X.formatar(X.andamento.cercaDeMin, { n: minutos });
     return X.formatar(X.andamento.cercaDeHoras, { h: Math.floor(minutos / 60), m: minutos % 60 });
@@ -448,8 +472,7 @@
     if (r.error) return App.erroInesperado(r.error);
     if (r.cancelled) return false;
     if (alvo === "escaneadas") {
-      e.escaneadas.pasta = r.path;
-      A.calcularEstimativa();
+      A.porPastaEscaneadas(r.path);
     } else if (e.tela === "lista") {
       e.form[alvo] = r.path;
       App.focar = "btn-trocar-destino";
@@ -759,86 +782,6 @@
     abrir("pdf", l.itens[l.atual].caminho);
   };
 
-  /* ---------- Páginas escaneadas ---------- */
-
-  A.calcularEstimativa = function () {
-    const s = App.estado.escaneadas;
-    s.estimativa = "calculando";
-    App.render();
-    clearTimeout(A._estimativa);
-    A._estimativa = setTimeout(() => {
-      const pasta = s.pasta;
-      if (App.mesmaPasta(pasta, D.DOCUMENTOS) || App.mesmaPasta(pasta, D.DESTINO_PADRAO) || /Desktop|Downloads/i.test(pasta)) {
-        s.estimativa = { tipo: "nenhuma" };
-      } else if (App.sim.pastaPreparada(pasta)) {
-        const total = D.arquivosDaPasta().filter((a) => a.tipo === "ponto").reduce((n, a) => n + a.paginas, 0);
-        s.estimativa = { tipo: "pronta", total };
-      } else if (!App.pastaExiste(pasta)) {
-        s.estimativa = null;
-      } else {
-        const total = D.arquivosDaPasta().filter((a) => a.tipo === "ponto").reduce((n, a) => n + a.paginas, 0);
-        const prontas = Math.min(total, s.lidasAntes);
-        const faltam = total - prontas;
-        s.estimativa = { tipo: "estimativa", faltam, prontas, minutos: Math.max(1, Math.round(faltam * 2.2 / 60)) };
-      }
-      if (App.estado.tela === "escaneadas") App.render();
-    }, 900);
-  };
-
-  A.local = function (el, ev) {
-    const s = App.estado.escaneadas;
-    if (el.dataset.local === "pastaEscaneadas") {
-      s.pasta = el.value;
-      if (ev.type === "change") A.calcularEstimativa();
-    } else if (el.dataset.local === "subpastasEscaneadas") {
-      s.subpastas = el.checked;
-    }
-  };
-
-  A.preparar = function () {
-    const s = App.estado.escaneadas;
-    const est = s.estimativa;
-    if (!est) return;
-    const faltam = est.tipo === "parada" ? est.faltavam - est.lidas : est.faltam;
-    App.sim.preparar(s.pasta, { faltam, prontas: est.prontas || 0 });
-  };
-
-  A.agoraNao = function () {
-    const s = App.estado.escaneadas;
-    s.estimativa = Object.assign({}, s.estimativa, { adiado: true });
-    App.focar = "btn-preparar";
-    App.render();
-  };
-
-  A.apagarCache = function (el) {
-    const s = App.estado.escaneadas;
-    App.abrirDialogo({
-      icone: "lixeira",
-      tom: "aviso",
-      titulo: "Apagar o texto já lido?",
-      corpo: '<div class="lista-escolha" role="radiogroup">' +
-        '<label class="marcar"><input type="radio" name="motor-apagar" id="apagar-windows" checked><span>Windows · ' + Math.round(s.cacheMb) + " MB</span></label>" +
-        '<label class="marcar"><input type="radio" name="motor-apagar" disabled><span>RapidOCR · não instalado</span></label>' +
-        '<label class="marcar"><input type="radio" name="motor-apagar" id="apagar-todos"><span>Todos os motores</span></label></div>' +
-        "<p>As páginas escaneadas vão precisar ser lidas de novo na próxima busca que as incluir.</p>",
-      foco: "apagar-windows",
-      botoes: [
-        { rotulo: "Cancelar", aoClicar: () => { App.fecharDialogo(); App.focar = el.id; App.render(); } },
-        { rotulo: "Apagar", primario: true, padrao: false, aoClicar: apagar },
-      ],
-      aoEsc: () => { App.fecharDialogo(); App.focar = el.id; App.render(); },
-    });
-    function apagar() {
-      const mb = Math.round(s.cacheMb);
-      s.cacheMb = 0;
-      s.lidasAntes = 0;
-      s.preparadas.clear();
-      App.fecharDialogo();
-      A.calcularEstimativa();
-      App.mensagem("Texto apagado: " + mb + " MB liberados.");
-    }
-  };
-
   /* ---------- Preferências ---------- */
 
   const LIMITES = { limiar: [0, 100], dpi: [72, 600], minChars: [0, 100000] };
@@ -961,7 +904,7 @@
       e.tela = e.telaDaBusca || "procurar";
     } else {
       e.tela = aba;
-      if (aba === "escaneadas" && !e.escaneadas.estimativa) A.calcularEstimativa();
+      if (aba === "escaneadas") A.abrirEscaneadas();
     }
     App.focar = el.id;
     App.render();
@@ -992,11 +935,11 @@
       deFechar: true,
       icone: "aviso",
       tom: "aviso",
-      titulo: X.janela.fecharTitulo,
+      titulo: x.tipo === "preparar" ? X.janela.fecharTituloPreparar : X.janela.fecharTitulo,
       corpo: "<p>" + (x.tipo === "extrair" || x.tipo === "gravar" ? X.janela.fecharCorpo
         : x.tipo === "preparar" ? X.janela.fecharPreparar : X.janela.fecharNada) + "</p>",
       botoes: [
-        { rotulo: X.janela.continuar, padrao: true, aoClicar: continuar },
+        { rotulo: x.tipo === "preparar" ? X.janela.continuarPreparo : X.janela.continuar, padrao: true, aoClicar: continuar },
         { rotulo: X.janela.pararEFechar, primario: true, aoClicar: pararEFechar },
       ],
       aoEsc: continuar,
@@ -1067,6 +1010,12 @@
     if (e.tela === "procurar" && ev.key === "Enter" && alvo.classList.contains("entrada") && alvo.tagName === "INPUT") {
       ev.preventDefault();
       A.extrair();
+      return;
+    }
+
+    if (alvo.id === "pasta-escaneadas" && ev.key === "Enter") {
+      ev.preventDefault();
+      A.preparar();
       return;
     }
 

@@ -228,7 +228,7 @@
 
   function tituloAndamento(x) {
     const f = x.form || {};
-    if (x.tipo === "preparar") return [trocar(N.preparando, { pasta: esc(x.pasta) }), N.preparandoSub];
+    if (x.tipo === "preparar") return [trocar(N.preparando, { pasta: esc(f.pasta) }), N.preparandoSub];
     if (x.tipo === "conferir") return [trocar(N.conferindo, { lista: esc(x.lista) }), N.conferindoSub];
     if (x.tipo === "gravar") return [trocar(N.gravando, { paginas: App.contar(x.marcadas, W.paginaMarcada) }), trocar(N.em, { pasta: esc(f.destino) })];
     return [trocar(N.procurando, { termo: esc(f.termo) }),
@@ -237,9 +237,9 @@
 
   /* As partes que mudam durante a execução. A tela é desenhada uma vez; depois, só estas. */
   function partesAndamento(x) {
-    const unidade = x.tipo === "preparar" ? W.pagina : W.pdf;
+    const unidade = x.emPaginas ? W.pagina : W.pdf;
     const etapas = ETAPAS[x.tipo].map((rotulo, i) => {
-      if (i < x.etapa) return '<li class="feita">' + I("certo", "p") + rotulo + (i === 0 && x.total && x.tipo !== "conferir" && x.tipo !== "gravar" ? " (" + num(x.total) + ")" : "") + "</li>";
+      if (i < x.etapa) return '<li class="feita">' + I("certo", "p") + rotulo + (i === 0 && x.pdfs && x.tipo !== "conferir" && x.tipo !== "gravar" ? " (" + num(x.pdfs) + ")" : "") + "</li>";
       if (i > x.etapa) return "<li>" + I("relogio", "p") + rotulo + "</li>";
       return '<li class="atual" aria-current="step">' + Icone.svg("carregando", "p girando") + (x.parando ? N.parando : rotulo) + "</li>";
     }).join("");
@@ -329,22 +329,24 @@
         R.verTodos + "</button></li>" : "") + "</ul>";
   }
 
-  function listaNaoVerificados(r) {
+  function listaNaoVerificados(r, corpo) {
     if (!r.naoVerificados.length) return "";
     return '<div class="alerta erro" id="nao-verificados">' + I("erro") + '<div class="titulo">' +
       App.contar(r.naoVerificados.length, W.naoVerificado) + "</div>" +
-      '<div class="corpo">' + R.naoVerificadosCorpo + "</div>" +
+      '<div class="corpo">' + (corpo || R.naoVerificadosCorpo) + "</div>" +
       itensDoResumo("naoVerificados", r.naoVerificados, (n) => esc(n.arquivo) + " — " + esc(n.motivo)) + "</div>";
   }
 
-  function listaFalhasOcr(r) {
+  function listaFalhasOcr(r, corpo) {
     if (!r.falhasOcr.length) return "";
     return '<div class="alerta erro" id="falhas-ocr">' + I("erro") + '<div class="titulo">' +
       App.contar(r.falhasOcr.length, W.falhaOcr) + "</div>" +
-      '<div class="corpo">' + R.falhasOcrCorpo + "</div>" +
+      '<div class="corpo">' + (corpo || R.falhasOcrCorpo) + "</div>" +
       itensDoResumo("falhasOcr", r.falhasOcr,
         (n) => esc(n.arquivo) + " — " + trocar(R.pagina, { n: num(n.pagina) })) + "</div>";
   }
+
+  App.avisosDePdfs = (r, corpoNaoLidos, corpoFalhas) => listaNaoVerificados(r, corpoNaoLidos) + listaFalhasOcr(r, corpoFalhas);
 
   /* Cada PDF gerado abre no leitor de PDF (FR-010). */
   function listaGerados(r) {
@@ -632,55 +634,6 @@
       '<div class="lista-cabeca"><div><h1 id="titulo-lista">' + titulo + '</h1><p class="muted pequeno">' + sub + "</p></div>" + filtros + "</div>" +
       avisosDaLista(l) + lote + App.linhas.html(l) + destino +
       '<div class="lista-acoes">' + acoes + "</div></div>" + T.previa(l) + "</div></div>";
-  };
-
-  /* ---------- Páginas escaneadas ---------- */
-
-  T.escaneadas = function () {
-    const s = App.estado.escaneadas;
-    const est = s.estimativa;
-    let bloco = "";
-    if (est === "calculando") {
-      bloco = '<div class="alerta info">' + Icone.svg("carregando", "girando") + '<div class="titulo">Calculando…</div>' +
-        '<div class="corpo">Contando as páginas escaneadas que ainda não foram lidas.</div></div>';
-    } else if (est && est.tipo === "nenhuma") {
-      bloco = '<div class="alerta ok">' + I("certoCirculo") + '<div class="titulo">Nenhuma página escaneada nesta pasta</div>' +
-        '<div class="corpo">Todas as páginas têm texto. As buscas aqui já são rápidas.</div></div>';
-    } else if (est && est.tipo === "pronta") {
-      bloco = '<div class="alerta ok">' + I("certoCirculo") + '<div class="titulo">Pasta pronta</div>' +
-        '<div class="corpo">As ' + num(est.total) + " páginas escaneadas já foram lidas. As buscas nesta pasta com “Incluir páginas escaneadas” vão sair rápidas.</div></div>";
-    } else if (est && est.tipo === "parada") {
-      bloco = '<div class="alerta aviso">' + I("aviso") + '<div class="titulo">Parado: ' + num(est.lidas) + " de " + num(est.faltavam) + " páginas lidas</div>" +
-        '<div class="corpo">O que foi lido fica guardado. Preparar de novo continua de onde parou.</div>' +
-        '<div class="acoes"><button class="botao primario" data-acao="preparar" id="btn-preparar">Continuar preparando</button></div></div>';
-    } else if (est) {
-      bloco = '<div class="alerta info">' + I("info") + '<div class="titulo">' + num(est.faltam) + " páginas ainda não lidas · cerca de " +
-        est.minutos + " min</div>" +
-        '<div class="corpo">' + (est.prontas ? num(est.prontas) + " páginas desta pasta já estão prontas. " : "") +
-        "Dá para continuar usando o computador; dá para parar e continuar depois sem perder o que foi lido.</div>" +
-        (est.adiado ? '<div class="acoes"><span class="dica">Nada foi lido.</span><button class="botao primario" data-acao="preparar" id="btn-preparar">Preparar agora</button></div>'
-          : '<div class="acoes"><button class="botao primario" data-acao="preparar" id="btn-preparar">Preparar agora</button>' +
-            '<button class="botao" data-acao="agoraNao" id="btn-agora-nao">Agora não</button></div>') + "</div>";
-    }
-
-    const cache = s.cacheMb;
-    return '<div class="tela"><div class="tela-corpo" data-rolagem="escaneadas"><div class="coluna">' +
-      '<div class="andamento-topo"><h1>Preparar uma pasta</h1><p class="muted">Leia antes as páginas escaneadas de uma pasta, ' +
-      "por exemplo no fim do dia, para as buscas seguintes saírem rápidas. As buscas continuam precisando de “Incluir páginas escaneadas”.</p></div>" +
-      '<div class="cartao" style="display:grid;gap:12px">' +
-      '<div class="campo"><label for="pasta-escaneadas">Pasta dos PDFs</label><div class="linha-entrada">' +
-      '<input id="pasta-escaneadas" class="entrada" data-local="pastaEscaneadas" value="' + esc(s.pasta) + '">' +
-      '<button class="botao" data-acao="escolherPasta" data-alvo="escaneadas" id="btn-escolher-escaneadas">' + I("pasta") + "Escolher…</button></div>" +
-      '<label class="marcar"><input type="checkbox" id="subpastas-escaneadas" data-local="subpastasEscaneadas"' + marcado(s.subpastas) +
-      "><span>Incluir subpastas</span></label></div>" + bloco + "</div>" +
-      '<div class="cartao"><div class="cartao-titulo" style="justify-content:space-between"><span style="display:flex;gap:8px;align-items:center">' +
-      I("documento", "p") + "Texto já lido, guardado neste computador</span>" +
-      '<button class="botao" data-acao="apagarCache" id="btn-apagar-cache"' + desligado(!cache) + ">" + I("lixeira", "p") + "Apagar…</button></div>" +
-      '<div class="tabela-simples"><table class="tabela"><thead><tr><th>Motor</th><th>Situação</th><th class="num">Espaço</th></tr></thead><tbody>' +
-      "<tr><td>Windows</td><td>em uso</td><td class=\"num\">" + (cache ? num(Math.round(cache)) + " MB" : "vazio") + "</td></tr>" +
-      '<tr><td>RapidOCR</td><td class="fraco">não instalado</td><td class="num fraco">—</td></tr></tbody></table></div>' +
-      '<p class="dica" style="margin-top:8px">Limite: ' + esc(App.estado.prefs.cacheMax) + " (muda nas Preferências). Ao passar do limite, sai o texto usado há mais tempo.</p></div>" +
-      "</div></div></div>";
   };
 
   /* ---------- Preferências ---------- */

@@ -119,3 +119,20 @@ def form_to_request(form: dict, prefs: FormDefaults, records: Records | None = N
         workers=None,
         log_file=log_file,
     )
+
+
+def form_to_fill_request(form: dict, records: Records | None = None) -> SearchRequest:
+    """ "Preparar uma pasta" (US5): only the folder and what of it to read. The engine and the
+    other OCR values are always the preferences. ``records`` gives the log file, if wanted."""
+    input_dir = _text(form, "input_dir")
+    if not input_dir:
+        raise SearchUsageError("input_dir", "input_empty", "Informe a pasta dos PDFs.")
+    return SearchRequest(
+        term="",
+        input_dir=input_dir,
+        recursive=bool(form.get("recursive", True)),
+        include=_patterns(form, "include"),
+        exclude=_patterns(form, "exclude"),
+        skip_cloud=bool(form.get("skip_cloud", False)),
+        log_file=str(records.new_log()) if records is not None else None,
+    )

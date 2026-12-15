@@ -263,6 +263,8 @@ class GuiApi:
             return self._start_marked(payload)
         if kind == "check_list":
             return self._start_check(payload["path"])
+        if kind == "fill":
+            return self._start_fill(payload)
         raise ValueError(f"execução desconhecida: {kind!r}")
 
     def _start_extract(self, form: dict) -> dict:
@@ -402,6 +404,72 @@ class GuiApi:
                 return self._keep_list(report, options, plan.folders, plan.path.parent)
 
             return self._start("check_list", run, None, finish)
+
+    # -- scanned pages (US5) ---------------------------------------------------------------
+    def _start_fill(self, form: dict) -> dict:
+        """ "Preparar uma pasta": run_fill, as ``spdf ocr fill``; "Agora não" is its dry run."""
+        search = self._search_module()
+        from spdf.gui.form import form_to_fill_request
+
+        with self._lock:
+            if self._session.alive:
+                raise BridgeError("busy")
+            log = self._records if self._store.prefs().log_completo else None
+            try:
+                options = search.prepare_fill(form_to_fill_request(form, log)).options
+            except search.SearchUsageError as exc:
+                raise BridgeError(exc.code, field=exc.field) from exc
+            try:
+                search.validate_ocr(options)
+            except ValueError as exc:
+                raise BridgeError("fill_engine_missing",
+                                  params={"engine": search.engine_name(options)}) from exc
+
+            def run(listener, control):
+                try:
+                    return search.run_fill(options, listener, control)
+                except search.FillCapacityError as exc:
+                    raise RunRefused("fill_too_big", params={
+                        "bytes": exc.estimate.bytes_estimated,
+                        "limit_bytes": exc.estimate.limit_bytes,
+                        "suggested_gb": search.suggested_cap_gb(exc.estimate)}) from exc
+                except search.FillUsageError as exc:
+                    raise RunRefused("cache_unusable") from exc
+                except GuardViolation as exc:  # the text kept would live inside this folder
+                    raise RunRefused("cache_inside_input", field="input_dir") from exc
+
+            return self._start("fill", run,
+                               self._remember_on_start(str(options.input_dir), None, None),
+                               lambda report: {})
+
+    @bridge("ocr_status")
+    def ocr_status(self) -> dict:
+        """What ``spdf ocr`` shows: the engines, the one in use and the text kept."""
+        search = self._search_module()
+        values, _ = self._settings()
+        engine = str(values["ocr.engine"])
+        statuses, stats = search.ocr_status(engine, int(values["ocr.cache_max"]))
+        return {
+            "engine": engine,
+            "engines": [{"name": s.name, "ready": s.ready, "is_default": s.is_default}
+                        for s in statuses],
+            "size_bytes": stats.size_bytes,
+            "limit_bytes": stats.limit_bytes,
+            "pages": stats.pages,
+            "usage": [{"engine": u.engine, "pages": u.pages, "approx_bytes": u.approx_bytes}
+                      for u in stats.engines],
+        }
+
+    @bridge("clear_ocr")
+    def clear_ocr(self, engine: str | None = None) -> dict:
+        """Delete the text kept by one engine, or by all of them (None)."""
+        search = self._search_module()
+        try:
+            result = search.clear_ocr_cache(engine)
+        except search.CacheInUseError as exc:
+            raise BridgeError("cache_in_use") from exc
+        return {"engine": result.engine, "pages": result.pages,
+                "freed_bytes": result.freed_bytes, "compacted": result.compacted}
 
     # -- seeing a page (research R8) ---------------------------------------------------------
     @bridge("render_page")
