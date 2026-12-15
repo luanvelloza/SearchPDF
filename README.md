@@ -2,12 +2,12 @@
 
 **Encontre um nome, CPF ou qualquer texto em milhares de PDFs e receba só as páginas que importam.**
 
-`spdf` é uma ferramenta de linha de comando para Windows. Ela varre uma pasta, e todas as subpastas, procurando um termo dentro dos PDFs. Para cada PDF onde o termo aparece, gera um **PDF novo** contendo apenas as páginas encontradas. Os arquivos originais **nunca são alterados**.
+`spdf` é uma ferramenta para Windows, com linha de comando e uma **janela** opcional, o **SearchPDF**, para quem não usa o terminal. Ela varre uma pasta, e todas as subpastas, procurando um termo dentro dos PDFs. Para cada PDF onde o termo aparece, gera um **PDF novo** contendo apenas as páginas encontradas. Os arquivos originais **nunca são alterados**.
 
-![Python](https://img.shields.io/badge/python-3.12%2B-3776AB)
+![Python](https://img.shields.io/badge/python-3.14%2B-3776AB)
 ![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.7.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-0.11.0-blue)
 
 ---
 
@@ -44,6 +44,7 @@ spdf extract -t "Maria José da Silva" -i "D:\RH" -o "C:\Processos\Caso-Maria"
 - **`relatorio.csv`**, que abre direto no Excel e registra a origem de cada página e todo arquivo que não pôde ser verificado.
 - **Simulação** com `--dry-run`: mostra onde o termo aparece sem gravar nada.
 - **Revisar antes de extrair**: o `spdf find --csv` grava a lista de páginas; depois de apagar no Excel as que não interessam, o `spdf extract --from-csv` extrai só as que ficaram, reconferindo cada uma.
+- **Janela** (`spdf gui`): procurar, ver cada página encontrada com o nome destacado, desmarcar as que não interessam e extrair, sem terminal. Mesmas regras e mesmos resultados da linha de comando.
 - **Processamento paralelo**, usando todos os núcleos do processador.
 - **OneDrive:** arquivos que estão só na nuvem são baixados automaticamente, com aviso de volume. `--skip-cloud` pula esses arquivos.
 
@@ -95,14 +96,15 @@ Duas formas, no Windows 10 ou 11:
 
 | Forma | Requisitos | Motores de OCR |
 |---|---|---|
-| **Executável** | Nenhum: não precisa de Python | O do Windows |
+| **Executável** (com a janela) | Nenhum: não precisa de Python | O do Windows |
 | **Pelo Python** | O [uv](https://docs.astral.sh/uv/), que instala o Python 3.14 se faltar | Os que você escolher |
 
-Pelo Python, com o motor de OCR do Windows:
+Pelo Python, com a janela e o motor de OCR do Windows:
 
 ```powershell
-uv tool install --python 3.14 "spdf[windows-ocr] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.9.0"
+uv tool install --python 3.14 "spdf[windows-ocr,gui] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.11.0"
 spdf --version
+spdf gui          # abre a janela
 ```
 
 O passo a passo das duas formas, os motores de OCR, como atualizar e remover estão no
@@ -110,6 +112,8 @@ O passo a passo das duas formas, os motores de OCR, como atualizar e remover est
 [Desenvolvimento](#desenvolvimento).
 
 ## Uso
+
+Pela janela: `spdf gui`, ou a tecla Windows + R e `spdf-gui`. Pela linha de comando:
 
 ```
 spdf extract -t TERMO [-i ENTRADA] [-o SAÍDA] [opções]
@@ -133,7 +137,7 @@ Sem `-i` e `-o`, o `spdf` usa a pasta atual do terminal. Como a saída nunca pod
 | `--dry-run` | Só mostra onde encontrou; não grava nada |
 | `--no-report` | Não gera o `relatorio.csv` |
 | `--skip-cloud` | Não baixa arquivos que estão só na nuvem do OneDrive |
-| `-w, --workers N` | PDFs processados em paralelo (padrão: nº de núcleos) |
+| `-w, --workers N` | PDFs processados em paralelo (padrão: nº de núcleos, ou o da preferência `run.workers`) |
 | `-q, --quiet` / `-v, --verbose` | Menos ou mais detalhes no console |
 | `--log ARQUIVO` | Log completo num arquivo |
 | `--ocr` | Lê também páginas escaneadas (OCR só onde precisa) |
@@ -198,7 +202,7 @@ Isso dá **cerca de 3 minutos para 1 milhão de páginas** em disco local. Na pr
 ## Limitações atuais
 
 - **OCR depende da qualidade do escaneamento.** Erros de leitura (como `Luis` em vez de `Luiz`) só são encontrados com `--fuzzy`, e vão para `aproximados\` para revisão. Nomes parecidos de pessoas diferentes (`Mario` / `Maria`) também podem aparecer lá.
-- **Texto guardado pelo OCR** fica sem cifragem no perfil local do usuário. Apague com `spdf ocr clear` quando quiser.
+- **Texto guardado pelo OCR** fica sem cifragem no perfil local do usuário. Apague com `spdf ocr clear` quando quiser. O histórico da janela também fica lá, e é apagado nas Preferências dela.
 - **Um termo por execução.**
 - **Feito e testado para Windows.**
 
@@ -229,9 +233,13 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 002: OCR opcional para páginas escaneadas (plugins, cache de 1 GB) | ✅ v0.3.0 |
 | 009: Preferências guardadas (`spdf config`), inclusive OCR sempre ligado | ✅ v0.4.0 |
 | 003: Busca aproximada (`--fuzzy`), separada dos resultados exatos | ✅ v0.5.0 |
-| 005: Instalação e empacotamento (executável, instalação pelo Python) | ⏳ Em andamento |
 | 007: Modo só pesquisa (`spdf find`), lista sem gerar PDFs | ✅ v0.6.0 |
 | 010: Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ v0.7.0 |
+| 011: Comando `spdf ocr` (motores, texto guardado, preencher antes) | ✅ v0.8.0 |
+| 005: Instalação e empacotamento (executável, instalação pelo Python) | ✅ v0.9.0 |
+| 012: Eventos e cancelamento nos pipelines | ✅ v0.10.0 |
+| 013: Janela SearchPDF (`spdf gui`) | ✅ v0.11.0 |
+| 014: Publicação na Microsoft Store | ⏳ Planejada |
 
 Detalhes e próximas melhorias em [docs/ROADMAP.md](docs/ROADMAP.md).
 
@@ -246,6 +254,8 @@ uv sync --locked --all-extras                # o .venv a partir do uv.lock (inst
 
 uv run pytest                                # unidade, integração e arquitetura
 uv run lint-imports                          # regras de dependência entre os módulos
+uv run pytest -m ui                          # a tela da janela, no Edge instalado
+uv run pytest -m packaging                   # gera o executável e confere
 uv run pytest -m benchmark -s
 uv run python scripts\make_sample.py C:\spdf-teste\RH   # massa de teste manual
 ```

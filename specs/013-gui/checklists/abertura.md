@@ -24,4 +24,19 @@ investigação (1,5 s). A medição no computador do escritório continua no
 
 ## Pasta solta na janela (T034)
 
-*A conferir no começo da US1.*
+- **Data:** 2026-12-15, com o `spdf-gui.exe` do pacote e o WebView2 Runtime da máquina de
+  desenvolvimento.
+- **Como:** os eventos de arrastar e soltar (`dragEnter`, `dragOver`, `drop`) foram enviados à
+  janela pela porta de depuração do WebView2 (`Input.dispatchDragEvent`), com caminhos reais do
+  disco. O gesto com o mouse, a partir do Explorador, **não** foi feito aqui: fazer uma vez no
+  teste com colegas (quickstart, item 10).
+
+| O que foi solto | Onde | Resultado |
+|---|---|---|
+| Uma pasta com espaço e acento no nome | "Onde estão os PDFs" | O caminho completo da pasta no campo |
+| A mesma pasta | "Onde salvar o resultado" | O caminho no campo e o aviso de destino dentro da origem |
+| Um arquivo `.pdf` | "Onde estão os PDFs" | "Isto é um arquivo, não uma pasta…" |
+| Duas pastas juntas | "Onde estão os PDFs" | "Solte uma pasta só…"; o campo não muda |
+
+**Resultado:** o WebView2 entrega o caminho também para pastas (`pywebviewFullPath`). O FR-005 fica
+como está.

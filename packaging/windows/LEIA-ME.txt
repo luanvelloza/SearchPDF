@@ -1,7 +1,7 @@
 spdf - busca de nomes em PDFs (executável para Windows 10 e 11)
 =================================================================
 
-Este pacote traz o spdf e o motor de OCR do Windows. Não precisa de Python nem de
+Este pacote traz a janela SearchPDF, o comando spdf e o motor de OCR do Windows. Não precisa de Python nem de
 administrador.
 
 Guia completo (outras formas de instalar, motores de OCR, problemas comuns):
@@ -30,7 +30,10 @@ INSTALAR
 
    A resposta é "spdf <versão> (executável)".
 
-5. A pasta descompactada e o .zip podem ser apagados. O spdf fica em
+5. Para abrir a janela: tecla Windows + R, digite spdf-gui e aperte Enter (no terminal,
+   "spdf gui"). Para ter um ícone, crie um atalho do spdf-gui.exe, na pasta do passo 6.
+
+6. A pasta descompactada e o .zip podem ser apagados. O spdf fica em
    %LOCALAPPDATA%\Programs\spdf.
 
 
@@ -38,7 +41,7 @@ ATUALIZAR
 ---------
 
 Faça os mesmos passos com o pacote da versão nova: o instalar.cmd troca a versão anterior.
-Feche antes os terminais que estiverem usando o spdf.
+Feche antes a janela do SearchPDF e os terminais que estiverem usando o spdf.
 
 
 REMOVER
@@ -53,10 +56,12 @@ ONDE FICAM OS SEUS DADOS
 
 - Configuração: %APPDATA%\spdf\config.toml
 - Texto guardado do OCR: %LOCALAPPDATA%\spdf\ocr-cache.sqlite3
+- Histórico e registros da janela: %LOCALAPPDATA%\spdf\janela
 
 São os mesmos lugares em qualquer forma de instalação, e ficam no seu perfil quando o spdf é
 removido. O texto guardado do OCR pode conter dados pessoais: para apagá-lo, rode
-"spdf ocr clear" antes de remover, ou apague essas pastas.
+"spdf ocr clear" antes de remover, ou apague essas pastas. O histórico da janela guarda as pastas e
+os nomes procurados: para apagá-lo, use "Apagar histórico", nas Preferências da janela.
 
 
 AVISO DO WINDOWS E ANTIVÍRUS

@@ -174,7 +174,7 @@ As preferências do `spdf config` são declaradas em [`src/spdf/config/keys.py`]
 2. **Se houver opção de linha de comando**, leve o valor em vigor até o pipeline como o OCR faz: acrescente o campo ao `ExtractRequest`/`ExtractSettings` e resolva-o em `effective_extract_settings` ([`search/config_admin.py`](src/spdf/search/config_admin.py)) com `resolve(find_key(...), valor_digitado, config_file)`. O CLI só repassa o que foi digitado e preenche o `ExtractOptions`.
 3. **Testes esperados:** o valor padrão passa na própria validação (`tests/unit/config/test_keys.py`), valores fora da faixa são recusados, e a prioridade vale para a nova opção. O teste [`test_extensibility.py`](tests/unit/config/test_extensibility.py) mostra o mínimo com uma chave fictícia.
 
-As regras ficam no `search` (e não no `cli`) para que outra interface, como uma futura janela, use as mesmas funções.
+As regras ficam no `search` (e não no `cli`) para que a janela (`spdf.gui`) use as mesmas funções.
 
 ## Mensagens de commit
 

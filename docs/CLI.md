@@ -25,6 +25,7 @@ spdf <subcomando> [opções]
 | `extract` | `e` | Procura o termo e gera PDFs só com as páginas encontradas | 001 (atalho desde 0.2.0) |
 | `config` | — | Mostra e altera as preferências guardadas (motor de OCR, OCR sempre ligado...) | 009 (0.4.0) |
 | `ocr` | — | Motores de OCR e texto guardado: situação (`spdf ocr`), limpeza (`spdf ocr clear`) e preenchimento antecipado (`spdf ocr fill`) | 011 (0.8.0; antes `check-ocr` e `clear-cache`, desde 0.3.0) |
+| `gui` | — | Abre a janela do SearchPDF, para quem prefere não usar o terminal | 013 (0.11.0) |
 | `index` | `i` *(reservado)* | Cria/atualiza um índice de busca *(só se a medição justificar)* | 006 |
 | `find` | `f` | Só pesquisa: lista PDFs e páginas com o termo, sem gerar PDFs | 007 (0.6.0) |
 
@@ -32,7 +33,7 @@ spdf <subcomando> [opções]
 
 | Opção raiz | Descrição | Etapa |
 |---|---|---|
-| `-V, --version` | Mostra a versão instalada (`spdf 0.10.0`); no executável, com a edição: `spdf 0.10.0 (executável)` | 001 (edição: 005) |
+| `-V, --version` | Mostra a versão instalada (`spdf 0.11.0`); no executável, com a edição: `spdf 0.11.0 (executável)` | 001 (edição: 005) |
 | `-h, --help` | Mostra a ajuda geral. `spdf <subcomando> --help` mostra a ajuda do subcomando | 001 |
 
 ---
@@ -185,7 +186,7 @@ Sem `--ocr`, o resumo informa quantas páginas não tinham texto e sugere `--ocr
 
 | Opção | Padrão | Descrição | Etapa |
 |---|---|---|---|
-| `-w, --workers N` | nº de núcleos | Quantos PDFs processar em paralelo | 001 |
+| `-w, --workers N` | nº de núcleos | Quantos PDFs processar em paralelo. O padrão pode ser mudado com `spdf config set run.workers N` (desde 0.11.0) | 001 |
 | `-q, --quiet` | desligado | Mostra só o resumo final | 001 |
 | `-v, --verbose` | desligado | Mostra detalhes de cada arquivo processado | 001 |
 | `--log FILE` | nenhum | Salva o log completo num arquivo (não pode estar dentro da entrada) | 001 |
@@ -406,6 +407,23 @@ Termo: maria jose da silva · D:\RH
 
 Cria e atualiza um índice local do texto dos PDFs para buscas instantâneas. Ver [ADR 0005](adr/0005-sem-indice-no-mvp.md).
 
+## `spdf gui` (desde 0.11.0)
+
+```
+spdf gui
+```
+
+Abre a janela do **SearchPDF** e devolve o terminal na hora; fechar o terminal não fecha a janela. Sem opções e sem atalho de uma letra. A janela faz o mesmo que a linha de comando (procurar e extrair, revisar a lista antes de extrair, preparar páginas escaneadas, preferências), com a mesma configuração, o mesmo texto guardado do OCR e os mesmos resultados. Ver [spec 013](../specs/013-gui/spec.md) e [ADR 0019](adr/0019-janela-pywebview.md).
+
+| Situação | Mensagem | Código |
+|---|---|---|
+| A janela abriu | Nenhuma | `0` |
+| Instalação pelo Python sem o extra `gui` | `✖ A janela do SearchPDF não está instalada.`, com o comando para instalar | `2` |
+| Programa da janela não encontrado | `✖ Não encontrei o programa da janela (spdf-gui).` | `2` |
+
+- **Sem o terminal:** o programa da janela é o `spdf-gui` (no executável, `spdf-gui.exe`, na pasta de instalação). Tecla Windows + R, `spdf-gui`, Enter.
+- **Falta o WebView2 Runtime** (raro: ele vem no Windows 11 e nas atualizações do Windows 10): a própria janela avisa e diz onde baixar. Nada é baixado sozinho.
+
 ## `spdf config` (desde 0.4.0)
 
 Guarda preferências para não precisar digitá-las em toda busca. Ver [spec 009](../specs/009-config/spec.md) e [ADR 0012](adr/0012-configuracao-permanente.md).
@@ -446,6 +464,7 @@ A linha de comando sempre vence a configuração. Voltar ao padrão: spdf config
 | `ocr.cache_max` | `500MB`, `1.5GB`... (100 MB a 100 GB; 1 GB = 1.024 MB) | `1GB` | — |
 | `fuzzy.enabled` | `sim` / `não` | `não` | `--fuzzy` / `--no-fuzzy` |
 | `fuzzy.threshold` | 0 a 100 | `85` | `--fuzzy-threshold` |
+| `run.workers` (desde 0.11.0) | `auto` (um por núcleo) ou um número, 1 ou mais | `auto` | `-w` |
 
 **Regras:**
 - **Prioridade:** opção digitada → `config.toml` → padrão do programa. As chaves gravadas não ligam o OCR sozinhas (exceto `ocr.enabled`) e nunca dão erro numa busca sem OCR.

@@ -177,7 +177,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Tests for User Story 1 ⚠️
 
-- [ ] T034 [US1] Conferir que o WebView2 entrega o caminho de uma **pasta** solta na janela (`pywebviewFullPath`), com um protótipo mínimo do evento `drop` em `src/spdf/gui/app.py`; anotar o resultado em `specs/013-gui/checklists/abertura.md`. Se não entregar, registrar a limitação na ADR 0019, tirar "arrastar a pasta" do FR-005 e voltar a spec para revisão antes de seguir ([R16](research.md#r16-integração-com-o-windows)).
+- [X] T034 [US1] Conferir que o WebView2 entrega o caminho de uma **pasta** solta na janela (`pywebviewFullPath`), com um protótipo mínimo do evento `drop` em `src/spdf/gui/app.py`; anotar o resultado em `specs/013-gui/checklists/abertura.md`. Se não entregar, registrar a limitação na ADR 0019, tirar "arrastar a pasta" do FR-005 e voltar a spec para revisão antes de seguir ([R16](research.md#r16-integração-com-o-windows)).
 - [X] T035 [P] [US1] Testes em `tests/unit/gui/test_api_extract.py`:
   - `start_run("extract", {form})` → avisos → `done` com `output_dir` e `report_file`; o resumo sai do `RunReport` do `run_finished`;
   - erros do formulário iguais aos do `validate`, com `field`;
@@ -368,10 +368,10 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 - [X] T081 [P] `scripts/build_exe.py`: o teste rápido também abre `spdf-gui.exe` no modo de verificação e confere os tempos. Testes em `tests/packaging/test_exe.py` (marcador `packaging`): `spdf-gui.exe` existe com o ícone, abre no modo de verificação e grava os tempos; os arquivos de `web/` estão no pacote; a lista de licenças tem as dependências novas e o SDK do WebView2.
 - [X] T082 [P] `tests/architecture/test_packaging_rules.py`: `freeze_support()` é a primeira chamada também em `spdf.gui.main`.
 - [X] T083 [P] Testes da tela em `tests/ui/test_appearance.py`: tema escuro e janela de 911 × 480 sem cortes nem rolagem horizontal; `TextScaleFactor` de 150% aplicado (FR-030).
-- [ ] T084 [P] `docs/ARQUITETURA.md`: o `gui` nas §3, §4, §8, §9 e §11 (segundo cliente, camadas, ponte, processo de prévia, dados da janela).
-- [ ] T085 [P] `docs/CLI.md`: seção `spdf gui` e a chave `run.workers` (na tabela do `spdf config` e no `--workers`) ([contracts/cli.md](contracts/cli.md)).
-- [ ] T086 [P] `docs/INSTALACAO.md` e `README.md`: o extra `gui`, o WebView2 Runtime, o `spdf-gui.exe` e como abrir a janela.
-- [ ] T087 Versão 0.11.0 em `src/spdf/__init__.py` e `pyproject.toml`; `CHANGELOG.md` (janela SearchPDF, `spdf gui`, `run.workers`); `docs/ROADMAP.md` (013 entregue).
+- [X] T084 [P] `docs/ARQUITETURA.md`: o `gui` nas §3, §4, §8, §9 e §11 (segundo cliente, camadas, ponte, processo de prévia, dados da janela).
+- [X] T085 [P] `docs/CLI.md`: seção `spdf gui` e a chave `run.workers` (na tabela do `spdf config` e no `--workers`) ([contracts/cli.md](contracts/cli.md)).
+- [X] T086 [P] `docs/INSTALACAO.md` e `README.md`: o extra `gui`, o WebView2 Runtime, o `spdf-gui.exe` e como abrir a janela.
+- [X] T087 Versão 0.11.0 em `src/spdf/__init__.py` e `pyproject.toml`; `CHANGELOG.md` (janela SearchPDF, `spdf gui`, `run.workers`); `docs/ROADMAP.md` (013 entregue).
 - [ ] T088 Rodar o [quickstart](quickstart.md), itens 1 a 8: `uv run pytest`, `uv run lint-imports`, ouro sem regravar, `uv run --group ui pytest -m ui`, os fluxos manuais (incluindo duas janelas e a linha de comando ao mesmo tempo, FR-015) e o pacote (anotar o tamanho do `.zip`).
 - [ ] T089 Abertura num computador do escritório (quickstart, item 9): duas medições com `SPDF_GUI_SMOKE`, anotadas em `specs/013-gui/checklists/abertura.md` (SC-002).
 - [ ] T090 Teste com 5 colegas (quickstart, item 10; SC-001, SC-012, SC-014), registrado em `specs/013-gui/checklists/validation.md`.

@@ -18,10 +18,10 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ Implementada (v0.7.0) | [specs/010-extract-from-csv](../specs/010-extract-from-csv/spec.md) |
 | 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ✅ Implementada (v0.8.0) | [specs/011-ocr-command](../specs/011-ocr-command/spec.md) |
 | 012 | Eventos e cancelamento nos pipelines | ✅ Implementada (v0.10.0) | [specs/012-pipeline-events](../specs/012-pipeline-events/spec.md) |
-| 013 | Interface de janela (`spdf gui`) | ⏳ Planejada | — |
+| 013 | Interface de janela (`spdf gui`) | ✅ Implementada (v0.11.0; faltam a medição no escritório e o teste com colegas) | [specs/013-gui](../specs/013-gui/spec.md) |
 | 014 | Publicação na Microsoft Store | ⏳ Planejada | — |
 
-**Próxima:** 013 (interface de janela). Ordem prevista: 013 → 014; cada uma é útil sozinha e nenhuma obriga a seguinte.
+**Próxima:** 014 (Microsoft Store).
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -254,6 +254,14 @@ O texto abaixo é o planejamento original.
 ---
 
 ## 013 — Interface de janela (`spdf gui`)
+
+**Entregue na 0.11.0** ([spec](../specs/013-gui/spec.md), [ADR 0019](adr/0019-janela-pywebview.md)):
+- A janela SearchPDF: procurar e extrair, andamento com "Parar", revisar a lista vendo cada página, listas salvas, páginas escaneadas e preferências.
+- Feita com pywebview e o WebView2 do Windows, no extra opcional `gui` e no pacote do executável (`spdf-gui.exe`).
+- O comando `spdf gui` e a chave `run.workers`; o resto da linha de comando ficou igual (teste de ouro).
+- O atalho no menu Iniciar fica para a 014.
+
+O texto abaixo é o planejamento original.
 
 **Origem:** decidida em 2026-12-07: uma opção fácil para colegas que não usam o terminal, convivendo com a CLI.
 

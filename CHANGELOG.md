@@ -6,6 +6,25 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-15
+
+Funcionalidade 013, a janela **SearchPDF** ([spec](specs/013-gui/spec.md), [ADR 0019](docs/adr/0019-janela-pywebview.md)), para quem não usa o terminal. A linha de comando continua igual, conferida pelo teste de ouro.
+
+### Added
+- **Janela SearchPDF**, com as mesmas regras, a mesma configuração e os mesmos resultados da linha de comando:
+  - **Procurar e extrair:** o que procurar, onde estão os PDFs e onde salvar. O andamento mostra o PDF e a página em leitura e o tempo que falta; "Parar" guarda o que já foi encontrado. O resumo abre a pasta, o relatório e cada PDF;
+  - **Revisar antes de extrair:** a lista das páginas encontradas, com a página ao lado e o nome destacado, zoom e página ampliada. Desmarque as que não são da pessoa e extraia só as outras;
+  - **Listas salvas:** salvar a lista e abrir depois, também as do `spdf find --csv`. Cada página é conferida de novo ao abrir;
+  - **Páginas escaneadas:** preparar uma pasta antes, com o tempo estimado, e ver ou apagar o texto guardado;
+  - **Preferências:** as chaves do `spdf config` com explicação, tema claro ou escuro, histórico e registros técnicos;
+  - **Sem internet:** nada é enviado nem buscado fora do computador.
+- **`spdf gui`** abre a janela. Pelo Python, com o extra opcional `gui`; no executável, o `spdf-gui.exe` já vem na mesma pasta.
+- **`run.workers`** no `spdf config`: quantos PDFs ler ao mesmo tempo (`auto` ou um número), para deixar o computador mais leve sem digitar `-w` toda vez.
+- `spdf.exe` com o ícone do SearchPDF. O `instalar.cmd` também percebe a janela aberta e não troca o programa com ela em uso.
+
+### Fixed
+- Duas execuções seguidas **no mesmo processo**, com um worker só, não perdem mais o texto guardado do OCR. Não afetava a linha de comando, que roda uma vez e termina.
+
 ## [0.10.0] - 2026-12-09
 
 Funcionalidade 012, eventos e cancelamento nos pipelines ([spec](specs/012-pipeline-events/spec.md), [ADR 0018](docs/adr/0018-eventos-e-cancelamento.md)). Preparação da interface de janela (013): **nenhuma mudança na saída da linha de comando**, conferida por um teste de ouro com 31 casos gravados com a 0.9.0.
@@ -224,7 +243,8 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
 
-[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.7.0...v0.8.0
