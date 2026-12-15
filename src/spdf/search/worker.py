@@ -9,6 +9,7 @@ without matches, and the next run finds the pages read so far in the OCR cache.
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import signal
 import time
@@ -74,10 +75,17 @@ def init_worker(cancel_event: Any = None, progress_queue: Any = None) -> None:
 def bind_local_run(emitter: Any) -> None:
     """With a single process (``-w 1``), the work runs in the main process: the progress goes
     straight to ``emitter`` and the stop request is its RunControl (research R5, R7). None
-    unbinds."""
+    unbinds, and lets go of the cache: the next run of this process may be in another thread
+    (the window, 013), and a SQLite connection only works in the thread that opened it."""
     global _local_run, _last_report
     _local_run = emitter
     _last_report = 0.0
+    if emitter is None:
+        for cache in _caches.values():
+            with contextlib.suppress(Exception):  # opened by another thread: just let it go
+                cache.close()
+        _caches.clear()
+        _choosers.clear()  # the orientation learned is of one run, as in the worker processes
 
 
 def _stop_requested() -> bool:

@@ -14,33 +14,24 @@ import typer
 from typer.core import TyperCommand
 
 from spdf.cli import options as opt
-from spdf.cli.common import (
-    check_quiet_verbose,
-    console_listener,
-    listener_error,
-    usage_error,
-    validated_input,
-    validated_log,
-    validated_workers,
-    verbosity,
-)
+from spdf.cli.common import console_listener, listener_error, usage_error
 from spdf.cli.config_cmd import warn
 from spdf.search import (
     CacheInUseError,
-    ConfigUsageError,
     ExtractRequest,
     FillUsageError,
+    SearchRequest,
+    SearchUsageError,
     clear_ocr_cache,
     effective_extract_settings,
     ocr_status,
+    prepare_fill,
     run_fill,
     validate_ocr,
 )
 from spdf.shared import (
     OTHER_ENGINES_HINT,
-    FillOptions,
     GuardViolation,
-    InputGuard,
     ListenerError,
     current_edition,
     format_bytes,
@@ -206,41 +197,21 @@ def fill(
       spdf ocr fill -i D:\RH
       spdf ocr fill -i D:\RH --dry-run
     """
-    # contract order: options, configuration, input and --log, engine, cache, cap
-    check_quiet_verbose(quiet, verbose)
-    n_workers = validated_workers(workers)
     if ocr_engine is not None and "," in ocr_engine:
         usage_error("Use um motor de OCR por execução (--ocr-engine windows ou --ocr-engine "
                     "rapidocr).")
-    request = ExtractRequest(ocr=True, engine=ocr_engine, dpi=ocr_dpi, rotate=ocr_rotate,
-                             min_chars=ocr_min_chars, ocr_force=ocr_force, no_cache=no_cache)
     try:
-        settings = effective_extract_settings(request)
-    except ConfigUsageError as exc:
-        usage_error(str(exc))
-    warn(w.message for w in settings.warnings)
-    input_path = validated_input(input_dir)
-    log_path = validated_log(InputGuard(input_path), log_file)
-    options = FillOptions(
-        input_dir=input_path,
-        recursive=not no_recursive,
-        include=tuple(include or ()),
-        exclude=tuple(exclude or ()),
-        skip_cloud=skip_cloud,
-        workers=n_workers,
-        verbosity=verbosity(quiet, verbose),
-        log_file=log_path,
-        ocr_engine=settings.engine,
-        ocr_engine_source=settings.engine_source.value,
-        ocr_min_chars=settings.min_chars,
-        ocr_dpi=settings.dpi,
-        ocr_force=ocr_force,
-        use_cache=not no_cache,
-        ocr_rotate=settings.rotate,
-        ocr_cache_limit=settings.cache_limit,
-        config_warnings=tuple(w.message for w in settings.warnings),
-        dry_run=dry_run,
-    )
+        prepared = prepare_fill(SearchRequest(
+            term="", input_dir=input_dir, recursive=not no_recursive,
+            include=tuple(include or ()), exclude=tuple(exclude or ()), skip_cloud=skip_cloud,
+            dry_run=dry_run, ocr_engine=ocr_engine, ocr_dpi=ocr_dpi, ocr_rotate=ocr_rotate,
+            ocr_min_chars=ocr_min_chars, ocr_force=ocr_force, no_cache=no_cache, workers=workers,
+            log_file=log_file, quiet=quiet, verbose=verbose))
+    except SearchUsageError as exc:
+        warn(exc.warnings)
+        usage_error(exc.message)
+    warn(prepared.warnings)
+    options = prepared.options
     try:
         validate_ocr(options)  # the message of extract --ocr, with the configuration hints
     except ValueError as exc:

@@ -119,12 +119,16 @@ def check_capacity(bytes_estimated: int, limit: int, usage: int) -> tuple[bool, 
     return True, max(0, usage + bytes_estimated - room)
 
 
-def capacity_message(estimate: FillEstimate) -> str:
+def suggested_cap_gb(estimate: FillEstimate) -> int:
+    """The ocr.cache_max, in GB, that would hold this fill."""
     needed = estimate.bytes_estimated / TARGET_RATIO + estimate.usage_bytes
-    suggested = min(MAX_SUGGESTED_GB, max(1, math.ceil(needed / GIB)))
+    return min(MAX_SUGGESTED_GB, max(1, math.ceil(needed / GIB)))
+
+
+def capacity_message(estimate: FillEstimate) -> str:
     return (f"O volume estimado (cerca de {format_bytes(estimate.bytes_estimated)}) não cabe no "
             f"cache: ele se mantém em até 90% do teto\n  ({format_bytes(estimate.limit_bytes)}). "
-            f"Aumente com: spdf config set ocr.cache_max {suggested}GB, ou escolha menos pastas.")
+            f"Aumente com: spdf config set ocr.cache_max {suggested_cap_gb(estimate)}GB, ou escolha menos pastas.")
 
 
 def sample_tasks(surveys: Sequence[SurveyResult],

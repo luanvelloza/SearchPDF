@@ -1,7 +1,7 @@
 """The options of one run, from what the person chose, for any interface (013, research R6).
 
-The command line and the window build a SearchRequest and call prepare_extract / prepare_find:
-the same configuration rules, checks and options, so the same choices give the same result
+The command line and the window build a SearchRequest and call prepare_extract, prepare_find
+or prepare_fill: the same configuration rules, checks and options, so the same choices give the same result
 (013 FR-003, SC-003). Nothing here prints or exits: a problem is a SearchUsageError with the
 field and a stable code for the window, and the command line's exact message
 (data-model.md: SearchRequest, SearchUsageError).
@@ -9,6 +9,7 @@ field and a stable code for the window, and the command line's exact message
 
 from __future__ import annotations
 
+import dataclasses
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -24,6 +25,7 @@ from spdf.search.workers import default_workers
 from spdf.matching import build_matcher
 from spdf.shared import (
     ExtractOptions,
+    FillOptions,
     FindOptions,
     GuardViolation,
     InputGuard,
@@ -45,7 +47,7 @@ class SearchRequest:
     turns on at most one of each. ``None`` in an OCR or fuzzy value means "the configuration".
     """
 
-    term: str
+    term: str                      # "" for prepare_fill, which looks for nothing
     input_dir: str | None = None   # None: the current folder (command line only)
     output_dir: str | None = None  # extract only; None: the current folder
     exact: bool = False
@@ -100,9 +102,9 @@ class SearchUsageError(ValueError):
 
 @dataclass(frozen=True, slots=True)
 class PreparedRun:
-    """The options of a run, ready for run_extract / run_find."""
+    """The options of a run, ready for run_extract / run_find / run_fill."""
 
-    options: ExtractOptions | FindOptions
+    options: ExtractOptions | FindOptions | FillOptions
     guard: InputGuard
     warnings: tuple[str, ...]
     settings: ExtractSettings
@@ -171,6 +173,14 @@ def _workers(workers: int | None, warnings: tuple[str, ...]) -> int:
     return workers or default_workers()
 
 
+def _verbosity(request: SearchRequest, warnings: tuple[str, ...]) -> Verbosity:
+    if request.quiet and request.verbose:
+        raise SearchUsageError(None, "options_conflict",
+                               "--quiet e --verbose não podem ser usados juntos.", warnings)
+    return (Verbosity.QUIET if request.quiet else Verbosity.VERBOSE if request.verbose
+            else Verbosity.NORMAL)
+
+
 def _common(request: SearchRequest, guard: InputGuard | None) -> _Common:
     """What extract and find have in common, in the order of the 0.3.0-0.7.0 checks."""
     if not request.term.strip():
@@ -180,9 +190,7 @@ def _common(request: SearchRequest, guard: InputGuard | None) -> _Common:
     if request.exact and request.regex:
         raise SearchUsageError(None, "options_conflict",
                                "--exact e --regex não podem ser usados juntos.", warnings)
-    if request.quiet and request.verbose:
-        raise SearchUsageError(None, "options_conflict",
-                               "--quiet e --verbose não podem ser usados juntos.", warnings)
+    level = _verbosity(request, warnings)
     mode = request.mode
     try:
         build_matcher(mode, request.term)
@@ -193,8 +201,6 @@ def _common(request: SearchRequest, guard: InputGuard | None) -> _Common:
     guard = guard or InputGuard(input_path)
     log_path = _log(guard, request.log_file, warnings)
     workers = _workers(request.workers, warnings)
-    level = (Verbosity.QUIET if request.quiet else Verbosity.VERBOSE if request.verbose
-             else Verbosity.NORMAL)
     fields = dict(
         target=request.term,
         input_dir=input_path,
@@ -260,5 +266,38 @@ def prepare_find(request: SearchRequest) -> PreparedRun:
                        common.settings)
 
 
+def prepare_fill(request: SearchRequest) -> PreparedRun:
+    """The FillOptions of ``spdf ocr fill``: the OCR is always on, and the term, the output
+    folder and the fuzzy search do not apply. Raises SearchUsageError, in the order of 0.8.0
+    (011 contract)."""
+    level = _verbosity(request, ())
+    workers = _workers(request.workers, ())
+    settings = _settings(dataclasses.replace(request, ocr=True, no_ocr=False))
+    warnings = tuple(w.message for w in settings.warnings)
+    input_path = _input(request.input_dir, warnings)
+    guard = InputGuard(input_path)
+    options = FillOptions(
+        input_dir=input_path,
+        recursive=request.recursive,
+        include=tuple(request.include),
+        exclude=tuple(request.exclude),
+        skip_cloud=request.skip_cloud,
+        workers=workers,
+        verbosity=level,
+        log_file=_log(guard, request.log_file, warnings),
+        ocr_engine=settings.engine,
+        ocr_engine_source=settings.engine_source.value,
+        ocr_min_chars=settings.min_chars,
+        ocr_dpi=settings.dpi,
+        ocr_force=request.ocr_force,
+        use_cache=not request.no_cache,
+        ocr_rotate=settings.rotate,
+        ocr_cache_limit=settings.cache_limit,
+        config_warnings=warnings,
+        dry_run=request.dry_run,
+    )
+    return PreparedRun(options, guard, warnings, settings)
+
+
 __all__ = ["PreparedRun", "SearchRequest", "SearchUsageError", "prepare_extract",
-           "prepare_find"]
+           "prepare_fill", "prepare_find"]

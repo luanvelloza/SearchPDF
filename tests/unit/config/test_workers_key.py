@@ -1,6 +1,7 @@
 """The run.workers key (013, research R10; data-model.md: run.workers)."""
 
 import os
+from dataclasses import replace
 
 import pytest
 
@@ -81,13 +82,13 @@ def test_typed_workers_win_in_extract_and_find(write_config, tmp_path):
     request = SearchRequest(term="a", input_dir=str(source), output_dir=str(tmp_path / "out"))
     assert prepare_extract(request).options.workers == 2
     assert prepare_find(request).options.workers == 2
-    from dataclasses import replace
-
     assert prepare_extract(replace(request, workers=4)).options.workers == 4
 
 
-def test_the_fill_command_uses_the_key(write_config):
-    from spdf.cli.common import validated_workers
+def test_the_fill_uses_the_key(write_config, tmp_path):
+    from spdf.search.requests import SearchRequest, prepare_fill
 
     write_config("[run]\nworkers = 3\n")
-    assert validated_workers(None) == 3 and validated_workers(5) == 5
+    request = SearchRequest(term="", input_dir=str(tmp_path))
+    assert prepare_fill(request).options.workers == 3
+    assert prepare_fill(replace(request, workers=5)).options.workers == 5
