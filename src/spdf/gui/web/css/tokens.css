@@ -22,26 +22,26 @@
   --fonte: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --fonte-titulo: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --fonte-mono: "Cascadia Mono", Consolas, monospace;
-  --texto-xs: 12px;
-  --texto-s: 13px;
-  --texto-m: 14px;
-  --texto-l: 16px;
-  --texto-xl: 20px;
-  --texto-xxl: 24px;
+  --texto-xs: 0.75rem;
+  --texto-s: 0.8125rem;
+  --texto-m: 0.875rem;
+  --texto-l: 1rem;
+  --texto-xl: 1.25rem;
+  --texto-xxl: 1.5rem;
 
   /* Espaços (múltiplos de 4) */
-  --e1: 4px;
-  --e2: 8px;
-  --e3: 12px;
-  --e4: 16px;
-  --e5: 20px;
-  --e6: 24px;
-  --e8: 32px;
+  --e1: 0.25rem;
+  --e2: 0.5rem;
+  --e3: 0.75rem;
+  --e4: 1rem;
+  --e5: 1.25rem;
+  --e6: 1.5rem;
+  --e8: 2rem;
 
   /* Cantos, como no Windows 11: controles 4 px, cartões 8 px */
-  --canto-s: 4px;
-  --canto-m: 8px;
-  --canto-l: 12px;
+  --canto-s: 0.25rem;
+  --canto-m: 0.5rem;
+  --canto-l: 0.75rem;
 
   --transicao: 120ms ease-out;
 }

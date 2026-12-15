@@ -9,8 +9,10 @@ data-model.md: Pacote do executável.conteúdo, Pacote do executável.impressão
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import time
@@ -78,6 +80,7 @@ def test_package_name_content_and_fingerprint(package):
     assert folder.name == zip_path.name.removesuffix(".zip")
     assert {p.name for p in folder.iterdir()} == CONTENT
     assert (folder / "programa" / "spdf.exe").is_file()
+    assert (folder / "programa" / "spdf-gui.exe").is_file()
     assert any((folder / "licencas").iterdir())
     for script in ("instalar.cmd", "remover.cmd", "spdf-path.ps1"):
         data = (folder / script).read_bytes()
@@ -87,6 +90,95 @@ def test_package_name_content_and_fingerprint(package):
     line = zip_path.with_name(zip_path.name + ".sha256").read_text(encoding="utf-8")
     digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
     assert line == f"{digest}  {zip_path.name}\n"
+
+
+def test_the_window_files_and_licenses(package):
+    """013 T081: the screen, the parts of pywebview for Windows only, and their licenses."""
+    folder = package[1]
+    web = folder / "programa" / "lib" / "spdf" / "gui" / "web"
+    assert snapshot(web) == snapshot(ROOT / "src" / "spdf" / "gui" / "web")
+    platforms = folder / "programa" / "lib" / "webview" / "platforms"
+    names = {p.stem for p in platforms.iterdir()}
+    assert "edgechromium" in names and not names & {"android", "cef", "cocoa", "gtk", "qt"}
+    listing = (folder / "LICENCAS.txt").read_text(encoding="utf-8")
+    for name in ("pywebview", "pythonnet", "clr_loader", "pillow", "Microsoft.Web.WebView2"):
+        assert name.lower() in listing.lower(), name
+    texts = {p.name for p in (folder / "licencas" / "Microsoft.Web.WebView2-1.0.3856.49").iterdir()}
+    assert texts == {"LICENSE.txt", "NOTICE.txt"}
+
+
+def test_both_programs_have_the_icon(package):
+    import ctypes
+
+    for name in ("spdf.exe", "spdf-gui.exe"):
+        path = str(package[1] / "programa" / name)
+        assert ctypes.windll.shell32.ExtractIconExW(path, -1, None, None, 0) >= 1, name
+
+
+def test_the_window_opens(package, tmp_path):
+    """spdf-gui.exe in the hidden check mode: no Python, no console, the times written (R15)."""
+    program = package[1] / "programa"
+    before = program_files(package[1])
+    target = tmp_path / "tempos.json"
+    env = dict(os.environ, SPDF_GUI_SMOKE=str(target), SPDF_GUI_DIR=str(tmp_path / "janela"))
+    proc = subprocess.run([str(program / "spdf-gui.exe")], env=env, timeout=120)
+    assert proc.returncode == 0
+    times = json.loads(target.read_text(encoding="utf-8"))
+    assert 0 < times["window_created"] <= times["screen_ready"] <= times["search_loaded"]
+    assert times["screen_ready"] <= 5.0  # SC-002 is measured by hand; this only catches a hang
+    assert not (tmp_path / "janela" / "erros").exists()
+    assert program_files(package[1]) == before
+
+
+def test_search_and_preview_in_the_built_window(package, tmp_path):
+    """The real spdf-gui.exe, driven through the WebView2 debugging port: the search and the
+    page preview start their processes from this same executable, and nothing is left behind."""
+    import psutil
+
+    sync_api = pytest.importorskip("playwright.sync_api")
+    exe = package[1] / "programa" / "spdf-gui.exe"
+    root = tmp_path / "RH"
+    make_tree(root, {"a/folha.pdf": ([maria(1), filler(2), maria(3)], [1, 3]),
+                     "b/ponto.pdf": ([filler(1), maria(2)], [2])})
+    before = snapshot(root)
+    with socket.socket() as free:
+        free.bind(("127.0.0.1", 0))
+        port = free.getsockname()[1]
+    env = dict(os.environ, SPDF_GUI_DIR=str(tmp_path / "janela"),
+               WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
+    proc = subprocess.Popen([str(exe)], env=env)
+    try:
+        with sync_api.sync_playwright() as playwright:
+            deadline = time.monotonic() + 30
+            while True:
+                try:
+                    browser = playwright.chromium.connect_over_cdp(f"http://127.0.0.1:{port}")
+                    break
+                except sync_api.Error:
+                    if time.monotonic() > deadline:
+                        raise
+                    time.sleep(0.3)
+            page = browser.contexts[0].pages[0]
+            page.wait_for_function("window.App && App.estado.opcoesLidas")
+            page.locator("#termo").fill("MARIA JOSÉ")
+            page.locator("#pasta").fill(str(root))
+            page.locator("#btn-revisar").click()
+            page.locator("#lista-tabela").wait_for(timeout=60_000)
+            assert page.evaluate("App.estado.lista.itens.length") == 3
+            page.wait_for_function("document.querySelector('.vista-caixa img')?.naturalWidth > 0",
+                                   timeout=30_000)
+            page.evaluate("window.pywebview.api.confirm_close()")
+        assert proc.wait(timeout=60) == 0
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+    deadline = time.monotonic() + 15
+    while left := [p.pid for p in psutil.process_iter(["exe"])
+                   if (p.info["exe"] or "").lower() == str(exe).lower()]:
+        assert time.monotonic() < deadline, f"spdf-gui.exe sobrando: {left}"
+        time.sleep(0.5)
+    assert not (tmp_path / "janela" / "erros").exists()
+    assert snapshot(root) == before
 
 
 def test_version_status_and_speed(package, run_exe):
@@ -191,8 +283,8 @@ def test_install_update_and_remove(package, tmp_path):
     with open(target / "spdf.exe", "rb"):  # in use: nothing changes
         code, message, path = run_path_script(folder, "Install", local, path)
         assert code == 1
-        assert message == ("✖ O spdf está aberto. Feche os terminais que estão usando o spdf e "
-                           "rode de novo.")
+        assert message == ("✖ O spdf está aberto. Feche a janela do SearchPDF e os terminais que "
+                           "estão usando o spdf e rode de novo.")
         code, message, _ = run_path_script(folder, "Uninstall", local, path)
         assert code == 1 and "está aberto" in message
     assert snapshot(target) == installed

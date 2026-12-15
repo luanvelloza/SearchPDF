@@ -78,7 +78,8 @@ function Remove-SpdfPathEntry {
 # Instalar e remover
 # ---------------------------------------------------------------------------------------------
 
-$script:InUseMessage = '✖ O spdf está aberto. Feche os terminais que estão usando o spdf e rode de novo.'
+$script:InUseMessage = '✖ O spdf está aberto. Feche a janela do SearchPDF e os terminais que ' +
+    'estão usando o spdf e rode de novo.'
 $script:DataReminder = 'A configuração (%APPDATA%\spdf) e o texto guardado do OCR ' +
     '(%LOCALAPPDATA%\spdf) ficaram no seu perfil. Para apagar o texto guardado (dados ' +
     'pessoais), rode "spdf ocr clear" antes de remover, ou apague essas pastas.'
@@ -93,10 +94,10 @@ function Get-SpdfTarget {
 }
 
 function Test-SpdfInUse {
-    # Algum spdf.exe rodando de dentro da pasta (o próprio spdf ou os workers dele).
+    # Algum spdf.exe ou spdf-gui.exe rodando de dentro da pasta (ou os workers deles).
     param([string]$Folder)
     $prefix = $Folder.TrimEnd('\') + '\'
-    foreach ($process in @(Get-Process -Name spdf -ErrorAction SilentlyContinue)) {
+    foreach ($process in @(Get-Process -Name spdf, spdf-gui -ErrorAction SilentlyContinue)) {
         $exe = $null
         try { $exe = $process.Path } catch { }
         if ($exe -and $exe.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) {
@@ -215,7 +216,7 @@ function Invoke-SpdfInstall {
     $name = if ($version) { "spdf $version" } else { 'spdf' }
     $replaced = ''
     if ($previous -and $version -and $previous -ne $version) { $replaced = " (substituiu a $previous)" }
-    Write-Host "✔ $name instalado em $target$replaced. Abra um terminal novo e digite: spdf --version"
+    Write-Host "✔ $name instalado em $target$replaced. Abra um terminal novo e digite: spdf --version (ou spdf gui, para abrir a janela)"
     return 0
 }
 

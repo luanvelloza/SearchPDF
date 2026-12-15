@@ -115,6 +115,7 @@
     pagina: "Pág.",
     tipo: "Tipo",
     trecho: "Trecho lido",
+    verPagina: "Ver a página",
     tabela: "Páginas encontradas. Setas para andar, espaço para marcar ou desmarcar, Enter para ampliar a página",
     tabelaVer: "Páginas encontradas. Setas para andar, Enter para ampliar a página",
     extrairPagina: "Extrair a página {n} de {arquivo}",

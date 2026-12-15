@@ -10,8 +10,8 @@
   align-items: center;
   justify-content: center;
   gap: var(--e2);
-  min-height: 32px;
-  padding: 5px var(--e4);
+  min-height: 2rem;
+  padding: 0.3125rem var(--e4);
   border: 1px solid var(--borda-forte);
   border-radius: var(--canto-s);
   background: var(--superficie);
@@ -33,19 +33,19 @@
 .botao.primario:hover { background: var(--primaria-hover); border-color: var(--primaria-hover); }
 .botao.primario:active { background: var(--primaria-ativa); border-color: var(--primaria-ativa); }
 
-.botao.grande { min-height: 40px; padding: 8px var(--e5); }
+.botao.grande { min-height: 2.5rem; padding: 0.5rem var(--e5); }
 
 .botao.texto {
   border-color: transparent;
   background: transparent;
   color: var(--primaria-texto);
-  padding: 4px var(--e2);
-  min-height: 28px;
+  padding: 0.25rem var(--e2);
+  min-height: 1.75rem;
   font-weight: 600;
 }
 .botao.texto:hover { background: var(--primaria-suave); }
 
-.botao.so-icone { padding: 5px; min-width: 32px; }
+.botao.so-icone { padding: 0.3125rem; min-width: 2rem; }
 
 .botao[disabled],
 .botao[aria-disabled="true"] {
@@ -58,7 +58,7 @@
 
 .campo {
   display: grid;
-  gap: 6px;
+  gap: 0.375rem;
   position: relative;
 }
 .campo > label,
@@ -81,8 +81,8 @@
 .entrada {
   flex: 1;
   min-width: 0;
-  min-height: 34px;
-  padding: 6px 10px;
+  min-height: 2.125rem;
+  padding: 0.375rem 0.625rem;
   border: 1px solid var(--borda);
   border-bottom: 1px solid var(--campo-linha);
   border-radius: var(--canto-s);
@@ -93,19 +93,19 @@
 .entrada:hover { background: var(--superficie-2); }
 .entrada:focus {
   border-bottom: 2px solid var(--primaria);
-  padding-bottom: 5px;
+  padding-bottom: 0.3125rem;
   background: var(--superficie);
 }
-.entrada.curta { flex: none; width: 76px; }
+.entrada.curta { flex: none; width: 4.75rem; }
 .entrada.mono { font-family: var(--fonte-mono); font-size: var(--texto-s); }
 
 select.entrada {
   appearance: none;
-  padding-right: 30px;
+  padding-right: 1.875rem;
   background-image: linear-gradient(45deg, transparent 50%, var(--texto-2) 50%),
     linear-gradient(135deg, var(--texto-2) 50%, transparent 50%);
-  background-position: calc(100% - 15px) 50%, calc(100% - 10px) 50%;
-  background-size: 5px 5px;
+  background-position: calc(100% - 0.9375rem) 50%, calc(100% - 0.625rem) 50%;
+  background-size: 0.3125rem 0.3125rem;
   background-repeat: no-repeat;
   cursor: pointer;
 }
@@ -117,7 +117,7 @@ select.entrada {
 }
 .mensagem-erro {
   display: flex;
-  gap: 6px;
+  gap: 0.375rem;
   align-items: flex-start;
   color: var(--erro-texto);
   font-size: var(--texto-s);
@@ -138,20 +138,20 @@ select.entrada {
   left: 0;
   right: 0;
   top: 100%;
-  margin-top: 4px;
+  margin-top: 0.25rem;
   background: var(--superficie);
   border: 1px solid var(--borda);
   border-radius: var(--canto-m);
   box-shadow: var(--sombra-2);
   z-index: 20;
-  padding: 4px;
+  padding: 0.25rem;
   font-size: var(--texto-m);
 }
 .sugestoes [role="option"] {
   display: flex;
   align-items: center;
   gap: var(--e2);
-  padding: 7px 10px;
+  padding: 0.4375rem 0.625rem;
   border-radius: var(--canto-s);
   cursor: pointer;
 }
@@ -167,8 +167,8 @@ select.entrada {
   align-items: center;
   gap: var(--e2);
   border-top: 1px solid var(--borda);
-  margin-top: 4px;
-  padding: 6px 6px 2px 10px;
+  margin-top: 0.25rem;
+  padding: 0.375rem 0.375rem 2px 0.625rem;
   font-size: var(--texto-xs);
   color: var(--texto-3);
 }
@@ -184,9 +184,9 @@ select.entrada {
 .interruptor input {
   appearance: none;
   margin: 0;
-  width: 40px;
-  height: 20px;
-  border-radius: 10px;
+  width: 2.5rem;
+  height: 1.25rem;
+  border-radius: 0.625rem;
   border: 1px solid var(--campo-linha);
   background: var(--superficie);
   position: relative;
@@ -197,10 +197,10 @@ select.entrada {
 .interruptor input::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 4px;
-  width: 12px;
-  height: 12px;
+  top: 0.1875rem;
+  left: 0.25rem;
+  width: 0.75rem;
+  height: 0.75rem;
   border-radius: 50%;
   background: var(--texto-2);
   transition: left var(--transicao), background var(--transicao);
@@ -210,10 +210,10 @@ select.entrada {
   border-color: var(--primaria);
 }
 .interruptor input:checked::after {
-  left: 23px;
+  left: 1.4375rem;
   background: var(--sobre-primaria);
 }
-.interruptor .estado { font-size: var(--texto-s); color: var(--texto-2); min-width: 54px; }
+.interruptor .estado { font-size: var(--texto-s); color: var(--texto-2); min-width: 3.375rem; }
 
 .marcar {
   display: inline-flex;
@@ -224,8 +224,8 @@ select.entrada {
 .marcar input {
   appearance: none;
   margin: 0;
-  width: 18px;
-  height: 18px;
+  width: 1.125rem;
+  height: 1.125rem;
   border: 1px solid var(--campo-linha);
   border-radius: var(--canto-s);
   background: var(--superficie);
@@ -240,8 +240,8 @@ select.entrada {
 }
 .marcar input:checked::after {
   content: "";
-  width: 5px;
-  height: 9px;
+  width: 0.3125rem;
+  height: 0.5625rem;
   border: solid var(--sobre-primaria);
   border-width: 0 2px 2px 0;
   transform: translate(0, -1px) rotate(45deg);
@@ -278,7 +278,7 @@ select.entrada {
 }
 .numero b {
   font-family: var(--fonte-titulo);
-  font-size: 28px;
+  font-size: 1.75rem;
   line-height: 1.1;
   font-weight: 600;
 }
@@ -289,7 +289,7 @@ select.entrada {
 .alerta {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 4px var(--e3);
+  gap: 0.25rem var(--e3);
   padding: var(--e3) var(--e4);
   border-radius: var(--canto-m);
   border: 1px solid;
@@ -298,8 +298,8 @@ select.entrada {
 .alerta > .icone { grid-row: span 3; margin-top: 1px; }
 .alerta .titulo { font-weight: 600; }
 .alerta .corpo { font-size: var(--texto-s); }
-.alerta .acoes { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: center; margin-top: 6px; }
-.alerta ul { margin: 2px 0 0; padding-left: 18px; font-size: var(--texto-s); }
+.alerta .acoes { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: center; margin-top: 0.375rem; }
+.alerta ul { margin: 2px 0 0; padding-left: 1.125rem; font-size: var(--texto-s); }
 .alerta li + li { margin-top: 2px; }
 
 .alerta.aviso { background: var(--aviso-fundo); border-color: var(--aviso-borda); color: var(--aviso-texto); }
@@ -312,19 +312,19 @@ select.entrada {
 /* ---------- Andamento ---------- */
 
 .barra {
-  height: 8px;
-  border-radius: 4px;
+  height: 0.5rem;
+  border-radius: 0.25rem;
   background: var(--superficie-3);
   overflow: hidden;
 }
 .barra > i {
   display: block;
   height: 100%;
-  border-radius: 4px;
+  border-radius: 0.25rem;
   background: var(--marca-degrade);
   transition: width 200ms linear;
 }
-.barra.fina { height: 4px; }
+.barra.fina { height: 0.25rem; }
 .barra.fina > i { background: var(--primaria); }
 .barra.parando > i { background: var(--texto-3); }
 
@@ -340,12 +340,12 @@ select.entrada {
 .etapas li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   color: var(--texto-3);
 }
 .etapas li + li::before {
   content: "";
-  width: 28px;
+  width: 1.75rem;
   height: 1px;
   background: var(--borda-forte);
   margin: 0 var(--e3);
@@ -376,10 +376,10 @@ select.entrada {
   color: var(--texto-2);
   background: var(--superficie-2);
   border-bottom: 1px solid var(--borda);
-  padding: 7px var(--e2);
+  padding: 0.4375rem var(--e2);
 }
 .tabela td {
-  padding: 7px var(--e2);
+  padding: 0.4375rem var(--e2);
   border-bottom: 1px solid var(--borda);
   vertical-align: middle;
 }
@@ -398,11 +398,11 @@ select.entrada {
 .etiqueta {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 0.25rem;
   font-size: var(--texto-xs);
   font-weight: 600;
-  padding: 1px 7px;
-  border-radius: 10px;
+  padding: 1px 0.4375rem;
+  border-radius: 0.625rem;
   border: 1px solid var(--borda);
   background: var(--superficie-2);
   color: var(--texto-2);
@@ -423,8 +423,8 @@ select.entrada {
 .segmentos button {
   border: 0;
   background: transparent;
-  padding: 4px var(--e3);
-  border-radius: 6px;
+  padding: 0.25rem var(--e3);
+  border-radius: 0.375rem;
   font-size: var(--texto-s);
   color: var(--texto-2);
   cursor: pointer;
@@ -441,10 +441,10 @@ select.entrada {
 .divulgar {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 0.375rem;
   border: 0;
   background: none;
-  padding: 4px 0;
+  padding: 0.25rem 0;
   font-weight: 600;
   color: var(--texto);
   cursor: pointer;
@@ -464,7 +464,7 @@ select.entrada {
   padding: var(--e4);
 }
 .dialogo {
-  width: min(480px, 100%);
+  width: min(30rem, 100%);
   max-height: 100%;
   overflow: auto;
   background: var(--superficie);
@@ -478,7 +478,7 @@ select.entrada {
   align-items: flex-start;
   padding: var(--e5) var(--e6) 0;
 }
-.dialogo .cabeca .icone { color: var(--primaria-texto); margin-top: 3px; }
+.dialogo .cabeca .icone { color: var(--primaria-texto); margin-top: 0.1875rem; }
 .dialogo .cabeca.aviso .icone { color: var(--aviso-icone); }
 .dialogo h2 { font-size: var(--texto-l); }
 .dialogo .corpo {
@@ -501,13 +501,13 @@ select.entrada {
   gap: 2px;
   border: 1px solid var(--borda);
   border-radius: var(--canto-m);
-  padding: 4px;
+  padding: 0.25rem;
 }
 .lista-escolha label {
   display: flex;
   gap: var(--e2);
   align-items: center;
-  padding: 6px var(--e2);
+  padding: 0.375rem var(--e2);
   border-radius: var(--canto-s);
   cursor: pointer;
 }
@@ -517,13 +517,13 @@ select.entrada {
 
 .ajuda-ancora { position: relative; display: inline-flex; vertical-align: middle; }
 .ajuda {
-  width: 20px;
-  height: 20px;
+  width: 1.25rem;
+  height: 1.25rem;
   border-radius: 50%;
   border: 1px solid var(--borda-forte);
   background: var(--superficie);
   color: var(--texto-2);
-  font: 600 12px/1 var(--fonte);
+  font: 600 0.75rem/1 var(--fonte);
   display: inline-grid;
   place-items: center;
   padding: 0;
@@ -537,10 +537,10 @@ select.entrada {
 }
 .balao {
   position: absolute;
-  top: calc(100% + 8px);
-  left: -12px;
+  top: calc(100% + 0.5rem);
+  left: -0.75rem;
   z-index: 30;
-  width: 320px;
+  width: 20rem;
   max-width: 70vw;
   padding: var(--e3) var(--e4);
   background: var(--superficie);
@@ -551,11 +551,11 @@ select.entrada {
   font-weight: 400;
   color: var(--texto);
   display: grid;
-  gap: 6px;
+  gap: 0.375rem;
   text-align: left;
   white-space: normal;
 }
-.balao.acima { top: auto; bottom: calc(100% + 8px); }
+.balao.acima { top: auto; bottom: calc(100% + 0.5rem); }
 .balao-titulo { font-weight: 600; }
 .com-ajuda { display: flex; align-items: center; gap: var(--e2); }
 
@@ -564,14 +564,14 @@ select.entrada {
 .mensagem-rapida {
   position: absolute;
   left: 50%;
-  bottom: 76px;
+  bottom: 4.75rem;
   transform: translateX(-50%);
   z-index: 60;
   display: flex;
   gap: var(--e2);
   align-items: center;
   max-width: 80%;
-  padding: 10px var(--e4);
+  padding: 0.625rem var(--e4);
   border-radius: var(--canto-m);
   background: var(--texto);
   color: var(--fundo);
@@ -595,7 +595,7 @@ select.entrada {
   gap: var(--e2);
   border: 0;
   background: none;
-  padding: 11px var(--e3) 12px;
+  padding: 0.6875rem var(--e3) 0.75rem;
   font-size: var(--texto-m);
   color: var(--texto-2);
   cursor: pointer;
@@ -608,8 +608,8 @@ select.entrada {
   left: var(--e3);
   right: var(--e3);
   bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
+  height: 0.1875rem;
+  border-radius: 0.1875rem 0.1875rem 0 0;
   background: var(--primaria);
 }
 .abas button[aria-selected="true"] .icone { color: var(--primaria-texto); }

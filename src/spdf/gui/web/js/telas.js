@@ -134,7 +134,7 @@
       radio("tolerante", P.tolerante) +
       radio("exata", P.exata) +
       radio("regex", P.regex) +
-      '<div class="com-ajuda" style="margin-top:6px">' + caixa("aproximada", P.aproximada, aproxDesligada) + T.ajuda("aproximada") + "</div>" +
+      '<div class="com-ajuda" style="margin-top:0.375rem">' + caixa("aproximada", P.aproximada, aproxDesligada) + T.ajuda("aproximada") + "</div>" +
       (aproxDesligada ? '<span class="dica sub-opcao">' + P.soTolerante + "</span>"
         : '<div class="sub-opcao' + (erros.limiar ? " campo com-erro" : "") + '"><label for="limiar" class="pequeno">' + P.similaridade + "</label>" +
           '<input id="limiar" class="entrada curta" data-campo="limiar" inputmode="numeric" value="' + esc(f.limiar) + '"' +
@@ -611,10 +611,12 @@
       segmento("todas", V.todas, total) + segmento("aprox", V.soAprox, aprox) + "</div>" : "";
 
     const texto = (acao, id, rotulo) => '<button class="botao texto" data-acao="' + acao + '" id="' + id + '">' + rotulo + "</button>";
-    const lote = ver || !total ? "" : '<div class="lista-lote">' +
+    // Sem espaço para a prévia ao lado, um botão abre a página.
+    const verPagina = '<button class="botao texto ver-pagina" data-acao="ampliar" id="btn-ver-pagina">' + I("ampliar", "p") + V.verPagina + "</button>";
+    const lote = !total ? "" : '<div class="lista-lote">' + (ver ? verPagina :
       texto("marcarTodas", "btn-marcar-todas", V.marcarTodas) + texto("desmarcarTodas", "btn-desmarcar-todas", V.desmarcarTodas) +
-      (aprox ? texto("desmarcarAprox", "btn-desmarcar-aprox", V.desmarcarAprox) : "") +
-      '<span class="contagem" id="lista-contagem" aria-live="polite"></span></div>';
+      (aprox ? texto("desmarcarAprox", "btn-desmarcar-aprox", V.desmarcarAprox) : "") + verPagina +
+      '<span class="contagem" id="lista-contagem" aria-live="polite"></span>') + "</div>";
 
     let acoes;
     if (ver) {
@@ -630,7 +632,7 @@
       esc(App.estado.form.destino || V.semDestino) + "</span></span>" +
       '<button class="botao texto" data-acao="escolherPasta" data-alvo="destino" id="btn-trocar-destino">' + V.trocar + "</button></div>";
 
-    return '<div class="tela"><div class="divisao' + (total ? "" : " sem-previa") + '"><div class="lista-painel">' +
+    return '<div class="tela"><div class="divisao' + (total ? "" : " sem-previa") + '"><div class="lista-painel" data-rolagem="lista-painel">' +
       '<div class="lista-cabeca"><div><h1 id="titulo-lista">' + titulo + '</h1><p class="muted pequeno">' + sub + "</p></div>" + filtros + "</div>" +
       avisosDaLista(l) + lote + App.linhas.html(l) + destino +
       '<div class="lista-acoes">' + acoes + "</div></div>" + T.previa(l) + "</div></div>";

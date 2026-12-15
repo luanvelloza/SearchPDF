@@ -362,12 +362,12 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 **Purpose**: pacote, aparência em telas pequenas, documentação, versão e validação com colegas.
 
-- [ ] T080 Pacote em `packaging/windows/` ([R14](research.md#r14-empacotamento)):
+- [X] T080 Pacote em `packaging/windows/` ([R14](research.md#r14-empacotamento)):
   - `spdf_gui_entry.py` (chama `spdf.gui.main`);
   - `freeze.py`: segundo `Executable("spdf_gui_entry.py", base="gui", target_name="spdf-gui", icon=packaging/icon/SearchPDF.ico)`; o `spdf.exe` também com o ícone; `packages` com `webview`, `clr_loader`, `pythonnet`; `include_files` com `src/spdf/gui/web` → `lib/spdf/gui/web` e o texto da licença do SDK do WebView2; `excludes` com `webview.platforms.cocoa`, `gtk`, `qt`, `android`, `cef` (o `tkinter` continua fora).
-- [ ] T081 [P] `scripts/build_exe.py`: o teste rápido também abre `spdf-gui.exe` no modo de verificação e confere os tempos. Testes em `tests/packaging/test_exe.py` (marcador `packaging`): `spdf-gui.exe` existe com o ícone, abre no modo de verificação e grava os tempos; os arquivos de `web/` estão no pacote; a lista de licenças tem as dependências novas e o SDK do WebView2.
-- [ ] T082 [P] `tests/architecture/test_packaging_rules.py`: `freeze_support()` é a primeira chamada também em `spdf.gui.main`.
-- [ ] T083 [P] Testes da tela em `tests/ui/test_appearance.py`: tema escuro e janela de 911 × 480 sem cortes nem rolagem horizontal; `TextScaleFactor` de 150% aplicado (FR-030).
+- [X] T081 [P] `scripts/build_exe.py`: o teste rápido também abre `spdf-gui.exe` no modo de verificação e confere os tempos. Testes em `tests/packaging/test_exe.py` (marcador `packaging`): `spdf-gui.exe` existe com o ícone, abre no modo de verificação e grava os tempos; os arquivos de `web/` estão no pacote; a lista de licenças tem as dependências novas e o SDK do WebView2.
+- [X] T082 [P] `tests/architecture/test_packaging_rules.py`: `freeze_support()` é a primeira chamada também em `spdf.gui.main`.
+- [X] T083 [P] Testes da tela em `tests/ui/test_appearance.py`: tema escuro e janela de 911 × 480 sem cortes nem rolagem horizontal; `TextScaleFactor` de 150% aplicado (FR-030).
 - [ ] T084 [P] `docs/ARQUITETURA.md`: o `gui` nas §3, §4, §8, §9 e §11 (segundo cliente, camadas, ponte, processo de prévia, dados da janela).
 - [ ] T085 [P] `docs/CLI.md`: seção `spdf gui` e a chave `run.workers` (na tabela do `spdf config` e no `--workers`) ([contracts/cli.md](contracts/cli.md)).
 - [ ] T086 [P] `docs/INSTALACAO.md` e `README.md`: o extra `gui`, o WebView2 Runtime, o `spdf-gui.exe` e como abrir a janela.

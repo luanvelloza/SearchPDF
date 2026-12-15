@@ -5,13 +5,13 @@ Usage:  uv run python scripts/build_exe.py [--output dist]
 1. Tag x version: a release package only from a clean tree on the tag vX.Y.Z equal to
    spdf.__version__; otherwise the name gets "-dev" and a warning ("pacote de teste").
 2. A new environment, build/exe-env, made only from uv.lock (uv sync --locked, not editable,
-   extra windows-ocr, group build).
+   extras windows-ocr and gui, group build).
 3. cx_Freeze with packaging/windows/freeze.py.
 4. edition.json next to spdf/shared in the frozen lib: {"name": "executável",
    "engines": ["windows"]}.
 5. licenses.py --check --bundle in the package environment: LICENCAS.txt and licencas/.
-6. Quick test of the spdf.exe built: --version, ocr, find -w 2 on a generated folder, nothing
-   left in a private Temp.
+6. Quick test of what was built: spdf.exe --version, ocr, find -w 2 on a generated folder,
+   nothing left in a private Temp; spdf-gui.exe opens hidden and writes its times (013 R15).
 7. The package folder, the .zip and the .sha256 ("<sha256>  <zip name>").
 
 Prints the .zip path, its size and its SHA-256. Any failing step: exit code 1 and no .zip.
@@ -37,6 +37,9 @@ WINDOWS = ROOT / "packaging" / "windows"
 EXE_ENV = ROOT / "build" / "exe-env"
 STAGING = ROOT / "build" / "package"
 EDITION = {"name": "executável", "engines": ["windows"]}
+# Parts of Pillow the window never uses (it only writes JPEG): 10 MB. cx_Freeze copies the whole
+# library even with them in "excludes"; without the file, Pillow only turns the feature off.
+UNUSED = ("lib/PIL/_avif.*.pyd", "lib/PIL/_imagingft.*.pyd")
 SCRIPTS = ("instalar.cmd", "remover.cmd", "spdf-path.ps1")
 
 
@@ -102,7 +105,7 @@ def make_environment() -> Path:
     shutil.rmtree(EXE_ENV, ignore_errors=True)
     # --reinstall-package: uv would otherwise reuse a cached build of spdf with the same version.
     run([uv, "sync", "--locked", "--no-default-groups", "--no-editable", "--extra", "windows-ocr",
-         "--group", "build", "--reinstall-package", "spdf"], env=uv_env())
+         "--extra", "gui", "--group", "build", "--reinstall-package", "spdf"], env=uv_env())
     python = EXE_ENV / "Scripts" / "python.exe"
     if not python.exists():
         raise BuildError(f"ambiente sem Python: {python}")
@@ -112,8 +115,12 @@ def make_environment() -> Path:
 def freeze(python: Path, program: Path) -> None:
     run([str(python), str(WINDOWS / "freeze.py"), "build_exe", "--build-exe", str(program),
          "--silent"], env=uv_env())
-    if not (program / "spdf.exe").exists():
-        raise BuildError("o cx_Freeze não gerou o spdf.exe.")
+    for name in ("spdf.exe", "spdf-gui.exe", "lib/spdf/gui/web/index.html"):
+        if not (program / name).exists():
+            raise BuildError(f"o cx_Freeze não gerou: {name}.")
+    for pattern in UNUSED:
+        for path in program.glob(pattern):
+            path.unlink()
 
 
 def write_edition(program: Path) -> Path:
@@ -172,6 +179,23 @@ def quick_test(program: Path, scratch: Path) -> None:
     if left:
         raise BuildError(f"o spdf.exe deixou arquivos no Temp: {left}")
     print(f"      {version}; ocr ok; find -w 2 ok; Temp vazio")
+    times = window_times(program, scratch, env)
+    print("      spdf-gui.exe abriu; tela pronta em "
+          f"{times['screen_ready']:.2f} s, busca carregada em {times['search_loaded']:.2f} s")
+
+
+def window_times(program: Path, scratch: Path, env: dict[str, str]) -> dict[str, float]:
+    """Open spdf-gui.exe hidden (SPDF_GUI_SMOKE) and read the times it writes."""
+    target = scratch / "tempos.json"
+    env = dict(env, SPDF_GUI_SMOKE=str(target), SPDF_GUI_DIR=str(scratch / "janela"))
+    proc = subprocess.run([str(program / "spdf-gui.exe")], env=env, timeout=120)
+    if proc.returncode != 0 or not target.exists():
+        raise BuildError(f"spdf-gui.exe não abriu (código {proc.returncode}).")
+    times = json.loads(target.read_text(encoding="utf-8"))
+    missing = [name for name, value in times.items() if value is None]
+    if missing:
+        raise BuildError(f"spdf-gui.exe abriu sem terminar de carregar: {missing}")
+    return times
 
 
 def assemble(folder: Path, version: str, zip_name: str) -> None:
@@ -218,7 +242,7 @@ def build(output: Path) -> Path:
     step(5, "licenças (LICENCAS.txt e licencas/)")
     write_licenses(python, folder)
 
-    step(6, "teste rápido do spdf.exe")
+    step(6, "teste rápido do spdf.exe e do spdf-gui.exe")
     with tempfile.TemporaryDirectory(prefix="quick-test-", dir=ROOT / "build") as scratch:
         quick_test(program, Path(scratch))
 
