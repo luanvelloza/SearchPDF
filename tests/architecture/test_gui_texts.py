@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from spdf.shared.contracts import FailureReason
+from spdf.shared.contracts import FailureReason, UnconfirmedReason
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB = ROOT / "src" / "spdf" / "gui" / "web" / "js"
@@ -66,6 +66,10 @@ def test_the_dictionaries_are_read():
 def test_every_failure_reason_has_a_text():
     motivos = _object("motivos")
     assert {r.name for r in FailureReason} <= set(motivos)
+
+
+def test_every_reason_of_a_list_has_a_text():
+    assert {r.name for r in UnconfirmedReason} <= set(_object("naoConfere"))
 
 
 def test_every_search_usage_code_has_a_text():

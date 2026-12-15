@@ -12,6 +12,7 @@ Errors never reach the page as text: a known one becomes {"error": {"code", "fie
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import importlib
 import os
@@ -23,9 +24,11 @@ from typing import Any, Protocol
 
 from spdf import __version__
 from spdf.gui import winsys
+from spdf.gui.lists import FoundList, list_error_detail, list_notice, page_rows
 from spdf.gui.records import Records
 from spdf.gui.runs import Busy, RunRefused, RunSession
 from spdf.gui.store import WindowStore
+from spdf.shared import InputGuard, MatchMode, clean_user_path, resolve, strip_extended
 from spdf.shared.edition import current_edition
 from spdf.shared.guard import GuardViolation
 
@@ -38,6 +41,10 @@ class Dialogs(Protocol):
     """The Windows boxes, given by spdf.gui.app (which owns the webview window)."""
 
     def choose_folder(self, start: str | None) -> str | None: ...
+
+    def open_list(self, start: str) -> str | None: ...
+
+    def save_list(self, start: str, name: str) -> str | None: ...
 
 
 class BridgeError(Exception):
@@ -106,6 +113,8 @@ class GuiApi:
         self._records = Records(self._store)
         self._session = RunSession(self._records)
         self._lock = threading.RLock()
+        self._list: FoundList | None = None  # the last list shown
+        self._list_dir: str | None = None  # where the last list was opened or saved
         self._loader = loader
         self._on_ready = on_ready
         self._ready_seen = False
@@ -241,6 +250,12 @@ class GuiApi:
     def start_run(self, kind: str, payload: dict) -> dict:
         if kind == "extract":
             return self._start_extract(payload["form"])
+        if kind == "review":
+            return self._start_review(payload["form"])
+        if kind == "extract_marked":
+            return self._start_marked(payload)
+        if kind == "check_list":
+            return self._start_check(payload["path"])
         raise ValueError(f"execução desconhecida: {kind!r}")
 
     def _start_extract(self, form: dict) -> dict:
@@ -252,24 +267,170 @@ class GuiApi:
             options = prepared.options
             history = (str(options.input_dir), str(options.output_dir), options.target)
 
-            def target(listener, control):
-                try:
-                    return search.run_extract(options, listener, control)
-                except GuardViolation as exc:  # a last-moment refusal, before anything is written
-                    raise RunRefused("input_protected", field="output_dir") from exc
-
             def finish(report) -> dict:
                 return self._paths_of(report, options.write_report)
 
-            try:
-                run_id = self._session.start("extract", target,
-                                             on_event=self._remember_on_start(*history),
-                                             finish=finish)
-            except Busy as exc:
-                raise BridgeError("busy") from exc
-        return {"run_id": run_id}
+            return self._start("extract", functools.partial(search.run_extract, options),
+                               self._remember_on_start(*history), finish)
 
-    def _remember_on_start(self, input_dir: str, output_dir: str | None, term: str):
+    def _start(self, kind: str, run: Callable, on_event, finish: Callable[[Any], dict]) -> dict:
+        """Start ``run(listener, control)``, one of the pipelines with its options."""
+
+        def target(listener, control):
+            try:
+                return run(listener, control)
+            except GuardViolation as exc:  # a last-moment refusal, before anything is written
+                raise RunRefused("input_protected", field="output_dir") from exc
+
+        try:
+            return {"run_id": self._session.start(kind, target, on_event=on_event,
+                                                  finish=finish)}
+        except Busy as exc:
+            raise BridgeError("busy") from exc
+
+    # -- the list: review, marked pages and saved lists (research R7) ----------------------
+    def _start_review(self, form: dict) -> dict:
+        """ "Revisar antes de extrair": run_find; the list comes with ``done``."""
+        search = self._search_module()
+        with self._lock:
+            if self._session.alive:
+                raise BridgeError("busy")
+            options = self._prepare(form, "review", self._records).options
+
+            def finish(report) -> dict:
+                return self._keep_list(report, options.target, options.mode,
+                                       (options.input_dir,), options.input_dir,
+                                       options.ocr_rotate if options.ocr else None)
+
+            return self._start("review", functools.partial(search.run_find, options),
+                               self._remember_on_start(str(options.input_dir), None,
+                                                       options.target), finish)
+
+    def _keep_list(self, report, term: str, mode: MatchMode, folders: tuple[Path, ...],
+                   list_dir: Path, ocr_rotate: str | None = None) -> dict:
+        self._list = FoundList(self._session.run_id, report, term, mode, folders, list_dir,
+                               ocr_rotate)
+        return {"list_rows": page_rows(report), "notice": list_notice(report), "term": term}
+
+    def _found_list(self, run_id: int) -> FoundList:
+        found = self._list
+        if found is None or found.run_id != int(run_id):
+            raise BridgeError("not_listed")
+        return found
+
+    def _list_run(self, plan, guard: InputGuard, ocr_rotate: str | None = None, **choices):
+        """The run_extract_list of a plan, prepared as ``extract --from-csv`` prepares it."""
+        search = self._search_module()
+        log = self._records.new_log() if self._store.prefs().log_completo else None
+        request = search.SearchRequest(
+            term=plan.term, input_dir=str(plan.path.parent), exact=plan.mode is MatchMode.EXACT,
+            regex=plan.mode is MatchMode.REGEX, from_list=True,
+            log_file=str(log) if log else None, **choices)
+        try:
+            options = search.prepare_extract(request, guard=guard, list_path=plan.path).options
+        except search.SearchUsageError as exc:
+            params = {"detail": exc.message} if exc.code in _DETAIL_CODES else {}
+            raise BridgeError(exc.code, field=exc.field, params=params) from exc
+        options = dataclasses.replace(options, from_csv=plan.path, mode_source=plan.mode_source,
+                                      ocr_rotate=ocr_rotate or options.ocr_rotate)
+        for engine in search.list_engines(options, plan):
+            try:
+                search.validate_ocr(dataclasses.replace(options, ocr=True, ocr_engine=engine))
+            except ValueError as exc:
+                raise BridgeError("list_engine_missing", params={"engine": engine}) from exc
+        return options, functools.partial(search.run_extract_list, options, plan)
+
+    def _start_marked(self, payload: dict) -> dict:
+        """ "Extrair as marcadas": extract --from-csv with a list of only these pages, in memory."""
+        search = self._search_module()
+        with self._lock:
+            if self._session.alive:
+                raise BridgeError("busy")
+            found = self._found_list(payload["run_id"])
+            if not payload["ids"]:
+                raise ValueError("nenhuma página marcada")
+            output_dir = str(payload.get("output_dir") or "").strip()
+            if not output_dir:
+                raise BridgeError("output_empty", field="output_dir")
+            plan = search.plan_from_rows(found.report, payload["ids"], found.term, found.mode,
+                                         found.list_dir)
+            options, run = self._list_run(
+                plan, found.guard, output_dir=output_dir, ocr_rotate=found.ocr_rotate,
+                per_page=bool(payload.get("per_page", False)),
+                write_report=bool(payload.get("write_report", True)))
+
+            def finish(report) -> dict:
+                return {**self._paths_of(report, options.write_report),
+                        "notice": list_notice(report)}
+
+            return self._start("extract_marked", run, self._remember_on_start(
+                None, str(options.output_dir), None), finish)
+
+    def _start_check(self, path: str) -> dict:
+        """ "Abrir uma lista salva": check its pages now, before extracting (FR-018)."""
+        search = self._search_module()
+        with self._lock:
+            if self._session.alive:
+                raise BridgeError("busy")
+            try:
+                plan = search.build_list_plan(search.read_list(resolve(clean_user_path(path))))
+            except (search.ListFormatError, search.ListUsageError) as exc:
+                raise BridgeError("list_unusable",
+                                  params={"detail": list_error_detail(str(exc))}) from exc
+            # Nothing is written in a dry run: no output folder to protect from.
+            _, run = self._list_run(plan, InputGuard(from_list=True), dry_run=True)
+            self._list_dir = str(plan.path.parent)
+
+            def finish(report) -> dict:
+                return self._keep_list(report, plan.term, plan.mode, plan.folders,
+                                       plan.path.parent)
+
+            return self._start("check_list", run, None, finish)
+
+    @bridge("save_list")
+    def save_list(self, run_id: int, ids: list[int]) -> dict:
+        """ "Salvar lista…": the marked pages, as find --csv writes them (FR-018)."""
+        search = self._search_module()
+        found = self._found_list(run_id)
+        if not ids:
+            raise ValueError("nenhuma página marcada")
+        start = self._lists_folder()
+        name = search.list_file(Path(start), found.term, found.mode, as_folder=True).name
+        chosen = self._windows_boxes().save_list(start, name)
+        if not chosen:
+            return {"cancelled": True}
+        path = Path(chosen)
+        if path.suffix.lower() != ".csv":
+            path = path.with_name(path.name + ".csv")
+        try:
+            saved = search.save_find_list(found.report, ids, path, found.term, found.mode,
+                                          found.guard)
+        except FileExistsError as exc:
+            raise BridgeError("exists") from exc
+        except GuardViolation as exc:
+            raise BridgeError("list_inside_input") from exc
+        except OSError as exc:
+            raise BridgeError("list_not_saved") from exc
+        self._list_dir = str(saved.parent)
+        return {"path": strip_extended(saved)}
+
+    @bridge("choose_list")
+    def choose_list(self) -> dict:
+        chosen = self._windows_boxes().open_list(self._lists_folder())
+        return {"path": chosen} if chosen else {"cancelled": True}
+
+    def _lists_folder(self) -> str:
+        if self._list_dir is not None and os.path.isdir(self._list_dir):
+            return self._list_dir
+        return str(winsys.documents_dir() or Path.home())
+
+    def _windows_boxes(self) -> Dialogs:
+        if self._dialogs is None:
+            raise RuntimeError("a janela ainda não está pronta para as caixas do Windows")
+        return self._dialogs
+
+    def _remember_on_start(self, input_dir: str | None, output_dir: str | None,
+                           term: str | None):
         """The history is written when the run really starts (run_started), not before."""
 
         def on_event(event) -> None:
@@ -348,8 +509,6 @@ class GuiApi:
     def choose_folder(self, field: str, start: str | None = None) -> dict:
         if field not in ("input_dir", "output_dir", "fill_dir"):
             raise ValueError(f"campo desconhecido: {field!r}")
-        if self._dialogs is None:
-            raise RuntimeError("a janela ainda não está pronta para a caixa de pastas")
         folder = start if start and os.path.isdir(start) else None
-        chosen = self._dialogs.choose_folder(folder)
+        chosen = self._windows_boxes().choose_folder(folder)
         return {"path": chosen} if chosen else {"cancelled": True}

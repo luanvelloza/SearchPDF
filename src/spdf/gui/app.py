@@ -27,6 +27,7 @@ MIN_SIZE = (760, 480)
 BACKGROUND = {"claro": "#F6F1F0", "escuro": "#171112"}  # --fundo of tokens.css
 SMOKE_TIMEOUT = 60.0
 ASK_TO_CLOSE = "window.searchpdf && window.searchpdf.onCloseRequested()"
+LISTS = "Listas do SearchPDF (*.csv)"
 CLOSE_DELAY = 0.1
 END_TIMEOUT = 60.0
 
@@ -59,7 +60,7 @@ def clear_webview_data(store: WindowStore) -> None:
 
 
 class _Dialogs:
-    """The Windows folder box of the window, for GuiApi.choose_folder (R16)."""
+    """The Windows boxes of the window (gui.api.Dialogs, R16)."""
 
     def __init__(self, webview: ModuleType, window) -> None:
         self._webview = webview
@@ -67,8 +68,20 @@ class _Dialogs:
 
     def choose_folder(self, start: str | None) -> str | None:
         first = start or str(winsys.documents_dir() or "")
-        chosen = self._window.create_file_dialog(self._webview.FileDialog.FOLDER, directory=first)
-        return str(chosen[0]) if chosen else None
+        return self._ask(self._webview.FileDialog.FOLDER, directory=first)
+
+    def open_list(self, start: str) -> str | None:
+        return self._ask(self._webview.FileDialog.OPEN, directory=start, file_types=(LISTS,))
+
+    def save_list(self, start: str, name: str) -> str | None:
+        return self._ask(self._webview.FileDialog.SAVE, directory=start, save_filename=name,
+                         file_types=(LISTS,))
+
+    def _ask(self, kind, **options) -> str | None:
+        chosen = self._window.create_file_dialog(kind, **options)
+        if not chosen:
+            return None
+        return chosen if isinstance(chosen, str) else str(chosen[0])
 
 
 def dropped_paths(event: dict) -> list[str]:

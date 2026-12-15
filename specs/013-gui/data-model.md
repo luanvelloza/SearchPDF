@@ -132,7 +132,10 @@ Uma página encontrada, como uma linha do `find --csv`, mais a marca.
 | `marked` | `bool` | Começa `true`; muda só na tela |
 
 A tela guarda as marcas; "Extrair as marcadas" e "Salvar lista…" mandam os `id` marcados, e a
-sessão monta a lista a partir do `result` guardado (R7). Nada da lista volta a ser lido do disco.
+`GuiApi` monta a lista a partir do relatório guardado (R7). Nada da lista volta a ser lido do disco.
+O relatório fica num `FoundList` (a última lista da janela: relatório, termo, modo e pastas
+protegidas), à parte do `RunSession.result`, que a execução seguinte troca: assim a mesma lista
+serve para extrair mais de uma vez.
 
 ## PageViewRequest e PageViewResult (prévia, US4)
 

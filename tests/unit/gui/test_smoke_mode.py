@@ -41,8 +41,8 @@ class FakeWindow:
         self.dialogs = []
         self.chosen = None
 
-    def create_file_dialog(self, dialog_type, directory=""):
-        self.dialogs.append((dialog_type, directory))
+    def create_file_dialog(self, dialog_type, directory="", **options):
+        self.dialogs.append((dialog_type, directory, *options.values()))
         return self.chosen
 
     def destroy(self):
@@ -57,7 +57,7 @@ class FakeWindow:
 class FakeWebview:
     """create_window + start; start plays the page: bootstrap(), then ready()."""
 
-    FileDialog = SimpleNamespace(FOLDER=20)
+    FileDialog = SimpleNamespace(FOLDER=20, OPEN=10, SAVE=30)
     dom = SimpleNamespace(DOMEventHandler=_Handler)
 
     def __init__(self, page=True):
@@ -207,6 +207,20 @@ def test_choose_folder_uses_the_windows_box(store, tmp_path):
     fake.window.chosen = None
     assert api.choose_folder("output_dir", None) == {"cancelled": True}
     assert fake.window.dialogs[0] == (20, str(tmp_path))
+
+
+def test_the_list_boxes_show_only_lists(store, tmp_path):
+    fake = FakeWebview(page=False)
+    app.run(store, webview=fake)
+    dialogs = fake.window.kwargs["js_api"]._dialogs
+    fake.window.chosen = (str(tmp_path / "l.csv"),)
+    assert dialogs.open_list(str(tmp_path)) == str(tmp_path / "l.csv")
+    assert dialogs.save_list(str(tmp_path), "lista-maria.csv") == str(tmp_path / "l.csv")
+    fake.window.chosen = None
+    assert dialogs.save_list(str(tmp_path), "lista-maria.csv") is None
+    only = ("Listas do SearchPDF (*.csv)",)
+    assert fake.window.dialogs[:2] == [
+        (10, str(tmp_path), only), (30, str(tmp_path), "lista-maria.csv", only)]
 
 
 # -- "Apagar registros" and webview\ ----------------------------------------------------

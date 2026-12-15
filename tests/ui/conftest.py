@@ -36,6 +36,12 @@ class FakeDialogs:
     def choose_folder(self, start):
         return self.answer
 
+    def open_list(self, start):
+        return self.answer
+
+    def save_list(self, start, name):
+        return self.answer
+
 
 @dataclass
 class Janela:

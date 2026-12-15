@@ -14,7 +14,6 @@
     historicoPastas: [],
     historicoDestinos: [],
     pastasExistentes: [],
-    listasSalvas: [],
     /* Comparação das sugestões: sem acentos, sem maiúsculas, espaços simples. */
     normalizar(t) {
       return String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
@@ -59,7 +58,6 @@
       escaneadas: { pasta: "D:\\RH\\2026\\Ponto", subpastas: true, estimativa: null,
         preparadas: new Set(), cacheMb: 312, lidasAntes: 120 },
       registros: { kb: 48, erros: 2, logs: 0 },
-      listasSalvas: D.listasSalvas.slice(),
       dialogo: null,
       mensagem: null,
       fechando: false,
@@ -257,12 +255,18 @@
         .forEach((el) => { el.inert = true; });
     }
 
+    const lista = e.tela === "lista" && e.lista;
     App.vistas.ajustar();
+    if (lista) App.linhas.medir();
     raiz.querySelectorAll("[data-rolagem]").forEach((el) => {
       const r = rolagens[el.dataset.rolagem];
       if (r) [el.scrollTop, el.scrollLeft] = r;
     });
-    if (e.lista && e.lista.centrar && e.tela === "lista") {
+    if (lista) {
+      App.linhas.desenhar();
+      App.telas.atualizarLista();
+    }
+    if (lista && e.lista.centrar) {
       e.lista.centrar = false;
       App.vistas.centrar("previa");
       App.vistas.centrar("ampliada");
@@ -447,7 +451,10 @@
       if (ev.target.closest('.vista-caixa[data-vista="previa"]')) App.acoes.ampliar();
     });
     // "Ajustar à largura" acompanha o tamanho da janela.
-    new ResizeObserver(() => App.vistas.ajustar()).observe(raiz);
+    new ResizeObserver(() => {
+      App.vistas.ajustar();
+      App.linhas.desenhar();
+    }).observe(raiz);
     raiz.addEventListener("input", aoDigitar);
     raiz.addEventListener("change", aoDigitar);
     document.addEventListener("keydown", aoTeclar);
@@ -475,7 +482,8 @@
     App.abrirDialogo({
       icone: "erro",
       tom: "aviso",
-      titulo: X.janela.erroTitulo,
+      titulo: !erro || !X.erros[erro.code] || erro.code === "unexpected" ? X.janela.erroTitulo
+        : X.titulos[erro.code] || X.titulos.outro,
       corpo: "<p>" + App.esc(X.erro(erro)) + "</p>",
       botoes: (detalhes ? [{ rotulo: X.janela.verDetalhes, aoClicar: () => {
         window.Ponte.chamar("open_path", "details", detalhes);

@@ -76,3 +76,24 @@ def test_stop_leaves_the_input_untouched(api, sample_tree, tmp_path):
     api.stop(run_id)
     assert finish(api, run_id)[-1]["state"] == "interrupted"
     assert snapshot(root) == hashes and _listing(root) == names
+
+
+def test_lists_leave_the_input_untouched(api, sample_tree, tmp_path):
+    """Review, extract the marked pages, save, and open the saved list (US3)."""
+    root = sample_tree.root
+    hashes, names = snapshot(root), _listing(root)
+
+    class Boxes:
+        def save_list(self, start, name):
+            return str(tmp_path / "lista.csv")
+
+    api._dialogs = Boxes()
+    review = api.start_run("review", {"form": form(root, tmp_path / "saida")})["run_id"]
+    ids = [row["id"] for row in finish(api, review)[-1]["list_rows"]]
+    marked = api.start_run("extract_marked", {
+        "run_id": review, "ids": ids[::2], "output_dir": str(tmp_path / "saida")})["run_id"]
+    assert finish(api, marked)[-1]["output_dir"]
+    assert api.save_list(review, ids) == {"path": str(tmp_path / "lista.csv")}
+    checked = api.start_run("check_list", {"path": str(tmp_path / "lista.csv")})["run_id"]
+    assert len(finish(api, checked)[-1]["list_rows"]) == len(ids)
+    assert snapshot(root) == hashes and _listing(root) == names

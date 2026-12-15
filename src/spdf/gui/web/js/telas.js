@@ -239,7 +239,7 @@
   function partesAndamento(x) {
     const unidade = x.tipo === "preparar" ? W.pagina : W.pdf;
     const etapas = ETAPAS[x.tipo].map((rotulo, i) => {
-      if (i < x.etapa) return '<li class="feita">' + I("certo", "p") + rotulo + (i === 0 && x.total ? " (" + num(x.total) + ")" : "") + "</li>";
+      if (i < x.etapa) return '<li class="feita">' + I("certo", "p") + rotulo + (i === 0 && x.total && x.tipo !== "conferir" && x.tipo !== "gravar" ? " (" + num(x.total) + ")" : "") + "</li>";
       if (i > x.etapa) return "<li>" + I("relogio", "p") + rotulo + "</li>";
       return '<li class="atual" aria-current="step">' + Icone.svg("carregando", "p girando") + (x.parando ? N.parando : rotulo) + "</li>";
     }).join("");
@@ -270,7 +270,7 @@
 
     return {
       etapas, lendo, achadas, botao,
-      contagem: x.etapa === 0 ? N.procurandoPdfs : trocar(N.contagem, { n: num(x.feitos), total: App.contar(x.total, unidade) }),
+      contagem: x.etapa === 0 ? (x.tipo === "conferir" || x.tipo === "gravar" ? N.lendoLista : N.procurandoPdfs) : trocar(N.contagem, { n: num(x.feitos), total: App.contar(x.total, unidade) }),
       restante: x.parando ? N.parandoRestante : App.tempoRestante(x),
     };
   }
@@ -319,11 +319,12 @@
   const LINHAS = 5; // linhas à mostra antes do "ver todos"
 
   /* Os itens de uma lista do resumo, com "… e mais N" até a pessoa pedir todos. */
-  function itensDoResumo(nome, itens, desenhar) {
+  function itensDoResumo(nome, itens, desenhar, limite) {
+    const linhas = limite || LINHAS;
     const todos = App.estado.resumoVerTodos[nome];
-    const mostrar = todos ? itens : itens.slice(0, LINHAS);
+    const mostrar = todos ? itens : itens.slice(0, linhas);
     return "<ul>" + mostrar.map((n) => "<li>" + desenhar(n) + "</li>").join("") +
-      (mostrar.length < itens.length ? "<li>" + trocar(R.maisN, { n: num(itens.length - LINHAS) }) +
+      (mostrar.length < itens.length ? "<li>" + trocar(R.maisN, { n: num(itens.length - linhas) }) +
         ' <button class="botao texto" data-acao="verTodos" data-lista="' + nome + '" id="ver-todos-' + nome + '">' +
         R.verTodos + "</button></li>" : "") + "</ul>";
   }
@@ -363,6 +364,7 @@
 
   function avisoEscaneadas(r) {
     if (r.ocr || !r.semTexto) return "";
+    if (r.execucao !== "extrair" && r.execucao !== "revisar") return "";
     return '<div class="alerta aviso" id="aviso-escaneadas" style="border-width:1px 1px 1px 5px">' + I("aviso", "g") +
       '<div class="titulo">' + trocar(R.semTextoTitulo, { paginas: App.contar(r.semTexto, W.pagina) }) + "</div>" +
       '<div class="corpo">' + trocar(R.semTextoCorpo, { pdfs: App.contar(r.arquivosSemTexto, W.pdf) }) + "</div>" +
@@ -388,7 +390,7 @@
       (r.ocr
         ? cartao(num(r.ocrLidas), trocar(R.ocrLidas, { motor: esc(X.motoresCurtos[r.motor] || r.motor) }) +
           (r.ocrCache ? " · " + trocar(R.ocrGuardadas, { n: num(r.ocrCache) }) : ""))
-        : cartao("—", R.ocrNaoIncluidas)) + "</div>";
+        : r.execucao === "gravar" ? "" : cartao("—", R.ocrNaoIncluidas)) + "</div>";
   }
 
   function heroi(classe, icone, titulo, sub) {
@@ -401,9 +403,10 @@
     const r = App.estado.resultado;
     if (!r) return "";
     const f = r.form;
-    const onde = "“" + esc(f.termo) + "” em " + esc(f.pasta);
+    const onde = "“" + esc(f.termo) + "” " + (r.lista ? trocar(R.naLista, { lista: esc(r.lista) }) : trocar(N.em, { pasta: esc(f.pasta) }));
+    const marcadas = r.execucao === "gravar";
     const tempo = " · " + trocar(R.terminouEm, { tempo: App.duracao(r.duracao) });
-    const avisos = avisoAproximada(r) + listaNaoVerificados(r) + listaFalhasOcr(r);
+    const avisos = avisoDaLista(r.avisoLista) + avisoAproximada(r) + listaNaoVerificados(r) + listaFalhasOcr(r);
     const botaoNova = (principal) => '<button class="botao grande' + (principal ? " primario" : "") +
       '" data-acao="novaBusca" id="btn-nova">' + R.novaBusca + "</button>";
     const botaoPasta = (principal) => r.destinoFinal
@@ -411,6 +414,14 @@
         I("pastaAbrir") + R.abrirPasta + "</button>" : "";
     const botaoRelatorio = r.relatorio
       ? '<button class="botao grande" data-acao="abrirRelatorio" id="btn-relatorio">' + R.abrirRelatorio + "</button>" : "";
+    /* Uma revisão parada ainda tem o que revisar; depois de extrair, a lista continua ali. */
+    const botaoLista = (principal) => {
+      if (!marcadas && !(r.linhas && r.linhas.length)) return "";
+      if (marcadas && !App.estado.lista) return "";
+      return '<button class="botao grande' + (principal && !r.destinoFinal ? " primario" : "") + '" data-acao="' +
+        (marcadas ? "voltarLista" : "listaParcial") + '" id="btn-lista">' + I("lista") +
+        (marcadas ? R.voltarLista : trocar(R.revisarParcial, { paginas: App.contar(r.linhas.length, W.paginaEncontrada) })) + "</button>";
+    };
     let corpo;
     let acoes;
 
@@ -429,7 +440,7 @@
     } else if (r.tipo === "interrompida") {
       corpo = heroi("interrompido", "aviso", R.interrompida, r.gerados.length ? R.interrompidaSub : R.interrompidaNada) + numeros(r) + avisos +
         listaGerados(r) + caminhoResultado(r);
-      acoes = botaoPasta(true) + botaoRelatorio + '<span class="espaco"></span>' + botaoNova(!r.destinoFinal);
+      acoes = botaoPasta(true) + botaoRelatorio + botaoLista(true) + '<span class="espaco"></span>' + botaoNova(!r.destinoFinal && !botaoLista(true));
     } else if (r.tipo === "naoGravou") {
       corpo = heroi("interrompido", "aviso", R.naoGravou, R.naoGravouSub) + numeros(r) + avisos;
       acoes = botaoNova(true);
@@ -437,13 +448,13 @@
       const aprox = r.encontradas.filter((a) => a.tipo === "aprox");
       const contarPdfs = (itens) => App.contar(new Set(itens.map((a) => a.arquivo)).size, W.pdf);
       corpo = heroi("", "certo", trocar(R.extraidas, { paginas: App.contar(r.paginasGravadas, W.paginaExtraida),
-        pdfs: App.contar(r.pdfsGravados, W.pdf) }), onde + (r.ocr ? "" : " · " + R.semEscaneadas) + tempo) +
+        pdfs: App.contar(r.pdfsGravados, W.pdf) }), onde + (r.ocr || marcadas ? "" : " · " + R.semEscaneadas) + tempo) +
         avisoEscaneadas(r) + numeros(r) +
         (aprox.length ? '<div class="alerta aviso" id="aviso-aproximadas">' + I("aviso") + '<div class="titulo">' +
           trocar(R.aproxTitulo, { paginas: App.contar(aprox.length, W.paginaAprox), pdfs: contarPdfs(aprox) }) + "</div>" +
           '<div class="corpo">' + R.aproxCorpo + "</div></div>" : "") +
         avisos + listaGerados(r) + caminhoResultado(r);
-      acoes = botaoPasta(r.ocr || !r.semTexto) + botaoRelatorio + '<span class="espaco"></span>' + botaoNova(false);
+      acoes = botaoPasta(marcadas || r.ocr || !r.semTexto) + botaoRelatorio + botaoLista(false) + '<span class="espaco"></span>' + botaoNova(false);
     }
 
     return '<div class="tela"><div class="tela-corpo" data-rolagem="resumo"><div class="coluna">' + corpo + "</div></div>" +
@@ -452,14 +463,8 @@
 
   /* ---------- Lista com a página ao lado ---------- */
 
-  T.itensVisiveis = function (l) {
-    return l.itens.map((item, i) => ({ item, i })).filter((x) => l.filtro !== "aprox" || x.item.tipo === "aprox");
-  };
-
-  function etiquetaTipo(a) {
-    return (a.tipo === "aprox" ? '<span class="etiqueta aprox">aprox. ' + a.sim + "%</span>" : '<span class="etiqueta">exato</span>') +
-      (a.ocr ? ' <span class="etiqueta ocr" title="Lida com OCR">OCR</span>' : "");
-  }
+  const V = X.lista;
+  const etiquetaTipo = App.linhas.etiquetaTipo;
 
   /* Página desenhada (fictícia). No aplicativo, é a página do PDF desenhada de verdade. */
   function paginaDesenhada(a) {
@@ -493,7 +498,7 @@
   function previa(l) {
     const a = l.itens[l.atual];
     if (!a) return '<aside class="previa"><div class="previa-pagina"><p class="muted pequeno">Nenhuma página.</p></div></aside>';
-    const visiveis = T.itensVisiveis(l).map((x) => x.i);
+    const visiveis = App.linhas.visiveis(l);
     const pos = visiveis.indexOf(l.atual);
     return '<aside class="previa" aria-label="Página encontrada">' +
       '<div class="previa-cabeca"><b>' + esc(App.nomeArquivo(a.arquivo)) + "</b>" +
@@ -518,7 +523,7 @@
     const a = l.itens[l.atual];
     if (!a) return "";
     const ver = l.modo === "ver";
-    const visiveis = T.itensVisiveis(l).map((x) => x.i);
+    const visiveis = App.linhas.visiveis(l);
     const pos = visiveis.indexOf(l.atual);
     const nome = esc(App.nomeArquivo(a.arquivo));
     return '<div class="veu veu-vista">' +
@@ -542,76 +547,98 @@
       "</div></div></div>";
   };
 
+  /* O que falta saber antes de extrair: linhas da lista que não valem, PDFs não verificados e
+     páginas sem texto. Numa caixa baixa, que rola, para a lista continuar à vista. */
+  function avisosDaLista(l) {
+    const r = l.resultado;
+    const html = r ? avisoDaLista(r.avisoLista, 3) + listaNaoVerificados(r) + listaFalhasOcr(r) + avisoEscaneadas(r) + avisoAproximada(r) : "";
+    return html ? '<div class="lista-avisos" id="lista-avisos" tabindex="0" role="region" aria-label="' + V.avisos +
+      '" data-rolagem="avisos">' + html + "</div>" : "";
+  }
+
+  /* As linhas que não serão extraídas, com o motivo (FR-018). */
+  function avisoDaLista(aviso, limite) {
+    const itens = !aviso ? [] : aviso.invalid.map((n) => trocar(V.invalida, { linhas: linhasDe(n), motivo: esc(n.detail) }) +
+        (n.file ? " (" + esc(App.nomeArquivo(n.file)) + ")" : ""))
+      .concat(aviso.unconfirmed.map((n) => trocar(n.page ? V.naoConfere : V.naoConfereArquivo, { linhas: linhasDe(n),
+        arquivo: esc(App.nomeArquivo(n.file)), n: esc(n.page), motivo: X.naoConfere[n.reason] || esc(n.detail) })));
+    if (!itens.length) return "";
+    const linhas = aviso.invalid.concat(aviso.unconfirmed).reduce((n, a) => n + a.lines.length, 0);
+    return '<div class="alerta aviso" id="aviso-lista">' + I("aviso") + '<div class="titulo">' + App.contar(linhas, W.linhaForaDaLista) +
+      "</div>" + itensDoResumo("avisoLista", itens, (t) => t, limite) + "</div>";
+  }
+
+  function linhasDe(n) {
+    return (n.lines.length === 1 ? V.linha : V.linhas) + " " + n.lines.map(num).join(", ");
+  }
+
+  /* As partes que mudam ao marcar e desmarcar: a tela não é desenhada de novo. */
+  T.atualizarLista = function () {
+    const l = App.estado.lista;
+    const marcadas = l.itens.reduce((n, a) => n + (a.marcada ? 1 : 0), 0);
+    const contagem = document.getElementById("lista-contagem");
+    if (!contagem) return; // só para ver
+    contagem.textContent = trocar(V.marcadas, { n: num(marcadas), total: num(l.itens.length) });
+    const extrair = document.getElementById("btn-extrair-marcadas");
+    extrair.textContent = !marcadas ? V.nenhumaMarcada : marcadas === 1 ? V.extrairUma : trocar(V.extrairVarias, { n: num(marcadas) });
+    extrair.title = marcadas ? "" : V.marqueUma;
+    [extrair, document.getElementById("btn-salvar-lista")].forEach((b) => {
+      if (marcadas) b.removeAttribute("aria-disabled");
+      else b.setAttribute("aria-disabled", "true");
+    });
+    document.getElementById("dica-marcar").textContent = marcadas ? "" : V.marqueUma;
+  };
+
   T.lista = function () {
     const l = App.estado.lista;
     const ver = l.modo === "ver";
     const total = l.itens.length;
-    const marcadas = l.itens.filter((a) => a.marcada).length;
     const aprox = l.itens.filter((a) => a.tipo === "aprox").length;
-    const visiveis = T.itensVisiveis(l);
+    const entre = "“" + esc(l.termo) + "”";
 
     let titulo;
     let sub;
     if (l.modo === "excel") {
-      titulo = "Lista: " + esc(l.nome);
-      sub = "“" + esc(l.termo) + "” · conferida agora";
+      titulo = trocar(V.tituloLista, { nome: esc(l.nome) });
+      sub = entre + " · " + (total ? App.contar(total, W.paginaConfere) : V.nenhumaConfere) +
+        (l.pasta ? " · " + trocar(N.em, { pasta: esc(l.pasta) }) : "");
     } else if (ver) {
-      titulo = App.plural(total, "página extraída", "páginas extraídas");
-      sub = "Só para ver: a extração já foi feita";
+      titulo = App.contar(total, W.paginaExtraida);
+      sub = V.soVer;
     } else {
-      titulo = App.plural(total, "página encontrada", "páginas encontradas");
-      sub = "“" + esc(l.termo) + "” · desmarque o que não é da pessoa";
+      titulo = App.contar(total, W.paginaEncontrada);
+      sub = entre + " · " + V.desmarque;
     }
 
-    const filtros = aprox ? '<div class="segmentos" role="group" aria-label="Mostrar">' +
-      '<button data-acao="filtro" data-filtro="todas" id="filtro-todas" aria-pressed="' + (l.filtro === "todas") + '">Todas (' + total + ")</button>" +
-      '<button data-acao="filtro" data-filtro="aprox" id="filtro-aprox" aria-pressed="' + (l.filtro === "aprox") + '">Só aproximadas (' + aprox + ")</button></div>" : "";
+    const segmento = (filtro, rotulo, n) => '<button data-acao="filtro" data-filtro="' + filtro + '" id="filtro-' + filtro +
+      '" aria-pressed="' + (l.filtro === filtro) + '">' + rotulo + " (" + num(n) + ")</button>";
+    const filtros = aprox ? '<div class="segmentos" role="group" aria-label="' + V.mostrar + '">' +
+      segmento("todas", V.todas, total) + segmento("aprox", V.soAprox, aprox) + "</div>" : "";
 
-    const aviso = l.aviso ? '<div class="alerta aviso">' + I("aviso") + '<div class="titulo">' +
-      App.plural(l.aviso.invalidas.length + l.aviso.naoConferem.length, "linha da lista não será usada", "linhas da lista não serão usadas") +
-      "</div><ul>" +
-      (l.aviso.invalidas.length ? "<li>" + App.plural(l.aviso.invalidas.length, "linha inválida", "linhas inválidas") + " (" +
-        (l.aviso.invalidas.length === 1 ? "linha " : "linhas ") + l.aviso.invalidas.join(" e ") + " do arquivo) — puladas</li>" : "") +
-      l.aviso.naoConferem.map((n) => "<li>" + esc(n.arquivo) + ", página " + n.pagina +
-        " — não confere mais (o termo não está nessa página); não será extraída</li>").join("") +
-      "</ul></div>" : "";
-
-    const lote = ver ? "" : '<div class="lista-lote">' +
-      '<button class="botao texto" data-acao="marcarTodas" id="btn-marcar-todas">Marcar todas</button>' +
-      '<button class="botao texto" data-acao="desmarcarTodas" id="btn-desmarcar-todas">Desmarcar todas</button>' +
-      (aprox ? '<button class="botao texto" data-acao="desmarcarAprox" id="btn-desmarcar-aprox">Desmarcar as aproximadas</button>' : "") +
-      '<span class="contagem" aria-live="polite">' + num(marcadas) + " de " + num(total) + " marcadas</span></div>";
-
-    const linhas = visiveis.map(({ item: a, i }) =>
-      '<tr class="' + (i === l.atual ? "atual" : "") + (!ver && !a.marcada ? " desmarcada" : "") + '" data-acao="linha" data-i="' + i + '" id="linha-' + i + '">' +
-      (ver ? "" : '<td><label class="marcar"><input type="checkbox" data-acao="marcarLinha" data-i="' + i + '" tabindex="-1" aria-label="Extrair a página ' +
-        a.pagina + " de " + esc(App.nomeArquivo(a.arquivo)) + '"' + marcado(a.marcada) + "></label></td>") +
-      '<td class="arquivo">' + esc(a.arquivo) + '</td><td class="num">' + a.pagina + "</td><td>" + etiquetaTipo(a) +
-      '</td><td class="trecho">' + esc(a.trecho) + "</td></tr>").join("");
-
-    const tabela = '<div class="lista-tabela" tabindex="0" id="lista-tabela" data-rolagem="lista" role="grid" aria-label="Páginas. Setas para andar' +
-      (ver ? "" : ", espaço para marcar ou desmarcar") + '">' +
-      '<table class="tabela"><thead><tr>' + (ver ? "" : '<th><span class="so-leitor">Extrair</span></th>') +
-      '<th>Arquivo</th><th class="num">Pág.</th><th>Tipo</th><th>Trecho lido</th></tr></thead><tbody>' + linhas + "</tbody></table></div>";
+    const texto = (acao, id, rotulo) => '<button class="botao texto" data-acao="' + acao + '" id="' + id + '">' + rotulo + "</button>";
+    const lote = ver || !total ? "" : '<div class="lista-lote">' +
+      texto("marcarTodas", "btn-marcar-todas", V.marcarTodas) + texto("desmarcarTodas", "btn-desmarcar-todas", V.desmarcarTodas) +
+      (aprox ? texto("desmarcarAprox", "btn-desmarcar-aprox", V.desmarcarAprox) : "") +
+      '<span class="contagem" id="lista-contagem" aria-live="polite"></span></div>';
 
     let acoes;
     if (ver) {
-      acoes = '<button class="botao primario" data-acao="voltarResumo" id="btn-voltar-resumo">' + I("setaEsq", "p") + "Voltar ao resumo</button>" +
-        '<button class="botao" data-acao="abrirPastaResultado" id="btn-abrir-pasta">' + I("pastaAbrir", "p") + "Abrir a pasta do resultado</button>";
+      acoes = '<button class="botao primario" data-acao="voltarResumo" id="btn-voltar-resumo">' + I("setaEsq", "p") + V.voltarResumo + "</button>" +
+        (App.estado.resultado.destinoFinal ? '<button class="botao" data-acao="abrirPastaResultado" id="btn-abrir-pasta">' +
+          I("pastaAbrir", "p") + R.abrirPasta + "</button>" : "");
     } else {
-      acoes = '<button class="botao primario" data-acao="extrairMarcadas" id="btn-extrair-marcadas"' +
-        (marcadas ? "" : ' aria-disabled="true" title="Marque ao menos uma página"') + ">" +
-        (marcadas === 1 ? "Extrair a página marcada" : marcadas ? "Extrair as " + num(marcadas) + " páginas marcadas" : "Nenhuma página marcada") + "</button>" +
-        '<button class="botao" data-acao="salvarLista" id="btn-salvar-lista"' + (marcadas ? "" : ' aria-disabled="true"') + ">" + I("salvar", "p") + "Salvar lista…</button>" +
-        '<button class="botao" data-acao="abrirLista" id="btn-abrir-lista">' + I("documento", "p") + "Abrir lista…</button>" +
-        '<span class="espaco"></span><button class="botao texto" data-acao="fecharLista" id="btn-fechar-lista">Fechar a lista</button>';
+      acoes = (total ? '<button class="botao primario" data-acao="extrairMarcadas" id="btn-extrair-marcadas" aria-describedby="dica-marcar"></button>' +
+        '<button class="botao" data-acao="salvarLista" id="btn-salvar-lista">' + I("salvar", "p") + V.salvar + "</button>" : "") +
+        '<span class="dica" id="dica-marcar"></span><span class="espaco"></span>' + texto("fecharLista", "btn-fechar-lista", V.fechar);
     }
+    const destino = ver || !total ? "" : '<div class="lista-destino">' + I("pasta", "p") + "<span>" + V.destino + ' <span class="mono" id="lista-destino">' +
+      esc(App.estado.form.destino || V.semDestino) + "</span></span>" +
+      '<button class="botao texto" data-acao="escolherPasta" data-alvo="destino" id="btn-trocar-destino">' + V.trocar + "</button></div>";
 
-    return '<div class="tela"><div class="divisao"><div class="lista-painel">' +
-      '<div class="lista-cabeca"><div><h1>' + titulo + '</h1><p class="muted pequeno">' + sub + "</p></div>" + filtros + "</div>" +
-      aviso + lote + tabela +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding-top:4px">' + acoes + "</div>" +
-      "</div>" + previa(l) + "</div></div>";
+    return '<div class="tela"><div class="divisao sem-previa"><div class="lista-painel">' +
+      '<div class="lista-cabeca"><div><h1 id="titulo-lista">' + titulo + '</h1><p class="muted pequeno">' + sub + "</p></div>" + filtros + "</div>" +
+      avisosDaLista(l) + lote + App.linhas.html(l) + destino +
+      '<div class="lista-acoes">' + acoes + "</div></div></div></div>";
   };
 
   /* ---------- Páginas escaneadas ---------- */

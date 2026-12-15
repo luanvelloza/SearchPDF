@@ -226,50 +226,70 @@
   }
 
   /* O histórico da tela acompanha o do Python, que grava quando a busca começa de verdade. */
-  function lembrar(f) {
+  function lembrar(x) {
     const e = App.estado;
+    const f = x.form;
+    const busca = x.tipo === "extrair" || x.tipo === "revisar";
+    const grava = x.tipo === "extrair" || x.tipo === "gravar";
     const por = (lista, v) => {
+      D.pastasExistentes.push(v);
       const i = lista.findIndex((x) => x.toLowerCase() === v.toLowerCase());
       if (i >= 0) lista.splice(i, 1);
       lista.unshift(v);
       lista.length = Math.min(lista.length, 10);
     };
-    if (e.prefs.lembrarTermos) por(e.historico.termos, f.termo.trim());
-    por(e.historico.pastas, f.pasta.trim());
-    por(e.historico.destinos, f.destino.trim());
-    D.pastasExistentes.push(f.pasta.trim(), f.destino.trim());
+    if (busca && e.prefs.lembrarTermos) por(e.historico.termos, f.termo.trim());
+    if (busca) por(e.historico.pastas, f.pasta.trim());
+    if (grava) por(e.historico.destinos, f.destino.trim());
   }
 
-  function novaExecucao(tipo, runId, form) {
-    return { tipo, runId, form: Object.assign({}, form), etapa: 0, total: 0, feitos: 0, parando: false,
-      vias: [], encontradas: [], arquivosSemTexto: 0, relatorio: null, paginasLidas: 0, inicio: null };
+  function novaExecucao(tipo, form, mais) {
+    return Object.assign({ tipo, form: Object.assign({}, form), etapa: 0, total: 0, feitos: 0, parando: false,
+      vias: [], encontradas: [], arquivosSemTexto: 0, relatorio: null, paginasLidas: 0, inicio: null }, mais);
   }
 
-  async function buscar(form) {
+  /* Começa uma execução e a acompanha até o fim. Devolve o erro, se ela nem começou. */
+  async function comecar(tipo, pedido, x) {
     const e = App.estado;
-    if (e.execucao || e.comecando) return;
+    if (e.execucao || e.comecando) return null;
     fecharSugestoes();
     e.comecando = true;
-    const r = await Ponte.chamar("start_run", "extract", { form: paraPonte(form) });
+    const r = await Ponte.chamar("start_run", tipo, pedido);
     e.comecando = false;
-    if (r.error) return mostrarErro(r.error);
-    const x = novaExecucao("extrair", r.run_id, form);
+    if (r.error) return r.error;
+    x.runId = r.run_id;
     Object.assign(e, { execucao: x, erros: {}, dialogo: null, resumoVerTodos: {}, tela: "andamento", aba: "procurar" });
     App.focar = "btn-parar";
     App.render();
-    const fim = await Ponte.acompanhar(x.runId, (lote) => aoLote(x, lote));
-    if (fim.error && e.execucao === x) {
-      e.execucao = null;
-      App.irPara("procurar", "procurar");
-      App.erroInesperado(fim.error);
-    }
+    Ponte.acompanhar(x.runId, (lote) => aoLote(x, lote)).then((fim) => {
+      if (fim.error && e.execucao === x) naoTerminou(x, fim.error);
+    });
+    return null;
   }
 
-  A.extrair = () => buscar(App.estado.form);
+  /* A execução acabou sem resultado: de volta à lista ou ao formulário, com o erro. */
+  function naoTerminou(x, erro) {
+    const e = App.estado;
+    e.execucao = null;
+    if (x.tipo === "gravar" && e.lista) {
+      App.irPara("lista", "procurar");
+      if (erro.field === "output_dir") return trocarDestino(erro);
+      return App.erroInesperado(erro);
+    }
+    e.aba = "procurar";
+    e.tela = "procurar";
+    return mostrarErro(erro);
+  }
 
-  A.revisar = function () {
-    App.sim.buscar("revisar");
-  };
+  async function buscar(form, tipo) {
+    const erro = await comecar(tipo === "revisar" ? "review" : "extract", { form: paraPonte(form) },
+      novaExecucao(tipo, form));
+    if (erro) mostrarErro(erro);
+    else if (App.estado.execucao) App.estado.lista = null; // a lista de antes não vale mais
+  }
+
+  A.extrair = () => buscar(App.estado.form, "extrair");
+  A.revisar = () => buscar(App.estado.form, "revisar");
 
   A.parar = function () {
     const x = App.estado.execucao;
@@ -294,7 +314,7 @@
   }
 
   const AVISOS = {
-    run_started(x) { lembrar(x.form); },
+    run_started(x) { lembrar(x); },
     processing_started(x, m) {
       x.total = m.total;
       x.etapa = 1;
@@ -324,16 +344,8 @@
     question(x, m) { perguntarNuvem(m); },
     run_finished(x, m) { x.relatorio = m.report; },
     done(x, m) { terminar(x, m); },
-    refused(x, m) {
-      App.estado.execucao = null;
-      App.estado.tela = "procurar";
-      mostrarErro(m);
-    },
-    failed(x, m) {
-      App.estado.execucao = null;
-      App.irPara("procurar", "procurar");
-      App.erroInesperado({ code: "unexpected", details_file: m.details_file });
-    },
+    refused(x, m) { naoTerminou(x, m); },
+    failed(x, m) { naoTerminou(x, { code: "unexpected", details_file: m.details_file }); },
   };
 
   /* "Baixar e verificar" é o padrão (Enter); Esc pula (FR-013). */
@@ -364,8 +376,9 @@
     const encontradas = r.matches.map((par) => pagina(par[0], par[1]));
     const tipo = r.interrupted ? "interrompida" : !r.files_found ? "semPdfs" : !encontradas.length ? "nada"
       : r.exports.length ? "extracao" : "naoGravou";
+    if (fim.term) x.form.termo = fim.term; // numa lista aberta, o termo é o dela
     return {
-      tipo, form: x.form, encontradas, pdfs: r.files_verified, paginas: r.pages_verified,
+      tipo, execucao: x.tipo, runId: x.runId, lista: x.lista, linhas: fim.list_rows, avisoLista: fim.notice, form: x.form, encontradas, pdfs: r.files_verified, paginas: r.pages_verified,
       semTexto: r.pages_without_text, arquivosSemTexto: x.arquivosSemTexto,
       ocr: r.ocr_engine !== null, motor: r.ocr_engine, ocrLidas: r.pages_ocr, ocrCache: r.pages_ocr_cached,
       aproxDesligada: r.fuzzy_skipped,
@@ -382,12 +395,19 @@
     const e = App.estado;
     e.execucao = null;
     e.dialogo = null;
-    e.resultado = resultadoDe(x, fim);
+    const resultado = resultadoDe(x, fim);
+    // Parada no meio: o resumo diz o que faltou, e a revisão do que foi achado sai dele.
+    if (x.tipo === "conferir" && resultado.tipo !== "interrompida") return A.mostrarLista(listaDe(resultado, "excel"));
+    if (x.tipo === "revisar" && resultado.tipo !== "interrompida" && resultado.linhas.length) {
+      return A.mostrarLista(listaDe(resultado, "revisar"));
+    }
+    if (x.tipo === "gravar" && e.lista && resultado.gerados.length) e.lista.guardada = true;
+    e.resultado = resultado;
     e.tela = "resumo";
     e.aba = "procurar";
     App.render();
     // O foco vai para a ação principal do resumo (SC-011).
-    const alvo = ["btn-de-novo-ocr", "btn-subpastas", "btn-abrir-pasta", "btn-nova"]
+    const alvo = ["btn-de-novo-ocr", "btn-subpastas", "btn-abrir-pasta", "btn-lista", "btn-nova"]
       .map((id) => document.getElementById(id)).find(Boolean);
     if (alvo) alvo.focus({ preventScroll: true });
   }
@@ -426,43 +446,27 @@
     const atual = alvo === "escaneadas" ? e.escaneadas.pasta : e.form[alvo];
     const r = await Ponte.chamar("choose_folder", PASTA_NA_PONTE[alvo], atual || null);
     if (r.error) return App.erroInesperado(r.error);
-    if (r.cancelled) return;
+    if (r.cancelled) return false;
     if (alvo === "escaneadas") {
       e.escaneadas.pasta = r.path;
       A.calcularEstimativa();
+    } else if (e.tela === "lista") {
+      e.form[alvo] = r.path;
+      App.focar = "btn-trocar-destino";
+      App.render();
     } else porNoCampo(alvo, r.path);
+    return true;
   };
 
-  A.abrirLista = function (el) {
-    const e = App.estado;
-    App.abrirDialogo({
-      icone: "documento",
-      titulo: "Abrir uma lista salva",
-      corpo: '<p class="dica">No aplicativo, aqui abre a caixa de arquivos do Windows (arquivos .csv).</p>' +
-        '<div class="lista-escolha" role="radiogroup">' + e.listasSalvas.map((n, i) =>
-          '<label class="marcar"><input type="radio" name="escolha-lista" value="' + esc(n) + '" id="lista-' + i + '"' +
-          (i === 0 ? " checked" : "") + '><span class="mono">' + esc(D.DOCUMENTOS + "\\" + n) + "</span></label>").join("") + "</div>" +
-        '<p class="pequeno muted">As páginas da lista são conferidas agora, antes de extrair: o que não confere mais é avisado e fica de fora.</p>',
-      foco: "lista-0",
-      botoes: [
-        { rotulo: "Cancelar", aoClicar: fechar },
-        { rotulo: "Abrir e conferir", primario: true, padrao: true, aoClicar: abrir },
-      ],
-      aoEsc: fechar,
-    });
-    function fechar() {
-      App.fecharDialogo();
-      App.focar = el && el.id;
-      App.render();
-    }
-    function abrir() {
-      const marcada = document.querySelector('input[name="escolha-lista"]:checked');
-      App.fecharDialogo();
-      const lista = D.listaDoExcel();
-      if (marcada) lista.nome = marcada.value;
-      App.estado.ultimaBusca = null;
-      App.sim.conferir(lista);
-    }
+  /* "Abrir uma lista salva…": as páginas são conferidas já, antes de extrair (FR-018). */
+  A.abrirLista = async function () {
+    const escolha = await Ponte.chamar("choose_list");
+    if (escolha.error) return App.erroInesperado(escolha.error);
+    if (escolha.cancelled) return;
+    const nome = App.nomeArquivo(escolha.path);
+    const form = Object.assign({}, App.estado.form, { termo: "", pasta: "" });
+    const erro = await comecar("check_list", { path: escolha.path }, novaExecucao("conferir", form, { lista: nome }));
+    if (erro) App.erroInesperado(erro);
   };
 
   /* ---------- Resumo ---------- */
@@ -495,8 +499,9 @@
 
   function deNovo(mudanca) {
     const e = App.estado;
-    e.form = Object.assign({}, e.resultado.form, mudanca);
-    return buscar(e.form);
+    const r = e.tela === "lista" ? e.lista.resultado : e.resultado;
+    e.form = Object.assign({}, r.form, mudanca);
+    return buscar(e.form, r.execucao);
   }
   A.deNovoComOcr = () => deNovo({ ocr: true });
   A.deNovoComSubpastas = () => deNovo({ subpastas: true });
@@ -512,87 +517,164 @@
     App.irPara("resumo", "procurar");
   };
 
-  A.listaParcial = function () {
-    const r = App.estado.resultado;
-    A.mostrarLista({ modo: "revisar", termo: r.form.termo, itens: r.encontradas });
-  };
+  /* ---------- Lista (FR-016 a FR-018) ---------- */
 
-  /* ---------- Lista ---------- */
-
+  /* opcoes: { modo: "revisar" | "excel" | "ver", runId, termo, nome, itens, resultado }. */
   A.mostrarLista = function (opcoes) {
     const e = App.estado;
-    const itens = opcoes.itens.map((a) => Object.assign({}, a, { marcada: true }));
-    const filtro = opcoes.filtro === "aprox" ? "aprox" : "todas";
-    const visiveis = itens.map((a, i) => ({ a, i })).filter((x) => filtro !== "aprox" || x.a.tipo === "aprox");
-    e.lista = Object.assign({
-      filtro, atual: visiveis.length ? visiveis[0].i : 0, salva: false,
-      zoom: "ajustar", zoomAmpliada: "ajustar", ampliada: false, centrar: true,
-    }, opcoes, { itens, filtro });
+    const l = Object.assign({ filtro: "todas", atual: 0, zoom: "ajustar", zoomAmpliada: "ajustar", ampliada: false, centrar: true }, opcoes);
+    // Uma lista aberta já está no disco; uma revisão só existe nesta janela.
+    l.guardada = l.modo !== "revisar";
+    if (l.modo === "excel") {
+      // Caminhos inteiros: a pasta comum vai para o título, e cada linha mostra o resto.
+      l.pasta = App.linhas.pastaComum(l.itens.map((a) => a.caminho));
+      if (l.pasta) l.itens.forEach((a) => { a.arquivo = a.caminho.slice(l.pasta.length).replace(/^\\/, ""); });
+    }
+    if (l.filtro === "aprox") l.atual = App.linhas.visiveis(l)[0] || 0;
+    e.lista = l;
+    e.resumoVerTodos = {};
     e.tela = "lista";
     e.aba = "procurar";
     App.focar = "lista-tabela";
     App.render();
+    App.linhas.mostrar(l.atual);
   };
 
+  function listaDe(resultado, modo) {
+    return { modo, runId: resultado.runId, termo: resultado.form.termo, nome: resultado.lista,
+      itens: resultado.linhas.map(App.linhas.item), resultado };
+  }
+
+  /* Uma revisão parada: as páginas achadas até ali. */
+  A.listaParcial = function () {
+    const r = App.estado.resultado;
+    A.mostrarLista(listaDe(r, r.lista ? "excel" : "revisar"));
+  };
+
+  A.voltarLista = function () {
+    App.focar = "lista-tabela";
+    App.irPara("lista", "procurar");
+  };
+
+  /* Andar, marcar e desmarcar mudam só as linhas à vista e os números (SC-005). */
   function irParaLinha(i) {
     const l = App.estado.lista;
     l.atual = i;
-    l.centrar = true;
-    if (!l.ampliada) App.focar = "lista-tabela";
-    App.render();
-    const linha = document.getElementById("linha-" + i);
-    if (linha) linha.scrollIntoView({ block: "nearest" });
-    // Na página ampliada o foco fica nela; se o botão usado ficou desligado (fim da lista), vai para a página.
-    if (l.ampliada && (!document.activeElement || document.activeElement === document.body)) {
-      document.getElementById("vista-ampliada").focus();
-    }
+    App.linhas.mostrar(i);
+    App.linhas.desenhar();
+    if (!l.ampliada) document.getElementById("lista-tabela").focus({ preventScroll: true });
   }
 
   A.linha = (el) => irParaLinha(Number(el.dataset.i));
 
-  A.marcarLinha = function (el) {
+  function marcar(mudar) {
     const l = App.estado.lista;
+    l.itens.forEach(mudar);
+    l.guardada = false;
+    App.linhas.desenhar();
+    App.telas.atualizarLista();
+  }
+
+  A.marcarLinha = function (el) {
     const i = Number(el.dataset.i);
-    l.itens[i].marcada = !l.itens[i].marcada;
-    l.atual = i;
-    App.focar = l.ampliada ? "amp-marcar" : "lista-tabela";
-    App.render();
+    marcar((a, j) => { if (j === i) a.marcada = !a.marcada; });
+    irParaLinha(i);
   };
+  A.marcarTodas = () => marcar((a) => { a.marcada = true; });
+  A.desmarcarTodas = () => marcar((a) => { a.marcada = false; });
+  A.desmarcarAprox = () => marcar((a) => { if (a.tipo === "aprox") a.marcada = false; });
 
   A.filtro = function (el) {
     const l = App.estado.lista;
     l.filtro = el.dataset.filtro;
-    const vis = App.telas.itensVisiveis(l);
-    if (!vis.some((x) => x.i === l.atual) && vis.length) l.atual = vis[0].i;
+    const vis = App.linhas.visiveis(l);
+    if (!vis.includes(l.atual) && vis.length) l.atual = vis[0];
     App.focar = el.id;
     App.render();
+    App.linhas.mostrar(l.atual);
   };
 
-  A.marcarTodas = function (el) {
-    App.estado.lista.itens.forEach((a) => { a.marcada = true; });
-    App.focar = el.id;
-    App.render();
-  };
-  A.desmarcarTodas = function (el) {
-    App.estado.lista.itens.forEach((a) => { a.marcada = false; });
-    App.focar = el.id;
-    App.render();
-  };
-  A.desmarcarAprox = function (el) {
-    App.estado.lista.itens.forEach((a) => { if (a.tipo === "aprox") a.marcada = false; });
-    App.focar = el.id;
-    App.render();
-  };
-
-  function andarNaPrevia(passo) {
+  function andar(passo) {
     const l = App.estado.lista;
-    const vis = App.telas.itensVisiveis(l).map((x) => x.i);
-    const pos = vis.indexOf(l.atual);
-    const novo = vis[Math.max(0, Math.min(vis.length - 1, pos + passo))];
-    if (novo != null) irParaLinha(novo);
+    const vis = App.linhas.visiveis(l);
+    if (!vis.length) return;
+    irParaLinha(vis[Math.max(0, Math.min(vis.length - 1, vis.indexOf(l.atual) + passo))]);
   }
-  A.previaAnterior = () => andarNaPrevia(-1);
-  A.previaProxima = () => andarNaPrevia(1);
+  A.previaAnterior = () => andar(-1);
+  A.previaProxima = () => andar(1);
+
+  const marcadasDe = (l) => l.itens.filter((a) => a.marcada).map((a) => a.id);
+
+  /* "Extrair as marcadas": o resultado do extract --from-csv com uma lista só delas. */
+  A.extrairMarcadas = async function () {
+    const e = App.estado;
+    const l = e.lista;
+    const ids = marcadasDe(l);
+    if (!ids.length) return App.mensagem(X.lista.marqueUma);
+    const form = Object.assign({}, l.resultado.form, { destino: e.form.destino,
+      relatorio: e.form.relatorio, porPagina: e.form.porPagina });
+    const erro = await comecar("extract_marked", { run_id: l.runId, ids, output_dir: form.destino,
+      write_report: !!form.relatorio, per_page: !!form.porPagina }, novaExecucao("gravar", form, { marcadas: ids.length, lista: l.nome }));
+    if (!erro) return;
+    if (erro.field === "output_dir") trocarDestino(erro);
+    else App.erroInesperado(erro);
+  };
+
+  /* O destino não serve: escolher outra pasta ali mesmo, sem sair da lista, e extrair. */
+  function trocarDestino(erro) {
+    const voltar = () => {
+      App.fecharDialogo();
+      App.focar = "btn-extrair-marcadas";
+      App.render();
+    };
+    App.abrirDialogo({
+      icone: "pasta",
+      titulo: X.lista.destinoTitulo,
+      corpo: "<p>" + esc(X.erro(erro)) + "</p>",
+      botoes: [
+        { rotulo: X.lista.cancelar, aoClicar: voltar },
+        { rotulo: X.lista.escolherDestino, primario: true, padrao: true, aoClicar: async () => {
+          voltar();
+          if (await A.escolherPasta({ dataset: { alvo: "destino" } })) A.extrairMarcadas();
+        } },
+      ],
+      aoEsc: voltar,
+    });
+  }
+
+  A.salvarLista = async function () {
+    const l = App.estado.lista;
+    const ids = marcadasDe(l);
+    if (!ids.length) return App.mensagem(X.lista.marqueUma);
+    const r = await Ponte.chamar("save_list", l.runId, ids);
+    if (r.error) return App.erroInesperado(r.error);
+    if (r.cancelled) return;
+    l.guardada = true;
+    App.mensagem(X.formatar(X.lista.salva, { caminho: esc(r.path), paginas: App.contar(ids.length, X.palavras.pagina) }));
+  };
+
+  /* Confirma quando fechar perde alguma coisa: uma revisão, ou marcas mudadas. */
+  A.fecharLista = function () {
+    const e = App.estado;
+    const l = e.lista;
+    if (l.guardada || !l.itens.length) return A.novaBusca();
+    const continuar = () => {
+      App.fecharDialogo();
+      App.focar = "lista-tabela";
+      App.render();
+    };
+    App.abrirDialogo({
+      icone: "aviso",
+      tom: "aviso",
+      titulo: X.lista.fecharTitulo,
+      corpo: "<p>" + (l.modo === "excel" ? X.lista.fecharCorpoLista : X.lista.fecharCorpo) + "</p>",
+      botoes: [
+        { rotulo: X.lista.fechar, aoClicar: () => { App.fecharDialogo(); A.novaBusca(); } },
+        { rotulo: X.lista.continuar, primario: true, padrao: true, aoClicar: continuar },
+      ],
+      aoEsc: continuar,
+    });
+  };
 
   /* ---------- Zoom e página ampliada ---------- */
 
@@ -650,7 +732,7 @@
     if (alvo.tagName === "INPUT" || (alvo.tagName === "BUTTON" && (ev.key === "Enter" || ev.key === " "))) return;
     if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") {
       ev.preventDefault();
-      andarNaPrevia(ev.key === "ArrowRight" ? 1 : -1);
+      andar(ev.key === "ArrowRight" ? 1 : -1);
       return;
     }
     teclaDeZoom(ev, "ampliada");
@@ -660,92 +742,6 @@
     const l = App.estado.lista;
     const a = l.itens[l.atual];
     App.mensagem("No aplicativo, abre " + esc(App.nomeArquivo(a.arquivo)) + " no leitor de PDF.");
-  };
-
-  A.extrairMarcadas = function (el) {
-    const e = App.estado;
-    const l = e.lista;
-    const marcadas = l.itens.filter((a) => a.marcada);
-    if (!marcadas.length) {
-      App.mensagem("Marque ao menos uma página para extrair.");
-      return;
-    }
-    const f = e.form;
-    const base = e.ultimaBusca ? e.ultimaBusca.form : f;
-    if (base.pasta && App.dentroDe(f.destino, base.pasta)) {
-      App.mensagem("O destino fica dentro da pasta dos PDFs. Troque “Onde salvar o resultado” na tela Procurar.");
-      return;
-    }
-    if (l.modo === "excel" && !e.ultimaBusca) {
-      e.ultimaBusca = {
-        form: Object.assign({}, f, { termo: l.termo, pasta: "(lista " + l.nome + ")", ocr: true }),
-        pdfs: new Set(l.itens.map((a) => a.arquivo)).size, paginas: l.itens.length, semTexto: 0, arquivosSemTexto: 0,
-        ocrLidas: 0, ocrCache: l.itens.filter((a) => a.ocr).length, naoVerificados: [], duracao: 6, encontradas: [],
-      };
-    }
-    App.sim.gravar(marcadas.map((a) => Object.assign({}, a)), l.itens.length - marcadas.length);
-  };
-
-  A.salvarLista = function (el) {
-    const e = App.estado;
-    const l = e.lista;
-    const marcadas = l.itens.filter((a) => a.marcada).length;
-    if (!marcadas) return;
-    const sugestao = "lista_" + D.normalizar(l.termo).split(" ")[0] + ".csv";
-    abrirSalvar(sugestao, "");
-    function abrirSalvar(nome, erro) {
-      App.abrirDialogo({
-        icone: "salvar",
-        titulo: "Salvar a lista",
-        corpo: '<p class="dica">No aplicativo, aqui abre a caixa “Salvar como” do Windows.</p>' +
-          '<div class="campo' + (erro ? " com-erro" : "") + '"><label for="nome-lista">Nome do arquivo, em ' + esc(D.DOCUMENTOS) + "</label>" +
-          '<input class="entrada mono" id="nome-lista" value="' + esc(nome) + '">' + App.erroHtml(erro, "erro-nome-lista") + "</div>" +
-          '<p class="pequeno muted">Só as ' + App.plural(marcadas, "página marcada", "páginas marcadas") +
-          ", numa lista do SearchPDF. Abre no Excel; depois dá para abrir de novo aqui.</p>",
-        foco: "nome-lista",
-        botoes: [
-          { rotulo: "Cancelar", aoClicar: () => { App.fecharDialogo(); App.focar = el.id; App.render(); } },
-          { rotulo: "Salvar", primario: true, padrao: true, aoClicar: salvar },
-        ],
-        aoEsc: () => { App.fecharDialogo(); App.focar = el.id; App.render(); },
-      });
-    }
-    function salvar() {
-      let nome = (document.getElementById("nome-lista").value || "").trim();
-      if (!nome) return abrirSalvar(nome, "Digite um nome para o arquivo.");
-      if (!/\.csv$/i.test(nome)) nome += ".csv";
-      if (e.listasSalvas.some((n) => n.toLowerCase() === nome.toLowerCase())) {
-        return abrirSalvar(nome, "Já existe um arquivo com esse nome. O SearchPDF nunca grava por cima: escolha outro nome.");
-      }
-      e.listasSalvas.push(nome);
-      l.salva = true;
-      App.fecharDialogo();
-      App.focar = el.id;
-      App.mensagem("Lista salva: " + esc(D.DOCUMENTOS + "\\" + nome) + " (" + App.plural(marcadas, "página", "páginas") + ").");
-    }
-  };
-
-  A.fecharLista = function (el) {
-    const e = App.estado;
-    const l = e.lista;
-    const sair = () => {
-      App.fecharDialogo();
-      e.lista = null;
-      App.focar = "termo";
-      App.irPara("procurar", "procurar");
-    };
-    if (l.salva) return sair();
-    App.abrirDialogo({
-      icone: "aviso",
-      tom: "aviso",
-      titulo: "Fechar a lista sem extrair?",
-      corpo: "<p>As páginas marcadas não foram extraídas nem salvas. Para voltar a elas, será preciso procurar de novo.</p>",
-      botoes: [
-        { rotulo: "Fechar a lista", aoClicar: sair },
-        { rotulo: "Continuar na lista", primario: true, padrao: true, aoClicar: () => { App.fecharDialogo(); App.focar = el.id; App.render(); } },
-      ],
-      aoEsc: () => { App.fecharDialogo(); App.focar = el.id; App.render(); },
-    });
   };
 
   /* ---------- Páginas escaneadas ---------- */
@@ -944,9 +940,10 @@
     const aba = el.dataset.aba;
     if (e.execucao) return;
     e.ajuda = null;
+    if (e.aba === "procurar") e.telaDaBusca = e.tela; // formulário, resumo ou lista: volta para a mesma
     e.aba = aba;
     if (aba === "procurar") {
-      e.tela = e.lista ? "lista" : e.resultado ? "resumo" : "procurar";
+      e.tela = e.telaDaBusca || "procurar";
     } else {
       e.tela = aba;
       if (aba === "escaneadas" && !e.escaneadas.estimativa) A.calcularEstimativa();
@@ -1016,15 +1013,6 @@
       teclaAmpliada(ev);
       return;
     }
-    if (e.tela === "lista" && e.lista && (alvo.id === "lista-tabela" || alvo.id === "vista-previa")) {
-      if (teclaDeZoom(ev, "previa")) return;
-      if (ev.key === "Enter") {
-        ev.preventDefault();
-        A.ampliar();
-        return;
-      }
-    }
-
     if (e.tela === "procurar" && SUGERIDOS[alvo.id]) {
       const s = e.sugestao;
       if (s && s.campo === alvo.id) {
@@ -1060,16 +1048,14 @@
     }
 
     if (e.tela === "lista" && alvo.id === "lista-tabela") {
-      if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+      const passos = { ArrowDown: 1, ArrowUp: -1, Home: -Infinity, End: Infinity, PageDown: App.linhas.porPagina(),
+        PageUp: -App.linhas.porPagina() };
+      if (ev.key in passos) {
         ev.preventDefault();
-        andarNaPrevia(ev.key === "ArrowDown" ? 1 : -1);
+        andar(passos[ev.key]);
       } else if (ev.key === " " && e.lista.modo !== "ver") {
         ev.preventDefault();
         A.marcarLinha({ dataset: { i: e.lista.atual } });
-      } else if (ev.key === "Home" || ev.key === "End") {
-        ev.preventDefault();
-        const vis = App.telas.itensVisiveis(e.lista).map((x) => x.i);
-        irParaLinha(ev.key === "Home" ? vis[0] : vis[vis.length - 1]);
       }
     }
   };

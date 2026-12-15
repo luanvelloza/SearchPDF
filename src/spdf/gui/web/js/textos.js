@@ -30,7 +30,10 @@
     log_is_list: "O registro completo não pode ser gravado sobre a lista. Desligue “Gravar o registro completo” nas Preferências.",
     workers_range: "Escolha “Automático” ou um número de 1 em diante.",
     busy: "Já há uma busca em andamento nesta janela. Espere terminar ou pare a busca.",
-    list_unusable: "Esta lista não pode ser usada ({detail}). Abra uma lista salva pelo SearchPDF.",
+    list_unusable: "{detail}. Confira o arquivo no Excel ou abra outra lista salva pelo SearchPDF.",
+    list_engine_missing: "Esta lista tem páginas lidas com um leitor de páginas escaneadas ({engine}) que não está pronto neste computador. Procure de novo aqui, com o leitor escolhido nas Preferências.",
+    list_inside_input: "A lista não pode ficar dentro da pasta dos PDFs, para nada se misturar aos originais. Escolha outra pasta.",
+    list_not_saved: "A lista não pôde ser gravada neste lugar. Confira se há espaço no disco e se a pasta pode ser gravada, ou escolha outra pasta.",
     exists: "Já existe um arquivo com este nome. Escolha outro nome: nada foi gravado.",
     not_listed: "Esta página não está em nenhuma lista desta janela. Abra a lista de novo.",
     missing: "Este arquivo ou pasta não existe mais. Talvez tenha sido movido ou apagado.",
@@ -51,6 +54,78 @@
     OCR_ERROR: "falha no OCR. Procure de novo; se repetir, tente outro motor nas Preferências",
     UNEXPECTED: "erro inesperado. Procure de novo; se repetir, mande os detalhes para quem dá suporte",
     INTERRUPTED: "execução interrompida antes de chegar nele. Procure de novo para verificá-lo",
+  };
+
+  /* O título da caixa de um erro conhecido que não é de um campo. */
+  const titulos = {
+    busy: "Espere a busca terminar",
+    list_unusable: "Esta lista não pode ser usada",
+    list_engine_missing: "Esta lista não pode ser conferida aqui",
+    exists: "A lista não foi salva",
+    list_inside_input: "A lista não foi salva",
+    list_not_saved: "A lista não foi salva",
+    missing: "Não encontrado",
+    outro: "Não deu para continuar",
+  };
+
+  /* Por que uma página da lista não confere mais (UnconfirmedReason). */
+  const naoConfere = {
+    NOT_FOUND: "o termo não está mais nesta página",
+    NO_TEXT: "a página não tem texto e pode ser escaneada. Procure de novo com “Incluir páginas escaneadas”",
+    OCR_OFF: "a página foi lida como escaneada, e agora as páginas escaneadas não estão incluídas",
+    FUZZY_OFF: "a página é aproximada, e a busca aproximada está desligada",
+    NOT_IN_FILE: "o termo não está mais neste PDF",
+    ENGINE_CHANGED: "a página foi lida por outro leitor de páginas escaneadas",
+  };
+
+  /* A lista para revisar (FR-016 a FR-018). */
+  const lista = {
+    tituloLista: "Lista: {nome}",
+    nenhumaConfere: "nenhuma página confere",
+    soVer: "Só para ver: a extração já foi feita",
+    desmarque: "desmarque o que não é da pessoa",
+    avisos: "Avisos desta lista",
+    mostrar: "Mostrar",
+    todas: "Todas",
+    soAprox: "Só aproximadas",
+    marcarTodas: "Marcar todas",
+    desmarcarTodas: "Desmarcar todas",
+    desmarcarAprox: "Desmarcar as aproximadas",
+    marcadas: "{n} de {total} marcadas",
+    extrair: "Extrair",
+    arquivo: "Arquivo",
+    pagina: "Pág.",
+    tipo: "Tipo",
+    trecho: "Trecho lido",
+    tabela: "Páginas encontradas. Setas para andar, espaço para marcar ou desmarcar",
+    tabelaVer: "Páginas extraídas. Setas para andar",
+    extrairPagina: "Extrair a página {n} de {arquivo}",
+    exato: "exato",
+    aprox: "aprox. {n}%",
+    ocrDica: "Página escaneada, lida com OCR",
+    extrairUma: "Extrair a página marcada",
+    extrairVarias: "Extrair as {n} páginas marcadas",
+    nenhumaMarcada: "Nenhuma página marcada",
+    marqueUma: "Marque ao menos uma página para extrair.",
+    destino: "O resultado vai para",
+    semDestino: "(escolha uma pasta)",
+    trocar: "Trocar…",
+    salvar: "Salvar lista…",
+    salva: "Lista salva: {caminho} ({paginas}).",
+    fechar: "Fechar a lista",
+    voltarResumo: "Voltar ao resumo",
+    linha: "linha",
+    linhas: "linhas",
+    invalida: "{linhas} da lista: {motivo}",
+    naoConfere: "{arquivo}, página {n} ({linhas} da lista): {motivo}",
+    naoConfereArquivo: "{arquivo} ({linhas} da lista): {motivo}",
+    destinoTitulo: "Escolha outra pasta para o resultado",
+    escolherDestino: "Escolher a pasta…",
+    cancelar: "Cancelar",
+    fecharTitulo: "Fechar a lista sem extrair?",
+    fecharCorpo: "As páginas marcadas não foram extraídas nem salvas. Para voltar a elas, será preciso procurar de novo.",
+    fecharCorpoLista: "As marcas que você mudou não foram extraídas nem salvas. O arquivo da lista continua como estava.",
+    continuar: "Continuar na lista",
   };
 
   /* A tela Procurar (FR-005 a FR-007). */
@@ -169,6 +244,9 @@
     abrirPasta: "Abrir a pasta do resultado",
     abrirRelatorio: "Abrir o relatório",
     novaBusca: "Nova busca",
+    naLista: "na lista {lista}",
+    voltarLista: "Voltar à lista",
+    revisarParcial: "Revisar as {paginas}",
     maisN: "… e mais {n}",
     verTodos: "ver todos",
   };
@@ -186,6 +264,7 @@
     etapas: "Etapas",
     rotulo: "Andamento",
     procurandoPdfs: "Procurando os PDFs…",
+    lendoLista: "Lendo a lista…",
     contagem: "{n} de {total}",
     lendo: "Lendo com OCR agora",
     paginaDe: "página {n} de {total}",
@@ -215,6 +294,8 @@
     paginaAprox: ["página aproximada", "páginas aproximadas"],
     naoVerificado: ["PDF não verificado", "PDFs não verificados"],
     falhaOcr: ["página com falha no OCR", "páginas com falha no OCR"],
+    paginaConfere: ["página confere", "páginas conferem"],
+    linhaForaDaLista: ["linha da lista não será extraída", "linhas da lista não serão extraídas"],
     paginaMarcada: ["página marcada", "páginas marcadas"],
     aproximada: ["aproximada", "aproximadas"],
     alterada: ["alterada", "alteradas"],
@@ -251,7 +332,7 @@
     revisar: ["Procurando os PDFs", "Verificando os PDFs", "Montando a lista"],
     preparar: ["Procurando os PDFs", "Lendo as páginas escaneadas"],
     conferir: ["Lendo a lista", "Conferindo as páginas"],
-    gravar: ["Gravando o resultado"],
+    gravar: ["Lendo a lista", "Conferindo as páginas marcadas", "Gravando o resultado"],
   };
 
   /* Caixas que aparecem antes de a janela abrir de verdade, ou ao fechar. */
@@ -282,6 +363,6 @@
     return formatar(erros[codigo] || erros.unexpected, params);
   }
 
-  window.Textos = { erros, motivos, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
+  window.Textos = { erros, titulos, motivos, naoConfere, lista, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
     abas, ajudas, etapas, janela, formatar, erro };
 })();

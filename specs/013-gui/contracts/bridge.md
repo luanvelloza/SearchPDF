@@ -69,14 +69,22 @@ Confere o formulário sem começar (ao sair de um campo e ao clicar em extrair):
 |---|---|---|
 | `extract` | `{form}` | `run_extract` (US1) |
 | `review` | `{form}` | `run_find` (US3) |
-| `extract_marked` | `{run_id, ids, output_dir}` | `run_extract_list` com as linhas marcadas da execução `run_id` (R7) |
+| `extract_marked` | `{run_id, ids, output_dir, per_page, write_report}` | `run_extract_list` com as linhas marcadas da execução `run_id` (R7); os dois últimos vêm das opções da busca (padrão: `false`, `true`) |
 | `check_list` | `{path}` | `read_list` + `build_list_plan` + `run_extract_list(dry_run=True)` (R7) |
 | `fill` | `{input_dir, recursive, include, exclude, skip_cloud}` | `run_fill` (US5) |
 
 - Com uma execução viva: `{"error": {"code": "busy"}}` (FR-015).
 - Erros de formulário: os mesmos do `validate`.
 - Erro da lista no `check_list` (`ListFormatError`, `ListUsageError`): `code: "list_unusable"`,
-  `params.lines` / `params.detail`.
+  `params.detail` (o motivo, sem a dica da linha de comando). Motor nomeado pela lista que não está
+  pronto: `code: "list_engine_missing"`, `params.engine`.
+- `extract_marked`: `run_id` que não é o da última lista da janela: `code: "not_listed"`; destino
+  vazio ou dentro da pasta da busca (ou das pastas dos PDFs da lista): `output_empty`,
+  `output_inside_input`, com `field: "output_dir"`.
+- O `done` de `review` e `check_list` traz `list_rows` (PageRow), `term` e `notice`; o de
+  `extract_marked`, `notice` com as páginas que deixaram de conferir:
+  `{"invalid": [{"lines", "file", "page", "detail", "reason"}], "unconfirmed": [...]}`, com
+  `reason` = nome do `UnconfirmedReason` (o texto fica na tela) ou `null`.
 
 ### `next_events(run_id, after) -> Batch`
 
@@ -120,7 +128,8 @@ passar dos 8 s, a janela fecha e o processo espera o PDF em gravação antes de 
 
 Abre "Salvar como" do Windows (pasta inicial: a do último arquivo de lista, ou Documentos; nome
 sugerido como o do `find --csv`). Grava com o `write_find_csv` só as linhas `ids` (R7). Arquivo
-existente: `code: "exists"`, nada é gravado (FR-018).
+existente: `code: "exists"`, nada é gravado (FR-018). Dentro da pasta dos PDFs:
+`code: "list_inside_input"` (Princípio I). Sem permissão ou sem espaço: `code: "list_not_saved"`.
 
 ### `choose_list() -> {"path": "..."} | {"cancelled": true}`
 

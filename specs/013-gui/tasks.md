@@ -249,24 +249,24 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Tests for User Story 3 ⚠️
 
-- [ ] T050 [P] [US3] Testes em `tests/unit/discovery/test_table_from_rows.py`: `table_from_rows(rows, list_dir)` dá as mesmas `ListRow` que o `read_list` de um CSV com as mesmas linhas ([R7](research.md#r7-revisar-salvar-e-extrair-as-marcadas)).
-- [ ] T051 [P] [US3] Testes em `tests/unit/search/test_list_from_rows.py`: `plan_from_rows(...)` dá o mesmo `ListPlan` que `build_list_plan(read_list(csv))`; `save_find_list(report, ids, path)` grava pelo `write_find_csv` só as linhas pedidas, no formato do `find --csv`, e recusa um arquivo existente.
-- [ ] T052 [P] [US3] Testes em `tests/integration/gui/test_lists.py`:
+- [X] T050 [P] [US3] Testes em `tests/unit/discovery/test_table_from_rows.py`: `table_from_rows(rows, list_dir)` dá as mesmas `ListRow` que o `read_list` de um CSV com as mesmas linhas ([R7](research.md#r7-revisar-salvar-e-extrair-as-marcadas)).
+- [X] T051 [P] [US3] Testes em `tests/unit/search/test_list_from_rows.py`: `plan_from_rows(...)` dá o mesmo `ListPlan` que `build_list_plan(read_list(csv))`; `save_find_list(report, ids, path)` grava pelo `write_find_csv` só as linhas pedidas, no formato do `find --csv`, e recusa um arquivo existente.
+- [X] T052 [P] [US3] Testes em `tests/integration/gui/test_lists.py`:
   - `start_run("review")` → `done` com `list_rows` no formato de `data-model.md: PageRow` (`PageRow.id`, `PageRow.path`, `PageRow.relative_path`, `PageRow.page`, `PageRow.kind`, `PageRow.similarity`, `PageRow.via_ocr`, `PageRow.snippet`, `PageRow.marked` = `true`);
   - `start_run("extract_marked", {run_id, ids, output_dir})` dá a mesma pasta de resultado que `spdf extract --from-csv` com uma lista só dessas linhas;
   - `save_list(run_id, ids)` (caixa "Salvar como" trocada por dublê) grava só as marcadas; arquivo existente → `exists`;
   - `start_run("check_list", {path})` com uma lista editada: as páginas que conferem voltam em `list_rows`; as linhas inválidas e as que não conferem mais vão no aviso; `ListFormatError` / `ListUsageError` → `list_unusable` com `params`;
   - nada é gravado em disco no caminho das marcadas.
-- [ ] T053 [US3] Acrescentar a `tests/integration/gui/test_input_untouched.py`: revisar, extrair as marcadas e abrir uma lista deixam a entrada intacta.
+- [X] T053 [US3] Acrescentar a `tests/integration/gui/test_input_untouched.py`: revisar, extrair as marcadas e abrir uma lista deixam a entrada intacta.
 
 ### Implementation for User Story 3
 
-- [ ] T054 [P] [US3] Implementar `table_from_rows` em `src/spdf/discovery/listing.py`. Faz passar T050.
-- [ ] T055 [US3] Implementar `plan_from_rows` e `save_find_list` em `src/spdf/search/list_plan.py` (ao lado do `build_list_plan`) e exportar em `src/spdf/search/__init__.py`. Faz passar T051.
-- [ ] T056 [US3] `start_run("review" | "extract_marked" | "check_list")`, `save_list` e `choose_list` em `src/spdf/gui/api.py`; as linhas da lista a partir de `data-model.md: RunSession.result`, guardado pela sessão. Faz passar T052 e T053.
-- [ ] T057 [US3] Lista virtual em `src/spdf/gui/web/js/lista.js` (novo): só as linhas visíveis existem, altura fixa por linha; marcar e desmarcar (uma, todas, todos os aproximados), filtro dos aproximados, contagem, botão "Extrair N páginas" (indisponível com zero, com a explicação); ↑ / ↓, Home / End, Espaço (FR-016, FR-017, SC-005).
-- [ ] T058 [US3] Tela "Lista" em `src/spdf/gui/web/js/telas.js` e `acoes.js`: "Revisar antes de extrair" ao lado de "Extrair páginas"; "Salvar lista…"; "Abrir uma lista salva…" com a conferência (andamento e Parar) e o aviso das linhas inválidas e das páginas que não conferem, antes de extrair; confirmação ao fechar uma lista com marcas mudadas, como no protótipo.
-- [ ] T059 [P] [US3] Testes da tela em `tests/ui/test_review.py` e `tests/ui/test_list_5000.py`: revisar, desmarcar e extrair as marcadas (contagem e botão com o número); lista de 5.000 linhas: rolar, marcar e andar com as setas respondem em < 0,5 s (SC-005), também com uma busca rodando ao mesmo tempo (uma conferência de lista com o motor falso lento).
+- [X] T054 [P] [US3] Implementar `table_from_rows` em `src/spdf/discovery/listing.py`. Faz passar T050.
+- [X] T055 [US3] Implementar `plan_from_rows` e `save_find_list` em `src/spdf/search/list_plan.py` (ao lado do `build_list_plan`) e exportar em `src/spdf/search/__init__.py`. Faz passar T051.
+- [X] T056 [US3] `start_run("review" | "extract_marked" | "check_list")`, `save_list` e `choose_list` em `src/spdf/gui/api.py`; as linhas da lista a partir de `data-model.md: RunSession.result`, guardado pela sessão. Faz passar T052 e T053.
+- [X] T057 [US3] Lista virtual em `src/spdf/gui/web/js/lista.js` (novo): só as linhas visíveis existem, altura fixa por linha; marcar e desmarcar (uma, todas, todos os aproximados), filtro dos aproximados, contagem, botão "Extrair N páginas" (indisponível com zero, com a explicação); ↑ / ↓, Home / End, Espaço (FR-016, FR-017, SC-005).
+- [X] T058 [US3] Tela "Lista" em `src/spdf/gui/web/js/telas.js` e `acoes.js`: "Revisar antes de extrair" ao lado de "Extrair páginas"; "Salvar lista…"; "Abrir uma lista salva…" com a conferência (andamento e Parar) e o aviso das linhas inválidas e das páginas que não conferem, antes de extrair; confirmação ao fechar uma lista com marcas mudadas, como no protótipo.
+- [X] T059 [P] [US3] Testes da tela em `tests/ui/test_review.py` e `tests/ui/test_list_5000.py`: revisar, desmarcar e extrair as marcadas (contagem e botão com o número); lista de 5.000 linhas: rolar, marcar e andar com as setas respondem em < 0,5 s (SC-005), também com uma busca rodando ao mesmo tempo (uma conferência de lista com o motor falso lento).
 
 **Checkpoint**: US3 funciona com a lista sem a prévia; o resultado é o do `extract --from-csv`.
 
