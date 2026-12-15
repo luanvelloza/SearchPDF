@@ -1,0 +1,29 @@
+# Validação da 013
+
+Resultados do [quickstart](../quickstart.md). O que depende de outras pessoas ou de outro
+computador está no fim, em aberto.
+
+## Itens 1 a 8 (T088), 2026-12-15, máquina de desenvolvimento, versão 0.11.0
+
+| Item | Resultado |
+|---|---|
+| 1. Suíte, arquitetura, CLI idêntica | 1252 testes passaram; 6 contratos do import-linter mantidos; teste de ouro sem regravar |
+| 2. Mesmo resultado que a CLI | Passou (na suíte) |
+| 3. Entrada intacta | Passou (na suíte) |
+| 4. Testes da tela | 78 passaram no Edge |
+| 5. `spdf gui` | No pacote: código 0, e a janela abre (modo de verificação). A falta do extra `gui` é conferida por teste |
+| 6. Fluxos da US1 à US6 | Conferidos pelos testes da tela, com a busca de verdade. Ver "Falta fazer à mão" |
+| 6.6. Duas janelas e a linha de comando | No pacote, as três ao mesmo tempo, na mesma pasta, com OCR: 12 PDFs em cada resultado, 12 páginas no texto guardado, histórico das duas, entrada intacta |
+| 7. Prévia (limite: 2 s) | PDF de 800 páginas, no pacote: trocar de página 0,055 s (mediana de 15; máximo 0,059 s); zoom nítido em 0,27 s |
+| 8. Pacote | 10 testes passaram; `.zip` de 28,2 MB; tela pronta em 0,98 s |
+
+A janela do pacote foi dirigida pela porta de depuração do WebView2, não com o mouse.
+
+## Falta fazer à mão
+
+- [ ] "Abrir a pasta do resultado" e "Abrir o relatório" abrem o Explorador e o Excel (nos testes,
+  a abertura é um dublê).
+- [ ] Salvar a lista, editá-la no Excel e abri-la de volta na janela.
+- [ ] Arrastar uma pasta do Explorador com o mouse ([abertura.md](abertura.md)).
+- [ ] Item 9 (T089): abertura num computador do escritório, duas medições.
+- [ ] Item 10 (T090): teste com 5 colegas (SC-001, SC-012, SC-014).
