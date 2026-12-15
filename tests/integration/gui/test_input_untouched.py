@@ -66,3 +66,13 @@ def test_extract_leaves_the_input_untouched(api, sample_tree, tmp_path, changes)
         root, tmp_path / "saida", **changes)})["run_id"])
     assert messages[-1]["kind"] == "done"
     assert snapshot(root) == hashes and _listing(root) == names
+
+
+def test_stop_leaves_the_input_untouched(api, sample_tree, tmp_path):
+    root = sample_tree.root
+    hashes, names = snapshot(root), _listing(root)
+    run_id = api.start_run("extract", {"form": form(root, tmp_path / "saida", ocr=True,
+                                                    ocr_engine="fake")})["run_id"]
+    api.stop(run_id)
+    assert finish(api, run_id)[-1]["state"] == "interrupted"
+    assert snapshot(root) == hashes and _listing(root) == names

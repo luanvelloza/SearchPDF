@@ -62,7 +62,7 @@
       listasSalvas: D.listasSalvas.slice(),
       dialogo: null,
       mensagem: null,
-      fechada: false,
+      fechando: false,
       ajuda: null,
       sistema: { escuro: false, escala: 1, nucleos: 1 },
       motores: [],
@@ -241,25 +241,20 @@
     });
 
     const e = App.estado;
-    const ampliada = !e.fechada && e.tela === "lista" && e.lista && e.lista.ampliada;
-    if (e.fechada) {
-      raiz.innerHTML =
-        '<div class="janela-fechada"><img src="' + ICONE + '" alt=""><p>A janela do SearchPDF foi fechada.</p>' +
-        '<button class="botao primario" data-acao="reabrir" id="reabrir">Abrir de novo</button></div>';
-    } else {
-      raiz.innerHTML =
-        '<div class="app">' + App.telas.abas() +
-        '<div class="app-tela">' + App.telas[e.tela]() + "</div>" +
-        (ampliada ? App.telas.ampliada() : "") +
-        (e.dialogo ? App.telas.dialogo(e.dialogo) : "") +
-        (e.mensagem ? '<div class="mensagem-rapida" role="status">' + Icone.svg("info", "p") +
-          "<span>" + e.mensagem + "</span></div>" : "") +
-        '<div class="so-leitor" aria-live="polite" id="anuncio"></div></div>';
-    }
+    const ampliada = e.tela === "lista" && e.lista && e.lista.ampliada;
+    raiz.innerHTML =
+      '<div class="app">' + App.telas.abas() +
+      '<div class="app-tela">' + App.telas[e.tela]() + "</div>" +
+      (ampliada ? App.telas.ampliada() : "") +
+      (e.dialogo ? App.telas.dialogo(e.dialogo) : "") +
+      (e.mensagem ? '<div class="mensagem-rapida" role="status">' + Icone.svg("info", "p") +
+        "<span>" + e.mensagem + "</span></div>" : "") +
+      '<div class="so-leitor" aria-live="polite" id="anuncio"></div></div>';
 
-    // Com a página ampliada aberta, o que está atrás não recebe foco nem cliques.
-    if (ampliada) {
-      raiz.querySelectorAll(".app > .abas, .app > .app-tela").forEach((el) => { el.inert = true; });
+    // Com a página ampliada ou uma caixa aberta, o que está atrás não recebe foco nem cliques.
+    if (ampliada || e.dialogo) {
+      raiz.querySelectorAll(".app > .abas, .app > .app-tela" + (e.dialogo ? ", .app > .veu-vista" : ""))
+        .forEach((el) => { el.inert = true; });
     }
 
     App.vistas.ajustar();
@@ -341,12 +336,20 @@
 
   function aoTeclar(ev) {
     const e = App.estado;
-    if (e.fechada) return;
     if (e.dialogo) {
       if (ev.key === "Escape") {
         ev.preventDefault();
         const d = e.dialogo;
         if (d.aoEsc) d.aoEsc();
+      } else if (ev.key === "Tab") {
+        // O foco circula só dentro da caixa.
+        ev.preventDefault();
+        const itens = Array.from(document.querySelectorAll(
+          ".dialogo button:not([disabled]), .dialogo input:not([disabled])"));
+        if (!itens.length) return;
+        const pos = itens.indexOf(document.activeElement);
+        const passo = ev.shiftKey ? -1 : 1;
+        itens[(pos + passo + itens.length) % itens.length].focus();
       }
       return;
     }

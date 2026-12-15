@@ -36,6 +36,8 @@ class FakeWindow:
         self.dom = SimpleNamespace(document=SimpleNamespace(events=SimpleNamespace(drop=_Event())))
         self.destroyed = threading.Event()
         self.scripts = []
+        self.script_threads = []
+        self.asked = threading.Event()
         self.dialogs = []
         self.chosen = None
 
@@ -48,6 +50,8 @@ class FakeWindow:
 
     def evaluate_js(self, script):
         self.scripts.append(script)
+        self.script_threads.append(threading.get_ident())
+        self.asked.set()
 
 
 class FakeWebview:
@@ -163,8 +167,13 @@ def test_closing_with_a_run_asks_the_page(store):
     api._session.start("extract", lambda listener, control: gate.wait(5))
     try:
         assert fake.window.events.closing.fire() == [False]
+        assert fake.window.asked.wait(5)
         assert fake.window.scripts == [
             "window.searchpdf && window.searchpdf.onCloseRequested()"]
+        # evaluate_js waits for the thread of the window, the one of this event (R4).
+        assert fake.window.script_threads != [threading.get_ident()]
+        api._closing = True  # confirmed: the window closes even with the run still ending
+        assert fake.window.events.closing.fire() == [True]
     finally:
         gate.set()
         api._session.join(5)

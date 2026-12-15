@@ -30,6 +30,7 @@ from spdf.shared.edition import current_edition
 from spdf.shared.guard import GuardViolation
 
 APP_NAME = "SearchPDF"
+CLOSE_TIMEOUT = 8.0  # seconds; a run with OCR stops in up to 5 s (SC-004)
 REPORT_NAME = "relatorio.csv"  # spdf.report.csv_report.REPORT_NAME (the window never imports report)
 
 
@@ -95,9 +96,12 @@ class GuiApi:
                  loader: Callable[[], ModuleType] = _load_search,
                  on_ready: Callable[[], None] | None = None,
                  dialogs: Dialogs | None = None,
-                 startfile: Callable[[str], None] | None = None) -> None:
+                 startfile: Callable[[str], None] | None = None,
+                 close: Callable[[], None] | None = None) -> None:
         self._store = store if store is not None else WindowStore()
         self._dialogs = dialogs
+        self._close = close
+        self._closing = False  # confirmed by the person: the window may close
         self._startfile = startfile if startfile is not None else getattr(os, "startfile", None)
         self._records = Records(self._store)
         self._session = RunSession(self._records)
@@ -297,6 +301,15 @@ class GuiApi:
     def stop(self, run_id: int) -> dict:
         """control.cancel(StopReason.CANCEL); asking again changes nothing (012 FR-012)."""
         self._session.stop(int(run_id))
+        return {"ok": True}
+
+    @bridge("confirm_close")
+    def confirm_close(self) -> dict:
+        """ "Parar e fechar": stop the run, wait for it and close the window (FR-014)."""
+        self._session.close_and_wait(CLOSE_TIMEOUT)
+        self._closing = True
+        if self._close is not None:
+            self._close()
         return {"ok": True}
 
     # -- window data --------------------------------------------------------------------

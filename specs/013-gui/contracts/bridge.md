@@ -109,8 +109,10 @@ que não está mais pendente é ignorada.
 Quando a pessoa fecha a janela (evento `closing` do pywebview), sem execução, a janela fecha. Com
 execução, o fechamento é cancelado, e o `spdf.gui.app` chama `window.searchpdf.onCloseRequested()`
 na tela, que mostra a confirmação. "Parar e fechar" chama `confirm_close`, que para a execução,
-espera a thread (até 5 s com OCR) mostrando "Parando…" e fecha (FR-014); "Continuar a busca" não
-chama nada.
+espera a thread (até 5 s com OCR; no máximo 8 s) mostrando "Parando…" e fecha (FR-014);
+"Continuar a busca" não chama nada. O `evaluate_js` é chamado de outra thread: o evento `closing`
+roda na thread da janela, e o `evaluate_js` espera por ela (a janela travaria). Se a execução
+passar dos 8 s, a janela fecha e o processo espera o PDF em gravação antes de terminar.
 
 ## 4. Lista (US3)
 

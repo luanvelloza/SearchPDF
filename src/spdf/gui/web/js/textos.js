@@ -173,6 +173,39 @@
     verTodos: "ver todos",
   };
 
+  /* O andamento (FR-011, FR-012). */
+  const andamento = {
+    procurando: "Procurando “{termo}”",
+    em: "em {pasta}",
+    comEscaneadas: "com as páginas escaneadas",
+    preparando: "Preparando {pasta}",
+    preparandoSub: "Lendo as páginas escaneadas agora, para as próximas buscas saírem rápidas",
+    conferindo: "Conferindo a lista {lista}",
+    conferindoSub: "Confere se o termo ainda está em cada página da lista, antes de extrair",
+    gravando: "Extraindo {paginas}",
+    etapas: "Etapas",
+    rotulo: "Andamento",
+    procurandoPdfs: "Procurando os PDFs…",
+    contagem: "{n} de {total}",
+    lendo: "Lendo com OCR agora",
+    paginaDe: "página {n} de {total}",
+    ateAgora: "até agora",
+    calculando: "calculando o tempo…",
+    menosDeUmMin: "menos de 1 min",
+    cercaDeMin: "cerca de {n} min",
+    cercaDeHoras: "cerca de {h} h {m} min",
+    parar: "Parar",
+    parando: "Parando…",
+    parandoTitulo: "Parando com segurança",
+    parandoCorpo: "Nenhum PDF novo começa. O que terminou fica gravado; os PDFs que faltaram aparecem no resumo como “execução interrompida”, e a próxima busca não precisa ler de novo as páginas já lidas com OCR.",
+    parandoPreparar: "A leitura termina na página atual. O que foi lido fica guardado, e dá para continuar depois.",
+    parandoRestante: "terminando a página em leitura",
+    escPara: "Esc também para.",
+    dicaExtrair: "O que já terminou fica gravado.",
+    dicaNada: "Nada é extraído nesta etapa.",
+    dicaPreparar: "O que já foi lido fica guardado.",
+  };
+
   /* Palavras com singular e plural: [um, vários]. */
   const palavras = {
     pdf: ["PDF", "PDFs"],
@@ -182,6 +215,8 @@
     paginaAprox: ["página aproximada", "páginas aproximadas"],
     naoVerificado: ["PDF não verificado", "PDFs não verificados"],
     falhaOcr: ["página com falha no OCR", "páginas com falha no OCR"],
+    paginaMarcada: ["página marcada", "páginas marcadas"],
+    aproximada: ["aproximada", "aproximadas"],
     alterada: ["alterada", "alteradas"],
   };
 
@@ -224,10 +259,13 @@
     erroTitulo: "Algo deu errado",
     verDetalhes: "Ver detalhes",
     fecharTitulo: "Parar a busca e fechar?",
-    fecharCorpo: "O que já terminou fica gravado. Os PDFs que faltaram aparecem como “execução interrompida” na próxima busca.",
+    fecharCorpo: "O que já terminou fica gravado. Os PDFs que faltam não serão verificados.",
+    fecharPreparar: "O que já foi lido fica guardado, e dá para continuar depois.",
+    fecharNada: "Nada foi extraído ainda. Será preciso procurar de novo.",
     pararEFechar: "Parar e fechar",
     continuar: "Continuar a busca",
     parando: "Parando…",
+    parandoCorpo: "Terminando a página em leitura. A janela fecha sozinha em alguns segundos.",
   };
 
   /* Troca {nome} pelos parâmetros; um parâmetro que falta some sem deixar a chave à vista. */
@@ -244,6 +282,6 @@
     return formatar(erros[codigo] || erros.unexpected, params);
   }
 
-  window.Textos = { erros, motivos, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, palavras,
+  window.Textos = { erros, motivos, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
     abas, ajudas, etapas, janela, formatar, erro };
 })();

@@ -26,6 +26,9 @@ SIZE = (1024, 680)
 MIN_SIZE = (760, 480)
 BACKGROUND = {"claro": "#F6F1F0", "escuro": "#171112"}  # --fundo of tokens.css
 SMOKE_TIMEOUT = 60.0
+ASK_TO_CLOSE = "window.searchpdf && window.searchpdf.onCloseRequested()"
+CLOSE_DELAY = 0.1
+END_TIMEOUT = 60.0
 
 
 def window_size(work_area: tuple[int, int] | None) -> tuple[int, int]:
@@ -138,9 +141,14 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
         measure.mark("window_created")
 
     def on_closing() -> bool:
-        """With a run alive, the page asks first (FR-014); otherwise the window closes."""
-        if api._session.alive:
-            window.evaluate_js("window.searchpdf && window.searchpdf.onCloseRequested()")
+        """With a run alive, the page asks first (FR-014); otherwise the window closes.
+
+        This event runs in the thread of the window, and evaluate_js waits for that same
+        thread: asked from here, the window would freeze. So another thread asks.
+        """
+        if api._session.alive and not api._closing:
+            threading.Thread(target=window.evaluate_js, args=(ASK_TO_CLOSE,),
+                             name="spdf-gui-close", daemon=True).start()
             return False
         return True
 
@@ -154,7 +162,12 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
     if measure is None:
         window.events.loaded += on_loaded
     api._dialogs = _Dialogs(webview, window)
+    # After confirm_close() has answered the page, which goes away with the window.
+    api._close = lambda: threading.Timer(CLOSE_DELAY, window.destroy).start()
     store.webview_dir.mkdir(parents=True, exist_ok=True)
     webview.start(gui="edgechromium", http_server=False, private_mode=False,
                   storage_path=str(store.webview_dir))
+    # A run slower than the limit of confirm_close: the window is gone, but the PDF being
+    # written is finished before the process ends.
+    api._session.close_and_wait(END_TIMEOUT)
     return 0

@@ -237,6 +237,11 @@ class RunSession:
             self._cond.notify_all()
             return True
 
+    def close_and_wait(self, timeout: float) -> bool:
+        """Stop the run alive, if any, and wait for its thread (FR-014). True when it ended."""
+        self.stop(self.run_id)
+        return self.join(timeout)
+
     def join(self, timeout: float | None = None) -> bool:
         """Wait for the run thread; True when no run is alive."""
         thread = self.thread

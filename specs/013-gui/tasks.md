@@ -223,7 +223,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Tests for User Story 2 ⚠️
 
-- [ ] T044 [P] [US2] Testes em `tests/integration/gui/test_run_session.py`:
+- [X] T044 [P] [US2] Testes em `tests/integration/gui/test_run_session.py`:
   - **Parar:** `stop(run_id)` → `control.cancel(StopReason.CANCEL)`; com OCR (motor falso lento), a execução termina em até 5 s, o que terminou é gravado e os restantes aparecem como execução interrompida (SC-004); repetir `stop` não muda nada;
   - **nuvem:** `confirm_cloud_download` vira `question` com `question_id`, estado `waiting_answer`; `answer(id, false)` vale como `--skip-cloud` e os arquivos aparecem como não verificados; resposta a uma pergunta que não está mais pendente é ignorada;
   - **fechar:** `confirm_close()` com execução para, espera a thread e libera o fechamento; durante uma pergunta, a resposta é "não" e a execução para;
@@ -231,11 +231,11 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Implementation for User Story 2
 
-- [ ] T045 [US2] Perguntas e parada em `src/spdf/gui/runs.py` (`GuiListener.ask` com `data-model.md: RunSession.pending_question`; `stop`; `close_and_wait(timeout)`) e os métodos `answer`, `stop` e `confirm_close` em `src/spdf/gui/api.py`. Faz passar T044.
-- [ ] T046 [US2] Fechar com execução em `src/spdf/gui/app.py`: o evento `closing` cancela o fechamento quando há execução e chama `window.searchpdf.onCloseRequested()`; depois do `confirm_close`, fecha a janela (FR-014).
-- [ ] T047 [US2] Tela "Andamento" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-011, FR-012): etapa, PDFs feitos de quantos, página em leitura de cada PDF com OCR, tempo estimado; a estimativa é calculada na tela pelo ritmo dos `file_finished` e dos `page_progress` (os avisos da 012 não trazem estimativa; no terminal, ela vem do Rich) e só aparece depois de alguns itens; só os números e a barra mudam, uma vez por quadro; Parar (e Esc) mostra "Parando…" na hora, antes da resposta do Python (SC-004).
-- [ ] T048 [US2] Diálogos em `src/spdf/gui/web/js/telas.js` e `acoes.js`: pergunta da nuvem ("Baixar e verificar", padrão / "Pular", com a quantidade e o tamanho); "Parar e fechar" / "Continuar a busca" ao fechar; Enter no botão padrão, Esc cancela.
-- [ ] T049 [P] [US2] Testes da tela em `tests/ui/test_stop_and_cloud.py`, **só com o teclado** (SC-011): Esc no andamento mostra "Parando…" na hora e termina no resumo de execução interrompida; na pergunta da nuvem, Tab até "Pular" e Enter lista os não verificados, e Enter direto baixa; ao fechar com execução, Esc em "Continuar a busca" mantém a busca.
+- [X] T045 [US2] Perguntas e parada em `src/spdf/gui/runs.py` (`GuiListener.ask` com `data-model.md: RunSession.pending_question`; `stop`; `close_and_wait(timeout)`) e os métodos `answer`, `stop` e `confirm_close` em `src/spdf/gui/api.py`. Faz passar T044.
+- [X] T046 [US2] Fechar com execução em `src/spdf/gui/app.py`: o evento `closing` cancela o fechamento quando há execução e chama `window.searchpdf.onCloseRequested()`; depois do `confirm_close`, fecha a janela (FR-014).
+- [X] T047 [US2] Tela "Andamento" em `src/spdf/gui/web/js/telas.js` e `acoes.js` (FR-011, FR-012): etapa, PDFs feitos de quantos, página em leitura de cada PDF com OCR, tempo estimado; a estimativa é calculada na tela pelo ritmo dos `file_finished` e dos `page_progress` (os avisos da 012 não trazem estimativa; no terminal, ela vem do Rich) e só aparece depois de alguns itens; só os números e a barra mudam, uma vez por quadro; Parar (e Esc) mostra "Parando…" na hora, antes da resposta do Python (SC-004).
+- [X] T048 [US2] Diálogos em `src/spdf/gui/web/js/telas.js` e `acoes.js`: pergunta da nuvem ("Baixar e verificar", padrão / "Pular", com a quantidade e o tamanho); "Parar e fechar" / "Continuar a busca" ao fechar; Enter no botão padrão, Esc cancela.
+- [X] T049 [P] [US2] Testes da tela em `tests/ui/test_stop_and_cloud.py`, **só com o teclado** (SC-011): Esc no andamento mostra "Parando…" na hora e termina no resumo de execução interrompida; na pergunta da nuvem, Tab até "Pular" e Enter lista os não verificados, e Enter direto baixa; ao fechar com execução, Esc em "Continuar a busca" mantém a busca.
 
 **Checkpoint**: US1 + US2 = o mínimo para entregar. Fazer aqui o teste da abertura com um colega (quickstart, item 9) antes de seguir.
 

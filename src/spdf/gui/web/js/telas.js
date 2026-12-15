@@ -12,6 +12,8 @@
   const esc = App.esc;
   const num = App.num;
   const I = (nome, tam) => Icone.svg(nome, tam);
+  const W = X.palavras;
+  const trocar = X.formatar;
 
   const marcado = (v) => (v ? " checked" : "");
   const desligado = (v) => (v ? " disabled" : "");
@@ -221,100 +223,99 @@
 
   /* ---------- Andamento ---------- */
 
+  const N = X.andamento;
   const ETAPAS = X.etapas;
 
-  T.andamento = function () {
-    const x = App.estado.execucao;
-    if (!x) return "";
-    const f = x.form;
-    let titulo, sub;
-    if (x.tipo === "preparar") {
-      titulo = "Preparando " + esc(x.pasta);
-      sub = "Lendo as páginas escaneadas agora, para as próximas buscas saírem rápidas";
-    } else if (x.tipo === "conferir") {
-      titulo = "Conferindo a lista " + esc(x.lista.nome);
-      sub = "Confere se o termo ainda está em cada página da lista, antes de extrair";
-    } else if (x.tipo === "gravar") {
-      titulo = "Extraindo as " + num(x.total) + " páginas marcadas";
-      sub = "em " + esc(App.nomeArquivo(x.destinoFinal));
-    } else {
-      titulo = "Procurando “" + esc(f.termo) + "”";
-      sub = "em " + esc(f.pasta) + (f.ocr ? " · com as páginas escaneadas" : "");
-    }
+  function tituloAndamento(x) {
+    const f = x.form || {};
+    if (x.tipo === "preparar") return [trocar(N.preparando, { pasta: esc(x.pasta) }), N.preparandoSub];
+    if (x.tipo === "conferir") return [trocar(N.conferindo, { lista: esc(x.lista) }), N.conferindoSub];
+    if (x.tipo === "gravar") return [trocar(N.gravando, { paginas: App.contar(x.marcadas, W.paginaMarcada) }), trocar(N.em, { pasta: esc(f.destino) })];
+    return [trocar(N.procurando, { termo: esc(f.termo) }),
+      trocar(N.em, { pasta: esc(f.pasta) }) + (f.ocr ? " · " + N.comEscaneadas : "")];
+  }
 
+  /* As partes que mudam durante a execução. A tela é desenhada uma vez; depois, só estas. */
+  function partesAndamento(x) {
+    const unidade = x.tipo === "preparar" ? W.pagina : W.pdf;
     const etapas = ETAPAS[x.tipo].map((rotulo, i) => {
-      let classe = "";
-      let icone = I("relogio", "p");
-      let texto = rotulo;
-      if (i < x.etapa) {
-        classe = "feita";
-        icone = I("certo", "p");
-        if (i === 0 && x.total && x.tipo !== "gravar") texto += x.tipo === "conferir" ? " (" + num(x.total) + " páginas)" : " (" + num(x.total) + ")";
-      } else if (i === x.etapa) {
-        classe = "atual";
-        icone = Icone.svg("carregando", "p girando");
-        if (x.parando) texto = "Parando…";
-      }
-      return '<li class="' + classe + '">' + icone + texto + "</li>";
+      if (i < x.etapa) return '<li class="feita">' + I("certo", "p") + rotulo + (i === 0 && x.total ? " (" + num(x.total) + ")" : "") + "</li>";
+      if (i > x.etapa) return "<li>" + I("relogio", "p") + rotulo + "</li>";
+      return '<li class="atual" aria-current="step">' + Icone.svg("carregando", "p girando") + (x.parando ? N.parando : rotulo) + "</li>";
     }).join("");
 
-    let contagem;
-    let restante;
-    if (x.tipo === "preparar") contagem = num(x.paginasFeitas) + " de " + num(x.paginasTotal) + " páginas";
-    else if (x.tipo === "conferir" || x.tipo === "gravar") contagem = num(x.feitos) + " de " + num(x.total) + " páginas";
-    else contagem = x.etapa === 0 ? "Procurando os PDFs em " + esc(f.pasta) + "…" : num(x.feitos) + " de " + num(x.total) + " PDFs";
-    if (x.parando) restante = "terminando a página em leitura";
-    else restante = App.tempoRestante(x);
-
-    const fracao = x.tipo === "preparar" ? (x.paginasTotal ? x.paginasFeitas / x.paginasTotal : 0)
-      : (x.total ? x.feitos / x.total : 0);
-
-    const lendo = x.vias.filter((v) => v && v.ocr);
-    let cartaoLendo = "";
-    if (lendo.length && !x.parando) {
-      cartaoLendo = '<div class="cartao"><div class="cartao-titulo">' + I("escaneada", "p") +
-        "Lendo com OCR agora</div><div class=\"lendo\">" +
-        lendo.map((v) => '<div class="lendo-linha"><div><span>' + esc(v.arquivo.caminho) + '</span><span class="muted">página ' +
-          num(Math.min(v.pagina + 1, v.arquivo.paginas)) + " de " + num(v.arquivo.paginas) + "</span></div>" +
+    let lendo = "";
+    if (x.parando) {
+      lendo = '<div class="alerta info">' + I("info") + '<div class="titulo">' + N.parandoTitulo + '</div><div class="corpo">' +
+        (x.tipo === "preparar" ? N.parandoPreparar : N.parandoCorpo) + "</div></div>";
+    } else if (x.vias.length) {
+      lendo = '<div class="cartao"><div class="cartao-titulo">' + I("escaneada", "p") + N.lendo + '</div><div class="lendo">' +
+        x.vias.map((v) => '<div class="lendo-linha"><div><span>' + esc(v.arquivo.caminho) + '</span><span class="muted">' +
+          trocar(N.paginaDe, { n: num(v.pagina), total: num(v.arquivo.paginas) }) + "</span></div>" +
           '<div class="barra fina"><i style="width:' + Math.round((v.pagina / v.arquivo.paginas) * 100) + '%"></i></div></div>').join("") +
         "</div></div>";
-    }
-    if (x.parando) {
-      cartaoLendo = '<div class="alerta info">' + I("info") + '<div class="titulo">Parando com segurança</div>' +
-        '<div class="corpo">Nenhum PDF novo começa. O que terminou fica gravado; os PDFs que faltaram aparecem no resumo ' +
-        "como “execução interrompida”, e a próxima busca não precisa ler de novo as páginas já lidas com OCR.</div></div>";
     }
 
     let achadas = "";
     if (x.tipo === "extrair" || x.tipo === "revisar") {
       const aprox = x.encontradas.filter((a) => a.tipo === "aprox").length;
       achadas = '<div class="encontradas-ate-agora">' + I("busca") + "<span><b>" + num(x.encontradas.length) + "</b> " +
-        (x.encontradas.length === 1 ? "página encontrada" : "páginas encontradas") + " até agora" +
-        (aprox ? " · " + App.plural(aprox, "aproximada", "aproximadas") : "") + "</span></div>";
+        W.paginaEncontrada[x.encontradas.length === 1 ? 0 : 1] + " " + N.ateAgora +
+        (aprox ? " · " + App.contar(aprox, W.aproximada) : "") + "</span></div>";
     }
 
+    const botao = x.parando
+      ? '<button class="botao grande" disabled id="btn-parar">' + Icone.svg("carregando", "girando") + N.parando + "</button>"
+      : '<button class="botao grande" id="btn-parar" data-acao="parar">' + I("parar") + N.parar + "</button>";
+
+    return {
+      etapas, lendo, achadas, botao,
+      contagem: x.etapa === 0 ? N.procurandoPdfs : trocar(N.contagem, { n: num(x.feitos), total: App.contar(x.total, unidade) }),
+      restante: x.parando ? N.parandoRestante : App.tempoRestante(x),
+    };
+  }
+
+  T.andamento = function () {
+    const x = App.estado.execucao;
+    if (!x) return "";
+    const [titulo, sub] = tituloAndamento(x);
+    const p = partesAndamento(x);
+    x.partes = p;
+    const parte = (nome) => '<div data-parte="' + nome + '">' + p[nome] + "</div>";
+    const dica = x.tipo === "preparar" ? N.dicaPreparar : x.tipo === "revisar" || x.tipo === "conferir" ? N.dicaNada : N.dicaExtrair;
     return '<div class="tela"><div class="tela-corpo"><div class="coluna">' +
       '<div class="andamento-topo"><h1>' + titulo + '</h1><p class="sub">' + sub + "</p></div>" +
-      '<ol class="etapas" aria-label="Etapas">' + etapas + "</ol>" +
-      '<div><div class="andamento-total"><b>' + contagem + '</b><span class="muted pequeno">' + restante + "</span></div>" +
-      '<div class="barra' + (x.parando ? " parando" : "") + '" role="progressbar" aria-label="Andamento" aria-valuemin="0" ' +
-      'aria-valuemax="100" aria-valuenow="' + Math.round(fracao * 100) + '"><i style="width:' + (fracao * 100).toFixed(1) + '%"></i></div></div>' +
-      cartaoLendo + achadas +
-      "</div></div>" +
-      '<div class="barra-acoes"><div class="coluna">' +
-      (x.parando
-        ? '<button class="botao grande" disabled id="btn-parar">' + Icone.svg("carregando", "girando") + "Parando…</button>"
-        : '<button class="botao grande" id="btn-parar" data-acao="parar">' + I("parar") + "Parar</button>") +
-      '<span class="dica">Esc também para. ' + (x.tipo === "revisar" || x.tipo === "conferir" ? "Nada é extraído nesta etapa."
-        : x.tipo === "preparar" ? "O que já foi lido fica guardado." : "O que já terminou fica gravado.") + "</span>" +
-      "</div></div></div>";
+      '<ol class="etapas" aria-label="' + N.etapas + '" data-parte="etapas">' + p.etapas + "</ol>" +
+      '<div><div class="andamento-total"><b data-parte="contagem">' + p.contagem + '</b><span class="muted pequeno" data-parte="restante">' +
+      p.restante + "</span></div>" +
+      '<div class="barra' + (x.parando ? " parando" : "") + '" id="barra-andamento" role="progressbar" aria-label="' + N.rotulo +
+      '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(App.fracao(x) * 100) + '"><i style="width:' +
+      (App.fracao(x) * 100).toFixed(1) + '%"></i></div></div>' +
+      parte("lendo") + parte("achadas") + "</div></div>" +
+      '<div class="barra-acoes"><div class="coluna"><span data-parte="botao">' + p.botao + '</span><span class="dica">' + N.escPara + " " + dica +
+      "</span></div></div></div>";
+  };
+
+  /* Troca só o que mudou, uma vez por quadro: a janela continua respondendo (US2, cenário 5). */
+  T.atualizarAndamento = function (x) {
+    const barra = document.getElementById("barra-andamento");
+    if (!barra) return;
+    const p = partesAndamento(x);
+    Object.keys(p).forEach((nome) => {
+      if (x.partes[nome] === p[nome]) return;
+      const el = document.querySelector('[data-parte="' + nome + '"]');
+      if (el) el.innerHTML = p[nome];
+    });
+    x.partes = p;
+    const pct = App.fracao(x) * 100;
+    barra.classList.toggle("parando", x.parando);
+    barra.setAttribute("aria-valuenow", String(Math.round(pct)));
+    barra.firstElementChild.style.width = pct.toFixed(1) + "%";
   };
 
   /* ---------- Resumo ---------- */
 
   const R = X.resumo;
-  const W = X.palavras;
-  const trocar = X.formatar;
   const LINHAS = 5; // linhas à mostra antes do "ver todos"
 
   /* Os itens de uma lista do resumo, com "… e mais N" até a pessoa pedir todos. */

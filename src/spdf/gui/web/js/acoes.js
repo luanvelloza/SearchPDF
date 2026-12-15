@@ -242,7 +242,7 @@
 
   function novaExecucao(tipo, runId, form) {
     return { tipo, runId, form: Object.assign({}, form), etapa: 0, total: 0, feitos: 0, parando: false,
-      vias: [], encontradas: [], arquivosSemTexto: 0, relatorio: null, inicio: Date.now() };
+      vias: [], encontradas: [], arquivosSemTexto: 0, relatorio: null, paginasLidas: 0, inicio: null };
   }
 
   async function buscar(form) {
@@ -275,7 +275,7 @@
     const x = App.estado.execucao;
     if (!x || x.parando) return;
     x.parando = true; // "Parando…" aparece na hora, antes da resposta do Python (SC-004)
-    App.render();
+    App.telas.atualizarAndamento(x);
     Ponte.chamar("stop", x.runId);
   };
 
@@ -284,7 +284,8 @@
   function aoLote(x, lote) {
     if (App.estado.execucao !== x) return;
     lote.messages.forEach((m) => { if (AVISOS[m.kind]) AVISOS[m.kind](x, m); });
-    if (App.estado.execucao === x) App.render();
+    const e = App.estado;
+    if (e.execucao === x && e.tela === "andamento") App.telas.atualizarAndamento(x);
   }
 
   function pagina(arquivo, m) {
@@ -297,6 +298,7 @@
     processing_started(x, m) {
       x.total = m.total;
       x.etapa = 1;
+      x.inicio = Date.now();
     },
     page_progress(x, m) {
       let via = x.vias.find((v) => v.arquivo.caminho === m.relative_path);
@@ -304,6 +306,7 @@
         via = { ocr: true, arquivo: { caminho: m.relative_path, paginas: m.total }, pagina: 0 };
         x.vias.push(via);
       }
+      x.paginasLidas += Math.max(0, m.done - via.pagina);
       via.pagina = m.done;
     },
     file_finished(x, m) {
@@ -389,7 +392,29 @@
     if (alvo) alvo.focus({ preventScroll: true });
   }
 
-  App.tempoRestante = () => "";
+  /* Quanto já foi feito, de 0 a 1: os PDFs prontos mais a parte lida dos que estão no OCR. */
+  App.fracao = function (x) {
+    if (!x.total) return 0;
+    const emLeitura = x.vias.reduce((n, v) => n + v.pagina / v.arquivo.paginas, 0);
+    return Math.min(1, (x.feitos + emLeitura) / x.total);
+  };
+
+  /* A estimativa, pelo ritmo desta execução: só depois de alguns itens e de alguns segundos,
+     para não mostrar um chute. Os avisos da 012 não trazem estimativa. */
+  const ITENS_PARA_ESTIMAR = 5;
+  const SEGUNDOS_PARA_ESTIMAR = 3;
+  App.tempoRestante = function (x) {
+    if (x.etapa !== 1) return "";
+    const passados = (Date.now() - x.inicio) / 1000;
+    const fracao = App.fracao(x);
+    if (x.feitos + x.paginasLidas < ITENS_PARA_ESTIMAR || passados < SEGUNDOS_PARA_ESTIMAR || !fracao) {
+      return X.andamento.calculando;
+    }
+    const minutos = Math.round((passados * (1 - fracao)) / fracao / 60);
+    if (minutos < 1) return X.andamento.menosDeUmMin;
+    if (minutos < 60) return X.formatar(X.andamento.cercaDeMin, { n: minutos });
+    return X.formatar(X.andamento.cercaDeHoras, { h: Math.floor(minutos / 60), m: minutos % 60 });
+  };
 
   /* ---------- Caixas do Windows ---------- */
 
@@ -936,47 +961,44 @@
     if (b && b.aoClicar) b.aoClicar();
   };
 
-  A.fecharJanela = function () {
+  /* ---------- Fechar a janela durante uma execução (FR-014) ---------- */
+
+  /* Chamado pelo Python quando a pessoa fecha a janela com uma execução viva. */
+  A.pedirFechar = function () {
     const e = App.estado;
-    if (e.fechada) return;
-    if (!e.execucao) {
-      e.fechada = true;
-      App.render();
-      return;
-    }
     const x = e.execucao;
-    const pausadaAntes = x.pausada;
+    if (e.fechando || (e.dialogo && e.dialogo.deFechar)) return;
+    if (!x) return pararEFechar(); // terminou enquanto o pedido chegava
+    const anterior = e.dialogo; // uma pergunta pendente volta se a pessoa continuar
+    const continuar = () => {
+      if (e.execucao === x && anterior) return App.abrirDialogo(anterior);
+      App.fecharDialogo();
+      App.focar = "btn-parar";
+      App.render();
+    };
     App.abrirDialogo({
+      deFechar: true,
       icone: "aviso",
       tom: "aviso",
-      titulo: x.tipo === "preparar" ? "A pasta está sendo preparada" : "Uma busca está em andamento",
-      corpo: "<p>" + (x.tipo === "extrair" ? "Parar a busca e fechar o SearchPDF? O que já terminou fica gravado em <span class=\"mono\">" +
-        esc(x.form.destino) + "</span>." : x.tipo === "preparar" ? "Parar e fechar o SearchPDF? O que já foi lido fica guardado." :
-        "Parar e fechar o SearchPDF? Nada foi extraído ainda.") + "</p>",
+      titulo: X.janela.fecharTitulo,
+      corpo: "<p>" + (x.tipo === "extrair" || x.tipo === "gravar" ? X.janela.fecharCorpo
+        : x.tipo === "preparar" ? X.janela.fecharPreparar : X.janela.fecharNada) + "</p>",
       botoes: [
-        { rotulo: "Continuar", padrao: true, aoClicar: () => { App.fecharDialogo(); x.pausada = pausadaAntes; App.render(); } },
-        { rotulo: "Parar e fechar", primario: true, aoClicar: () => {
-          App.fecharDialogo();
-          App.sim.parar();
-          e.execucao = null;
-          e.fechada = true;
-          App.render();
-        } },
+        { rotulo: X.janela.continuar, padrao: true, aoClicar: continuar },
+        { rotulo: X.janela.pararEFechar, primario: true, aoClicar: pararEFechar },
       ],
-      aoEsc: () => { App.fecharDialogo(); x.pausada = pausadaAntes; App.render(); },
+      aoEsc: continuar,
     });
   };
 
-  A.reabrir = function () {
+  function pararEFechar() {
     const e = App.estado;
-    e.fechada = false;
-    e.tela = "procurar";
-    e.aba = "procurar";
-    e.resultado = null;
-    e.lista = null;
-    App.focar = "termo";
-    App.render();
-  };
+    e.fechando = true;
+    if (e.execucao) e.execucao.parando = true;
+    App.abrirDialogo({ deFechar: true, icone: "info", titulo: X.janela.parando,
+      corpo: "<p>" + X.janela.parandoCorpo + "</p>", botoes: [] });
+    Ponte.chamar("confirm_close");
+  }
 
   /* ---------- Teclado ---------- */
 
