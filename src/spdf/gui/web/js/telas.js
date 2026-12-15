@@ -422,6 +422,9 @@
         (marcadas ? "voltarLista" : "listaParcial") + '" id="btn-lista">' + I("lista") +
         (marcadas ? R.voltarLista : trocar(R.revisarParcial, { paginas: App.contar(r.linhas.length, W.paginaEncontrada) })) + "</button>";
     };
+    // O que já foi extraído, só para ver (FR-020); o que dá para revisar abre na lista de marcar.
+    const botaoVer = r.encontradas.length && !botaoLista(false) ? '<button class="botao grande" data-acao="verPaginas" data-filtro="todas" id="btn-ver-paginas">' +
+      I("busca") + R.verPaginas + "</button>" : "";
     let corpo;
     let acoes;
 
@@ -440,7 +443,7 @@
     } else if (r.tipo === "interrompida") {
       corpo = heroi("interrompido", "aviso", R.interrompida, r.gerados.length ? R.interrompidaSub : R.interrompidaNada) + numeros(r) + avisos +
         listaGerados(r) + caminhoResultado(r);
-      acoes = botaoPasta(true) + botaoRelatorio + botaoLista(true) + '<span class="espaco"></span>' + botaoNova(!r.destinoFinal && !botaoLista(true));
+      acoes = botaoPasta(true) + botaoRelatorio + botaoLista(true) + botaoVer + '<span class="espaco"></span>' + botaoNova(!r.destinoFinal && !botaoLista(true));
     } else if (r.tipo === "naoGravou") {
       corpo = heroi("interrompido", "aviso", R.naoGravou, R.naoGravouSub) + numeros(r) + avisos;
       acoes = botaoNova(true);
@@ -452,9 +455,10 @@
         avisoEscaneadas(r) + numeros(r) +
         (aprox.length ? '<div class="alerta aviso" id="aviso-aproximadas">' + I("aviso") + '<div class="titulo">' +
           trocar(R.aproxTitulo, { paginas: App.contar(aprox.length, W.paginaAprox), pdfs: contarPdfs(aprox) }) + "</div>" +
-          '<div class="corpo">' + R.aproxCorpo + "</div></div>" : "") +
+          '<div class="corpo">' + R.aproxCorpo + '</div><div class="acoes"><button class="botao" data-acao="verPaginas" data-filtro="aprox" id="btn-ver-aprox">' +
+          R.verAprox + "</button></div></div>" : "") +
         avisos + listaGerados(r) + caminhoResultado(r);
-      acoes = botaoPasta(marcadas || r.ocr || !r.semTexto) + botaoRelatorio + botaoLista(false) + '<span class="espaco"></span>' + botaoNova(false);
+      acoes = botaoPasta(marcadas || r.ocr || !r.semTexto) + botaoRelatorio + botaoLista(false) + botaoVer + '<span class="espaco"></span>' + botaoNova(false);
     }
 
     return '<div class="tela"><div class="tela-corpo" data-rolagem="resumo"><div class="coluna">' + corpo + "</div></div>" +
@@ -466,84 +470,72 @@
   const V = X.lista;
   const etiquetaTipo = App.linhas.etiquetaTipo;
 
-  /* Página desenhada (fictícia). No aplicativo, é a página do PDF desenhada de verdade. */
-  function paginaDesenhada(a) {
-    const p = D.pagina(a);
-    const linhas = [];
-    for (let i = 0; i < p.linhas; i++) {
-      linhas.push('<div class="l" style="width:' + (55 + ((i * 37) % 45)) + '%"></div>');
-      if (i === 2) linhas.push('<div><span class="rotulo-doc">' + p.rotulo + '</span> <mark>' + esc(a.trecho) + "</mark></div>");
-      if (i === 5 && p.grade) linhas.push('<div class="grade">' + "<i></i>".repeat(24) + "</div>");
-    }
-    return '<div class="zoom-alvo"><div class="pagina' + (p.escaneada ? " escaneada" : "") + '" role="img" aria-label="Página ' +
-      a.pagina + " de " + esc(App.nomeArquivo(a.arquivo)) + ', com o trecho destacado">' +
-      '<div class="topo"><span>' + esc(p.topo[0]) + "</span><span>" + esc(p.topo[1]) + "</span></div>" +
-      '<div class="titulo-doc">' + esc(p.titulo) + "</div>" + linhas.join("") + "</div></div>";
-  }
+  /* ---------- A página ao lado da lista e a ampliada ---------- */
+
+  const Q = X.vista;
 
   /* Zoom: −, valor, + e "Ajustar à largura". O valor e os limites são acertados depois de desenhar
      (App.vistas.ajustar), porque "Ajustar" depende da largura da janela. */
   function zoomControles(vista, prefixo, comTexto) {
-    return '<div class="zoom" role="group" aria-label="Zoom da página">' +
-      '<button class="botao so-icone" data-acao="zoom" data-vista="' + vista + '" data-passo="-1" id="' + prefixo + '-zoom-menos" ' +
-      'title="Diminuir (−)" aria-label="Diminuir o zoom">' + I("menos", "p") + "</button>" +
+    const passo = (n, id, icone, dica, rotulo) => '<button class="botao so-icone" data-acao="zoom" data-vista="' + vista + '" data-passo="' + n +
+      '" id="' + prefixo + id + '" title="' + dica + '" aria-label="' + rotulo + '">' + I(icone, "p") + "</button>";
+    return '<div class="zoom" role="group" aria-label="' + Q.zoom + '">' +
+      passo(-1, "-zoom-menos", "menos", Q.diminuirDica, Q.diminuir) +
       '<output class="zoom-valor" data-vista="' + vista + '" aria-live="polite"></output>' +
-      '<button class="botao so-icone" data-acao="zoom" data-vista="' + vista + '" data-passo="1" id="' + prefixo + '-zoom-mais" ' +
-      'title="Aumentar (+)" aria-label="Aumentar o zoom">' + I("mais", "p") + "</button>" +
+      passo(1, "-zoom-mais", "mais", Q.aumentarDica, Q.aumentar) +
       '<button class="botao zoom-ajustar' + (comTexto ? "" : " so-icone") + '" data-acao="zoomAjustar" data-vista="' + vista + '" id="' +
-      prefixo + '-zoom-ajustar" title="Ajustar à largura (0)" aria-label="Ajustar à largura" aria-pressed="false">' +
-      I("ajustar", "p") + (comTexto ? '<span>Ajustar<span class="some-estreito"> à largura</span></span>' : "") + "</button></div>";
+      prefixo + '-zoom-ajustar" title="' + Q.ajustarDica + '" aria-label="' + Q.ajustar + '" aria-pressed="false">' +
+      I("ajustar", "p") + (comTexto ? "<span>" + Q.ajustar + "</span>" : "") + "</button></div>";
   }
 
-  function previa(l) {
+  const ondeFica = (a) => esc(App.pastaDoArquivo(a.arquivo)) + " · " + trocar(R.pagina, { n: num(a.pagina) });
+
+  T.previa = function (l) {
     const a = l.itens[l.atual];
-    if (!a) return '<aside class="previa"><div class="previa-pagina"><p class="muted pequeno">Nenhuma página.</p></div></aside>';
+    if (!a) return "";
     const visiveis = App.linhas.visiveis(l);
     const pos = visiveis.indexOf(l.atual);
-    return '<aside class="previa" aria-label="Página encontrada">' +
+    return '<aside class="previa" id="previa" aria-label="' + Q.paginaEncontrada + '">' +
       '<div class="previa-cabeca"><b>' + esc(App.nomeArquivo(a.arquivo)) + "</b>" +
-      '<span class="muted">' + esc(App.pastaDoArquivo(a.arquivo)) + " · página " + a.pagina + "</span>" +
-      '<span style="margin-top:4px">' + etiquetaTipo(a) + "</span></div>" +
+      '<span class="muted">' + ondeFica(a) + "</span><span>" + etiquetaTipo(a) + "</span>" + App.vistas.nota(a) + "</div>" +
       '<div class="vista-barra">' + zoomControles("previa", "previa", false) +
-      '<button class="botao" data-acao="ampliar" id="btn-ampliar" title="Ver a página grande (Enter)">' + I("ampliar", "p") + "Ampliar</button></div>" +
-      '<div class="previa-pagina vista-caixa" data-vista="previa" data-rolagem="previa" id="vista-previa" tabindex="0" ' +
-      'aria-label="Página. + e − mudam o zoom; arraste para mover">' + paginaDesenhada(a) + "</div>" +
+      '<button class="botao" data-acao="ampliar" id="btn-ampliar" title="' + Q.ampliarDica + '">' + I("ampliar", "p") + Q.ampliar + "</button></div>" +
+      '<div class="previa-pagina vista-caixa" data-vista="previa" data-rolagem="previa" id="vista-previa" tabindex="0" role="group" ' +
+      'aria-label="' + Q.rotuloPrevia + '">' + App.vistas.html(a) + "</div>" +
       '<div class="previa-pe">' +
-      '<button class="botao" data-acao="previaAnterior" id="btn-anterior" aria-label="Anterior" title="Página encontrada anterior"' +
-      desligado(pos <= 0) + ">" + I("setaEsq", "p") + '<span class="some-estreito">Anterior</span></button>' +
-      '<button class="botao" data-acao="abrirPdf" id="btn-abrir-pdf" title="Abre o PDF inteiro no leitor de PDF">' + I("abrir", "p") + "Abrir o PDF</button>" +
-      '<button class="botao" data-acao="previaProxima" id="btn-proxima" aria-label="Próxima" title="Próxima página encontrada"' +
-      desligado(pos >= visiveis.length - 1) + '><span class="some-estreito">Próxima</span>' + I("seta", "p") + "</button>" +
+      '<button class="botao" data-acao="previaAnterior" id="btn-anterior" aria-label="' + Q.anterior + '" title="' + Q.anteriorDica + '"' +
+      desligado(pos <= 0) + ">" + I("setaEsq", "p") + '<span class="some-estreito">' + Q.anterior + "</span></button>" +
+      '<button class="botao" data-acao="abrirPdf" id="btn-abrir-pdf" title="' + Q.abrirPdfDica + '">' + I("abrir", "p") + Q.abrirPdf + "</button>" +
+      '<button class="botao" data-acao="previaProxima" id="btn-proxima" aria-label="' + Q.proxima + '" title="' + Q.proximaDica + '"' +
+      desligado(pos >= visiveis.length - 1) + '><span class="some-estreito">' + Q.proxima + "</span>" + I("seta", "p") + "</button>" +
       "</div></aside>";
-  }
+  };
 
   /* Página ampliada: janela centrada por cima da lista, com zoom e as mesmas setas da prévia. */
   T.ampliada = function () {
     const l = App.estado.lista;
     const a = l.itens[l.atual];
     if (!a) return "";
-    const ver = l.modo === "ver";
     const visiveis = App.linhas.visiveis(l);
     const pos = visiveis.indexOf(l.atual);
-    const nome = esc(App.nomeArquivo(a.arquivo));
     return '<div class="veu veu-vista">' +
       '<div class="visualizador" role="dialog" aria-modal="true" aria-labelledby="vis-titulo">' +
-      '<div class="vis-cabeca"><div class="vis-info"><h2 id="vis-titulo">' + nome + "</h2>" +
-      '<span class="muted">' + esc(App.pastaDoArquivo(a.arquivo)) + " · página " + a.pagina + "</span>" + etiquetaTipo(a) + "</div>" +
-      '<button class="botao so-icone texto" data-acao="fecharAmpliada" id="amp-fechar" title="Fechar (Esc)" aria-label="Fechar">' +
+      '<div class="vis-cabeca"><div class="vis-info"><h2 id="vis-titulo">' + esc(App.nomeArquivo(a.arquivo)) + "</h2>" +
+      '<span class="muted">' + ondeFica(a) + "</span><span>" + etiquetaTipo(a) + "</span>" + App.vistas.nota(a) + "</div>" +
+      '<button class="botao so-icone texto" data-acao="fecharAmpliada" id="amp-fechar" title="' + Q.fecharDica + '" aria-label="' + Q.fechar + '">' +
       I("fechar") + "</button></div>" +
-      '<div class="vis-caixa vista-caixa" data-vista="ampliada" data-rolagem="ampliada" id="vista-ampliada" tabindex="0" ' +
-      'aria-label="Página ' + a.pagina + " de " + nome + '. + e − mudam o zoom; setas ← e → trocam de página">' + paginaDesenhada(a) + "</div>" +
+      '<div class="vis-caixa vista-caixa" data-vista="ampliada" data-rolagem="ampliada" id="vista-ampliada" tabindex="0" role="group" ' +
+      'aria-label="' + Q.rotuloAmpliada + '">' + App.vistas.html(a) + "</div>" +
       '<div class="vis-pe">' +
-      '<button class="botao" data-acao="previaAnterior" id="amp-anterior" title="Página encontrada anterior (←)"' + desligado(pos <= 0) + ">" +
-      I("setaEsq", "p") + "Anterior</button>" +
-      '<span class="vis-posicao">' + num(pos + 1) + " de " + num(visiveis.length) + "</span>" +
-      '<button class="botao" data-acao="previaProxima" id="amp-proxima" title="Próxima página encontrada (→)"' + desligado(pos >= visiveis.length - 1) + ">" +
-      "Próxima" + I("seta", "p") + "</button>" +
+      '<button class="botao" data-acao="previaAnterior" id="amp-anterior" title="' + Q.anteriorDica + ' (←)"' + desligado(pos <= 0) + ">" +
+      I("setaEsq", "p") + Q.anterior + "</button>" +
+      '<span class="vis-posicao">' + trocar(N.contagem, { n: num(pos + 1), total: num(visiveis.length) }) + "</span>" +
+      '<button class="botao" data-acao="previaProxima" id="amp-proxima" title="' + Q.proximaDica + ' (→)"' + desligado(pos >= visiveis.length - 1) + ">" +
+      Q.proxima + I("seta", "p") + "</button>" +
       '<span class="espaco"></span>' + zoomControles("ampliada", "amp", true) + '<span class="espaco"></span>' +
-      (ver ? "" : '<label class="marcar vis-marcar"><input type="checkbox" data-acao="marcarLinha" data-i="' + l.atual + '" id="amp-marcar"' +
-        marcado(a.marcada) + "> Extrair esta página</label>") +
-      '<button class="botao" data-acao="abrirPdf" id="amp-abrir-pdf" title="Abre o PDF inteiro no leitor de PDF">' + I("abrir", "p") + "Abrir o PDF</button>" +
+      (l.modo === "ver" ? "" : '<label class="marcar vis-marcar"><input type="checkbox" data-acao="marcarLinha" data-i="' + l.atual + '" id="amp-marcar"' +
+        marcado(a.marcada) + "> " + Q.extrairEsta + "</label>") +
+      '<button class="botao" data-acao="abrirPdf" id="amp-abrir-pdf" title="' + Q.abrirPdfDica + '">' + I("abrir", "p") + Q.abrirPdf + "</button>" +
       "</div></div></div>";
   };
 
@@ -551,7 +543,8 @@
      páginas sem texto. Numa caixa baixa, que rola, para a lista continuar à vista. */
   function avisosDaLista(l) {
     const r = l.resultado;
-    const html = r ? avisoDaLista(r.avisoLista, 3) + listaNaoVerificados(r) + listaFalhasOcr(r) + avisoEscaneadas(r) + avisoAproximada(r) : "";
+    // Só para ver: os avisos já estão no resumo, de onde a colega veio.
+    const html = r && l.modo !== "ver" ? avisoDaLista(r.avisoLista, 3) + listaNaoVerificados(r) + listaFalhasOcr(r) + avisoEscaneadas(r) + avisoAproximada(r) : "";
     return html ? '<div class="lista-avisos" id="lista-avisos" tabindex="0" role="region" aria-label="' + V.avisos +
       '" data-rolagem="avisos">' + html + "</div>" : "";
   }
@@ -603,8 +596,8 @@
       sub = entre + " · " + (total ? App.contar(total, W.paginaConfere) : V.nenhumaConfere) +
         (l.pasta ? " · " + trocar(N.em, { pasta: esc(l.pasta) }) : "");
     } else if (ver) {
-      titulo = App.contar(total, W.paginaExtraida);
-      sub = V.soVer;
+      titulo = App.contar(total, W.paginaEncontrada);
+      sub = entre + " · " + V.soVer;
     } else {
       titulo = App.contar(total, W.paginaEncontrada);
       sub = entre + " · " + V.desmarque;
@@ -635,10 +628,10 @@
       esc(App.estado.form.destino || V.semDestino) + "</span></span>" +
       '<button class="botao texto" data-acao="escolherPasta" data-alvo="destino" id="btn-trocar-destino">' + V.trocar + "</button></div>";
 
-    return '<div class="tela"><div class="divisao sem-previa"><div class="lista-painel">' +
+    return '<div class="tela"><div class="divisao' + (total ? "" : " sem-previa") + '"><div class="lista-painel">' +
       '<div class="lista-cabeca"><div><h1 id="titulo-lista">' + titulo + '</h1><p class="muted pequeno">' + sub + "</p></div>" + filtros + "</div>" +
       avisosDaLista(l) + lote + App.linhas.html(l) + destino +
-      '<div class="lista-acoes">' + acoes + "</div></div></div></div>";
+      '<div class="lista-acoes">' + acoes + "</div></div>" + T.previa(l) + "</div></div>";
   };
 
   /* ---------- Páginas escaneadas ---------- */

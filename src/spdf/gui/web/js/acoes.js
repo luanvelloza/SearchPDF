@@ -376,9 +376,9 @@
     const encontradas = r.matches.map((par) => pagina(par[0], par[1]));
     const tipo = r.interrupted ? "interrompida" : !r.files_found ? "semPdfs" : !encontradas.length ? "nada"
       : r.exports.length ? "extracao" : "naoGravou";
-    if (fim.term) x.form.termo = fim.term; // numa lista aberta, o termo é o dela
+    if (x.tipo === "conferir") x.form.termo = fim.rule.term; // numa lista aberta, o termo é o dela
     return {
-      tipo, execucao: x.tipo, runId: x.runId, lista: x.lista, linhas: fim.list_rows, avisoLista: fim.notice, form: x.form, encontradas, pdfs: r.files_verified, paginas: r.pages_verified,
+      tipo, execucao: x.tipo, runId: x.runId, lista: x.lista, linhas: fim.list_rows, avisoLista: fim.notice, regra: fim.rule, form: x.form, encontradas, pdfs: r.files_verified, paginas: r.pages_verified,
       semTexto: r.pages_without_text, arquivosSemTexto: x.arquivosSemTexto,
       ocr: r.ocr_engine !== null, motor: r.ocr_engine, ocrLidas: r.pages_ocr, ocrCache: r.pages_ocr_cached,
       aproxDesligada: r.fuzzy_skipped,
@@ -506,14 +506,19 @@
   A.deNovoComOcr = () => deNovo({ ocr: true });
   A.deNovoComSubpastas = () => deNovo({ subpastas: true });
 
+  /* As páginas encontradas numa extração, só para ver (FR-020). Uma lista para marcar que
+     ainda exista fica guardada, e volta junto com o resumo. */
   A.verPaginas = function (el) {
-    const r = App.estado.resultado;
-    A.mostrarLista({ modo: "ver", termo: r.form.termo, itens: r.encontradas, filtro: el.dataset.filtro });
+    const e = App.estado;
+    const r = e.resultado;
+    A.mostrarLista({ modo: "ver", termo: r.form.termo, filtro: el.dataset.filtro, listaAnterior: e.lista, veioDe: el.id,
+      itens: r.encontradas.map((a) => Object.assign({}, a)), resultado: r });
   };
 
   A.voltarResumo = function () {
-    App.estado.lista = null;
-    App.focar = "btn-abrir-pasta";
+    const l = App.estado.lista;
+    App.estado.lista = l.listaAnterior;
+    App.focar = l.veioDe;
     App.irPara("resumo", "procurar");
   };
 
@@ -562,10 +567,17 @@
     l.atual = i;
     App.linhas.mostrar(i);
     App.linhas.desenhar();
-    if (!l.ampliada) document.getElementById("lista-tabela").focus({ preventScroll: true });
+    App.vistas.redesenhar();
+    // Na ampliada o foco fica nela; no fim da lista, o botão usado fica desligado.
+    if (l.ampliada && (!document.activeElement || document.activeElement === document.body)) {
+      document.getElementById("vista-ampliada").focus();
+    }
   }
 
-  A.linha = (el) => irParaLinha(Number(el.dataset.i));
+  A.linha = function (el) {
+    irParaLinha(Number(el.dataset.i));
+    document.getElementById("lista-tabela").focus({ preventScroll: true });
+  };
 
   function marcar(mudar) {
     const l = App.estado.lista;
@@ -578,7 +590,9 @@
   A.marcarLinha = function (el) {
     const i = Number(el.dataset.i);
     marcar((a, j) => { if (j === i) a.marcada = !a.marcada; });
-    irParaLinha(i);
+    if (App.estado.lista.ampliada) return App.render(); // a marca aparece também na ampliada
+    if (i !== App.estado.lista.atual) irParaLinha(i);
+    document.getElementById("lista-tabela").focus({ preventScroll: true });
   };
   A.marcarTodas = () => marcar((a) => { a.marcada = true; });
   A.desmarcarTodas = () => marcar((a) => { a.marcada = false; });
@@ -699,6 +713,8 @@
     l.centrar = true;
     App.focar = l.ampliarDe || "lista-tabela";
     App.render();
+    App.linhas.mostrar(l.atual); // a página em que estava, se andou com a ampliada aberta
+    App.linhas.desenhar();
   };
 
   /* Teclas da página: + e − mudam o zoom, 0 ajusta à largura (com ou sem Ctrl). */
@@ -740,8 +756,7 @@
 
   A.abrirPdf = function () {
     const l = App.estado.lista;
-    const a = l.itens[l.atual];
-    App.mensagem("No aplicativo, abre " + esc(App.nomeArquivo(a.arquivo)) + " no leitor de PDF.");
+    abrir("pdf", l.itens[l.atual].caminho);
   };
 
   /* ---------- Páginas escaneadas ---------- */
@@ -1012,6 +1027,14 @@
     if (e.tela === "lista" && e.lista && e.lista.ampliada) {
       teclaAmpliada(ev);
       return;
+    }
+    if (e.tela === "lista" && e.lista && (alvo.id === "lista-tabela" || alvo.id === "vista-previa")) {
+      if (teclaDeZoom(ev, "previa")) return;
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        A.ampliar();
+        return;
+      }
     }
     if (e.tela === "procurar" && SUGERIDOS[alvo.id]) {
       const s = e.sugestao;

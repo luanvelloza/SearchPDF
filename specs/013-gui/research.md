@@ -225,8 +225,8 @@ tamanho que a tela precisa.
 - **Processo próprio:** um processo (`multiprocessing`, *spawn*), aberto em segundo plano logo
   depois de a janela aparecer e fechado com ela. A janela conversa com ele por um `Pipe`.
 - **Pedido:** `render_page(path, page, width_px, highlight)` → o processo abre o PDF **só para
-  leitura** (pypdfium2), desenha a página na largura pedida e devolve os pixels e os retângulos
-  do destaque (R9). A janela codifica em **JPEG** (qualidade 85, Pillow) e devolve à tela como
+  leitura** (pypdfium2), desenha a página na largura pedida e acha os retângulos do destaque (R9). O próprio processo codifica em **JPEG** (qualidade 85, Pillow): só a
+  imagem pronta passa pelo `Pipe`, e a janela não gasta tempo com ela. A tela a recebe como
   `data:image/jpeg;base64,...` pela ponte.
 - **Largura pedida:** a largura em pixels da vista × `devicePixelRatio`, com o lado maior limitado
   a 4.096 px (a 400% numa tela comum, a página fica nítida o bastante para ler; acima disso, a

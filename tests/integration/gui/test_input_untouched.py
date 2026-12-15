@@ -97,3 +97,21 @@ def test_lists_leave_the_input_untouched(api, sample_tree, tmp_path):
     checked = api.start_run("check_list", {"path": str(tmp_path / "lista.csv")})["run_id"]
     assert len(finish(api, checked)[-1]["list_rows"]) == len(ids)
     assert snapshot(root) == hashes and _listing(root) == names
+
+
+def test_seeing_pages_leaves_the_input_untouched(api, sample_tree, tmp_path):
+    """With and without highlight, in several widths; no image is written anywhere (US4)."""
+    root = sample_tree.root
+    review = api.start_run("review", {"form": form(root, tmp_path / "saida")})["run_id"]
+    done = finish(api, review)[-1]
+    hashes, names, everything = snapshot(root), _listing(root), _listing(tmp_path)
+    try:
+        for i, row in enumerate(done["list_rows"], start=1):
+            result = api.render_page({"path": row["path"], "page": row["page"],
+                                      "width_px": 200 * i, "request_id": i,
+                                      "highlight": done["rule"] if i % 2 else None})
+            assert result["status"] == "ok"
+    finally:
+        api._viewer.close()
+    assert snapshot(root) == hashes and _listing(root) == names
+    assert _listing(tmp_path) == everything

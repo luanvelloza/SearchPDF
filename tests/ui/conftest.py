@@ -16,6 +16,7 @@ from spdf.gui import winsys
 from spdf.gui.api import GuiApi
 from spdf.gui.app import INDEX
 from spdf.gui.store import WindowStore
+from tests.conftest import FUZZY_TERM
 
 BRIDGE = """
 window.pywebview = { api: new Proxy({}, { get: (_, nome) =>
@@ -128,5 +129,19 @@ def janela(edge, store, tmp_path, write_config, monkeypatch):
     yield result
     api._session.stop(api._session.run_id)
     api._session.join(30)
+    api._viewer.close()
     context.close()
     assert not problems, problems
+
+
+@pytest.fixture
+def revisao(janela, fuzzy_tree, tmp_path, write_config):
+    """The list of a review with exact and approximate pages."""
+    write_config("[run]\nworkers = 1\n[fuzzy]\nenabled = true\n")
+    janela.page.reload()
+    janela.page.wait_for_function("App.estado.opcoesLidas")
+    janela.fill(FUZZY_TERM, fuzzy_tree.root, tmp_path / "saida")
+    janela.tab_to("btn-revisar")
+    janela.page.keyboard.press("Enter")
+    janela.page.locator("#lista-tabela").wait_for(timeout=60_000)
+    return janela

@@ -141,6 +141,8 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
     def on_ready() -> None:
         if measure is not None:
             measure.on_ready(api_box["api"])
+        else:  # the first page shows fast: the preview process is already open (SC-013)
+            threading.Thread(target=api_box["api"]._viewer.open, daemon=True).start()
 
     api = GuiApi(store, on_ready=on_ready)
     api_box["api"] = api
@@ -182,5 +184,6 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
                   storage_path=str(store.webview_dir))
     # A run slower than the limit of confirm_close: the window is gone, but the PDF being
     # written is finished before the process ends.
+    api._viewer.close()
     api._session.close_and_wait(END_TIMEOUT)
     return 0

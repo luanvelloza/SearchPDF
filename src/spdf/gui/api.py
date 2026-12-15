@@ -25,6 +25,7 @@ from typing import Any, Protocol
 from spdf import __version__
 from spdf.gui import winsys
 from spdf.gui.lists import FoundList, list_error_detail, list_notice, page_rows
+from spdf.gui.pages import MAX_WIDTH, MIN_WIDTH, PageViewer
 from spdf.gui.records import Records
 from spdf.gui.runs import Busy, RunRefused, RunSession
 from spdf.gui.store import WindowStore
@@ -93,6 +94,10 @@ def _edition() -> str:
     return edition.name if edition is not None else "instalação Python"
 
 
+def _key(path: str | os.PathLike[str]) -> str:
+    return os.path.normcase(strip_extended(path))
+
+
 _DETAIL_CODES = ("regex_invalid", "term_invalid")
 
 
@@ -114,6 +119,8 @@ class GuiApi:
         self._session = RunSession(self._records)
         self._lock = threading.RLock()
         self._list: FoundList | None = None  # the last list shown
+        self._viewer = PageViewer()
+        self._shown: dict[str, set[int]] = {}  # PDFs of the lists of this window: pages via OCR
         self._list_dir: str | None = None  # where the last list was opened or saved
         self._loader = loader
         self._on_ready = on_ready
@@ -268,7 +275,8 @@ class GuiApi:
             history = (str(options.input_dir), str(options.output_dir), options.target)
 
             def finish(report) -> dict:
-                return self._paths_of(report, options.write_report)
+                return {**self._paths_of(report, options.write_report),
+                        **self._show(report, options)}
 
             return self._start("extract", functools.partial(search.run_extract, options),
                                self._remember_on_start(*history), finish)
@@ -298,19 +306,28 @@ class GuiApi:
             options = self._prepare(form, "review", self._records).options
 
             def finish(report) -> dict:
-                return self._keep_list(report, options.target, options.mode,
-                                       (options.input_dir,), options.input_dir,
+                return self._keep_list(report, options, (options.input_dir,), options.input_dir,
                                        options.ocr_rotate if options.ocr else None)
 
             return self._start("review", functools.partial(search.run_find, options),
                                self._remember_on_start(str(options.input_dir), None,
                                                        options.target), finish)
 
-    def _keep_list(self, report, term: str, mode: MatchMode, folders: tuple[Path, ...],
-                   list_dir: Path, ocr_rotate: str | None = None) -> dict:
-        self._list = FoundList(self._session.run_id, report, term, mode, folders, list_dir,
-                               ocr_rotate)
-        return {"list_rows": page_rows(report), "notice": list_notice(report), "term": term}
+    def _keep_list(self, report, options, folders: tuple[Path, ...], list_dir: Path,
+                   ocr_rotate: str | None = None) -> dict:
+        self._list = FoundList(self._session.run_id, report, options.target, options.mode,
+                               folders, list_dir, ocr_rotate)
+        return {"list_rows": page_rows(report), "notice": list_notice(report),
+                **self._show(report, options)}
+
+    def _show(self, report, options) -> dict:
+        """The pages of this report may be seen (render_page), and the rule that found them."""
+        for pdf, match in report.matches:
+            pages = self._shown.setdefault(_key(pdf.path), set())
+            if match.via_ocr:
+                pages.add(match.page_number)
+        return {"rule": {"term": options.target, "mode": options.mode.value,
+                         "threshold": options.fuzzy_threshold}}
 
     def _found_list(self, run_id: int) -> FoundList:
         found = self._list
@@ -361,7 +378,7 @@ class GuiApi:
 
             def finish(report) -> dict:
                 return {**self._paths_of(report, options.write_report),
-                        "notice": list_notice(report)}
+                        "notice": list_notice(report), **self._show(report, options)}
 
             return self._start("extract_marked", run, self._remember_on_start(
                 None, str(options.output_dir), None), finish)
@@ -378,14 +395,33 @@ class GuiApi:
                 raise BridgeError("list_unusable",
                                   params={"detail": list_error_detail(str(exc))}) from exc
             # Nothing is written in a dry run: no output folder to protect from.
-            _, run = self._list_run(plan, InputGuard(from_list=True), dry_run=True)
+            options, run = self._list_run(plan, InputGuard(from_list=True), dry_run=True)
             self._list_dir = str(plan.path.parent)
 
             def finish(report) -> dict:
-                return self._keep_list(report, plan.term, plan.mode, plan.folders,
-                                       plan.path.parent)
+                return self._keep_list(report, options, plan.folders, plan.path.parent)
 
             return self._start("check_list", run, None, finish)
+
+    # -- seeing a page (research R8) ---------------------------------------------------------
+    @bridge("render_page")
+    def render_page(self, request: dict) -> dict:
+        """One page of a PDF of a list of this window, drawn by the preview process."""
+        pages = self._shown.get(_key(request["path"]))
+        if pages is None:
+            raise BridgeError("not_listed")
+        page = int(request["page"])
+        if page < 1:
+            raise ValueError(f"página inválida: {page}")
+        by_ocr = page in pages  # what was read from the image has no positions (R9)
+        result = self._viewer.view({
+            "path": request["path"], "page": page,
+            "width_px": max(MIN_WIDTH, min(MAX_WIDTH, round(request["width_px"]))),
+            "highlight": None if by_ocr else request.get("highlight"),
+            "request_id": int(request["request_id"])})
+        if by_ocr and result["status"] == "ok":
+            result["highlight_status"] = "ocr"
+        return result
 
     @bridge("save_list")
     def save_list(self, run_id: int, ids: list[int]) -> dict:

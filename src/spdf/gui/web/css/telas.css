@@ -279,39 +279,6 @@
 }
 .previa-pe .botao { padding-inline: var(--e2); }
 
-/* Página desenhada (dados fictícios) */
-.pagina {
-  width: 236px;
-  aspect-ratio: 210 / 297;
-  background: var(--papel);
-  color: var(--papel-tinta);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 6px 16px rgba(0, 0, 0, 0.10);
-  padding: 18px 16px;
-  font: 6.5px/1.55 Arial, sans-serif;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-}
-.pagina.escaneada {
-  background: var(--papel-escaneado);
-  transform: rotate(-0.7deg);
-  font-family: "Courier New", monospace;
-}
-.pagina .topo { display: flex; justify-content: space-between; font-weight: 700; font-size: 7px; }
-.pagina .titulo-doc { font-weight: 700; font-size: 8px; text-align: center; margin: 6px 0 4px; letter-spacing: 0.02em; }
-.pagina .l { height: 3px; background: rgba(0, 0, 0, 0.12); border-radius: 2px; margin: 2px 0; }
-.pagina .grade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; margin-top: 4px; }
-.pagina .grade i { height: 3px; background: rgba(0, 0, 0, 0.10); }
-.pagina mark {
-  background: var(--destaque-termo);
-  color: inherit;
-  outline: 1.5px solid var(--marca-vermelho);
-  border-radius: 1px;
-  padding: 0 1px;
-  font-weight: 700;
-}
-.pagina .rotulo-doc { color: rgba(0, 0, 0, 0.55); }
-
 /* ---------- Vista da página: zoom, arrastar e Ampliar ---------- */
 
 .vista-barra {
@@ -347,7 +314,37 @@
   display: flex;
   align-items: flex-start;
 }
-.vista-caixa > .zoom-alvo { flex: none; margin: 0 auto; }
+.folha {
+  position: relative;
+  flex: none;
+  margin: 0 auto;
+  background: var(--papel);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 6px 16px rgba(0, 0, 0, 0.10);
+}
+.folha img { display: block; width: 100%; height: 100%; user-select: none; }
+/* Por cima do papel, que é claro também no tema escuro. */
+.destaque {
+  position: absolute;
+  box-sizing: content-box;
+  padding: 2px 3px;
+  margin: -2px -3px;
+  border-radius: 2px;
+  background: rgba(229, 35, 43, 0.16);
+  outline: 2px solid var(--marca-vermelho);
+  pointer-events: none;
+}
+.vista-aviso {
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  gap: var(--e2);
+  max-width: 320px;
+  text-align: center;
+  font-size: var(--texto-s);
+  color: var(--texto-2);
+}
+.vista-nota { font-size: var(--texto-xs); color: var(--texto-2); overflow-wrap: anywhere; }
+.vis-info .vista-nota { flex-basis: 100%; }
 .vista-caixa.pode-arrastar { cursor: grab; }
 .vista-caixa.arrastando { cursor: grabbing; user-select: none; }
 .vista-caixa:focus-visible { outline-offset: -3px; }

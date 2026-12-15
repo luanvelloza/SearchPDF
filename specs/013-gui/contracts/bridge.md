@@ -81,7 +81,7 @@ Confere o formulário sem começar (ao sair de um campo e ao clicar em extrair):
 - `extract_marked`: `run_id` que não é o da última lista da janela: `code: "not_listed"`; destino
   vazio ou dentro da pasta da busca (ou das pastas dos PDFs da lista): `output_empty`,
   `output_inside_input`, com `field: "output_dir"`.
-- O `done` de `review` e `check_list` traz `list_rows` (PageRow), `term` e `notice`; o de
+- O `done` de `review` e `check_list` traz `list_rows` (PageRow) e `notice`; o de
   `extract_marked`, `notice` com as páginas que deixaram de conferir:
   `{"invalid": [{"lines", "file", "page", "detail", "reason"}], "unconfirmed": [...]}`, com
   `reason` = nome do `UnconfirmedReason` (o texto fica na tela) ou `null`.
@@ -144,6 +144,7 @@ Pedido e resposta em [data-model.md](../data-model.md#pageviewrequest-e-pageview
 
 - O processo de prévia é aberto por trás depois do `ready` e reaberto se cair.
 - Só o pedido mais recente vale: um pedido que ficou para trás volta `status: "stale"`, sem imagem.
+- O `highlight` do pedido é a `rule` (`term`, `mode`, `threshold`) que veio no `done` da busca.
 - O PDF é aberto só para leitura; nada é gravado (FR-021).
 - `path` que não veio de uma lista desta janela: `code: "not_listed"`.
 

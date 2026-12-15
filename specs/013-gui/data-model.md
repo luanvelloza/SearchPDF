@@ -19,7 +19,7 @@ pergunta  ── answer(question_id, yes) ────────────�
 Parar     ── stop(run_id) ─────────────────────────► RunControl.cancel(CANCEL)
 
 prévia ── render_page(...) ─► GuiApi ─ Pipe ─► processo de prévia ── page_view (spdf.search)
-       ◄── PageViewResult ◄── JPEG (Pillow) ◄──── pixels + destaques     │ pypdfium2 só leitura
+       ◄── PageViewResult ◄──────── JPEG (Pillow) + destaques ◄───────     │ pypdfium2 só leitura
                                                                          │ matching.locate
 histórico, tema, registros ◄──► %LOCALAPPDATA%\spdf\janela\ (WindowStore, Records)
 preferências ◄──► config_admin (o mesmo config.toml da CLI)
@@ -111,7 +111,7 @@ running ── exceção inesperada ──► failed                      (arqui
 | `question` | `question_id`, `question` (`confirm_cloud_download` ou `confirm_ocr`, JSON da 012) | `GuiListener.ask` |
 | `refused` | `code`, `field`, `params` | Erro conhecido antes do `run_started` |
 | `failed` | `details_file` (ou `null`, se não deu para gravar) | Exceção inesperada |
-| `done` | `state`, `output_dir`, `report_file`, `list_rows` (lista da revisão ou da conferência) | Fim da execução |
+| `done` | `state`, `rule` (`term`, `mode`, `threshold`: a regra da busca, para o destaque da prévia), `output_dir`, `report_file`, `list_rows` (lista da revisão ou da conferência) | Fim da execução |
 
 Cada lote: `{"run_id", "state", "messages": [...], "last": N}`. De vários `page_progress` do mesmo
 PDF num lote, só vai o último (R4).
@@ -143,7 +143,7 @@ serve para extrair mais de uma vez.
 |---|---|---|
 | `path` | `str` | Um PDF de uma lista da sessão (a ponte recusa caminho que não veio de uma lista) |
 | `page` | `int` | ≥ 1 |
-| `width_px` | `int` | 200 a 4.096 (lado maior limitado a 4.096) |
+| `width_px` | `int` | Trazido para 200 a 4.096; o lado maior da imagem é limitado a 4.096 |
 | `highlight` | `{term, mode, threshold} \| null` | A regra da busca que achou a página |
 | `request_id` | `int` | Só o mais recente vale; os anteriores na fila são descartados |
 
@@ -153,7 +153,7 @@ serve para extrair mais de uma vez.
 | `image` | `str` | `data:image/jpeg;base64,...` |
 | `width`, `height` | `int` | Pixels da imagem |
 | `page_count` | `int` | Páginas do PDF |
-| `highlights` | lista de `[x0, y0, x1, y1]` | Frações da página (0 a 1), já com a rotação; vazia em página lida pelo OCR ou sem destaque achado |
+| `highlights` | lista de `[x0, y0, x1, y1]` | Frações da página (0 a 1), já com a rotação; vazia em página que a busca leu pelo OCR (`ocr`) ou sem destaque achado |
 | `highlight_status` | `found \| none \| ocr` | Para a tela escolher entre centrar no termo ou abrir no topo |
 
 ## WindowPrefs (`janela.json`, novo)

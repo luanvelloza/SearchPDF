@@ -280,9 +280,9 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 
 ### Tests for User Story 4 ⚠️
 
-- [ ] T060 [P] [US4] Testes em `tests/unit/matching/test_locate.py`: `locate(mode, target, threshold, text)` devolve os trechos `(início, fim)` no texto original nos quatro modos (normalizado com acento e quebra de linha, exato, regex, aproximado), os mesmos que encontraram a página ([R9](research.md#r9-destaque-do-termo-na-página)).
-- [ ] T061 [P] [US4] Testes em `tests/unit/extraction/test_render_view.py`: `render_view(path, page, width_px)` desenha só para leitura na largura pedida, com o lado maior limitado a 4.096 px; `char_boxes(textpage, spans)` devolve os retângulos em frações da página (0 a 1), já com a rotação (páginas giradas de 90°, 180° e 270°).
-- [ ] T062 [P] [US4] Testes em `tests/integration/gui/test_page_view.py`:
+- [X] T060 [P] [US4] Testes em `tests/unit/matching/test_locate.py`: `locate(mode, target, threshold, text)` devolve os trechos `(início, fim)` no texto original nos quatro modos (normalizado com acento e quebra de linha, exato, regex, aproximado), os mesmos que encontraram a página ([R9](research.md#r9-destaque-do-termo-na-página)).
+- [X] T061 [P] [US4] Testes em `tests/unit/extraction/test_render_view.py`: `render_view(path, page, width_px)` desenha só para leitura na largura pedida, com o lado maior limitado a 4.096 px; `char_boxes(textpage, spans)` devolve os retângulos em frações da página (0 a 1), já com a rotação (páginas giradas de 90°, 180° e 270°).
+- [X] T062 [P] [US4] Testes em `tests/integration/gui/test_page_view.py`:
   - `page_view` com destaque (`highlight_status: found`), sem destaque achado (`none`) e em página lida pelo OCR (`ocr`, sem retângulos);
   - arquivo que sumiu → `missing`; PDF com senha ou corrompido → `unreadable`;
   - `render_page` pela ponte com as regras de `data-model.md: PageViewRequest.path` (só PDFs de uma lista desta janela; outro → `not_listed`), `PageViewRequest.page` (≥ 1), `PageViewRequest.width_px` (200 a 4.096) e `PageViewRequest.request_id` (um pedido que ficou para trás → `stale`);
@@ -290,18 +290,18 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
   - a resposta com `data-model.md: PageViewResult.status`, `PageViewResult.image` (JPEG em `data:`), `PageViewResult.width`, `PageViewResult.height`, `PageViewResult.page_count`, `PageViewResult.highlights` e `PageViewResult.highlight_status`;
   - o processo de prévia é reaberto se cair (morto pelo teste) e fechado com a janela;
   - uma página A4 a ~1.600 px volta em menos de 2 s (SC-013).
-- [ ] T063 [US4] Acrescentar a `tests/integration/gui/test_input_untouched.py`: ver páginas (com e sem destaque, várias larguras) deixa a entrada intacta e não grava imagem em disco.
+- [X] T063 [US4] Acrescentar a `tests/integration/gui/test_input_untouched.py`: ver páginas (com e sem destaque, várias larguras) deixa a entrada intacta e não grava imagem em disco.
 
 ### Implementation for User Story 4
 
-- [ ] T064 [P] [US4] Implementar `locate` em `src/spdf/matching/` (a partir das posições que os comparadores de hoje já calculam) e exportar. Faz passar T060.
-- [ ] T065 [P] [US4] Implementar `render_view` e `char_boxes` em `src/spdf/extraction/` (pypdfium2 só para leitura; `get_text_range`, `count_rects` / `get_rect`). Faz passar T061.
-- [ ] T066 [US4] Implementar `src/spdf/search/page_view.py` (`page_view(path, page, width_px, highlight) -> PageView`: extração + comparação, sem gravar nada) e exportar em `src/spdf/search/__init__.py`.
-- [ ] T067 [US4] Implementar `src/spdf/gui/pages.py` ([R8](research.md#r8-ver-a-página-processo-de-prévia-e-zoom)): processo de prévia (`multiprocessing`, *spawn*) aberto por trás depois do `ready()`, conversa por `Pipe`, só o pedido mais recente vale, reabertura se cair; JPEG qualidade 85 com o Pillow; o erro inesperado do processo vai para `Records`. E `render_page` em `src/spdf/gui/api.py`. Faz passar T062 e T063.
-- [ ] T068 [US4] Vista da página em `src/spdf/gui/web/js/acoes.js`, `app.js` e `telas.js`: a `.pagina` desenhada do protótipo vira `<img>` com os destaques por cima (em frações); começa ajustada à largura e centrada no termo (topo, se `ocr` ou `none`); zoom de 25% a 400% pelos botões, + / − / 0 e Ctrl + roda (escala na hora, imagem nova 200 ms depois do último passo, na largura × `devicePixelRatio`); arrastar quando não cabe; "Abrir o PDF" (`open_path("pdf", origem)`); arquivo que sumiu explicado (FR-020, FR-021).
-- [ ] T069 [US4] Página ampliada em `src/spdf/gui/web/js/telas.js` e `acoes.js`: "Ampliar", Enter na lista e duplo clique abrem a janela centrada com o mesmo zoom; Anterior / Próxima (← / →); "Extrair esta página" quando a lista permite marcar (vale para a lista); Esc ou clique fora volta à lista no mesmo ponto; foco preso no diálogo.
-- [ ] T070 [US4] Ver a página também no **resumo** de uma extração (FR-020): as páginas encontradas do `RunReport` viram uma lista só de leitura (sem marcar), com a mesma vista.
-- [ ] T071 [P] [US4] Testes da tela em `tests/ui/test_preview.py`: imagem e destaque, zoom com os botões e as teclas, ampliar, ← e →, Esc volta à lista no mesmo ponto; a imagem nova depois de um zoom e a página ampliada chegam em até 2 s (SC-013).
+- [X] T064 [P] [US4] Implementar `locate` em `src/spdf/matching/` (a partir das posições que os comparadores de hoje já calculam) e exportar. Faz passar T060.
+- [X] T065 [P] [US4] Implementar `render_view` e `char_boxes` em `src/spdf/extraction/` (pypdfium2 só para leitura; `get_text_range`, `count_rects` / `get_rect`). Faz passar T061.
+- [X] T066 [US4] Implementar `src/spdf/search/page_view.py` (`page_view(path, page, width_px, highlight) -> PageView`: extração + comparação, sem gravar nada) e exportar em `src/spdf/search/__init__.py`.
+- [X] T067 [US4] Implementar `src/spdf/gui/pages.py` ([R8](research.md#r8-ver-a-página-processo-de-prévia-e-zoom)): processo de prévia (`multiprocessing`, *spawn*) aberto por trás depois do `ready()`, conversa por `Pipe`, só o pedido mais recente vale, reabertura se cair; JPEG qualidade 85 com o Pillow; o erro inesperado do processo vai para `Records`. E `render_page` em `src/spdf/gui/api.py`. Faz passar T062 e T063.
+- [X] T068 [US4] Vista da página em `src/spdf/gui/web/js/acoes.js`, `app.js` e `telas.js`: a `.pagina` desenhada do protótipo vira `<img>` com os destaques por cima (em frações); começa ajustada à largura e centrada no termo (topo, se `ocr` ou `none`); zoom de 25% a 400% pelos botões, + / − / 0 e Ctrl + roda (escala na hora, imagem nova 200 ms depois do último passo, na largura × `devicePixelRatio`); arrastar quando não cabe; "Abrir o PDF" (`open_path("pdf", origem)`); arquivo que sumiu explicado (FR-020, FR-021).
+- [X] T069 [US4] Página ampliada em `src/spdf/gui/web/js/telas.js` e `acoes.js`: "Ampliar", Enter na lista e duplo clique abrem a janela centrada com o mesmo zoom; Anterior / Próxima (← / →); "Extrair esta página" quando a lista permite marcar (vale para a lista); Esc ou clique fora volta à lista no mesmo ponto; foco preso no diálogo.
+- [X] T070 [US4] Ver a página também no **resumo** de uma extração (FR-020): as páginas encontradas do `RunReport` viram uma lista só de leitura (sem marcar), com a mesma vista.
+- [X] T071 [P] [US4] Testes da tela em `tests/ui/test_preview.py`: imagem e destaque, zoom com os botões e as teclas, ampliar, ← e →, Esc volta à lista no mesmo ponto; a imagem nova depois de um zoom e a página ampliada chegam em até 2 s (SC-013).
 
 **Checkpoint**: US3 + US4 = a revisão na janela com a página ao lado.
 

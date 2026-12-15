@@ -97,8 +97,8 @@
     pagina: "Pág.",
     tipo: "Tipo",
     trecho: "Trecho lido",
-    tabela: "Páginas encontradas. Setas para andar, espaço para marcar ou desmarcar",
-    tabelaVer: "Páginas extraídas. Setas para andar",
+    tabela: "Páginas encontradas. Setas para andar, espaço para marcar ou desmarcar, Enter para ampliar a página",
+    tabelaVer: "Páginas encontradas. Setas para andar, Enter para ampliar a página",
     extrairPagina: "Extrair a página {n} de {arquivo}",
     exato: "exato",
     aprox: "aprox. {n}%",
@@ -126,6 +126,38 @@
     fecharCorpo: "As páginas marcadas não foram extraídas nem salvas. Para voltar a elas, será preciso procurar de novo.",
     fecharCorpoLista: "As marcas que você mudou não foram extraídas nem salvas. O arquivo da lista continua como estava.",
     continuar: "Continuar na lista",
+  };
+
+  /* A página encontrada, ao lado da lista e ampliada (FR-020). */
+  const vista = {
+    abrindo: "Abrindo a página…",
+    sumiu: "Este arquivo não está mais na pasta. Talvez tenha sido movido ou apagado; procure de novo.",
+    ilegivel: "Não deu para mostrar esta página: o PDF pode estar com senha, com defeito ou sem permissão de leitura. Tente “Abrir o PDF”.",
+    descricao: "Página {n} de {arquivo}",
+    semDestaqueOcr: "Página escaneada: o termo não aparece destacado.",
+    semDestaque: "O termo não pôde ser destacado nesta página.",
+    trechoLido: "Trecho lido:",
+    zoom: "Zoom da página",
+    diminuir: "Diminuir o zoom",
+    diminuirDica: "Diminuir (−)",
+    aumentar: "Aumentar o zoom",
+    aumentarDica: "Aumentar (+)",
+    ajustar: "Ajustar à largura",
+    ajustarDica: "Ajustar à largura (0)",
+    paginaEncontrada: "Página encontrada",
+    ampliar: "Ampliar",
+    ampliarDica: "Ver a página grande (Enter)",
+    rotuloPrevia: "Página. + e − mudam o zoom; arraste para mover",
+    rotuloAmpliada: "Página. + e − mudam o zoom; setas ← e → trocam de página",
+    anterior: "Anterior",
+    anteriorDica: "Página encontrada anterior",
+    proxima: "Próxima",
+    proximaDica: "Próxima página encontrada",
+    abrirPdf: "Abrir o PDF",
+    abrirPdfDica: "Abre o PDF inteiro no leitor de PDF",
+    fechar: "Fechar",
+    fecharDica: "Fechar (Esc)",
+    extrairEsta: "Extrair esta página",
   };
 
   /* A tela Procurar (FR-005 a FR-007). */
@@ -246,6 +278,8 @@
     novaBusca: "Nova busca",
     naLista: "na lista {lista}",
     voltarLista: "Voltar à lista",
+    verPaginas: "Ver as páginas",
+    verAprox: "Ver as aproximadas",
     revisarParcial: "Revisar as {paginas}",
     maisN: "… e mais {n}",
     verTodos: "ver todos",
@@ -363,6 +397,6 @@
     return formatar(erros[codigo] || erros.unexpected, params);
   }
 
-  window.Textos = { erros, titulos, motivos, naoConfere, lista, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
+  window.Textos = { erros, titulos, motivos, naoConfere, lista, vista, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
     abas, ajudas, etapas, janela, formatar, erro };
 })();

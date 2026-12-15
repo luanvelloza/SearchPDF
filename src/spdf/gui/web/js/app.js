@@ -142,92 +142,6 @@
     document.documentElement.style.fontSize = escala === 1 ? "" : (escala * 100).toFixed(0) + "%";
   };
 
-  /* ---------- Vista da página: zoom, centrar no termo ---------- */
-
-  // 100% = página A4 a 96 dpi (794 px de largura); a página desenhada tem 236 px.
-  // No aplicativo, a página é desenhada de novo na resolução do zoom, para continuar nítida.
-  const PAGINA_PX = 236;
-  const A4_PX = 794;
-  const PASSOS = [25, 33, 50, 67, 75, 100, 125, 150, 200, 300, 400];
-  const fatorDe = (pct) => ((pct / 100) * A4_PX) / PAGINA_PX;
-  const pctDe = (fator) => Math.round(((fator * PAGINA_PX) / A4_PX) * 100);
-  const chaveZoom = (vista) => (vista === "ampliada" ? "zoomAmpliada" : "zoom");
-  const caixaDe = (vista) => document.querySelector('.vista-caixa[data-vista="' + vista + '"]');
-
-  function fatorDaLargura(caixa) {
-    const cs = getComputedStyle(caixa);
-    const livre = caixa.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6;
-    return Math.min(fatorDe(PASSOS[PASSOS.length - 1]), Math.max(fatorDe(PASSOS[0]), livre / PAGINA_PX));
-  }
-  function fatorAtual(caixa) {
-    const valor = App.estado.lista && App.estado.lista[chaveZoom(caixa.dataset.vista)];
-    return typeof valor === "number" ? fatorDe(valor) : fatorDaLargura(caixa);
-  }
-
-  App.vistas = {
-    /* Aplica o zoom guardado em cada vista desenhada e acerta o valor, os limites e "Ajustar". */
-    ajustar() {
-      const l = App.estado.lista;
-      if (!l) return;
-      document.querySelectorAll(".vista-caixa[data-vista]").forEach((caixa) => {
-        const vista = caixa.dataset.vista;
-        const fator = fatorAtual(caixa);
-        const alvo = caixa.querySelector(".zoom-alvo");
-        if (alvo) alvo.style.zoom = fator;
-        const pct = pctDe(fator);
-        const sel = '[data-vista="' + vista + '"]';
-        document.querySelectorAll(".zoom-valor" + sel).forEach((o) => { o.textContent = pct + "%"; });
-        document.querySelectorAll('[data-acao="zoom"]' + sel).forEach((b) => {
-          const limite = Number(b.dataset.passo) < 0 ? pct <= PASSOS[0] : pct >= PASSOS[PASSOS.length - 1];
-          if (limite) b.setAttribute("aria-disabled", "true");
-          else b.removeAttribute("aria-disabled");
-        });
-        document.querySelectorAll('[data-acao="zoomAjustar"]' + sel).forEach((b) => {
-          b.setAttribute("aria-pressed", String(typeof l[chaveZoom(vista)] !== "number"));
-        });
-        caixa.classList.toggle("pode-arrastar",
-          caixa.scrollWidth > caixa.clientWidth + 1 || caixa.scrollHeight > caixa.clientHeight + 1);
-      });
-    },
-
-    /* Um passo de zoom, mantendo parado o ponto sob o ponteiro (ou o meio da vista). */
-    mudar(vista, passo, ancora) {
-      const l = App.estado.lista;
-      const caixa = caixaDe(vista);
-      if (!l || !caixa) return;
-      const atual = pctDe(fatorAtual(caixa));
-      const novo = passo > 0 ? PASSOS.find((p) => p > atual) : PASSOS.slice().reverse().find((p) => p < atual);
-      if (novo == null) return;
-      const ax = ancora ? ancora.x : caixa.clientWidth / 2;
-      const ay = ancora ? ancora.y : caixa.clientHeight / 2;
-      const rx = (caixa.scrollLeft + ax) / caixa.scrollWidth;
-      const ry = (caixa.scrollTop + ay) / caixa.scrollHeight;
-      l[chaveZoom(vista)] = novo;
-      App.vistas.ajustar();
-      caixa.scrollLeft = rx * caixa.scrollWidth - ax;
-      caixa.scrollTop = ry * caixa.scrollHeight - ay;
-    },
-
-    ajustarLargura(vista) {
-      const l = App.estado.lista;
-      if (!l) return;
-      l[chaveZoom(vista)] = "ajustar";
-      App.vistas.ajustar();
-      App.vistas.centrar(vista);
-    },
-
-    /* Põe o termo destacado no meio da vista. */
-    centrar(vista) {
-      const caixa = caixaDe(vista);
-      const marca = caixa && caixa.querySelector("mark");
-      if (!marca) return;
-      const c = caixa.getBoundingClientRect();
-      const m = marca.getBoundingClientRect();
-      caixa.scrollLeft += m.left + m.width / 2 - (c.left + caixa.clientLeft + caixa.clientWidth / 2);
-      caixa.scrollTop += m.top + m.height / 2 - (c.top + caixa.clientTop + caixa.clientHeight / 2);
-    },
-  };
-
   /* ---------- Desenho ---------- */
 
   App.render = function () {
@@ -256,8 +170,10 @@
     }
 
     const lista = e.tela === "lista" && e.lista;
-    App.vistas.ajustar();
-    if (lista) App.linhas.medir();
+    if (lista) {
+      App.linhas.medir();
+      App.vistas.ajustar();
+    }
     raiz.querySelectorAll("[data-rolagem]").forEach((el) => {
       const r = rolagens[el.dataset.rolagem];
       if (r) [el.scrollTop, el.scrollLeft] = r;
@@ -265,11 +181,7 @@
     if (lista) {
       App.linhas.desenhar();
       App.telas.atualizarLista();
-    }
-    if (lista && e.lista.centrar) {
-      e.lista.centrar = false;
-      App.vistas.centrar("previa");
-      App.vistas.centrar("ampliada");
+      App.vistas.depoisDeDesenhar();
     }
     if (e.sugestao) App.telas.sugestoes(); // abertas antes do redesenho: continuam abertas
     const alvo = App.focar || ativo;
@@ -452,7 +364,7 @@
     });
     // "Ajustar à largura" acompanha o tamanho da janela.
     new ResizeObserver(() => {
-      App.vistas.ajustar();
+      App.vistas.aoRedimensionar();
       App.linhas.desenhar();
     }).observe(raiz);
     raiz.addEventListener("input", aoDigitar);

@@ -73,7 +73,8 @@ def test_review_lists_every_page_found_and_writes_nothing(api, fuzzy_tree, tmp_p
     _, done = _run(api, "review", {"form": form(fuzzy_tree.root, tmp_path / "saida",
                                                 term=FUZZY_TERM, fuzzy=True)})
     rows = done["list_rows"]
-    assert done["term"] == FUZZY_TERM and done["notice"] == {"invalid": [], "unconfirmed": []}
+    assert done["rule"] == {"term": FUZZY_TERM, "mode": "normalized", "threshold": 85}
+    assert done["notice"] == {"invalid": [], "unconfirmed": []}
     assert [r["id"] for r in rows] == list(range(len(rows)))
     assert set(rows[0]) == {"id", "path", "relative_path", "page", "kind", "similarity",
                             "via_ocr", "snippet", "marked"}
@@ -236,7 +237,7 @@ def test_opening_an_edited_list_checks_it_now(api, clean_tree, tmp_path):
     [gone] = notice["unconfirmed"]
     assert (gone["lines"], gone["file"], gone["page"], gone["reason"]) == (
         [3], str(march), "2", "NOT_FOUND")
-    assert _files(tmp_path) == before and done["term"] == "maria jose"
+    assert _files(tmp_path) == before and done["rule"]["term"] == "maria jose"
 
     # The pages that no longer match are never extracted.
     _run(api, "extract_marked", {"run_id": run_id, "ids": [0, 1],
