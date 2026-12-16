@@ -171,7 +171,12 @@
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 20.625rem;
+  /* --previa é a largura escolhida (% da janela), na própria tela; 0% = a original, a menor. */
+  --previa-menor: 20.625rem;
+  --previa-largura: clamp(var(--previa-menor), var(--previa, 0%), 50%);
+  grid-template-columns: minmax(0, 1fr) var(--previa-largura);
+  position: relative;
+  isolation: isolate;
 }
 .divisao.sem-previa { grid-template-columns: minmax(0, 1fr); }
 .lista-painel {
@@ -182,6 +187,7 @@
   gap: var(--e3);
   padding: var(--e4) var(--e5) var(--e3);
   overflow-y: auto; /* pouca altura ou texto grande: rola, em vez de espremer a tabela */
+  container: lista / inline-size;
 }
 .lista-painel > * { flex-shrink: 0; }
 .lista-cabeca {
@@ -242,6 +248,13 @@
 .lista-tabela .arquivo { display: flex; }
 .lista-tabela .arquivo > * { flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; }
 .lista-tabela .arquivo .pasta { flex-shrink: 1000; color: var(--texto-2); white-space: pre; }
+/* Lista estreita (a página ao lado alargada): a pasta dá lugar ao nome do arquivo. Ela continua na
+   dica da linha e no topo da página. */
+@container lista (max-width: 34rem) {
+  .lista-tabela .linha { grid-template-columns: 2.25rem minmax(0, 7fr) 3.5rem 9.375rem minmax(0, 5fr); }
+  .lista-tabela.so-ver .linha { grid-template-columns: minmax(0, 7fr) 3.5rem 9.375rem minmax(0, 5fr); }
+  .lista-tabela .arquivo .pasta { display: none; }
+}
 
 .lista-avisos {
   flex: none;
@@ -253,6 +266,35 @@
 .lista-destino { display: flex; align-items: center; gap: var(--e2); font-size: var(--texto-s); color: var(--texto-2); }
 .lista-destino .mono { overflow-wrap: anywhere; color: var(--texto); }
 .lista-acoes { display: flex; gap: var(--e2); flex-wrap: wrap; align-items: center; }
+
+/* Uma faixa fina sobre a linha entre a lista e a página, com uma alça no meio. */
+.divisoria {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--previa-largura) - 0.4375rem);
+  width: 0.625rem;
+  cursor: col-resize;
+  touch-action: none;
+}
+.divisoria::before,
+.divisoria::after { content: ""; position: absolute; left: 0.125rem; }
+.divisoria::before { top: 0; bottom: 0; width: 2px; }
+.divisoria::after {
+  top: calc(50% - 1.125rem);
+  width: 0.25rem;
+  height: 2.25rem;
+  border-radius: 0.125rem;
+  background: var(--borda-forte);
+}
+.divisoria:hover::before,
+.divisoria:hover::after,
+.divisoria.arrastando::before,
+.divisoria.arrastando::after,
+.divisoria:focus-visible::before,
+.divisoria:focus-visible::after { background: var(--primaria); }
+.divisoria:focus-visible { outline-offset: -2px; }
 
 .previa {
   min-height: 0;
@@ -443,14 +485,15 @@
 @container janela (max-width: 58.75rem) {
   .tela-corpo { padding: var(--e4) var(--e5); }
   .barra-acoes { padding: var(--e2) var(--e5); }
-  .divisao { grid-template-columns: minmax(0, 1fr) 17.5rem; }
+  .divisao { --previa-menor: 17.5rem; }
   .some-estreito { display: none; }
 }
 @container janela (max-width: 47.5rem) {
   .opcoes-grade,
   .numeros { grid-template-columns: 1fr; }
   .divisao { grid-template-columns: 1fr; }
-  .previa { display: none; }
+  .previa,
+  .divisoria { display: none; }
   .lista-lote .ver-pagina { display: inline-flex; }
 }
 @container janela (max-width: 36rem) {

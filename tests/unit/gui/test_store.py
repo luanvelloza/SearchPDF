@@ -42,7 +42,7 @@ def test_prefs_are_saved(store):
     assert prefs == WindowPrefs("escuro", True, True, False)
     data = json.loads((store.directory / "janela.json").read_text(encoding="utf-8"))
     assert data == {"versao": 1, "tema": "escuro", "lembrar_termos": True,
-                    "log_completo": True, "apagar_webview": False}
+                    "log_completo": True, "apagar_webview": False, "previa_largura": 0}
     assert WindowStore(store.directory).prefs() == prefs
 
 
@@ -51,6 +51,17 @@ def test_invalid_pref_is_refused(store):
         store.update_prefs(tema="azul")
     with pytest.raises(ValueError):
         store.update_prefs(cor="azul")
+
+
+@pytest.mark.parametrize("width", [-1, 50.1, True, "40", None, float("nan")])
+def test_invalid_width_of_the_page_is_refused(store, width):
+    with pytest.raises(ValueError):
+        store.update_prefs(previa_largura=width)
+    store.update_prefs(previa_largura=50)
+    path = store.directory / "janela.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**data, "previa_largura": width}), encoding="utf-8")
+    assert store.prefs().previa_largura == 0  # and the rest of the file still counts
 
 
 @pytest.mark.parametrize("text", ["{não é json", '{"versao": 2, "tema": "escuro"}', "[]",

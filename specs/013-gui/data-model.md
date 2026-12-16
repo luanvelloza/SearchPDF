@@ -165,6 +165,7 @@ serve para extrair mais de uma vez.
 | `lembrar_termos` | `bool` | `true` |
 | `log_completo` | `bool` | `false` |
 | `apagar_webview` | `bool` | `false` (ligado por "Apagar registros"; a pasta `webview\` sai na próxima abertura) |
+| `previa_largura` | número, 0 a 50 | `0`: a largura original. Largura da página ao lado da lista, em % da janela (FR-020); fora da faixa, vale o padrão |
 
 ## History (`historico.json`, novo)
 

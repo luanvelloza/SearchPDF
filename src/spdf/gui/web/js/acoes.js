@@ -895,6 +895,10 @@
         return;
       }
     }
+    if (alvo.id === "divisoria") {
+      App.divisoria.tecla(ev);
+      return;
+    }
     if (e.tela === "procurar" && SUGERIDOS[alvo.id]) {
       const s = e.sugestao;
       if (s && s.campo === alvo.id) {

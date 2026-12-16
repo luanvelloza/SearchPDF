@@ -25,7 +25,7 @@
 
   /* Até o options() responder, valem os padrões do programa. */
   const PREFS_INICIAIS = { ocr: false, aproximada: false, limiar: 85, motor: "windows", rotate: "auto",
-    lembrarTermos: true, log: false, tema: "sistema" };
+    lembrarTermos: true, log: false, tema: "sistema", previa: 0 };
 
   function formInicial(prefs) {
     return {
@@ -297,25 +297,38 @@
     rodaAcumulada = 0;
   }
 
-  /* Arrastar a página com o mouse quando ela não cabe na vista. */
+  /* Arrastar a divisória da lista, ou a página com o mouse quando ela não cabe na vista. */
   let arrasto = null;
   function aoApertar(ev) {
+    const alca = ev.target.closest(".divisoria");
+    if (alca && ev.button === 0) {
+      ev.preventDefault(); // o foco continua na lista
+      alca.setPointerCapture(ev.pointerId);
+      arrasto = App.divisoria.apertar(ev);
+      return;
+    }
     const caixa = ev.target.closest(".vista-caixa.pode-arrastar");
     if (!caixa || ev.button !== 0 || ev.pointerType === "touch") return;
     ev.preventDefault();
     caixa.focus({ preventScroll: true });
     caixa.setPointerCapture(ev.pointerId);
     caixa.classList.add("arrastando");
-    arrasto = { caixa, x: ev.clientX, y: ev.clientY, esq: caixa.scrollLeft, topo: caixa.scrollTop };
+    const esq = caixa.scrollLeft;
+    const topo = caixa.scrollTop;
+    arrasto = {
+      mover(mv) {
+        caixa.scrollLeft = esq - (mv.clientX - ev.clientX);
+        caixa.scrollTop = topo - (mv.clientY - ev.clientY);
+      },
+      soltar: () => caixa.classList.remove("arrastando"),
+    };
   }
   function aoMover(ev) {
-    if (!arrasto) return;
-    arrasto.caixa.scrollLeft = arrasto.esq - (ev.clientX - arrasto.x);
-    arrasto.caixa.scrollTop = arrasto.topo - (ev.clientY - arrasto.y);
+    if (arrasto) arrasto.mover(ev);
   }
   function aoSoltar() {
     if (!arrasto) return;
-    arrasto.caixa.classList.remove("arrastando");
+    arrasto.soltar();
     arrasto = null;
   }
 
@@ -345,6 +358,7 @@
     e.prefs.tema = b.prefs.tema;
     e.prefs.lembrarTermos = b.prefs.lembrar_termos;
     e.prefs.log = b.prefs.log_completo;
+    e.prefs.previa = b.prefs.previa_largura;
     D.DESTINO_PADRAO = b.defaults.output_dir || "";
     D.historicoTermos = b.history.termos.slice();
     D.historicoPastas = b.history.pastas_pdf.map((p) => p.path);
@@ -365,8 +379,9 @@
     raiz.addEventListener("pointermove", aoMover);
     raiz.addEventListener("pointerup", aoSoltar);
     raiz.addEventListener("pointercancel", aoSoltar);
-    // Duplo clique na prévia abre a página ampliada.
+    // Duplo clique na prévia abre a página ampliada; na divisória, volta à largura original.
     raiz.addEventListener("dblclick", (ev) => {
+      if (ev.target.closest(".divisoria")) App.divisoria.voltar();
       if (ev.target.closest('.vista-caixa[data-vista="previa"]')) App.acoes.ampliar();
     });
     // "Ajustar à largura" acompanha o tamanho da janela.

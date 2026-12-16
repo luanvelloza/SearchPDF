@@ -21,6 +21,7 @@ from spdf.shared.paths import same_path
 VERSION = 1
 HISTORY_MAX = 10
 THEMES = ("sistema", "claro", "escuro")
+PREVIEW_MAX = 50  # % of the window: the widest the page beside the list can be (FR-020)
 PREFS_NAME = "janela.json"
 HISTORY_NAME = "historico.json"
 _REPLACE_TRIES = 5
@@ -44,6 +45,7 @@ class WindowPrefs:
     lembrar_termos: bool = True
     log_completo: bool = False
     apagar_webview: bool = False
+    previa_largura: float = 0  # % of the window; 0 is the usual width
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,6 +60,9 @@ class History:
 def _valid_pref(name: str, value: object) -> bool:
     if name == "tema":
         return value in THEMES
+    if name == "previa_largura":
+        return (isinstance(value, (int, float)) and not isinstance(value, bool)
+                and 0 <= value <= PREVIEW_MAX)
     return isinstance(value, bool)
 
 

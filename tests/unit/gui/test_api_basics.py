@@ -54,7 +54,8 @@ def test_bootstrap_the_first_time(api, system):
     data = api.bootstrap()
     assert data["app"] == "SearchPDF" and data["version"] == __version__
     assert isinstance(data["edition"], str) and data["edition"]
-    assert data["prefs"] == {"tema": "sistema", "lembrar_termos": True, "log_completo": False}
+    assert data["prefs"] == {"tema": "sistema", "lembrar_termos": True, "log_completo": False,
+                             "previa_largura": 0}
     assert data["system"] == {"dark": True, "text_scale": 1.25,
                               "cpu_count": winsys.cpu_count()}
     assert data["defaults"] == {"output_dir": str(system / "Docs" / "SearchPDF"),

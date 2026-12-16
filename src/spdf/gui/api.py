@@ -641,8 +641,9 @@ class GuiApi:
 
     @bridge("window_prefs")
     def window_prefs(self, changes: dict) -> dict:
-        """Theme, remember the terms (off erases them, FR-027) and the complete log."""
-        unknown = set(changes) - {"tema", "lembrar_termos", "log_completo"}
+        """Theme, remember the terms (off erases them, FR-027), the complete log and the width
+        of the page beside the list (FR-020)."""
+        unknown = set(changes) - {"tema", "lembrar_termos", "log_completo", "previa_largura"}
         if unknown:
             raise ValueError(f"preferência desconhecida: {sorted(unknown)}")
         return self._window_prefs(self._store.update_prefs(**changes))
@@ -657,7 +658,7 @@ class GuiApi:
     @staticmethod
     def _window_prefs(prefs) -> dict:
         return {"tema": prefs.tema, "lembrar_termos": prefs.lembrar_termos,
-                "log_completo": prefs.log_completo}
+                "log_completo": prefs.log_completo, "previa_largura": prefs.previa_largura}
 
     @bridge("records")
     def records(self) -> dict:

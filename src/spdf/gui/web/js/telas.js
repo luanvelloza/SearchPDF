@@ -513,6 +513,10 @@
       "</div></aside>";
   };
 
+  /* Entre a lista e a página: arrastar, setas ou dois cliques (App.divisoria, em vista.js). */
+  const divisoria = () => '<div class="divisoria" id="divisoria" role="separator" aria-orientation="vertical" tabindex="0" ' +
+    'aria-controls="previa" aria-label="' + Q.divisoria + '" title="' + Q.divisoriaDica + '"></div>';
+
   /* Página ampliada: janela centrada por cima da lista, com zoom e as mesmas setas da prévia. */
   T.ampliada = function () {
     const l = App.estado.lista;
@@ -634,10 +638,10 @@
       esc(App.estado.form.destino || V.semDestino) + "</span></span>" +
       '<button class="botao texto" data-acao="escolherPasta" data-alvo="destino" id="btn-trocar-destino">' + V.trocar + "</button></div>";
 
-    return '<div class="tela"><div class="divisao' + (total ? "" : " sem-previa") + '"><div class="lista-painel" data-rolagem="lista-painel">' +
+    return '<div class="tela"><div class="divisao' + (total ? "" : " sem-previa") + '" style="--previa:' + App.estado.prefs.previa + '%"><div class="lista-painel" data-rolagem="lista-painel">' +
       '<div class="lista-cabeca"><div><h1 id="titulo-lista">' + titulo + '</h1><p class="muted pequeno">' + sub + "</p></div>" + filtros + "</div>" +
       avisosDaLista(l) + lote + App.linhas.html(l) + destino +
-      '<div class="lista-acoes">' + acoes + "</div></div>" + T.previa(l) + "</div></div>";
+      '<div class="lista-acoes">' + acoes + "</div></div>" + (total ? divisoria() : "") + T.previa(l) + "</div></div>";
   };
 
   /* ---------- Diálogo ---------- */

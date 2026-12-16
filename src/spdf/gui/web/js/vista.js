@@ -105,6 +105,110 @@
   /* A largura da imagem antes de girar: de lado, ela é a altura do papel na tela. */
   const larguraDaImagem = (caixa, p) => larguraNaTela(caixa, p) * (p && p.status === "ok" && deLado(atual()) ? p.width / p.height : 1);
 
+  /* ---------- A divisória entre a lista e a página (FR-020) ---------- */
+
+  const MAIOR_PREVIA = 50; // % da janela, como no store.py e no CSS
+  const PASSO_DA_DIVISORIA = 2;
+  const ESPERA_PARA_GUARDAR = 400; // ms depois da última seta
+  let esperaGuardar = null;
+  let guardada = null;
+
+  const divisao = () => document.querySelector(".divisao");
+
+  /* A menor largura é a original, em rem no CSS: acompanha o tamanho do texto do Windows. */
+  function menorPrevia(area) {
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    return (parseFloat(getComputedStyle(area).getPropertyValue("--previa-menor")) * rem / area.clientWidth) * 100;
+  }
+
+  /* O ponto que fica parado enquanto a página cresce: o termo, se estiver à vista, ou o meio. */
+  function pontoFixo() {
+    const caixa = caixaDe("previa");
+    const c = caixa.getBoundingClientRect();
+    const marca = Array.from(caixa.querySelectorAll(".destaque")).map((d) => d.getBoundingClientRect())
+      .find((m) => m.top >= c.top && m.bottom <= c.bottom);
+    const y = marca ? marca.top + marca.height / 2 - c.top : caixa.clientHeight / 2;
+    return { y, fracao: (caixa.scrollTop + y) / caixa.scrollHeight };
+  }
+
+  App.divisoria = {
+    /* A largura na tela agora, em % da janela. */
+    valor() {
+      return Math.min(MAIOR_PREVIA, Math.max(menorPrevia(divisao()), App.estado.prefs.previa));
+    },
+
+    mudar(pct, ponto) {
+      const area = divisao();
+      const prefs = App.estado.prefs;
+      const fixo = ponto || pontoFixo();
+      if (guardada === null) guardada = prefs.previa;
+      prefs.previa = pct <= menorPrevia(area) ? 0 : Math.min(MAIOR_PREVIA, Math.round(pct * 10) / 10);
+      area.style.setProperty("--previa", prefs.previa + "%");
+      App.vistas.aoRedimensionar();
+      const caixa = caixaDe("previa");
+      caixa.scrollTop = fixo.fracao * caixa.scrollHeight - fixo.y;
+      App.linhas.desenhar();
+    },
+
+    /* A largura escolhida vale também na próxima vez que a janela abrir. */
+    guardar() {
+      clearTimeout(esperaGuardar);
+      const largura = App.estado.prefs.previa;
+      if (guardada === null || guardada === largura) return;
+      guardada = largura;
+      Ponte.chamar("window_prefs", { previa_largura: largura });
+    },
+
+    voltar() {
+      App.divisoria.mudar(0);
+      App.divisoria.guardar();
+    },
+
+    /* ← alarga a página e → estreita, como a linha andaria; Home e End vão aos limites. */
+    tecla(ev) {
+      const agora = App.divisoria.valor();
+      const novo = { ArrowLeft: agora + PASSO_DA_DIVISORIA, ArrowRight: agora - PASSO_DA_DIVISORIA,
+        Home: 0, End: MAIOR_PREVIA }[ev.key];
+      if (novo === undefined) return;
+      ev.preventDefault();
+      App.divisoria.mudar(novo);
+      clearTimeout(esperaGuardar);
+      esperaGuardar = setTimeout(App.divisoria.guardar, ESPERA_PARA_GUARDAR);
+    },
+
+    /* Começa a arrastar: devolve o que fazer ao mover e ao soltar. */
+    apertar(ev) {
+      const alca = document.getElementById("divisoria");
+      const area = divisao().getBoundingClientRect();
+      const folga = document.getElementById("previa").getBoundingClientRect().left - ev.clientX;
+      const ponto = pontoFixo();
+      alca.classList.add("arrastando");
+      return {
+        mover(mv) {
+          if (mv.clientX === ev.clientX && !alca.dataset.andou) return; // um clique não muda nada
+          alca.dataset.andou = "1";
+          App.divisoria.mudar(((area.right - mv.clientX - folga) / area.width) * 100, ponto);
+        },
+        soltar() {
+          alca.classList.remove("arrastando");
+          delete alca.dataset.andou;
+          App.divisoria.guardar();
+        },
+      };
+    },
+
+    /* O que o leitor de tela diz da divisória. */
+    descrever() {
+      const alca = document.getElementById("divisoria");
+      if (!alca) return;
+      const valor = Math.round(App.divisoria.valor());
+      alca.setAttribute("aria-valuemin", Math.round(menorPrevia(divisao())));
+      alca.setAttribute("aria-valuemax", MAIOR_PREVIA);
+      alca.setAttribute("aria-valuenow", valor);
+      alca.setAttribute("aria-valuetext", X.formatar(V.divisoriaValor, { n: valor }));
+    },
+  };
+
   App.vistas = {
     /* A página na vista: a imagem com os destaques, "Abrindo…" ou por que não dá para ver. */
     html(a) {
@@ -167,6 +271,7 @@
       const a = atual();
       if (!l || !a) return;
       const p = paginas.get(chaveDe(a));
+      App.divisoria.descrever();
       caixas().forEach((caixa) => {
         const vista = caixa.dataset.vista;
         const pct = pctDe(caixa, p);

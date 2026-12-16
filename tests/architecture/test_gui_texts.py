@@ -90,7 +90,9 @@ def test_these_texts_say_what_to_do(name, key):
     assert _ACTION.search(_object(name)[key])  # SC-010
 
 
-_FORBIDDEN = re.compile(r"terminal|linha de comando|spdf config|--[a-z]", re.IGNORECASE)
+# --previa and --previa-menor are the CSS variables of the width of the page beside the list.
+_FORBIDDEN = re.compile(r"terminal|linha de comando|spdf config|--(?!previa(?:-menor)?\b)[a-z]",
+                        re.IGNORECASE)
 
 
 @pytest.mark.parametrize("path", sorted(WEB.glob("*.js")), ids=lambda p: p.name)

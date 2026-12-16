@@ -88,6 +88,10 @@ def test_every_screen_fits(tela, check, fuzzy_tree, tmp_path):
         / document.querySelector(".linha.cabeca").getBoundingClientRect().height""")
     assert rows >= 4.9  # the header and four pages, however tall the text is
     page.locator("#btn-fechar-lista").scroll_into_view_if_needed()
+    if page.locator("#divisoria").is_visible():
+        page.locator("#divisoria").press("End")  # the widest page, the narrowest list
+        check("lista com a página larga")
+        page.locator("#divisoria").press("Home")
     # The page can be opened with the mouse, with the preview beside the list or without it.
     page.locator("#btn-ampliar:visible, #btn-ver-pagina:visible").click()
     page.locator("[data-vista=ampliada] img").wait_for(timeout=30_000)

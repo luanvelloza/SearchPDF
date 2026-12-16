@@ -147,6 +147,10 @@
 - Q: Como ver melhor uma página digitalizada de lado? → A: Botão **Girar** na página ampliada (ou a
   tecla R): 90° para a direita a cada clique. Muda só o que aparece na tela, nunca o PDF nem a
   extração (FR-020).
+- Q: A página ao lado da lista pode crescer, como o painel de visualização do Explorador? → A:
+  **Sim**, arrastando a divisória entre as duas: no mínimo a largura original, no máximo 50% da
+  janela. Dois cliques na divisória voltam ao original. A largura escolhida **é lembrada** na
+  próxima vez que a janela abrir (FR-020).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -513,7 +517,10 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   Anterior e Próxima, "Extrair esta página" (quando a lista permite marcar) e "Abrir o PDF"; Esc ou
   clicar fora fecha e volta à lista no mesmo ponto. "Girar" (ou a tecla R) DEVE virar a página 90°
   para a direita, com o destaque junto, só na tela; o giro vale para as páginas do mesmo PDF, também
-  na página ao lado da lista, enquanto a lista está aberta. DEVE poder também abrir o PDF de origem inteiro
+  na página ao lado da lista, enquanto a lista está aberta. A divisória entre a lista e a página DEVE
+  poder ser arrastada (ou movida com ← e →), da largura original até 50% da janela; a página
+  ajustada à largura acompanha, as colunas da lista se reajustam, dois cliques voltam à largura
+  original e a escolhida DEVE ser lembrada entre uma abertura e outra. DEVE poder também abrir o PDF de origem inteiro
   no leitor padrão do Windows ("Abrir o PDF"), como o link do `find` no terminal.
 - **FR-021**: Ver a página NÃO DEVE interromper nem alterar a busca ou a extração, NÃO DEVE gravar
   nada na pasta dos PDFs e DEVE abrir o PDF de origem só para leitura (Princípio I).

@@ -128,11 +128,15 @@ def test_a_file_that_cannot_be_written(api, monkeypatch):
 # -- the window's own preferences --------------------------------------------------------------
 def test_window_prefs(api, store):
     assert api.window_prefs({"tema": "escuro", "log_completo": True}) == {
-        "tema": "escuro", "lembrar_termos": True, "log_completo": True}
+        "tema": "escuro", "lembrar_termos": True, "log_completo": True,
+        "previa_largura": 0}
     assert store.prefs().tema == "escuro"
     assert WindowStore(store.directory).prefs().log_completo
     assert api.window_prefs({"apagar_webview": True})["error"]["code"] == "unexpected"
     assert api.window_prefs({"tema": "azul"})["error"]["code"] == "unexpected"
+    assert api.window_prefs({"previa_largura": 41.5})["previa_largura"] == 41.5
+    assert api.window_prefs({"previa_largura": 60})["error"]["code"] == "unexpected"
+    assert WindowStore(store.directory).prefs().previa_largura == 41.5
 
 
 def test_not_remembering_erases_the_terms_and_keeps_the_folders(api, store, tmp_path):

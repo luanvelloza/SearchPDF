@@ -27,7 +27,8 @@ A janela do pacote foi dirigida pela porta de depuração do WebView2, não com 
 - [X] Arrastar uma pasta do Explorador com o mouse ([abertura.md](abertura.md)).
 
 O teste também pediu ajustes: contagem num lugar fixo no andamento, ícone do SearchPDF na janela
-aberta pelo Python, barra de título com as cores do tema e "Girar" na página ampliada
+aberta pelo Python, barra de título com as cores do tema, "Girar" na página ampliada e a divisória que
+se arrasta entre a lista e a página
 ([spec](../spec.md), sessão de 2026-12-16).
 
 ## Falta fazer à mão

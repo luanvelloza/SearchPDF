@@ -202,7 +202,7 @@ pastas: a tela explica o que aceita.
 | `update_setting(name, value)` | `update_setting` do `search`; devolve o `settings()` novo. `ConfigUsageError` → `code: "invalid_value"` com `field = name`, `params.min/max/choices` |
 | `reset_setting(name)` | `reset_setting` do `search`; devolve o `settings()` novo |
 | `reset_settings()` | `reset_all` do `search`: todas as chaves no padrão; a saída para um arquivo ilegível, que fica guardado como cópia (`.bak`). Devolve o `settings()` novo |
-| `window_prefs(changes)` | Grava `janela.json` (tema, lembrar termos, log completo) e devolve as preferências |
+| `window_prefs(changes)` | Grava `janela.json` (tema, lembrar termos, log completo, `previa_largura`) e devolve as preferências |
 | `clear_history()` | Apaga `historico.json` |
 | `records()` | Espaço de `erros\` e `logs\`: `bytes` e `files` |
 | `clear_records()` | Apaga `erros\` e `logs\`; marca `webview\` para a próxima abertura; devolve o `records()` novo |
