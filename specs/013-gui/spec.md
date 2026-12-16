@@ -136,6 +136,18 @@
   apaga na hora os termos guardados e para de guardar os novos; as pastas continuam no histórico
   (FR-027).
 
+### Session 2026-12-16 (teste da janela pronta)
+
+- Q: A contagem "N páginas encontradas até agora" sobe e desce quando os PDFs são lidos depressa. O
+  que fazer? → A: A contagem fica **num lugar fixo**, logo abaixo da barra de andamento; a lista dos
+  PDFs em leitura, que cresce e encolhe, vem por último (FR-011).
+- Q: A barra de título do Windows acompanha o tema da janela? → A: **Sim**, também quando o tema
+  escolhido nas Preferências é diferente do tema do Windows. A cor exata depende do Windows 11; no
+  Windows 10 a barra fica clara ou escura (FR-030).
+- Q: Como ver melhor uma página digitalizada de lado? → A: Botão **Girar** na página ampliada (ou a
+  tecla R): 90° para a direita a cada clique. Muda só o que aparece na tela, nunca o PDF nem a
+  extração (FR-020).
+
 ## User Scenarios & Testing *(mandatory)*
 
 **Quem usa:** os colegas do escritório que **extraem páginas no dia a dia** e **não usam o
@@ -458,7 +470,8 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 
 - **FR-011**: Durante a busca, a janela DEVE mostrar a etapa, os PDFs feitos de quantos e, com
   OCR, a página em leitura de cada PDF em andamento e a estimativa de tempo, e DEVE continuar
-  respondendo (mover, rolar, clicar em parar).
+  respondendo (mover, rolar, clicar em parar). A contagem das páginas encontradas NÃO DEVE mudar de
+  lugar enquanto os PDFs em leitura aparecem e somem.
 - **FR-012**: O botão parar DEVE mostrar "parando" em até 1 s e encerrar a busca como o Ctrl+C:
   o que terminou é gravado, os PDFs restantes aparecem como "execução interrompida", e nenhum PDF
   é gravado pela metade.
@@ -498,7 +511,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   DEVE ser desenhada de novo em resolução maior, para continuar nítida. "Ampliar" (ou Enter na
   lista) DEVE abrir a página grande numa janela centrada por cima da lista, com o mesmo zoom,
   Anterior e Próxima, "Extrair esta página" (quando a lista permite marcar) e "Abrir o PDF"; Esc ou
-  clicar fora fecha e volta à lista no mesmo ponto. DEVE poder também abrir o PDF de origem inteiro
+  clicar fora fecha e volta à lista no mesmo ponto. "Girar" (ou a tecla R) DEVE virar a página 90°
+  para a direita, com o destaque junto, só na tela; o giro vale para as páginas do mesmo PDF, também
+  na página ao lado da lista, enquanto a lista está aberta. DEVE poder também abrir o PDF de origem inteiro
   no leitor padrão do Windows ("Abrir o PDF"), como o link do `find` no terminal.
 - **FR-021**: Ver a página NÃO DEVE interromper nem alterar a busca ou a extração, NÃO DEVE gravar
   nada na pasta dos PDFs e DEVE abrir o PDF de origem só para leitura (Princípio I).
@@ -535,8 +550,9 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
   mensagem DEVE trazer um link "Ver detalhes" que o abre.
 - **FR-029**: Todo o fluxo da US1 e da US2 DEVE ser possível só com o teclado, com a ordem de
   foco natural e os botões principais acionáveis pelo Enter e pelo Esc.
-- **FR-030**: A janela DEVE acompanhar o tema claro ou escuro do Windows, respeitar o tamanho de
-  texto e a escala de tela do sistema e caber em 1366 × 768.
+- **FR-030**: A janela DEVE acompanhar o tema claro ou escuro do Windows, ou o escolhido nas
+  Preferências, também na barra de título, respeitar o tamanho de texto e a escala de
+  tela do sistema e caber em 1366 × 768.
 - **FR-031**: A janela NÃO DEVE buscar nada na internet para funcionar (fontes, imagens, scripts,
   estatísticas de uso): tudo vem com o programa (Princípio II).
 

@@ -12,7 +12,7 @@ muda e o que os testes da tela conferem. Decisões em [research.md](../research.
 | `css/tokens.css`, `base.css`, `componentes.css`, `telas.css` | Copiados como estão; ajustes só por mudança deste contrato |
 | `js/icones.js`, `telas.js`, `acoes.js`, `app.js` | A base da janela; o estado e o desenho continuam os mesmos |
 | `js/simulacao.js`, `js/dados.js` | **Saem.** No lugar, `js/ponte.js` (chamadas da [ponte](bridge.md), laço do `next_events`) e `js/textos.js` (todos os textos e os códigos de erro) |
-| Moldura e painel (`css/prototipo.css`, `js/painel.js`, `index.html` do protótipo) | **Saem.** A barra de título é a do Windows |
+| Moldura e painel (`css/prototipo.css`, `js/painel.js`, `index.html` do protótipo) | **Saem.** A barra de título é a do Windows, com as cores do tema (FR-030) |
 | A página desenhada (`.pagina`) | Uma `<img>` com a imagem da [prévia](bridge.md#5-ver-a-página-us4) e os destaques por cima, em frações da página |
 | Lista desenhada inteira | **Lista virtual:** só as linhas visíveis existem na página (altura fixa por linha), para milhares de páginas (SC-005) |
 | Redesenho de tudo a cada mudança | Mantido para os formulários; no andamento, só os números e a barra são atualizados, uma vez por quadro |
@@ -44,7 +44,7 @@ O protótipo continua em `design/prototipo/` como registro do que os colegas apr
 | Perguntas e confirmações | Enter / Esc | Botão padrão / cancelar |
 | Lista | ↑ / ↓, Page Up / Page Down, Home / End, Espaço, Enter | Andar, marcar, abrir a página ampliada |
 | Lista e prévia | + / − / 0, Ctrl + roda | Zoom, ajustar à largura |
-| Página ampliada | ← / →, + / − / 0, Esc | Página anterior/seguinte, zoom, fechar |
+| Página ampliada | ← / →, + / − / 0, R, Esc | Página anterior/seguinte, zoom, girar para a direita, fechar |
 
 A ordem do Tab segue a ordem visual; o foco é sempre visível (anel na cor principal), como no
 protótipo.

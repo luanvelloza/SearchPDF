@@ -19,8 +19,20 @@ Medições e conferências pedidas por [tasks.md](../tasks.md) (T033, T034) e pe
 | `search` carregado | 0,821 · 0,772 · 0,740 · 0,750 · 0,765 | **0,765** |
 
 **Resultado:** dentro do esperado (spike: tela pronta ≈ 0,77 s) e bem abaixo do limite de
-investigação (1,5 s). A medição no computador do escritório continua no
-[quickstart](../quickstart.md) (item 9).
+investigação (1,5 s).
+
+## Num computador do escritório (T089, SC-002)
+
+- **Data:** 2026-12-16, medição informada pelo usuário. Configuração do computador não anotada.
+
+| Medição | Tempo (s) | Limite (SC-002) |
+|---|---|---|
+| 1ª (não se sabe se foi logo depois de ligar o computador) | 2,98 | 4 s logo depois de ligar; 2 s nas outras |
+| 2ª | falta | 2 s |
+
+**Resultado:** em aberto. O tempo cabe no limite se foi a primeira abertura depois de ligar o
+computador, e passa dele se não foi. A segunda medição, com a janela já aberta uma vez naquele dia,
+decide.
 
 ## Pasta solta na janela (T034)
 
@@ -28,8 +40,8 @@ investigação (1,5 s). A medição no computador do escritório continua no
   desenvolvimento.
 - **Como:** os eventos de arrastar e soltar (`dragEnter`, `dragOver`, `drop`) foram enviados à
   janela pela porta de depuração do WebView2 (`Input.dispatchDragEvent`), com caminhos reais do
-  disco. O gesto com o mouse, a partir do Explorador, **não** foi feito aqui: fazer uma vez no
-  teste com colegas (quickstart, item 10).
+  disco. O gesto com o mouse, a partir do Explorador, foi feito pelo usuário em 2026-12-16 e
+  funcionou.
 
 | O que foi solto | Onde | Resultado |
 |---|---|---|

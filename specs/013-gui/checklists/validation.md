@@ -19,11 +19,19 @@ computador está no fim, em aberto.
 
 A janela do pacote foi dirigida pela porta de depuração do WebView2, não com o mouse.
 
+## Feito à mão pelo usuário, 2026-12-16
+
+- [X] "Abrir a pasta do resultado" e "Abrir o relatório" abrem o Explorador e o Excel (nos testes,
+  a abertura é um dublê).
+- [X] Salvar a lista, editá-la no Excel e abri-la de volta na janela.
+- [X] Arrastar uma pasta do Explorador com o mouse ([abertura.md](abertura.md)).
+
+O teste também pediu ajustes: contagem num lugar fixo no andamento, ícone do SearchPDF na janela
+aberta pelo Python, barra de título com as cores do tema e "Girar" na página ampliada
+([spec](../spec.md), sessão de 2026-12-16).
+
 ## Falta fazer à mão
 
-- [ ] "Abrir a pasta do resultado" e "Abrir o relatório" abrem o Explorador e o Excel (nos testes,
-  a abertura é um dublê).
-- [ ] Salvar a lista, editá-la no Excel e abri-la de volta na janela.
-- [ ] Arrastar uma pasta do Explorador com o mouse ([abertura.md](abertura.md)).
-- [ ] Item 9 (T089): abertura num computador do escritório, duas medições.
+- [ ] Item 9 (T089): abertura num computador do escritório. Primeira medição: 2,98 s
+  ([abertura.md](abertura.md)); falta a segunda.
 - [ ] Item 10 (T090): teste com 5 colegas (SC-001, SC-012, SC-014).

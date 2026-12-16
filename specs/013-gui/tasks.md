@@ -372,7 +372,7 @@ description: "Task list for feature 013 — window app (SearchPDF, spdf gui)"
 - [X] T085 [P] `docs/CLI.md`: seção `spdf gui` e a chave `run.workers` (na tabela do `spdf config` e no `--workers`) ([contracts/cli.md](contracts/cli.md)).
 - [X] T086 [P] `docs/INSTALACAO.md` e `README.md`: o extra `gui`, o WebView2 Runtime, o `spdf-gui.exe` e como abrir a janela.
 - [X] T087 Versão 0.11.0 em `src/spdf/__init__.py` e `pyproject.toml`; `CHANGELOG.md` (janela SearchPDF, `spdf gui`, `run.workers`); `docs/ROADMAP.md` (013 entregue).
-- [ ] T088 Rodar o [quickstart](quickstart.md), itens 1 a 8: `uv run pytest`, `uv run lint-imports`, ouro sem regravar, `uv run --group ui pytest -m ui`, os fluxos manuais (incluindo duas janelas e a linha de comando ao mesmo tempo, FR-015) e o pacote (anotar o tamanho do `.zip`).
+- [X] T088 Rodar o [quickstart](quickstart.md), itens 1 a 8: `uv run pytest`, `uv run lint-imports`, ouro sem regravar, `uv run --group ui pytest -m ui`, os fluxos manuais (incluindo duas janelas e a linha de comando ao mesmo tempo, FR-015) e o pacote (anotar o tamanho do `.zip`).
 - [ ] T089 Abertura num computador do escritório (quickstart, item 9): duas medições com `SPDF_GUI_SMOKE`, anotadas em `specs/013-gui/checklists/abertura.md` (SC-002).
 - [ ] T090 Teste com 5 colegas (quickstart, item 10; SC-001, SC-012, SC-014), registrado em `specs/013-gui/checklists/validation.md`.
 
