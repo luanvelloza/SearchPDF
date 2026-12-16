@@ -1,7 +1,9 @@
 # Ícone do aplicativo
 
 Fonte única do ícone: a janela (013), o executável e o pacote da loja (014) usam estes arquivos.
-Para mudar o ícone, troque os arquivos aqui; não copie versões para outros lugares do projeto.
+Para mudar o ícone, troque os arquivos aqui. Há uma cópia só, do `SearchPDF.ico`, em
+`src/spdf/gui/web/img/`, porque a janela aberta pelo Python precisa do ícone dentro do pacote; um
+teste confere se as duas são iguais. Não crie outras cópias.
 
 | Arquivo | Uso |
 |---|---|

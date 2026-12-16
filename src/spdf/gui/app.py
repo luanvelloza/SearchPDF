@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import sys
 import threading
 from pathlib import Path
 from types import ModuleType
@@ -25,6 +26,9 @@ INDEX = Path(__file__).with_name("web") / "index.html"
 SIZE = (1024, 680)
 MIN_SIZE = (760, 480)
 BACKGROUND = {"claro": "#F6F1F0", "escuro": "#171112"}  # --fundo of tokens.css
+TITLE_BAR = {"claro": ("#FFFFFF", "#2B1A1C"), "escuro": ("#221819", "#F6EDED")}  # --superficie
+ICON = INDEX.with_name("img") / "SearchPDF.ico"
+APP_ID = "SearchPDF"
 SMOKE_TIMEOUT = 60.0
 ASK_TO_CLOSE = "window.searchpdf && window.searchpdf.onCloseRequested()"
 LISTS = "Listas do SearchPDF (*.csv)"
@@ -144,6 +148,8 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
         else:  # the first page shows fast: the preview process is already open (SC-013)
             threading.Thread(target=api_box["api"]._viewer.open, daemon=True).start()
 
+    if not getattr(sys, "frozen", False):  # spdf-gui.exe already has its own identity and icon
+        winsys.set_app_id(APP_ID)
     api = GuiApi(store, on_ready=on_ready)
     api_box["api"] = api
     width, height = window_size(winsys.work_area())
@@ -169,6 +175,14 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
 
     window.events.closing += on_closing
 
+    def paint_title_bar(dark: bool) -> None:
+        winsys.title_bar(window.native.Handle.ToInt32(), dark,
+                         *TITLE_BAR["escuro" if dark else "claro"])
+
+    api._title_bar = paint_title_bar
+    # Already in the color of the theme when the window appears; then the page tells the changes.
+    window.events.before_show += lambda: paint_title_bar(theme(store.prefs()) == "escuro")
+
     def on_loaded() -> None:
         """The drop of the whole page; each load of the page registers it again."""
         handler = webview.dom.DOMEventHandler(_on_drop(window), prevent_default=True)
@@ -181,7 +195,7 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
     api._close = lambda: threading.Timer(CLOSE_DELAY, window.destroy).start()
     store.webview_dir.mkdir(parents=True, exist_ok=True)
     webview.start(gui="edgechromium", http_server=False, private_mode=False,
-                  storage_path=str(store.webview_dir))
+                  storage_path=str(store.webview_dir), icon=str(ICON))
     # A run slower than the limit of confirm_close: the window is gone, but the PDF being
     # written is finished before the process ends.
     api._viewer.close()

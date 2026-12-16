@@ -113,6 +113,7 @@ class GuiApi:
         self._store = store if store is not None else WindowStore()
         self._dialogs = dialogs
         self._close = close
+        self._title_bar: Callable[[bool], None] | None = None
         self._closing = False  # confirmed by the person: the window may close
         self._startfile = startfile if startfile is not None else getattr(os, "startfile", None)
         self._records = Records(self._store)
@@ -645,6 +646,13 @@ class GuiApi:
         if unknown:
             raise ValueError(f"preferência desconhecida: {sorted(unknown)}")
         return self._window_prefs(self._store.update_prefs(**changes))
+
+    @bridge("title_bar")
+    def title_bar(self, dark: bool) -> dict:
+        """The page changed to the dark or the light theme: the Windows title bar follows."""
+        if self._title_bar is not None:
+            self._title_bar(bool(dark))
+        return {"ok": True}
 
     @staticmethod
     def _window_prefs(prefs) -> dict:

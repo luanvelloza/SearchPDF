@@ -134,8 +134,13 @@
     const t = App.estado.prefs.tema;
     const tema = t === "sistema" ? (escuroDoSistema.matches ? "escuro" : "claro") : t;
     document.documentElement.dataset.tema = tema;
+    window.Ponte.chamar("title_bar", tema === "escuro"); // a barra do Windows acompanha
   };
-  escuroDoSistema.addEventListener("change", App.aplicarTema);
+  /* O pywebview também muda a barra quando o Windows troca de tema: a última palavra é da tela. */
+  escuroDoSistema.addEventListener("change", () => {
+    App.aplicarTema();
+    setTimeout(App.aplicarTema, 1000);
+  });
 
   /* Acessibilidade > Tamanho do texto do Windows (100 a 225%) na fonte da raiz (FR-030). */
   App.aplicarEscala = function () {

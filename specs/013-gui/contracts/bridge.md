@@ -36,6 +36,12 @@ Chamado uma vez, quando a página carrega. Responde na hora, sem esperar o `sear
              "pastas_destino": [...], "termos": ["Maria José da Silva"]}}
 ```
 
+### `title_bar(dark) -> {"ok": true}`
+
+A tela avisa o tema em uso (`true` = escuro) ao abrir e a cada troca, e a barra de título do Windows
+recebe as cores dele (FR-030). Onde o Windows não aceita a cor (Windows 10), a barra fica só clara
+ou escura; uma falha aqui nunca aparece para a pessoa.
+
 ### `ready() -> {"ok": true}`
 
 A tela avisa que desenhou a primeira tela. Usado pelo modo de verificação (R15) e para começar a

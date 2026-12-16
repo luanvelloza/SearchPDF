@@ -22,6 +22,7 @@ _PERSONALIZE = r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
 _ACCESSIBILITY = r"Software\Microsoft\Accessibility"
 _FOLDERID_DOCUMENTS = "{FDD39AD0-238F-46AF-ADB4-6C85480369C7}"
 MB_ICONERROR = 0x10
+DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_CAPTION_COLOR, DWMWA_TEXT_COLOR = 20, 35, 36
 OUTPUT_FOLDER_NAME = "SearchPDF"
 
 
@@ -86,6 +87,20 @@ def _work_area_raw() -> tuple[int, int] | None:
     return rect.right - rect.left, rect.bottom - rect.top
 
 
+def _dwm_set(hwnd: int, attribute: int, value: int) -> None:
+    """DwmSetWindowAttribute; a Windows that does not know the attribute only refuses it."""
+    if sys.platform != "win32":
+        return
+    data = ctypes.c_int(value)
+    ctypes.windll.dwmapi.DwmSetWindowAttribute(ctypes.c_void_p(hwnd), ctypes.c_uint(attribute),
+                                               ctypes.byref(data), ctypes.sizeof(data))
+
+
+def _set_app_id(name: str) -> None:
+    if sys.platform == "win32":
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(ctypes.c_wchar_p(name))
+
+
 # -- answers ----------------------------------------------------------------------------
 def webview2_version() -> str | None:
     """The installed Microsoft Edge WebView2 Runtime, or None (R2)."""
@@ -134,6 +149,30 @@ def message_box(title: str, text: str) -> None:
         _message_box_w(None, text, title, MB_ICONERROR)
     except (OSError, AttributeError):
         print(f"{title}: {text}", file=sys.stderr)
+
+
+def title_bar(hwnd: int, dark: bool, background: str, text: str) -> None:
+    """Paint the title bar like the page ("#RRGGBB"). Windows 11 takes any color; Windows 10
+    only light or dark (the buttons follow the same choice in both)."""
+
+    def colorref(color: str) -> int:  # 0x00BBGGRR
+        red, green, blue = (int(color[i:i + 2], 16) for i in (1, 3, 5))
+        return blue << 16 | green << 8 | red
+
+    try:
+        _dwm_set(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, int(dark))
+        _dwm_set(hwnd, DWMWA_CAPTION_COLOR, colorref(background))
+        _dwm_set(hwnd, DWMWA_TEXT_COLOR, colorref(text))
+    except (OSError, AttributeError):
+        pass
+
+
+def set_app_id(name: str) -> None:
+    """The taskbar identity: without it, a window opened by Python is shown as Python."""
+    try:
+        _set_app_id(name)
+    except (OSError, AttributeError):
+        pass
 
 
 def cpu_count() -> int:

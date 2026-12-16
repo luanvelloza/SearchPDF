@@ -101,3 +101,21 @@ def test_work_area_for_real():
 
 def test_no_window_library_is_imported():
     assert "webview" not in winsys.__dict__ and "clr" not in winsys.__dict__
+
+
+# -- title bar and taskbar ----------------------------------------------------------------
+def test_title_bar_colors(monkeypatch):
+    calls = []
+    monkeypatch.setattr(winsys, "_dwm_set", lambda *args: calls.append(args))
+    winsys.title_bar(5, True, "#221819", "#F6EDED")
+    assert calls == [(5, 20, 1), (5, 35, 0x191822), (5, 36, 0xEDEDF6)]  # 0x00BBGGRR
+
+
+def test_title_bar_and_app_id_never_raise(monkeypatch):
+    def fail(*args):
+        raise OSError("sem dwmapi")
+
+    monkeypatch.setattr(winsys, "_dwm_set", fail)
+    monkeypatch.setattr(winsys, "_set_app_id", fail)
+    winsys.title_bar(5, False, "#FFFFFF", "#000000")
+    winsys.set_app_id("SearchPDF")

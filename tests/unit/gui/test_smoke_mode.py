@@ -1,7 +1,9 @@
 """spdf.gui.app with the window replaced by a double (013 T028-T030, research R15, R16)."""
 
 import json
+import re
 import threading
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +11,9 @@ import pytest
 import spdf.gui as gui
 from spdf.gui import app, winsys
 from spdf.gui.store import WindowPrefs, WindowStore
+
+
+ROOT = Path(__file__).resolve().parents[3]
 
 
 class _Event:
@@ -32,7 +37,9 @@ class _Handler:
 class FakeWindow:
     def __init__(self, **kwargs):
         self.kwargs = kwargs
-        self.events = SimpleNamespace(closing=_Event(), loaded=_Event())
+        self.events = SimpleNamespace(closing=_Event(), loaded=_Event(),
+                                      before_show=_Event())
+        self.native = SimpleNamespace(Handle=SimpleNamespace(ToInt32=lambda: 77))
         self.dom = SimpleNamespace(document=SimpleNamespace(events=SimpleNamespace(drop=_Event())))
         self.destroyed = threading.Event()
         self.scripts = []
@@ -127,7 +134,40 @@ def test_window_options(store):
     assert kwargs["background_color"] == "#F6F1F0" and kwargs["hidden"] is False
     assert fake.start_kwargs == {"gui": "edgechromium", "http_server": False,
                                  "private_mode": False,
-                                 "storage_path": str(store.webview_dir)}
+                                 "storage_path": str(store.webview_dir),
+                                 "icon": str(app.ICON)}
+    # The same icon of the executable, inside the package (an install by Python has no other).
+    source = ROOT / "packaging" / "icon" / "SearchPDF.ico"
+    assert app.ICON.read_bytes() == source.read_bytes()
+
+
+def test_the_taskbar_identity_is_not_python(store, monkeypatch):
+    names = []
+    monkeypatch.setattr(winsys, "set_app_id", names.append)
+    app.run(store, webview=FakeWebview(page=False))
+    monkeypatch.setattr("sys.frozen", True, raising=False)
+    app.run(store, webview=FakeWebview(page=False))
+    assert names == ["SearchPDF"]  # the executable already has its own
+
+
+def test_the_title_bar_follows_the_theme(store, monkeypatch):
+    painted = []
+    monkeypatch.setattr(winsys, "title_bar", lambda *args: painted.append(args))
+    store.update_prefs(tema="escuro")
+    fake = FakeWebview(page=False)
+    app.run(store, webview=fake)
+    fake.window.events.before_show.fire()  # before the window appears
+    assert fake.window.kwargs["js_api"].title_bar(False) == {"ok": True}  # told by the page
+    assert painted == [(77, True, *app.TITLE_BAR["escuro"]), (77, False, *app.TITLE_BAR["claro"])]
+
+
+def test_the_colors_of_the_window_are_the_ones_of_the_page():
+    tokens = (app.INDEX.parent / "css" / "tokens.css").read_text(encoding="utf-8")
+    found = {name: re.findall(rf"^ *--{name}: (#\w+);", tokens, re.MULTILINE)
+             for name in ("fundo", "superficie", "texto")}
+    assert found == {"fundo": [app.BACKGROUND["claro"], app.BACKGROUND["escuro"]],
+                     "superficie": [app.TITLE_BAR["claro"][0], app.TITLE_BAR["escuro"][0]],
+                     "texto": [app.TITLE_BAR["claro"][1], app.TITLE_BAR["escuro"][1]]}
 
 
 @pytest.mark.parametrize("area, size", [(None, (1024, 680)), ((1366, 728), (1024, 680)),
