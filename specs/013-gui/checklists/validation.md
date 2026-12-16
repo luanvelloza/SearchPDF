@@ -25,6 +25,9 @@ A janela do pacote foi dirigida pela porta de depuração do WebView2, não com 
   a abertura é um dublê).
 - [X] Salvar a lista, editá-la no Excel e abri-la de volta na janela.
 - [X] Arrastar uma pasta do Explorador com o mouse ([abertura.md](abertura.md)).
+- [X] Ícone do SearchPDF na barra de tarefas.
+- [X] Item 9 (T089): abertura num computador do escritório, 2,98 s. O usuário aceitou o tempo com
+  uma medição, no lugar das duas previstas ([abertura.md](abertura.md)).
 
 O teste também pediu ajustes: contagem num lugar fixo no andamento, ícone do SearchPDF na janela
 aberta pelo Python, barra de título com as cores do tema, "Girar" na página ampliada e a divisória que
@@ -33,6 +36,5 @@ se arrasta entre a lista e a página
 
 ## Falta fazer à mão
 
-- [ ] Item 9 (T089): abertura num computador do escritório. Primeira medição: 2,98 s
-  ([abertura.md](abertura.md)); falta a segunda.
-- [ ] Item 10 (T090): teste com 5 colegas (SC-001, SC-012, SC-014).
+- [ ] Item 10 (T090): teste com 5 colegas (SC-001, SC-012, SC-014). Adiado em 2026-12-16: os colegas
+  estão muito ocupados. Observar também se descobrem sozinhos a divisória da lista.

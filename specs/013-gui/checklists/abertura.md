@@ -28,11 +28,9 @@ investigação (1,5 s).
 | Medição | Tempo (s) | Limite (SC-002) |
 |---|---|---|
 | 1ª (não se sabe se foi logo depois de ligar o computador) | 2,98 | 4 s logo depois de ligar; 2 s nas outras |
-| 2ª | falta | 2 s |
 
-**Resultado:** em aberto. O tempo cabe no limite se foi a primeira abertura depois de ligar o
-computador, e passa dele se não foi. A segunda medição, com a janela já aberta uma vez naquele dia,
-decide.
+**Resultado:** tempo aceito pelo usuário em 2026-12-16, com uma medição só. O limite de 4 s está
+cumprido; o de 2 s nas aberturas seguintes **não foi conferido** num computador do escritório.
 
 ## Pasta solta na janela (T034)
 

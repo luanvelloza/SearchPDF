@@ -43,7 +43,7 @@ O protótipo continua em `design/prototipo/` como registro do que os colegas apr
 | Andamento | Esc | Parar |
 | Perguntas e confirmações | Enter / Esc | Botão padrão / cancelar |
 | Lista | ↑ / ↓, Page Up / Page Down, Home / End, Espaço, Enter | Andar, marcar, abrir a página ampliada |
-| Lista e prévia | + / − / 0, Ctrl + roda | Zoom, ajustar à largura |
+| Lista e prévia | + / − / 0, Ctrl + roda, R | Zoom, ajustar à largura, girar para a direita |
 | Divisória entre a lista e a página | ← / →, Home / End | Alargar e estreitar a página; original e 50% da janela |
 | Página ampliada | ← / →, + / − / 0, R, Esc | Página anterior/seguinte, zoom, girar para a direita, fechar |
 
