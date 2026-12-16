@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
-## [0.11.0] - 2026-12-15
+## [0.11.0] - 2026-12-16
 
 Funcionalidade 013, a janela **SearchPDF** ([spec](specs/013-gui/spec.md), [ADR 0019](docs/adr/0019-janela-pywebview.md)), para quem não usa o terminal. A linha de comando continua igual, conferida pelo teste de ouro.
 

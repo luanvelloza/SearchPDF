@@ -18,7 +18,7 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 010 | Extrair a partir da lista do `find` (`spdf extract --from-csv`) | ✅ Implementada (v0.7.0) | [specs/010-extract-from-csv](../specs/010-extract-from-csv/spec.md) |
 | 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ✅ Implementada (v0.8.0) | [specs/011-ocr-command](../specs/011-ocr-command/spec.md) |
 | 012 | Eventos e cancelamento nos pipelines | ✅ Implementada (v0.10.0) | [specs/012-pipeline-events](../specs/012-pipeline-events/spec.md) |
-| 013 | Interface de janela (`spdf gui`) | ✅ Implementada (v0.11.0; faltam a medição no escritório e o teste com colegas) | [specs/013-gui](../specs/013-gui/spec.md) |
+| 013 | Interface de janela (`spdf gui`) | ✅ Implementada (v0.11.0; falta o teste com colegas) | [specs/013-gui](../specs/013-gui/spec.md) |
 | 014 | Publicação na Microsoft Store | ⏳ Planejada | — |
 
 **Próxima:** 014 (Microsoft Store).
