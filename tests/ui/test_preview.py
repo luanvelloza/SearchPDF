@@ -231,3 +231,19 @@ def test_rotate_the_enlarged_page(revisao):
     page.keyboard.press("Escape")
     beside = _image(janela, "previa")
     assert beside["width"] > beside["height"]
+
+
+def test_rotate_beside_the_list(revisao):
+    """The same button on the small page; what it turned stays turned when enlarged."""
+    janela, page = revisao, revisao.page
+    _image(janela)
+    tops = page.evaluate("""() => [...document.querySelectorAll('.vista-barra button')]
+        .map((b) => { const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })""")
+    assert len(tops) == 5 and max(tops) - min(tops) < 3  # all on one line
+    page.locator("#previa-girar").click()
+    beside = _image(janela)
+    assert beside["width"] > beside["height"] and janela.focused == "previa-girar"
+    assert _marks(janela)[0]["visivel"]
+    page.locator("#btn-ampliar").click()
+    large = _image(janela, "ampliada")
+    assert large["width"] > large["height"]

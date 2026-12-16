@@ -171,7 +171,7 @@
     divisoriaValor: "A página ocupa {n}% da janela",
     ampliar: "Ampliar",
     ampliarDica: "Ver a página grande (Enter)",
-    rotuloPrevia: "Página. + e − mudam o zoom; arraste para mover",
+    rotuloPrevia: "Página. + e − mudam o zoom; R gira; arraste para mover",
     rotuloAmpliada: "Página. + e − mudam o zoom; R gira; setas ← e → trocam de página",
     anterior: "Anterior",
     anteriorDica: "Página encontrada anterior",

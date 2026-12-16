@@ -278,23 +278,22 @@
   cursor: col-resize;
   touch-action: none;
 }
-.divisoria::before,
-.divisoria::after { content: ""; position: absolute; left: 0.125rem; }
-.divisoria::before { top: 0; bottom: 0; width: 2px; }
 .divisoria::after {
+  content: "";
+  position: absolute;
+  left: 0.125rem;
   top: calc(50% - 1.125rem);
   width: 0.25rem;
   height: 2.25rem;
   border-radius: 0.125rem;
   background: var(--borda-forte);
 }
-.divisoria:hover::before,
+/* Só a alça muda de cor, nunca a linha inteira; pelo teclado, ela também ganha o anel do foco. */
 .divisoria:hover::after,
-.divisoria.arrastando::before,
 .divisoria.arrastando::after,
-.divisoria:focus-visible::before,
 .divisoria:focus-visible::after { background: var(--primaria); }
-.divisoria:focus-visible { outline-offset: -2px; }
+.divisoria:focus-visible { outline: none; }
+.divisoria:focus-visible::after { outline: 2px solid var(--primaria); outline-offset: 2px; }
 
 .previa {
   min-height: 0;
@@ -302,6 +301,7 @@
   flex-direction: column;
   border-left: 1px solid var(--borda);
   background: var(--superficie-2);
+  container: previa / inline-size;
 }
 .previa-cabeca {
   display: grid;
@@ -335,9 +335,13 @@
   border-bottom: 1px solid var(--borda);
 }
 .vista-barra #btn-ampliar { margin-left: auto; padding-inline: var(--e2); }
+@container previa (max-width: 19rem) {
+  .vista-barra #btn-ampliar .rotulo { display: none; } /* fica o ícone */
+}
 
 .zoom { display: inline-flex; align-items: center; gap: 2px; }
-.zoom .botao.so-icone { min-width: 1.875rem; min-height: 1.875rem; padding: 0.25rem; }
+.zoom .botao.so-icone,
+.vista-barra > .botao.so-icone { min-width: 1.875rem; min-height: 1.875rem; padding: 0.25rem; }
 .zoom-valor {
   min-width: 2.75rem;
   text-align: center;

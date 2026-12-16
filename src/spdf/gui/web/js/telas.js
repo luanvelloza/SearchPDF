@@ -501,7 +501,10 @@
       '<div class="previa-cabeca"><b>' + esc(App.nomeArquivo(a.arquivo)) + "</b>" +
       '<span class="muted">' + ondeFica(a) + "</span><span>" + etiquetaTipo(a) + "</span>" + App.vistas.nota(a) + "</div>" +
       '<div class="vista-barra">' + zoomControles("previa", "previa", false) +
-      '<button class="botao" data-acao="ampliar" id="btn-ampliar" title="' + Q.ampliarDica + '">' + I("ampliar", "p") + Q.ampliar + "</button></div>" +
+      '<button class="botao so-icone" data-acao="girarPagina" id="previa-girar" title="' + Q.girarDica + '" aria-label="' + Q.girar + '">' +
+      I("girar", "p") + "</button>" +
+      '<button class="botao" data-acao="ampliar" id="btn-ampliar" title="' + Q.ampliarDica + '" aria-label="' + Q.ampliar + '">' +
+      I("ampliar", "p") + '<span class="rotulo">' + Q.ampliar + "</span></button></div>" +
       '<div class="previa-pagina vista-caixa" data-vista="previa" data-rolagem="previa" id="vista-previa" tabindex="0" role="group" ' +
       'aria-label="' + Q.rotuloPrevia + '">' + App.vistas.html(a) + "</div>" +
       '<div class="previa-pe">' +

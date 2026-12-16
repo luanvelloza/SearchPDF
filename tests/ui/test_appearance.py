@@ -84,6 +84,8 @@ def test_every_screen_fits(tela, check, fuzzy_tree, tmp_path):
     page.locator("#btn-revisar").click()
     page.locator("#lista-tabela").wait_for(timeout=60_000)
     check("lista")
+    assert page.evaluate("""() => { const b = document.querySelector('.vista-barra');
+        return b.scrollWidth <= b.clientWidth; }""")  # zoom, rotate and enlarge fit
     rows = page.evaluate("""() => document.getElementById("lista-tabela").clientHeight
         / document.querySelector(".linha.cabeca").getBoundingClientRect().height""")
     assert rows >= 4.9  # the header and four pages, however tall the text is
