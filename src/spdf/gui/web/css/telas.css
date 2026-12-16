@@ -340,8 +340,7 @@
 }
 
 .zoom { display: inline-flex; align-items: center; gap: 2px; }
-.zoom .botao.so-icone,
-.vista-barra > .botao.so-icone { min-width: 1.875rem; min-height: 1.875rem; padding: 0.25rem; }
+.zoom .botao.so-icone { min-width: 1.875rem; min-height: 1.875rem; padding: 0.25rem; }
 .zoom-valor {
   min-width: 2.75rem;
   text-align: center;
@@ -349,6 +348,7 @@
   font-variant-numeric: tabular-nums;
   color: var(--texto-2);
 }
+.zoom-girar,
 .zoom-ajustar { margin-left: var(--e1); }
 .zoom-ajustar[aria-pressed="true"] {
   background: var(--primaria-suave);

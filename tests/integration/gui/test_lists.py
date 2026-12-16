@@ -87,7 +87,18 @@ def test_review_lists_every_page_found_and_writes_nothing(api, fuzzy_tree, tmp_p
     assert approximate and min(r["similarity"] for r in approximate) < 100
     assert [f for f in _files(tmp_path) if f not in before
             and not f.startswith("dados-janela/")] == []
-    assert api.bootstrap()["history"]["pastas_destino"] == []  # nothing was extracted there
+    # The destination is remembered as the folder of the PDFs is (FR-025), but not created.
+    assert api.bootstrap()["history"]["pastas_destino"] == [
+        {"path": str(tmp_path / "saida"), "available": True}]
+    assert not (tmp_path / "saida").exists()
+
+
+@pytest.mark.parametrize("inside", [True, False], ids=["inside the PDFs", "empty"])
+def test_review_does_not_remember_a_refused_destination(api, clean_tree, inside):
+    destination = clean_tree.root / "saida" if inside else ""
+    _run(api, "review", {"form": form(clean_tree.root, destination)})
+    history = api.bootstrap()["history"]
+    assert history["pastas_destino"] == [] and len(history["pastas_pdf"]) == 1
 
 
 def test_review_names_the_engine_of_scanned_pages(api, tmp_path):

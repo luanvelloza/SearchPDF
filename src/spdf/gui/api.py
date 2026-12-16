@@ -146,7 +146,8 @@ class GuiApi:
             "prefs": self._window_prefs(prefs),
             "system": {"dark": winsys.system_dark(), "text_scale": winsys.text_scale(),
                        "cpu_count": winsys.cpu_count()},
-            "defaults": {"output_dir": last_output, "input_dir": last_input},
+            "defaults": {"output_dir": last_output, "input_dir": last_input,
+                         "first_output_dir": str(winsys.first_output_dir())},
             "history": history,
         }
 
@@ -312,14 +313,25 @@ class GuiApi:
             if self._session.alive:
                 raise BridgeError("busy")
             options = self._prepare(form, "review", self._records).options
+            output_dir = self._usable_output(form)
 
             def finish(report) -> dict:
                 return self._keep_list(report, options, (options.input_dir,), options.input_dir,
                                        options.ocr_rotate if options.ocr else None)
 
             return self._start("review", functools.partial(search.run_find, options),
-                               self._remember_on_start(str(options.input_dir), None,
+                               self._remember_on_start(str(options.input_dir), output_dir,
                                                        options.target), finish)
+
+    def _usable_output(self, form: dict) -> str | None:
+        """The destination of a review, to remember as the folder of the PDFs is (FR-025).
+
+        The review does not need it: an empty or refused one is only not remembered.
+        """
+        try:
+            return str(self._prepare(form, "extract").options.output_dir)
+        except BridgeError:
+            return None
 
     def _keep_list(self, report, options, folders: tuple[Path, ...], list_dir: Path,
                    ocr_rotate: str | None = None) -> dict:

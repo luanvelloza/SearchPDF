@@ -59,15 +59,17 @@ def test_bootstrap_the_first_time(api, system):
     assert data["system"] == {"dark": True, "text_scale": 1.25,
                               "cpu_count": winsys.cpu_count()}
     assert data["defaults"] == {"output_dir": str(system / "Docs" / "SearchPDF"),
-                                "input_dir": None}
+                                "input_dir": None,
+                                "first_output_dir": str(system / "Docs" / "SearchPDF")}
     assert data["history"] == {"pastas_pdf": [], "pastas_destino": [], "termos": []}
     json.dumps(data)  # everything goes through the bridge as JSON
 
 
-def test_bootstrap_after_a_run(api, store, pdfs, tmp_path):
+def test_bootstrap_after_a_run(api, store, system, pdfs, tmp_path):
     store.remember_run(str(pdfs), str(tmp_path / "saida"), "Maria")
     data = api.bootstrap()
-    assert data["defaults"] == {"output_dir": str(tmp_path / "saida"), "input_dir": str(pdfs)}
+    assert data["defaults"] == {"output_dir": str(tmp_path / "saida"), "input_dir": str(pdfs),
+                                "first_output_dir": str(system / "Docs" / "SearchPDF")}
     assert data["history"]["termos"] == ["Maria"]
     assert data["history"]["pastas_pdf"] == [{"path": str(pdfs), "available": True}]
 

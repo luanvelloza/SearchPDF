@@ -2,6 +2,7 @@
 
 import json
 import threading
+from pathlib import Path
 
 import pytest
 
@@ -98,6 +99,16 @@ def test_history_most_recent_first_without_repeats(store, tmp_path):
     assert history.pastas_destino[0] == str(folders[11])
     assert history.termos[0] == "TERMO 5" and "termo 5" not in history.termos
     assert len(history.termos) == 10
+
+
+def test_a_destination_not_created_yet_can_be_chosen(store, tmp_path):
+    """It is created when the result is written; without the drive, it cannot be."""
+    drive = next(f"{c}:\\" for c in "ZYXWVUTSRQ" if not Path(f"{c}:\\").exists())
+    store.remember_run(None, drive + "saida", None)
+    store.remember_run(None, str(tmp_path / "nova"), None)
+    assert store.history_view()["pastas_destino"] == [
+        {"path": str(tmp_path / "nova"), "available": True},
+        {"path": drive + "saida", "available": False}]
 
 
 def test_missing_folder_is_unavailable(store, tmp_path):

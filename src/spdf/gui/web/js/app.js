@@ -8,7 +8,8 @@
 
   /* O que a tela sabe do computador, preenchido pelo bootstrap() (antes, dados.js). */
   const D = {
-    DESTINO_PADRAO: "",
+    DESTINO_PADRAO: "", // o que vem preenchido: o último usado, ou o da primeira vez
+    DESTINO_INICIAL: "", // Documentos\SearchPDF, sempre oferecido nas últimas pastas
     DOCUMENTOS: "",
     historicoTermos: [],
     historicoPastas: [],
@@ -119,6 +120,8 @@
     return f === m || f.startsWith(m + "\\");
   };
   App.pastaExiste = (p) => D.pastasExistentes.some((x) => App.mesmaPasta(x, p));
+  /* Documentos\SearchPDF: pode ser escolhida mesmo sem existir, porque é criada ao gravar. */
+  App.destinoInicial = (p) => !!D.DESTINO_INICIAL && App.mesmaPasta(D.DESTINO_INICIAL, p);
   App.erroHtml = function (texto, id) {
     if (!texto) return "";
     return '<div class="mensagem-erro" id="' + id + '" role="alert">' + Icone.svg("aviso", "p") +
@@ -360,6 +363,7 @@
     e.prefs.log = b.prefs.log_completo;
     e.prefs.previa = b.prefs.previa_largura;
     D.DESTINO_PADRAO = b.defaults.output_dir || "";
+    D.DESTINO_INICIAL = b.defaults.first_output_dir || "";
     D.historicoTermos = b.history.termos.slice();
     D.historicoPastas = b.history.pastas_pdf.map((p) => p.path);
     D.historicoDestinos = b.history.pastas_destino.map((p) => p.path);

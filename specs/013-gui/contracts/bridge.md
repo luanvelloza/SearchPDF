@@ -29,12 +29,17 @@ Chamado uma vez, quando a página carrega. Responde na hora, sem esperar o `sear
 
 ```json
 {"app": "SearchPDF", "version": "0.11.0", "edition": "executável",
- "prefs": {"tema": "sistema", "lembrar_termos": true, "log_completo": false},
+ "prefs": {"tema": "sistema", "lembrar_termos": true, "log_completo": false, "previa_largura": 0},
  "system": {"dark": false, "text_scale": 1.0, "cpu_count": 8},
- "defaults": {"output_dir": "C:\\Users\\ana\\Documents\\SearchPDF", "input_dir": "D:\\RH\\2026"},
+ "defaults": {"output_dir": "C:\\Users\\ana\\Documents\\SearchPDF", "input_dir": "D:\\RH\\2026",
+              "first_output_dir": "C:\\Users\\ana\\Documents\\SearchPDF"},
  "history": {"pastas_pdf": [{"path": "D:\\RH\\2026", "available": true}],
              "pastas_destino": [...], "termos": ["Maria José da Silva"]}}
 ```
+
+`first_output_dir` é sempre `Documentos\SearchPDF`, que a tela oferece nas últimas pastas do
+destino. Em `pastas_destino`, `available` diz se a pasta existe ou pode ser criada (a unidade
+existe); em `pastas_pdf`, se ela existe.
 
 ### `title_bar(dark) -> {"ok": true}`
 

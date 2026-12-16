@@ -78,6 +78,11 @@ def _same_folder(a: str, b: str) -> bool:
         return a.casefold() == b.casefold()
 
 
+def _can_be_created(path: str) -> bool:
+    """A destination is created when the result is written: only its drive has to be there."""
+    return os.path.isdir(path) or os.path.isdir(Path(path).anchor)
+
+
 def _same_term(a: str, b: str) -> bool:
     return a.casefold() == b.casefold()
 
@@ -143,11 +148,11 @@ class WindowStore:
         """The history as bootstrap() sends it: folders with ``available``."""
         history = self.history()
 
-        def folders(items: tuple[str, ...]) -> list[dict]:
-            return [{"path": p, "available": os.path.isdir(p)} for p in items]
+        def folders(items: tuple[str, ...], usable) -> list[dict]:
+            return [{"path": p, "available": usable(p)} for p in items]
 
-        return {"pastas_pdf": folders(history.pastas_pdf),
-                "pastas_destino": folders(history.pastas_destino),
+        return {"pastas_pdf": folders(history.pastas_pdf, os.path.isdir),
+                "pastas_destino": folders(history.pastas_destino, _can_be_created),
                 "termos": list(history.termos)}
 
     def remember_run(self, input_dir: str | None, output_dir: str | None,

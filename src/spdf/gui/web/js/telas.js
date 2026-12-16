@@ -70,6 +70,9 @@
       '<div id="sug-termo-raiz"></div></div>' + App.erro(erros.termo, "erro-termo") + "</div>";
   }
 
+  const botaoUltimas = (id, alvo, rotulo) => '<button class="botao so-icone" id="' + id + '" data-acao="ultimasPastas" data-alvo="' +
+    alvo + '" title="' + rotulo + '" aria-label="' + rotulo + '">' + I("historico") + "</button>";
+
   function campoPasta(f, erros) {
     return '<div class="campo' + (erros.pasta ? " com-erro" : "") + '" data-soltar="pasta">' +
       '<label for="pasta">' + P.pasta + "</label>" +
@@ -77,8 +80,7 @@
       '<input id="pasta" class="entrada" data-campo="pasta" autocomplete="off" ' +
       (erros.pasta ? 'aria-invalid="true" aria-describedby="erro-pasta" ' : "") +
       'placeholder="' + esc(P.pastaExemplo) + '" value="' + esc(f.pasta) + '">' +
-      '<button class="botao so-icone" id="btn-ultimas-pastas" data-acao="ultimasPastas" title="' + P.ultimasPastas + '" ' +
-      'aria-label="' + P.ultimasPastas + '">' + I("historico") + "</button>" +
+      botaoUltimas("btn-ultimas-pastas", "pasta", P.ultimasPastas) +
       '<button class="botao" id="btn-escolher-pasta" data-acao="escolherPasta" data-alvo="pasta">' + I("pasta") +
       P.escolher + "</button></div>" +
       '<div id="sug-pasta-raiz"></div></div>' + App.erro(erros.pasta, "erro-pasta") + "</div>";
@@ -90,6 +92,7 @@
       '<div class="ancora"><div class="linha-entrada"><input id="destino" class="entrada" data-campo="destino" autocomplete="off" ' +
       (erros.destino ? 'aria-invalid="true" aria-describedby="erro-destino" ' : "") +
       'value="' + esc(f.destino) + '">' +
+      botaoUltimas("btn-ultimos-destinos", "destino", P.ultimosDestinos) +
       '<button class="botao" id="btn-escolher-destino" data-acao="escolherPasta" data-alvo="destino">' + I("pasta") +
       (erros.destino ? P.escolherOutra : P.escolher) + '</button></div><div id="sug-destino-raiz"></div></div>' +
       App.erro(erros.destino, "erro-destino") + "</div>";
@@ -189,6 +192,9 @@
       "</div></div></div>";
   };
 
+  /* Uma pasta dos PDFs que sumiu não pode ser escolhida; o destino padrão sempre pode. */
+  T.podeEscolher = (campo, item) => campo === "termo" || App.pastaExiste(item) || (campo === "destino" && App.destinoInicial(item));
+
   /* Sugestões do histórico, desenhadas sem refazer a tela (o foco fica no campo) */
   T.sugestoes = function () {
     const e = App.estado;
@@ -203,16 +209,19 @@
     const raiz = document.getElementById("sug-" + s.campo + "-raiz");
     if (!raiz) return;
     const termos = s.campo === "termo";
+    const h = e.historico;
     raiz.innerHTML = '<div class="sugestoes" role="listbox" id="sug-' + s.campo + '">' +
       s.itens.map((item, i) => {
-        const indisponivel = !termos && !App.pastaExiste(item);
+        const indisponivel = !T.podeEscolher(s.campo, item);
+        const nota = indisponivel ? P.naoEncontrada : s.campo === "destino" && App.destinoInicial(item) ? P.pastaPadrao : "";
         return '<div role="option" id="sug-' + s.campo + "-" + i + '" data-acao="escolherSugestao" data-i="' + i + '" ' +
           'aria-selected="' + (i === s.indice) + '"' + (indisponivel ? ' class="indisponivel" aria-disabled="true"' : "") + ">" +
           I(termos ? "historico" : "pasta", "p") + "<span>" + esc(item) + "</span>" +
-          (indisponivel ? '<span class="dica" style="margin-left:auto">' + P.naoEncontrada + "</span>" : "") + "</div>";
+          (nota ? '<span class="dica" style="margin-left:auto">' + nota + "</span>" : "") + "</div>";
       }).join("") +
       '<div class="rodape"><span>' + (termos ? P.termosRecentes : P.pastasRecentes) + "</span>" +
-      '<button class="botao texto" data-acao="apagarHistorico">' + P.apagarHistorico + "</button></div></div>";
+      (h.termos.length + h.pastas.length + h.destinos.length
+        ? '<button class="botao texto" data-acao="apagarHistorico">' + P.apagarHistorico + "</button>" : "") + "</div></div>";
     const entrada = document.getElementById(s.campo);
     if (entrada) {
       entrada.setAttribute("aria-expanded", "true");
@@ -476,7 +485,7 @@
 
   const Q = X.vista;
 
-  /* Zoom: −, valor, + e "Ajustar à largura". O valor e os limites são acertados depois de desenhar
+  /* Zoom: −, valor, +, "Girar" e "Ajustar à largura". O valor e os limites são acertados depois de desenhar
      (App.vistas.ajustar), porque "Ajustar" depende da largura da janela. */
   function zoomControles(vista, prefixo, comTexto) {
     const passo = (n, id, icone, dica, rotulo) => '<button class="botao so-icone" data-acao="zoom" data-vista="' + vista + '" data-passo="' + n +
@@ -485,6 +494,8 @@
       passo(-1, "-zoom-menos", "menos", Q.diminuirDica, Q.diminuir) +
       '<output class="zoom-valor" data-vista="' + vista + '" aria-live="polite"></output>' +
       passo(1, "-zoom-mais", "mais", Q.aumentarDica, Q.aumentar) +
+      '<button class="botao zoom-girar' + (comTexto ? "" : " so-icone") + '" data-acao="girarPagina" id="' + prefixo + '-girar" title="' +
+      Q.girarDica + '" aria-label="' + Q.girar + '">' + I("girar", "p") + (comTexto ? "<span>" + Q.girar + "</span>" : "") + "</button>" +
       '<button class="botao zoom-ajustar' + (comTexto ? "" : " so-icone") + '" data-acao="zoomAjustar" data-vista="' + vista + '" id="' +
       prefixo + '-zoom-ajustar" title="' + Q.ajustarDica + '" aria-label="' + Q.ajustar + '" aria-pressed="false">' +
       I("ajustar", "p") + (comTexto ? "<span>" + Q.ajustar + "</span>" : "") + "</button></div>";
@@ -501,8 +512,6 @@
       '<div class="previa-cabeca"><b>' + esc(App.nomeArquivo(a.arquivo)) + "</b>" +
       '<span class="muted">' + ondeFica(a) + "</span><span>" + etiquetaTipo(a) + "</span>" + App.vistas.nota(a) + "</div>" +
       '<div class="vista-barra">' + zoomControles("previa", "previa", false) +
-      '<button class="botao so-icone" data-acao="girarPagina" id="previa-girar" title="' + Q.girarDica + '" aria-label="' + Q.girar + '">' +
-      I("girar", "p") + "</button>" +
       '<button class="botao" data-acao="ampliar" id="btn-ampliar" title="' + Q.ampliarDica + '" aria-label="' + Q.ampliar + '">' +
       I("ampliar", "p") + '<span class="rotulo">' + Q.ampliar + "</span></button></div>" +
       '<div class="previa-pagina vista-caixa" data-vista="previa" data-rolagem="previa" id="vista-previa" tabindex="0" role="group" ' +
@@ -543,7 +552,6 @@
       '<button class="botao" data-acao="previaProxima" id="amp-proxima" title="' + Q.proximaDica + ' (→)"' + desligado(pos >= visiveis.length - 1) + ">" +
       Q.proxima + I("seta", "p") + "</button>" +
       '<span class="espaco"></span>' + zoomControles("ampliada", "amp", true) +
-      '<button class="botao" data-acao="girarPagina" id="amp-girar" title="' + Q.girarDica + '">' + I("girar", "p") + Q.girar + "</button>" +
       '<span class="espaco"></span>' +
       (l.modo === "ver" ? "" : '<label class="marcar vis-marcar"><input type="checkbox" data-acao="marcarLinha" data-i="' + l.atual + '" id="amp-marcar"' +
         marcado(a.marcada) + "> " + Q.extrairEsta + "</label>") +

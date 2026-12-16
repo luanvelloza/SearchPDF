@@ -55,6 +55,49 @@ def test_missing_folders_cannot_be_chosen(janela, clean_tree, tmp_path):
     assert page.locator("#pasta").input_value() == str(clean_tree.root)
 
 
+def test_last_destinations_always_offer_the_default(janela, clean_tree, tmp_path):
+    page = janela.page
+    default = str(tmp_path / "Documentos" / "SearchPDF")
+    assert page.locator("#destino").input_value() == default
+    page.locator("#btn-ultimos-destinos").click()  # nothing used yet: only the default
+    options = page.locator("#sug-destino [role=option]")
+    assert options.count() == 1 and "pasta padrão" in options.inner_text()
+    assert page.locator("#sug-destino [data-acao=apagarHistorico]").count() == 0
+    page.locator("#btn-ultimos-destinos").click()
+    assert options.count() == 0
+
+    janela.store.remember_run(str(clean_tree.root), str(tmp_path / "ana"), "ana")
+    janela.store.remember_run(str(clean_tree.root), str(tmp_path / "bia"), "bia")
+    page.reload()
+    page.wait_for_function("App.estado.opcoesLidas")
+    assert page.locator("#destino").input_value() == str(tmp_path / "bia")  # the last one
+    page.locator("#destino").focus()
+    janela.tab_to("btn-ultimos-destinos")
+    page.keyboard.press("Enter")
+    texts = options.all_inner_texts()
+    assert [t.split("\n")[0] for t in texts] == [str(tmp_path / "bia"), str(tmp_path / "ana"), default]
+    assert janela.focused == "destino"
+    for _ in range(3):
+        page.keyboard.press("ArrowDown")
+    page.keyboard.press("Enter")  # Documentos\\SearchPDF does not exist yet, and can be chosen
+    assert page.locator("#destino").input_value() == default and janela.errors() == {}
+    assert "start_run" not in janela.calls
+
+
+def test_a_review_remembers_the_destination(janela, clean_tree, tmp_path):
+    page = janela.page
+    janela.fill("maria jose", clean_tree.root, tmp_path / "so revisei")
+    janela.tab_to("btn-revisar")
+    page.keyboard.press("Enter")
+    page.locator("#lista-tabela").wait_for(timeout=60_000)
+    assert not (tmp_path / "so revisei").exists()
+    shown = page.evaluate("App.estado.historico.destinos")
+    assert shown == [str(tmp_path / "so revisei")]
+    page.reload()  # closed and opened
+    page.wait_for_function("App.estado.opcoesLidas")
+    assert page.locator("#destino").input_value() == str(tmp_path / "so revisei")
+
+
 def test_help_opens_and_closes_with_the_keyboard(janela):
     janela.page.locator("#termo").focus()
     janela.tab_to("ajuda-ocr")

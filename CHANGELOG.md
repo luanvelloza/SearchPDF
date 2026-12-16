@@ -12,7 +12,7 @@ Funcionalidade 013, a janela **SearchPDF** ([spec](specs/013-gui/spec.md), [ADR 
 
 ### Added
 - **Janela SearchPDF**, com as mesmas regras, a mesma configuração e os mesmos resultados da linha de comando:
-  - **Procurar e extrair:** o que procurar, onde estão os PDFs e onde salvar. O andamento mostra o PDF e a página em leitura e o tempo que falta; "Parar" guarda o que já foi encontrado. O resumo abre a pasta, o relatório e cada PDF;
+  - **Procurar e extrair:** o que procurar, onde estão os PDFs e onde salvar. O andamento mostra o PDF e a página em leitura e o tempo que falta; "Parar" guarda o que já foi encontrado. As últimas pastas usadas ficam à mão nos dois campos. O resumo abre a pasta, o relatório e cada PDF;
   - **Revisar antes de extrair:** a lista das páginas encontradas, com a página ao lado e o nome destacado, zoom e página ampliada, que também gira (para as digitalizadas de lado). Arraste a divisória para ver a página ao lado maior. Desmarque as que não são da pessoa e extraia só as outras;
   - **Listas salvas:** salvar a lista e abrir depois, também as do `spdf find --csv`. Cada página é conferida de novo ao abrir;
   - **Páginas escaneadas:** preparar uma pasta antes, com o tempo estimado, e ver ou apagar o texto guardado;

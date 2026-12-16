@@ -151,6 +151,10 @@
   **Sim**, arrastando a divisória entre as duas: no mínimo a largura original, no máximo 50% da
   janela. Dois cliques na divisória voltam ao original. A largura escolhida **é lembrada** na
   próxima vez que a janela abrir (FR-020).
+- Q: O destino deve ser lembrado como a pasta dos PDFs? → A: **Sim**, também quando a busca foi só
+  para revisar. "Onde salvar o resultado" ganha o botão das últimas pastas usadas, e
+  `Documentos\SearchPDF` **aparece sempre** entre as opções, marcada como "pasta padrão" (FR-005,
+  FR-025).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -543,7 +547,10 @@ hora, e uma mudança feita por `spdf config set` aparece na janela ao reabrir as
 **Lembrar entre usos**
 
 - **FR-025**: A janela DEVE lembrar as últimas pastas usadas (dos PDFs e de destino) e os últimos
-  termos procurados, até 10 de cada, e sugeri-los ao escolher a pasta e ao digitar o termo.
+  termos procurados, até 10 de cada, e sugeri-los ao escolher a pasta e ao digitar o termo. Os dois
+  campos de pasta DEVEM ter um botão com as últimas usadas; no de destino, `Documentos\SearchPDF`
+  DEVE aparecer sempre, mesmo sem ter sido usada ou com o histórico apagado. O destino é lembrado
+  quando uma busca começa, também para só revisar, se ele for aceito como destino.
 - **FR-026**: Esse histórico DEVE ficar só no computador, no perfil do usuário, separado da
   configuração (que continua sem termos nem caminhos), e NÃO DEVE sair da máquina (Princípio II).
 - **FR-027**: A colega DEVE poder apagar o histórico pela própria janela e desligar a lembrança dos

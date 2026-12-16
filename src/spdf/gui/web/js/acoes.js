@@ -114,7 +114,8 @@
   const SUGERIDOS = {
     termo: (e) => (e.prefs.lembrarTermos ? e.historico.termos : []),
     pasta: (e) => e.historico.pastas,
-    destino: (e) => e.historico.destinos,
+    destino: (e) => e.historico.destinos.concat(
+      D.DESTINO_INICIAL && !e.historico.destinos.some(App.destinoInicial) ? [D.DESTINO_INICIAL] : []),
   };
 
   function abrirSugestoes(campo, valor) {
@@ -132,12 +133,13 @@
     App.telas.sugestoes();
   }
 
-  A.ultimasPastas = function () {
+  A.ultimasPastas = function (el) {
     const e = App.estado;
-    if (e.sugestao && e.sugestao.campo === "pasta") return fecharSugestoes();
-    e.sugestao = { campo: "pasta", itens: e.historico.pastas.slice(), indice: -1 };
+    const campo = el.dataset.alvo;
+    if (e.sugestao && e.sugestao.campo === campo) return fecharSugestoes();
+    e.sugestao = { campo, itens: SUGERIDOS[campo](e).slice(), indice: -1 };
     App.telas.sugestoes();
-    const entrada = document.getElementById("pasta");
+    const entrada = document.getElementById(campo);
     if (entrada) entrada.focus(); // as setas andam nas sugestões a partir do campo
   };
 
@@ -146,7 +148,7 @@
     const s = e.sugestao;
     const item = s && s.itens[Number(el.dataset.i)];
     if (!item) return;
-    if (s.campo !== "termo" && !App.pastaExiste(item)) return;
+    if (!App.telas.podeEscolher(s.campo, item)) return;
     e.sugestao = null;
     App.telas.sugestoes();
     porNoCampo(s.campo, item);
@@ -231,7 +233,9 @@
     const f = x.form;
     const busca = x.tipo === "extrair" || x.tipo === "revisar";
     const le = busca || x.tipo === "preparar";
-    const grava = x.tipo === "extrair" || x.tipo === "gravar";
+    // Na revisão o destino também é lembrado, se servir (como no Python).
+    const grava = x.tipo === "extrair" || x.tipo === "gravar" ||
+      (x.tipo === "revisar" && f.destino.trim() && !App.dentroDe(f.destino.trim(), f.pasta.trim()));
     const por = (lista, v) => {
       D.pastasExistentes.push(v);
       const i = lista.findIndex((x) => x.toLowerCase() === v.toLowerCase());

@@ -240,6 +240,9 @@ def test_rotate_beside_the_list(revisao):
     tops = page.evaluate("""() => [...document.querySelectorAll('.vista-barra button')]
         .map((b) => { const r = b.getBoundingClientRect(); return Math.round(r.top + r.height / 2); })""")
     assert len(tops) == 5 and max(tops) - min(tops) < 3  # all on one line
+    order = "(s) => [...document.querySelectorAll(s)].map((b) => b.id)"
+    assert page.evaluate(order, ".vista-barra .zoom button") == [
+        "previa-zoom-menos", "previa-zoom-mais", "previa-girar", "previa-zoom-ajustar"]
     page.locator("#previa-girar").click()
     beside = _image(janela)
     assert beside["width"] > beside["height"] and janela.focused == "previa-girar"
@@ -247,3 +250,5 @@ def test_rotate_beside_the_list(revisao):
     page.locator("#btn-ampliar").click()
     large = _image(janela, "ampliada")
     assert large["width"] > large["height"]
+    assert page.evaluate(order, ".vis-pe .zoom button") == [
+        "amp-zoom-menos", "amp-zoom-mais", "amp-girar", "amp-zoom-ajustar"]
