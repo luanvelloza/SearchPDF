@@ -63,7 +63,7 @@
       const caixa = a && vistaEmUso();
       if (!caixa) return;
       const tem = paginas.get(chaveDe(a));
-      const largura = Math.ceil(larguraNaTela(caixa, tem) * (window.devicePixelRatio || 1));
+      const largura = Math.ceil(larguraDaImagem(caixa, tem) * (window.devicePixelRatio || 1));
       if (tem && (tem.status !== "ok" || !faltaNitidez(tem, largura))) return;
       pedidos += 1;
       const r = await Ponte.chamar("render_page", { path: a.caminho, page: a.pagina, width_px: largura,
@@ -85,7 +85,13 @@
 
   /* ---------- Tamanho na tela ---------- */
 
-  const base = (p) => (p && p.status === "ok" && p.width > p.height ? LARGURA_DEITADA : LARGURA_EM_PE);
+  /* O giro vale para o PDF inteiro, enquanto a lista está aberta: um PDF escaneado de lado costuma
+     ter todas as páginas assim. Só muda o que aparece na tela, nunca o PDF. */
+  const giroDe = (a) => (a && App.estado.lista && (App.estado.lista.giros || {})[a.caminho]) || 0;
+  const deLado = (a) => giroDe(a) % 180 !== 0;
+
+  const deitada = (p) => !!p && p.status === "ok" && (p.width > p.height) !== deLado(atual());
+  const base = (p) => (deitada(p) ? LARGURA_DEITADA : LARGURA_EM_PE);
   const limitar = (pct) => Math.min(PASSOS[PASSOS.length - 1], Math.max(PASSOS[0], pct));
 
   function pctDe(caixa, p) {
@@ -96,6 +102,8 @@
     return limitar((livre / base(p)) * 100);
   }
   const larguraNaTela = (caixa, p) => (pctDe(caixa, p) / 100) * base(p);
+  /* A largura da imagem antes de girar: de lado, ela é a altura do papel na tela. */
+  const larguraDaImagem = (caixa, p) => larguraNaTela(caixa, p) * (p && p.status === "ok" && deLado(atual()) ? p.width / p.height : 1);
 
   App.vistas = {
     /* A página na vista: a imagem com os destaques, "Abrindo…" ou por que não dá para ver. */
@@ -107,10 +115,15 @@
         return '<div class="vista-aviso" role="alert">' + Icone.svg("aviso", "g") + "<span>" + texto + "</span></div>";
       }
       const pct = (n) => (n * 100).toFixed(3) + "%";
-      return '<div class="folha" style="aspect-ratio:' + p.width + "/" + p.height + '"><img draggable="false" alt="' +
+      const giro = giroDe(a);
+      const lado = giro % 180 !== 0;
+      const papel = lado ? p.height + "/" + p.width : p.width + "/" + p.height;
+      return '<div class="folha" style="aspect-ratio:' + papel + '"><div class="giro" style="aspect-ratio:' + p.width + "/" + p.height +
+        (lado ? ";width:" + pct(p.width / p.height) : "") + (giro ? ";transform:translate(-50%,-50%) rotate(" + giro + "deg)" : "") +
+        '"><img draggable="false" alt="' +
         esc(X.formatar(V.descricao, { n: a.pagina, arquivo: App.nomeArquivo(a.arquivo) })) + '" src="' + p.image + '">' +
         p.highlights.map((d) => '<i class="destaque" style="left:' + pct(d[0]) + ";top:" + pct(d[1]) + ";width:" +
-          pct(d[2] - d[0]) + ";height:" + pct(d[3] - d[1]) + '"></i>').join("") + "</div>";
+          pct(d[2] - d[0]) + ";height:" + pct(d[3] - d[1]) + '"></i>').join("") + "</div></div>";
     },
 
     /* O trecho lido, quando ele não aparece destacado na página. */
@@ -198,6 +211,18 @@
       caixa.scrollLeft = rx * caixa.scrollWidth - ax;
       caixa.scrollTop = ry * caixa.scrollHeight - ay;
       pedir(ESPERA_DO_ZOOM);
+    },
+
+    /* 90° para a direita, nas duas vistas; a página volta ajustada à largura, com o termo à vista. */
+    girar() {
+      const l = App.estado.lista;
+      const a = atual();
+      const p = a && paginas.get(chaveDe(a));
+      if (!p || p.status !== "ok") return;
+      l.giros = l.giros || {};
+      l.giros[a.caminho] = (giroDe(a) + 90) % 360;
+      l.zoom = l.zoomAmpliada = "ajustar";
+      App.vistas.redesenhar();
     },
 
     ajustarLargura(vista) {

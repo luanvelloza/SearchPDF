@@ -283,7 +283,7 @@
     x.partes = p;
     const parte = (nome) => '<div data-parte="' + nome + '">' + p[nome] + "</div>";
     const dica = x.tipo === "preparar" ? N.dicaPreparar : x.tipo === "revisar" || x.tipo === "conferir" ? N.dicaNada : N.dicaExtrair;
-    return '<div class="tela"><div class="tela-corpo"><div class="coluna">' +
+    return '<div class="tela"><div class="tela-corpo andamento"><div class="coluna">' +
       '<div class="andamento-topo"><h1>' + titulo + '</h1><p class="sub">' + sub + "</p></div>" +
       '<ol class="etapas" aria-label="' + N.etapas + '" data-parte="etapas">' + p.etapas + "</ol>" +
       '<div><div class="andamento-total"><b data-parte="contagem">' + p.contagem + '</b><span class="muted pequeno" data-parte="restante">' +
@@ -291,7 +291,7 @@
       '<div class="barra' + (x.parando ? " parando" : "") + '" id="barra-andamento" role="progressbar" aria-label="' + N.rotulo +
       '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(App.fracao(x) * 100) + '"><i style="width:' +
       (App.fracao(x) * 100).toFixed(1) + '%"></i></div></div>' +
-      parte("lendo") + parte("achadas") + "</div></div>" +
+      parte("achadas") + parte("lendo") + "</div></div>" + // a lista em leitura cresce e encolhe: fica por último
       '<div class="barra-acoes"><div class="coluna"><span data-parte="botao">' + p.botao + '</span><span class="dica">' + N.escPara + " " + dica +
       "</span></div></div></div>";
   };
@@ -524,6 +524,7 @@
       '<div class="visualizador" role="dialog" aria-modal="true" aria-labelledby="vis-titulo">' +
       '<div class="vis-cabeca"><div class="vis-info"><h2 id="vis-titulo">' + esc(App.nomeArquivo(a.arquivo)) + "</h2>" +
       '<span class="muted">' + ondeFica(a) + "</span><span>" + etiquetaTipo(a) + "</span>" + App.vistas.nota(a) + "</div>" +
+      '<button class="botao" data-acao="abrirPdf" id="amp-abrir-pdf" title="' + Q.abrirPdfDica + '">' + I("abrir", "p") + Q.abrirPdf + "</button>" +
       '<button class="botao so-icone texto" data-acao="fecharAmpliada" id="amp-fechar" title="' + Q.fecharDica + '" aria-label="' + Q.fechar + '">' +
       I("fechar") + "</button></div>" +
       '<div class="vis-caixa vista-caixa" data-vista="ampliada" data-rolagem="ampliada" id="vista-ampliada" tabindex="0" role="group" ' +
@@ -534,10 +535,11 @@
       '<span class="vis-posicao">' + trocar(N.contagem, { n: num(pos + 1), total: num(visiveis.length) }) + "</span>" +
       '<button class="botao" data-acao="previaProxima" id="amp-proxima" title="' + Q.proximaDica + ' (→)"' + desligado(pos >= visiveis.length - 1) + ">" +
       Q.proxima + I("seta", "p") + "</button>" +
-      '<span class="espaco"></span>' + zoomControles("ampliada", "amp", true) + '<span class="espaco"></span>' +
+      '<span class="espaco"></span>' + zoomControles("ampliada", "amp", true) +
+      '<button class="botao" data-acao="girarPagina" id="amp-girar" title="' + Q.girarDica + '">' + I("girar", "p") + Q.girar + "</button>" +
+      '<span class="espaco"></span>' +
       (l.modo === "ver" ? "" : '<label class="marcar vis-marcar"><input type="checkbox" data-acao="marcarLinha" data-i="' + l.atual + '" id="amp-marcar"' +
         marcado(a.marcada) + "> " + Q.extrairEsta + "</label>") +
-      '<button class="botao" data-acao="abrirPdf" id="amp-abrir-pdf" title="' + Q.abrirPdfDica + '">' + I("abrir", "p") + Q.abrirPdf + "</button>" +
       "</div></div></div>";
   };
 

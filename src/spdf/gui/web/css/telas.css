@@ -91,6 +91,7 @@
 
 /* ---------- Andamento ---------- */
 
+.tela-corpo.andamento { scrollbar-gutter: stable; } /* nada anda para o lado quando a barra aparece */
 .andamento-topo { display: grid; gap: 0.25rem; }
 .andamento-topo .sub { color: var(--texto-2); }
 .andamento-total {
@@ -115,7 +116,7 @@
   gap: var(--e2);
   font-size: var(--texto-m);
 }
-.encontradas-ate-agora b { font-size: var(--texto-l); }
+.encontradas-ate-agora b { font-size: var(--texto-l); font-variant-numeric: tabular-nums; }
 
 /* ---------- Resumo ---------- */
 
@@ -324,6 +325,8 @@
   background: var(--papel);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18), 0 6px 16px rgba(0, 0, 0, 0.10);
 }
+/* A página girada na tela (90° por vez): a imagem e os destaques giram juntos, dentro do papel. */
+.giro { position: absolute; top: 50%; left: 50%; width: 100%; transform: translate(-50%, -50%); }
 .folha img { display: block; width: 100%; height: 100%; user-select: none; }
 /* Por cima do papel, que é claro também no tema escuro. */
 .destaque {

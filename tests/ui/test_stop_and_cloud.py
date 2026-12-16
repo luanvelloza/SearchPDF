@@ -77,6 +77,28 @@ def test_progress_by_page_and_stop_with_esc(janela_ocr, scanned, tmp_path):
     assert janela.focused == "btn-abrir-pasta"
 
 
+def test_the_count_stays_in_its_place(janela):
+    """PDFs being read come and go many times a second: the pages found so far must not move."""
+    places = janela.page.evaluate("""() => {
+        const x = App.novaExecucao("revisar", App.estado.form, { etapa: 1, total: 900 });
+        App.estado.execucao = x; App.estado.tela = "andamento"; App.render();
+        const onde = () => { const r = document.querySelector(".encontradas-ate-agora b")
+            .getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)].join(); };
+        const via = (i) => ({ pagina: 1, arquivo: { caminho: "RH/ponto " + i + ".pdf", paginas: 9 } });
+        const lugares = [onde()];
+        for (const n of [3, 0, 14, 1, 8, 0]) {
+            x.vias = Array.from({ length: n }, (_, i) => via(i));
+            x.feitos += 100;
+            App.telas.atualizarAndamento(x);
+            if (document.querySelectorAll(".lendo-linha").length !== n) lugares.push("sem a lista");
+            lugares.push(onde());
+        }
+        App.estado.execucao = null;
+        return lugares;
+    }""")
+    assert len(set(places)) == 1, places
+
+
 def test_time_estimate(janela):
     """Only after some items and some seconds; then by the rhythm of this run."""
     estimate = """(x) => App.tempoRestante(Object.assign({ etapa: 1, ativa: true, vias: [], paginasLidas: 0 }, x,

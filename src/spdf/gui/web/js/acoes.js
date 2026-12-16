@@ -716,6 +716,7 @@
   /* ---------- Zoom e página ampliada ---------- */
 
   A.zoom = (el) => App.vistas.mudar(el.dataset.vista, Number(el.dataset.passo));
+  A.girarPagina = () => App.vistas.girar();
   A.zoomAjustar = (el) => App.vistas.ajustarLargura(el.dataset.vista);
 
   A.ampliar = function () {
@@ -740,12 +741,13 @@
     App.linhas.desenhar();
   };
 
-  /* Teclas da página: + e − mudam o zoom, 0 ajusta à largura (com ou sem Ctrl). */
+  /* Teclas da página: + e − mudam o zoom, 0 ajusta à largura (com ou sem Ctrl); R gira. */
   function teclaDeZoom(ev, vista) {
     if (ev.altKey) return false;
     if (ev.key === "+" || ev.key === "=") App.vistas.mudar(vista, 1);
     else if (ev.key === "-" || ev.key === "_") App.vistas.mudar(vista, -1);
     else if (ev.key === "0") App.vistas.ajustarLargura(vista);
+    else if (ev.key.toLowerCase() === "r" && !ev.ctrlKey && !ev.metaKey) App.vistas.girar();
     else return false;
     ev.preventDefault();
     return true;

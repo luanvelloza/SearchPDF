@@ -195,3 +195,39 @@ def test_the_summary_shows_the_pages_only_to_see(janela, fuzzy_tree, tmp_path, w
     page.keyboard.press("Escape")
     page.locator("#btn-voltar-resumo").click()
     assert janela.focused == "btn-ver-paginas"
+
+
+def test_rotate_the_enlarged_page(revisao):
+    """A page scanned sideways: turned on the screen only, with the term still marked on it."""
+    janela, page = revisao, revisao.page
+    _image(janela)
+    page.keyboard.press("Enter")
+    standing = _image(janela, "ampliada")
+    footer = page.evaluate("""() => [...document.querySelectorAll('.vis-pe button')]
+        .map((b) => Math.round(b.getBoundingClientRect().top))""")
+    assert max(footer) - min(footer) < 8  # one line of buttons in the window's usual size
+    assert standing["height"] > standing["width"]
+    page.locator("#amp-girar").click()
+    sideways = _image(janela, "ampliada")
+    assert sideways["width"] > sideways["height"] and janela.focused == "amp-girar"
+    page.wait_for_function("""() => { const c = document.querySelector('[data-vista=ampliada]');
+        return c.scrollWidth <= c.clientWidth + 1; }""")  # fitted to the width
+    marks = _marks(janela, "ampliada")
+    assert marks and marks[0]["visivel"] and marks[0]["height"] > marks[0]["width"]
+    inside = page.evaluate("""() => { const f = document.querySelector('[data-vista=ampliada] .folha')
+        .getBoundingClientRect(), i = document.querySelector('[data-vista=ampliada] img')
+        .getBoundingClientRect(); return Math.abs(f.width - i.width) + Math.abs(f.height - i.height)
+        + Math.abs(f.left - i.left) + Math.abs(f.top - i.top); }""")
+    assert inside < 3  # the image fills exactly the sheet
+
+    page.locator("#amp-proxima").click()  # the other page of the same PDF: turned too
+    other = _image(janela, "ampliada", number=3)
+    assert other["width"] > other["height"]
+    page.locator("#vista-ampliada").focus()
+    for _ in range(3):
+        page.keyboard.press("r")  # all the way around
+    assert _image(janela, "ampliada")["height"] > _image(janela, "ampliada")["width"]
+    page.keyboard.press("r")
+    page.keyboard.press("Escape")
+    beside = _image(janela, "previa")
+    assert beside["width"] > beside["height"]
