@@ -172,8 +172,8 @@ README.md, CHANGELOG.md, CONTRIBUTING.md, .specify/memory/constitution.md
   1. constituição 2.5.0, ADR 0020 e ADR 0021;
   2. lugar dos dados, proteção, cache novo e limpeza do antigo (US2);
   3. escolha de guardar, no terminal e na janela (US3);
-  4. WebView2 quieto, "Sobre" e política (US4);
-  5. pacote da Store e testes com o app instalado (US1);
+  4. pacote da Store e testes com o app instalado (US1);
+  5. WebView2 quieto, "Sobre" e política (US4);
   6. README, guias e textos (US5);
   7. roteiro, varredura e publicação, com o autor (US6).
 
