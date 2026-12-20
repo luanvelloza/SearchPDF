@@ -1,7 +1,9 @@
 # ADR 0016 — Lugar dos dados: as mesmas pastas em todas as formas de instalação (e na Store)
 
-- **Status:** Aceito
+- **Status:** Aceito, menos a parte da Store, substituída pela [ADR 0020](0020-pacote-e-dados-na-store.md)
 - **Data:** 2026-12-08
+
+> **Atualização (014):** o app da Store usa uma pasta própria, apagada ao desinstalar, e não as mesmas pastas com `unvirtualizedResources`. As outras formas continuam como aqui. O texto do OCR passou para `ocr-texto.sqlite3`, criptografado ([ADR 0021](0021-protecao-dos-dados-guardados.md)).
 
 ## Contexto
 

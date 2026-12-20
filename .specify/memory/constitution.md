@@ -1,7 +1,13 @@
 <!--
 Sync Impact Report
 - Version change: 1.0.0 → 2.0.0 → 2.1.0 → 2.2.0 (2026-11-24) → 2.2.1 (2026-11-25)
-  → 2.3.0 (2026-12-08) → 2.4.0 (2026-12-14)
+  → 2.3.0 (2026-12-08) → 2.4.0 (2026-12-14) → 2.5.0 (2026-12-20)
+- 2.5.0 (MINOR): o Princípio II ganha a proteção do que fica guardado: dados pessoais
+  criptografados com a conta do Windows, texto lido guardado só por escolha da pessoa, e pasta
+  própria, apagada ao desinstalar, para o app da Microsoft Store. A justificativa deixa de citar só
+  funcionários, porque o programa passa a ser público. Nenhum princípio muda de sentido.
+  Follow-up: ADR 0020 (pacote e dados na Store), ADR 0021 (proteção e escolha), specs/014-microsoft-store,
+  docs/CLI.md, docs/INSTALACAO.md, docs/ARQUITETURA.md.
 - 2.4.0 (MINOR): "Restrições de Arquitetura e Tecnologia" amplia a interface: além do console,
   uma janela opcional (`spdf gui`, aplicativo SearchPDF), segundo cliente do `search`, com as
   mesmas funções, a mesma configuração e o mesmo cache; opções do console em inglês, textos da
@@ -70,8 +76,14 @@ Todo o processamento DEVE acontecer na máquina do usuário.
 - Os dados da janela (histórico de pastas e termos, preferências só da janela, registros técnicos)
   seguem a mesma regra: DEVEM ficar no perfil local (ex.: `%LOCALAPPDATA%\spdf\janela`), fora da
   configuração e de pastas sincronizadas, e DEVEM poder ser apagados pela própria janela.
+- Dados pessoais guardados (texto lido das páginas, caminhos dos PDFs ligados a ele, histórico de
+  pastas e termos) DEVEM ficar criptografados com a proteção da conta do Windows. Se não for possível
+  proteger, NÃO PODEM ser gravados. Registros técnicos ficam legíveis, com limite e apagáveis, e NÃO
+  PODEM conter o texto das páginas.
+- Guardar o texto lido das páginas DEVE ser uma escolha da pessoa. Sem resposta, ele não é guardado.
+- O app da Microsoft Store DEVE guardar os dados numa pasta só dele, apagada ao desinstalar.
 
-**Justificativa:** os documentos contêm dados pessoais de funcionários (LGPD).
+**Justificativa:** os documentos contêm dados pessoais, muitas vezes de terceiros (LGPD).
 
 ### III. Nada se Perde em Silêncio
 
@@ -191,4 +203,4 @@ Regras importantes DEVEM ser verificadas automaticamente (fitness functions), n�
   funcionalidade (seção de rastreamento de complexidade).
 - A conformidade é verificada no `/speckit-plan` e no `/speckit-analyze`.
 
-**Version**: 2.4.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-14
+**Version**: 2.5.0 | **Ratified**: 2026-11-24 | **Last Amended**: 2026-12-20

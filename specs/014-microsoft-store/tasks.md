@@ -36,10 +36,10 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 **Purpose**: as regras novas escritas antes do código ([R16](research.md#r16-governança)).
 
-- [ ] T001 Emenda da constituição 2.5.0 em `.specify/memory/constitution.md`: no Princípio II, dados pessoais guardados são criptografados com a conta do Windows, guardar o texto lido é escolha da pessoa, e o app da Store usa a pasta própria; relatório de impacto e data.
-- [ ] T002 [P] ADR 0020 em `docs/adr/0020-pacote-e-dados-na-store.md` (R1 a R4, R14), com nota em `docs/adr/0016-lugar-dos-dados-e-msix.md` de que a parte da Store foi substituída.
-- [ ] T003 [P] ADR 0021 em `docs/adr/0021-protecao-dos-dados-guardados.md` (R5 a R8), com notas em `docs/adr/0011-ocr-plugins-windows-padrao.md` (o "sem cifragem" foi revisto) e em `docs/adr/0019-janela-pywebview.md` (WebView2 quieto, R9).
-- [ ] T004 Linhas das ADRs 0020 e 0021 em `docs/adr/README.md` (depois de T002 e T003).
+- [X] T001 Emenda da constituição 2.5.0 em `.specify/memory/constitution.md`: no Princípio II, dados pessoais guardados são criptografados com a conta do Windows, guardar o texto lido é escolha da pessoa, e o app da Store usa a pasta própria; relatório de impacto e data.
+- [X] T002 [P] ADR 0020 em `docs/adr/0020-pacote-e-dados-na-store.md` (R1 a R4, R14), com nota em `docs/adr/0016-lugar-dos-dados-e-msix.md` de que a parte da Store foi substituída.
+- [X] T003 [P] ADR 0021 em `docs/adr/0021-protecao-dos-dados-guardados.md` (R5 a R8), com notas em `docs/adr/0011-ocr-plugins-windows-padrao.md` (o "sem cifragem" foi revisto) e em `docs/adr/0019-janela-pywebview.md` (WebView2 quieto, R9).
+- [X] T004 Linhas das ADRs 0020 e 0021 em `docs/adr/README.md` (depois de T002 e T003).
 
 **Checkpoint**: nenhuma linha de código mudou; as regras que o código vai seguir estão aprovadas.
 

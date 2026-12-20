@@ -5,6 +5,8 @@
 - **Substitui parcialmente:** [ADR 0003](0003-ocr-opcional-por-pagina.md), na parte da escolha do motor
 
 > **Atualização (0.8.0):** `check-ocr` e `clear-cache` viraram `spdf ocr` e `spdf ocr clear`, sem apelidos. Ver [ADR 0014](0014-comando-ocr.md).
+>
+> **Atualização (014):** o texto guardado passou a ser criptografado e opcional. Ver [ADR 0021](0021-protecao-dos-dados-guardados.md).
 
 ## Contexto
 

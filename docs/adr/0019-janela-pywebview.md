@@ -3,6 +3,8 @@
 - **Status:** Aceito
 - **Data:** 2026-12-14
 
+> **Atualização (014):** a janela desliga os envios opcionais do WebView2 (verificação de endereços e relatórios de falha) e o preenchimento automático, só para o SearchPDF. Detalhes em `specs/014-microsoft-store/research.md`, R9.
+
 ## Contexto
 
 A etapa 013 dá ao `spdf` uma janela (aplicativo SearchPDF) para quem não usa o terminal. A
