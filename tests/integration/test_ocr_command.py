@@ -4,6 +4,9 @@ import pytest
 
 from tests.conftest import needs_rapidocr, needs_windows_ocr, run_dirs, snapshot
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 
 # -- spdf ocr (status; was check-ocr) ----------------------------------------------------------
 def _fill_cache(cache_dir, tmp_path, engines=("windows", "windows", "rapidocr")):

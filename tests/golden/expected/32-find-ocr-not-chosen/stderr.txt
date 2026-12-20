@@ -1,0 +1,2 @@
+ℹ O texto lido não será guardado: ainda não foi escolhido se ele pode ficar neste computador.
+  Para escolher: spdf config set ocr.keep_text yes (ou no)

@@ -14,7 +14,7 @@ from spdf.shared import CACHE_LIMIT_BYTES, DEFAULT_ENGINE, ROTATE_CHOICES, Extra
 def test_names_are_unique_and_sectioned():
     names = [k.name for k in all_keys()]
     assert names == ["ocr.enabled", "ocr.engine", "ocr.dpi", "ocr.rotate", "ocr.min_chars",
-                     "ocr.cache_max", "fuzzy.enabled", "fuzzy.threshold", "run.workers"]
+                     "ocr.cache_max", "ocr.keep_text", "fuzzy.enabled", "fuzzy.threshold", "run.workers"]
     assert len(set(names)) == len(names)
     assert all(re.fullmatch(r"[a-z]+\.[a-z_]+", n) for n in names)
     assert find_key("ocr.engin") is None

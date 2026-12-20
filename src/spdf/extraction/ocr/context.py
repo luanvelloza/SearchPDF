@@ -54,6 +54,7 @@ class OcrSettings:
     use_cache: bool = True
     cache_dir: str | None = None
     rotate: str = "auto"
+    keep_text: bool = True  # False: text already kept is used, nothing new is written (014)
 
 
 def needs_ocr(page: pdfium.PdfPage, layer_text: str, settings: OcrSettings) -> bool:
@@ -125,7 +126,7 @@ class OcrContext:
             return None
 
     def _store(self, page_number: int, text: str) -> None:
-        if self.cache is None:
+        if self.cache is None or not self.settings.keep_text:
             return
         try:
             self.cache.put(self.pdf_file, page_number, self.settings.engine_name,

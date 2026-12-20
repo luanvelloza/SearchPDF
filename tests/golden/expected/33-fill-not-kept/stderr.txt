@@ -1,0 +1,2 @@
+✖ Preparar uma pasta serve para guardar o texto lido, e a opção atual é não guardar.
+  Para guardar: spdf config set ocr.keep_text yes

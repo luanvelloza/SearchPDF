@@ -11,7 +11,8 @@ de saída.
 
 **Quando:** `extract`, `extract --from-csv`, `find` e `ocr fill`, com o OCR ligado (na linha ou na
 configuração), `ocr.keep_text = ask`, depois de validar as opções e antes de ler qualquer PDF. O
-`ocr fill --dry-run` não pergunta.
+`ocr fill --dry-run` também pergunta, porque o texto da amostra de tempo fica guardado (revisto na
+implementação: antes, ele não perguntava).
 
 **Com terminal** (entrada e saída de erro), na saída de erro, também com `-q`:
 
@@ -44,7 +45,7 @@ O resultado e o código de saída são os mesmos de uma busca que guarda.
 
 ## 4. `spdf ocr fill` sem poder guardar
 
-Com `no`, ou com `ask` sem terminal, sai com o código 2 antes de ler:
+Com `no`, ou com `ask` sem terminal, sai com o código 2 antes de ler, também com `--dry-run`:
 
 ```text
 ✖ Preparar uma pasta serve para guardar o texto lido, e a opção atual é não guardar.

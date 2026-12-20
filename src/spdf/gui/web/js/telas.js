@@ -660,10 +660,12 @@
   T.dialogo = function (d) {
     return '<div class="veu"><div class="dialogo" role="dialog" aria-modal="true" aria-labelledby="dialogo-titulo">' +
       '<div class="cabeca' + (d.tom === "aviso" ? " aviso" : "") + '">' + I(d.icone || "info", "g") +
-      '<h2 id="dialogo-titulo">' + d.titulo + "</h2></div>" +
+      '<h2 id="dialogo-titulo" tabindex="-1">' + d.titulo + "</h2>" +
+      (d.xis ? '<button class="botao icone fechar-dialogo" id="dialogo-x" data-acao="dialogoX" aria-label="' + esc(d.xis) + '">' +
+        I("fechar", "p") + "</button>" : "") + "</div>" +
       '<div class="corpo">' + d.corpo + "</div>" +
-      '<div class="pe">' + d.botoes.map((b, i) =>
+      '<div class="pe' + (d.iguais ? " iguais" : "") + '">' + d.botoes.map((b, i) =>
         '<button class="botao' + (b.primario ? " primario" : "") + '" id="dialogo-b' + i + '" data-acao="dialogo" data-i="' + i + '">' +
-        b.rotulo + "</button>").join("") + "</div></div></div>";
+        b.rotulo + "</button>").join("") + (d.nota ? '<span class="nota">' + d.nota + "</span>" : "") + "</div></div></div>";
   };
 })();

@@ -19,7 +19,9 @@ from spdf.search.config_admin import (
 )
 from spdf.search.extract_pipeline import run_extract
 from spdf.search.fill_pipeline import (
+    NOT_KEPT_MESSAGE,
     FillCapacityError,
+    FillNotKeptError,
     FillUsageError,
     run_fill,
     suggested_cap_gb,
@@ -45,6 +47,7 @@ from spdf.search.ocr_admin import (
     clear_ocr_cache,
     engine_list,
     engine_name,
+    kept_pages,
     ocr_cache_usage,
     ocr_status,
     validate_ocr,
@@ -77,7 +80,9 @@ __all__ = [
     "ExtractRequest",
     "ExtractSettings",
     "FillCapacityError",
+    "FillNotKeptError",
     "FillUsageError",
+    "NOT_KEPT_MESSAGE",
     "Highlight",
     "ListFormatError",
     "ListPlan",
@@ -103,6 +108,7 @@ __all__ = [
     "list_engines",
     "needs_ocr",
     "typed_engine",
+    "kept_pages",
     "ocr_cache_usage",
     "ocr_status",
     "page_view",

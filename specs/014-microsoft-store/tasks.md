@@ -107,25 +107,25 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 ### Tests for User Story 3
 
-- [ ] T022 [P] [US3] Testes da chave `ocr.keep_text` em `tests/unit/config/test_keep_text_key.py` e `tests/unit/search/test_config_admin.py`: `ask`, `yes`, `no`, valor inválido, `reset` e descrição na lista.
-- [ ] T023 [P] [US3] Testes de "não guardar" em `tests/unit/search/test_keep_text.py`: com um e com dois processos, nenhum banco é criado; texto já guardado é reaproveitado; `--no-cache` com "não" não grava; mesmo resultado de "guardar" (SC-007); as opções nunca recebem `ask`.
-- [ ] T024 [P] [US3] Testes do terminal em `tests/integration/test_keep_text.py` ([contrato, §2 a §4](contracts/cli.md#2-a-pergunta)):
+- [X] T022 [P] [US3] Testes da chave `ocr.keep_text` em `tests/unit/config/test_keep_text_key.py` e `tests/unit/search/test_config_admin.py`: `ask`, `yes`, `no`, valor inválido, `reset` e descrição na lista.
+- [X] T023 [P] [US3] Testes de "não guardar" em `tests/unit/search/test_keep_text.py`: com um e com dois processos, nenhum banco é criado; texto já guardado é reaproveitado; `--no-cache` com "não" não grava; mesmo resultado de "guardar" (SC-007); as opções nunca recebem `ask`.
+- [X] T024 [P] [US3] Testes do terminal em `tests/integration/test_keep_text.py` ([contrato, §2 a §4](contracts/cli.md#2-a-pergunta)):
   - pergunta só com OCR ligado e escolha `ask`, depois de validar as opções e antes de ler;
   - respostas aceitas, resposta inválida e Ctrl+C sem gravar nada;
   - sem terminal na entrada **ou** na saída de erro: não espera, avisa, não guarda e não grava a escolha;
-  - `extract`, `extract --from-csv`, `find` e `ocr fill`; `fill --dry-run` não pergunta; `fill` com "não" sai com 2.
-- [ ] T025 [P] [US3] Testes da ponte em `tests/unit/gui/test_api_settings.py`, `tests/unit/gui/test_api_extract.py` e `tests/unit/gui/test_api_ocr.py` ([contrato, §5](contracts/janela.md#5-ponte)): `keep_text_needed` em vez de começar, `set_keep_text` com e sem apagar, `kept_pages`, preparo com "não".
-- [ ] T026 [P] [US3] Testes da tela em `tests/ui/test_keep_text.py` ([contrato, §1 a §3](contracts/janela.md#1-o-aviso)): aviso antes da busca, Guardar, Não guardar, Esc, foco e teclado, mudança nas Preferências com Apagar e Manter, preparo com "Não".
+  - `extract`, `extract --from-csv`, `find` e `ocr fill`; `fill --dry-run` também pergunta (a amostra fica guardada); `fill` com "não" sai com 2.
+- [X] T025 [P] [US3] Testes da ponte em `tests/unit/gui/test_api_settings.py`, `tests/unit/gui/test_api_extract.py` e `tests/unit/gui/test_api_ocr.py` ([contrato, §5](contracts/janela.md#5-ponte)): `keep_text_needed` em vez de começar, `set_keep_text` com e sem apagar, `kept_pages`, preparo com "não".
+- [X] T026 [P] [US3] Testes da tela em `tests/ui/test_keep_text.py` ([contrato, §1 a §3](contracts/janela.md#1-o-aviso)): aviso antes da busca, Guardar, Não guardar, Esc, foco e teclado, mudança nas Preferências com Apagar e Manter, preparo com "Não".
 
 ### Implementation for User Story 3
 
-- [ ] T027 [US3] Chave em `src/spdf/config/keys.py`, conforme [data-model.md, Escolha de guardar](data-model.md#escolha-de-guardar-ocrkeep_text) (depois de T022).
-- [ ] T028 [US3] `keep_text` nas opções em `src/spdf/shared/contracts.py` e `src/spdf/search/requests.py`, e até a gravação em `src/spdf/search/pipeline_common.py`, `src/spdf/search/worker.py`, `src/spdf/search/fill_pipeline.py` e `src/spdf/extraction/ocr/context.py`. Com "não", o banco só é aberto se já existir (depois de T023 e T027).
-- [ ] T029 [US3] Fixture `keeps_text` em `tests/conftest.py` (grava a escolha `yes` na configuração isolada) e o seu uso nos testes de OCR que dependem do texto guardado; casos do teste de ouro com OCR passam a usá-la.
-- [ ] T030 [US3] Pergunta e avisos do terminal em `src/spdf/cli/common.py`, `src/spdf/cli/app.py`, `src/spdf/cli/ocr_cmd.py` e `src/spdf/cli/config_cmd.py` (depois de T024 e T028); regravar o teste de ouro e conferir que só a chave nova e os avisos do contrato mudaram.
-- [ ] T031 [US3] Ponte em `src/spdf/gui/api.py` (depois de T025 e T028).
-- [ ] T032 [US3] Aviso, opção nas Preferências e preparo com "Não" em `src/spdf/gui/web/js/telas.js`, `acoes.js`, `textos.js` e `src/spdf/gui/web/css/componentes.css` (depois de T026 e T031).
-- [ ] T033 [US3] `uv run --group ui pytest -m ui` verde, com os testes que já existiam.
+- [X] T027 [US3] Chave em `src/spdf/config/keys.py`, conforme [data-model.md, Escolha de guardar](data-model.md#escolha-de-guardar-ocrkeep_text) (depois de T022).
+- [X] T028 [US3] `keep_text` nas opções em `src/spdf/shared/contracts.py` e `src/spdf/search/requests.py`, e até a gravação em `src/spdf/search/pipeline_common.py`, `src/spdf/search/worker.py`, `src/spdf/search/fill_pipeline.py` e `src/spdf/extraction/ocr/context.py`. Com "não", o banco só é aberto se já existir (depois de T023 e T027).
+- [X] T029 [US3] Fixture `keeps_text` em `tests/conftest.py` (grava a escolha `yes` na configuração isolada) e o seu uso nos testes de OCR que dependem do texto guardado; casos do teste de ouro com OCR passam a usá-la.
+- [X] T030 [US3] Pergunta e avisos do terminal em `src/spdf/cli/common.py`, `src/spdf/cli/app.py`, `src/spdf/cli/ocr_cmd.py` e `src/spdf/cli/config_cmd.py` (depois de T024 e T028); regravar o teste de ouro e conferir que só a chave nova e os avisos do contrato mudaram.
+- [X] T031 [US3] Ponte em `src/spdf/gui/api.py` (depois de T025 e T028).
+- [X] T032 [US3] Aviso, opção nas Preferências e preparo com "Não" em `src/spdf/gui/web/js/telas.js`, `acoes.js`, `textos.js` e `src/spdf/gui/web/css/componentes.css` (depois de T026 e T031).
+- [X] T033 [US3] `uv run --group ui pytest -m ui` verde, com os testes que já existiam.
 
 **Checkpoint**: proteção e escolha prontas em todas as formas de instalação.
 

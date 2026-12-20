@@ -11,6 +11,9 @@ from spdf.gui.store import WindowStore
 from tests.fake_ocr import FakeEngine, FakeEntryPoint
 from tests.pdf_factory import make_scanned_pdf, make_text_pdf, scanned_receipt
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 
 @pytest.fixture(autouse=True)
 def engine(write_config, monkeypatch):
@@ -212,3 +215,68 @@ def test_a_second_search_in_the_window_uses_the_text_kept(api, scanned, engine, 
         cached.append((report["pages_ocr"], report["pages_ocr_cached"]))
         calls.append(len(engine.calls))
     assert cached == [(24, 0), (24, 24)] and calls[0] == calls[1]
+
+
+# -- 014: keep the text read? (T025, contracts/janela.md §5) ---------------------------------
+def _choose(write_config, choice):
+    write_config(f'[run]\nworkers = 1\n[ocr]\nengine = "fake"\nkeep_text = "{choice}"\n')
+
+
+def _search_form(root, tmp_path):
+    return {"term": "maria jose", "input_dir": str(root), "output_dir": str(tmp_path / "s"),
+            "mode": "normalized", "ocr": True, "ocr_engine": "fake"}
+
+
+@pytest.mark.parametrize("choice, code", [("ask", "keep_text_needed"), ("no", "keep_text_no")])
+def test_the_fill_only_runs_keeping(api, scanned, engine, write_config, isolated_ocr_cache,
+                                    choice, code):
+    """ "Agora não" is an answer during the fill: the sample read before it is kept too."""
+    _choose(write_config, choice)
+    assert api.start_run("fill", _form(scanned))["error"]["code"] == code
+    assert engine.calls == [] and list(isolated_ocr_cache.iterdir()) == []
+
+
+def test_nothing_reads_scanned_pages_before_the_answer(api, scanned, engine, write_config,
+                                                       tmp_path):
+    _choose(write_config, "ask")
+    form = _search_form(scanned, tmp_path)
+    for kind in ("extract", "review"):
+        assert api.start_run(kind, {"form": form})["error"]["code"] == "keep_text_needed"
+    assert engine.calls == []
+    assert api.validate(form, "extract") == {"ok": True}  # checking the form does not ask
+    no_ocr = api.start_run("extract", {"form": {**form, "ocr": False}})
+    assert "run_id" in no_ocr  # without scanned pages, nothing to ask
+    _finish(api, no_ocr["run_id"])
+
+
+def test_an_answer_and_the_search_starts(api, scanned, engine, write_config, tmp_path,
+                                         isolated_ocr_cache):
+    _choose(write_config, "ask")
+    answer = api.set_keep_text("no")
+    assert (answer["keep_text"], answer["kept_pages"], answer["cleared_pages"]) == ("no", 0, 0)
+    messages = _finish(api, api.start_run("extract", {"form": _search_form(scanned, tmp_path)})
+                       ["run_id"])
+    report = next(m["report"] for m in messages if m["kind"] == "run_finished")
+    assert report["pages_ocr"] == 24 and list(isolated_ocr_cache.iterdir()) == []
+    assert api.options()["keep_text"] == "no"
+
+
+def test_the_marked_pages_of_a_list_with_scanned_pages(api, scanned, engine, write_config,
+                                                        tmp_path):
+    form = _search_form(scanned, tmp_path)
+    run_id = api.start_run("review", {"form": form})["run_id"]
+    _finish(api, run_id)
+    _choose(write_config, "ask")
+    error = api.start_run("extract_marked", {"run_id": run_id, "ids": [0],
+                                             "output_dir": str(tmp_path / "s")})["error"]
+    assert error["code"] == "keep_text_needed"
+
+
+def test_kept_pages_and_deleting_them_with_no(api, scanned, engine):
+    _fill(api, scanned)
+    assert api.options()["kept_pages"] == 24
+    kept = api.set_keep_text("no", False)
+    assert (kept["kept_pages"], kept["cleared_pages"]) == (24, 0)
+    cleared = api.set_keep_text("no", True)
+    assert (cleared["kept_pages"], cleared["cleared_pages"]) == (0, 24)
+    assert api.options()["kept_pages"] == 0

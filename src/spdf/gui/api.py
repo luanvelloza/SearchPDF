@@ -29,7 +29,14 @@ from spdf.gui.pages import MAX_WIDTH, MIN_WIDTH, PageViewer
 from spdf.gui.records import Records
 from spdf.gui.runs import Busy, RunRefused, RunSession
 from spdf.gui.store import WindowStore
-from spdf.shared import InputGuard, MatchMode, clean_user_path, resolve, strip_extended
+from spdf.shared import (
+    KEEP_TEXT_CHOICES,
+    InputGuard,
+    MatchMode,
+    clean_user_path,
+    resolve,
+    strip_extended,
+)
 from spdf.shared.edition import current_edition
 from spdf.shared.guard import GuardViolation
 
@@ -228,6 +235,8 @@ class GuiApi:
                         for e in engines],
             "config_problem": self._config_problem(listing),
             "legacy_pages": self._legacy_pages,
+            "keep_text": values["ocr.keep_text"],
+            "kept_pages": search.kept_pages(),
         }
 
     def _form_defaults(self):
@@ -262,6 +271,16 @@ class GuiApi:
                                   params={"engine": search.engine_name(options)}) from exc
         return prepared
 
+    @staticmethod
+    def _keep_answered(prepared, uses_ocr: bool, *, needs_keep: bool = False) -> None:
+        """Nothing that reads scanned pages starts before "keep the text?" has an answer (014
+        contracts/janela.md §5); the fill only runs keeping it (§3)."""
+        choice = prepared.settings.keep_text
+        if uses_ocr and choice == "ask":
+            raise BridgeError("keep_text_needed")
+        if needs_keep and choice != "yes":
+            raise BridgeError("keep_text_no")
+
     @bridge("validate")
     def validate(self, form: dict, kind: str = "extract") -> dict:
         if kind not in ("extract", "review"):
@@ -291,6 +310,7 @@ class GuiApi:
                 raise BridgeError("busy")
             prepared = self._prepare(form, "extract", self._records)
             options = prepared.options
+            self._keep_answered(prepared, options.ocr)
             history = (str(options.input_dir), str(options.output_dir), options.target)
 
             def finish(report) -> dict:
@@ -322,7 +342,9 @@ class GuiApi:
         with self._lock:
             if self._session.alive:
                 raise BridgeError("busy")
-            options = self._prepare(form, "review", self._records).options
+            prepared = self._prepare(form, "review", self._records)
+            options = prepared.options
+            self._keep_answered(prepared, options.ocr)
             output_dir = self._usable_output(form)
 
             def finish(report) -> dict:
@@ -374,17 +396,20 @@ class GuiApi:
             regex=plan.mode is MatchMode.REGEX, from_list=True,
             log_file=str(log) if log else None, **choices)
         try:
-            options = search.prepare_extract(request, guard=guard, list_path=plan.path).options
+            prepared = search.prepare_extract(request, guard=guard, list_path=plan.path)
         except search.SearchUsageError as exc:
             params = {"detail": exc.message} if exc.code in _DETAIL_CODES else {}
             raise BridgeError(exc.code, field=exc.field, params=params) from exc
-        options = dataclasses.replace(options, from_csv=plan.path, mode_source=plan.mode_source,
-                                      ocr_rotate=ocr_rotate or options.ocr_rotate)
-        for engine in search.list_engines(options, plan):
+        options = dataclasses.replace(prepared.options, from_csv=plan.path,
+                                      mode_source=plan.mode_source,
+                                      ocr_rotate=ocr_rotate or prepared.options.ocr_rotate)
+        engines = search.list_engines(options, plan)
+        for engine in engines:
             try:
                 search.validate_ocr(dataclasses.replace(options, ocr=True, ocr_engine=engine))
             except ValueError as exc:
                 raise BridgeError("list_engine_missing", params={"engine": engine}) from exc
+        self._keep_answered(prepared, options.ocr or bool(engines))
         return options, functools.partial(search.run_extract_list, options, plan)
 
     def _start_marked(self, payload: dict) -> dict:
@@ -444,14 +469,16 @@ class GuiApi:
                 raise BridgeError("busy")
             log = self._records if self._store.prefs().log_completo else None
             try:
-                options = search.prepare_fill(form_to_fill_request(form, log)).options
+                prepared = search.prepare_fill(form_to_fill_request(form, log))
             except search.SearchUsageError as exc:
                 raise BridgeError(exc.code, field=exc.field) from exc
+            options = prepared.options
             try:
                 search.validate_ocr(options)
             except ValueError as exc:
                 raise BridgeError("fill_engine_missing",
                                   params={"engine": search.engine_name(options)}) from exc
+            self._keep_answered(prepared, True, needs_keep=True)  # "Agora não" keeps a sample
 
             def run(listener, control):
                 try:
@@ -650,6 +677,24 @@ class GuiApi:
         """As ``spdf config set``: the same rules and the same file."""
         search = self._search_module()
         return self._change_settings(lambda: search.update_setting(name, str(value)), name)
+
+    @bridge("set_keep_text")
+    def set_keep_text(self, value: str, clear: bool = False) -> dict:
+        """The answer to "keep the text read?" (ask, yes or no), saved as ``spdf config set
+        ocr.keep_text``; ``clear`` also deletes the text already kept (Apagar)."""
+        search = self._search_module()
+        if value not in KEEP_TEXT_CHOICES:
+            raise ValueError(f"escolha desconhecida: {value!r}")
+        result = self._change_settings(lambda: search.update_setting("ocr.keep_text", value),
+                                       "ocr.keep_text")
+        cleared = 0
+        if clear:
+            try:
+                cleared = search.clear_ocr_cache(None).pages
+            except search.CacheInUseError as exc:
+                raise BridgeError("cache_in_use") from exc
+        return {**result, "keep_text": value, "kept_pages": search.kept_pages(),
+                "cleared_pages": cleared}
 
     @bridge("reset_setting")
     def reset_setting(self, name: str) -> dict:

@@ -244,6 +244,12 @@
       App.acoes.fecharAmpliada();
       return;
     }
+    // Clicar fora de um aviso que se pode fechar é desistir dele (014, contracts/janela.md §1).
+    const d = App.estado.dialogo;
+    if (d && d.xis && ev.target.classList && ev.target.classList.contains("veu")) {
+      d.aoEsc();
+      return;
+    }
     const el = ev.target.closest("[data-acao]");
     if (!el || el.disabled) return;
     const nome = el.dataset.acao;
@@ -348,6 +354,8 @@
     });
     e.problemaConfig = o.config_problem;
     e.textoAntigo = o.legacy_pages || 0;
+    e.guardarTexto = o.keep_text || "ask";
+    e.paginasGuardadas = o.kept_pages || 0;
     e.motores = o.engines || [];
     e.opcoesLidas = true;
     const depois = formInicial(e.prefs);

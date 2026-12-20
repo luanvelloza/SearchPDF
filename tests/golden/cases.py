@@ -106,6 +106,7 @@ class Case:
     list_kind: str | None = None  # writes {TMP}/lista.csv for extract --from-csv
     log: bool = False
     extra_env: dict[str, str] = field(default_factory=dict)
+    keep_text: str | None = "yes"  # ocr.keep_text of the OCR cases (014); None = not chosen
 
 
 T = ("-t", "maria jose", "-i", "{IN}")
@@ -152,6 +153,9 @@ CASES: list[Case] = [
     Case("29-fill-nothing-to-read", FILL, "text", fake_ocr=True),
     Case("30-fill-interrupted", (*FILL, "-v"), "scanned", fake_ocr=True, interrupt="fill_file"),
     Case("31-fill-cloud", FILL, "scanned", fake_ocr=True, cloud=True),
+    # 014: nobody chose whether the text is kept (no terminal: not kept, a notice), and "no"
+    Case("32-find-ocr-not-chosen", (*FIND, *OCR), "ocr", fake_ocr=True, keep_text=None),
+    Case("33-fill-not-kept", FILL, "scanned", fake_ocr=True, keep_text="no"),
 ]
 
 
@@ -232,6 +236,9 @@ def run_case(case: Case, monkeypatch: pytest.MonkeyPatch) -> dict[str, str]:
     if case.list_kind:
         rows = _list_rows(case.list_kind, root)
         (base / "lista.csv").write_text("\r\n".join(rows), encoding="utf-8-sig")
+    if case.fake_ocr and case.keep_text:
+        config = Path(os.environ["SPDF_CONFIG_DIR"]) / "config.toml"
+        config.write_text(f'[ocr]\nkeep_text = "{case.keep_text}"\n', encoding="utf-8")
     before = snapshot(root)
     args = _args(case, base)
     runner = CliRunner()

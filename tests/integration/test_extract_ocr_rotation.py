@@ -7,6 +7,9 @@ import pytest
 from tests.conftest import needs_windows_ocr, run_dirs, snapshot
 from tests.pdf_factory import landscape_receipt, make_rotated_scan_pdf
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 
 @pytest.fixture
 def rotated_tree(tmp_path):

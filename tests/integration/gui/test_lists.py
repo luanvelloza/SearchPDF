@@ -17,6 +17,9 @@ from tests.fake_ocr import FakeEngine, FakeEntryPoint
 from tests.integration.gui.test_input_untouched import finish, form
 from tests.integration.gui.test_same_as_cli import TREES, _result
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 cli_app = importlib.import_module("spdf.cli.app")
 HEADER = "termo;arquivo;pagina;tipo;similaridade;via_ocr;situacao;modo"
 

@@ -14,7 +14,7 @@ import typer
 from typer.core import TyperCommand
 
 from spdf.cli import options as opt
-from spdf.cli.common import console_listener, listener_error, usage_error
+from spdf.cli.common import console_listener, listener_error, settle_keep_text, usage_error
 from spdf.cli.config_cmd import warn
 from spdf.search import (
     CacheInUseError,
@@ -85,6 +85,8 @@ def show_status() -> int:
                    f"≈ {format_bytes(usage.approx_bytes)}")
     typer.echo(f"  {stats.path}")
     typer.echo("  Criptografado: só a sua conta do Windows consegue ler. Apague com: spdf ocr clear")
+    if settings.keep_text == "no":
+        typer.echo("  Guardar: não")
     return 0 if any(s.is_default and s.ready for s in statuses) else 1
 
 
@@ -216,6 +218,9 @@ def fill(
         validate_ocr(options)  # the message of extract --ocr, with the configuration hints
     except ValueError as exc:
         usage_error(str(exc))
+    # The fill (--dry-run too: the text of the sample is kept) only runs keeping the text (014).
+    options = settle_keep_text(options, prepared.settings.keep_text, uses_ocr=True,
+                               needs_keep=True)
     try:
         report = run_fill(options, console_listener("fill", options))
     except (FillUsageError, GuardViolation) as exc:  # unusable cache, above the cap

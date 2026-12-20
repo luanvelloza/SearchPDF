@@ -55,6 +55,7 @@ def _measure(janela) -> dict[str, float]:
     return {name: janela.page.evaluate(TIMED, action) for name, action in ACTIONS.items()}
 
 
+@pytest.mark.usefixtures("keeps_text")  # 014: the list is checked with the OCR
 def test_5000_pages(lista_grande, tmp_path, monkeypatch, write_config):
     janela, page = lista_grande, lista_grande.page
     assert page.locator("#lista-contagem").inner_text() == "5.000 de 5.000 marcadas"

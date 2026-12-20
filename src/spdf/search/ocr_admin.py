@@ -94,6 +94,15 @@ def ocr_cache_usage() -> int:
     return OcrCache(default_cache_dir()).file_size()
 
 
+def kept_pages() -> int:
+    """Pages of OCR text kept now (0 without a cache file: nothing is created to count)."""
+    cache = OcrCache(default_cache_dir())
+    try:
+        return cache.stats().pages
+    finally:
+        cache.close()
+
+
 class CacheInUseError(RuntimeError):
     """The text could not be deleted now (another program holds the cache file)."""
 
@@ -136,6 +145,7 @@ __all__ = [
     "engine_name",
     "engine_problem",
     "installed_engine_names",
+    "kept_pages",
     "ocr_cache_usage",
     "ocr_status",
     "validate_ocr",

@@ -122,6 +122,7 @@ class ExtractSettings:
     min_chars: int
     cache_limit: int
     warnings: tuple[ConfigWarning, ...]
+    keep_text: str = "ask"  # ocr.keep_text: the interfaces ask; the options get a bool (014)
     # 003 (fuzzy search)
     fuzzy: bool = False
     fuzzy_source: str | None = None
@@ -364,6 +365,7 @@ def effective_extract_settings(request: ExtractRequest) -> ExtractSettings:
         rotate=str(value("ocr.rotate", request.rotate).value),
         min_chars=int(value("ocr.min_chars", request.min_chars).value),
         cache_limit=int(value("ocr.cache_max").value),
+        keep_text=str(value("ocr.keep_text").value),
         warnings=config_file.warnings,
         fuzzy=fuzzy,
         fuzzy_source=fuzzy_source,

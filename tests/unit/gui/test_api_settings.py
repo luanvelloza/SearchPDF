@@ -162,3 +162,24 @@ def test_records(api, store):
     assert shown["files"] == 2 and shown["bytes"] > 0
     assert api.clear_records() == {"bytes": 0, "files": 0}
     assert store.prefs().apagar_webview
+
+
+# -- 014: keep the text read? (T025) ----------------------------------------------------------
+def test_the_choice_starts_unanswered(api):
+    options = api.options()
+    assert (options["keep_text"], options["kept_pages"]) == ("ask", 0)
+    assert _setting(api.settings(), "ocr.keep_text")["choices"] == ["ask", "yes", "no"]
+
+
+@pytest.mark.parametrize("value", ["yes", "no", "ask"])
+def test_set_keep_text_is_spdf_config_set(api, config, value):
+    answer = api.set_keep_text(value)
+    assert answer["keep_text"] == value and _setting(answer, "ocr.keep_text")["value"] == value
+    assert api.options()["keep_text"] == value
+    written = config.read_text(encoding="utf-8") if config.exists() else ""
+    assert ("keep_text" in written) is (value != "ask")  # ask is the default: not written
+
+
+def test_set_keep_text_refuses_another_value(api, config):
+    assert api.set_keep_text("talvez")["error"]["code"] == "unexpected"
+    assert not config.exists()

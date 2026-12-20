@@ -250,18 +250,22 @@ def ocr_settings(options: Options, guard: InputGuard) -> tuple[OcrSettings | Non
     cache_dir = default_cache_dir()
     guard.check_write_target(cache_dir)  # the cache never lives inside the input (principle I)
     cache = OcrCache(cache_dir)
-    try:
-        cache.initialize()  # schema + WAL before workers connect concurrently
-    finally:
-        cache.close()
+    # Not keeping the text (014): what is already kept is still used, and no file is created.
+    usable = options.keep_text or (options.use_cache and cache.exists())
+    if usable:
+        try:
+            cache.initialize()  # schema + WAL before workers connect concurrently
+        finally:
+            cache.close()
     settings = OcrSettings(
         engine_name=engine_name(options),
         min_chars=options.ocr_min_chars,
         dpi=options.ocr_dpi,
         force=options.ocr_force,
         use_cache=options.use_cache,
-        cache_dir=str(cache_dir),
+        cache_dir=str(cache_dir) if usable else None,
         rotate=options.ocr_rotate,
+        keep_text=options.keep_text,
     )
     return settings, workers
 

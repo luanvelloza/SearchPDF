@@ -199,16 +199,39 @@ def isolated_window(tmp_path_factory, monkeypatch):
     return folder
 
 
+KEEPS_TEXT = 'keep_text = "yes"  # keeps_text'  # what write_config keeps
+
+
+def _with_keep(text: str) -> str:
+    """``text`` (a config.toml) with KEEPS_TEXT in its [ocr] table."""
+    if "[ocr]\n" in text:
+        return text.replace("[ocr]\n", f"[ocr]\n{KEEPS_TEXT}\n", 1)
+    return f"[ocr]\n{KEEPS_TEXT}\n" + text
+
+
 @pytest.fixture
 def write_config(isolated_config):
     """Write a hand-edited config.toml into the isolated configuration folder."""
 
     def _write(text: str) -> Path:
         path = isolated_config / "config.toml"
+        kept = path.exists() and KEEPS_TEXT in path.read_text(encoding="utf-8")
+        if kept and "keep_text" not in text:  # keeps_text stays, in the [ocr] of the new text
+            text = _with_keep(text)
         path.write_text(text, encoding="utf-8")
         return path
 
     return _write
+
+
+@pytest.fixture
+def keeps_text(isolated_config):
+    """The person answered "Guardar" (ocr.keep_text = yes, 014): without it, the text read is
+    not kept, as for someone who has not chosen yet. For the tests about the text kept."""
+    path = isolated_config / "config.toml"
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    path.write_text(_with_keep(old), encoding="utf-8")
+    return path
 
 
 @pytest.fixture

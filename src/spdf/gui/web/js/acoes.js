@@ -253,6 +253,40 @@
       vias: [], encontradas: [], arquivosSemTexto: 0, relatorio: null, paginasLidas: 0, inicio: null }, mais);
   }
 
+  /* "Guardar o texto das páginas escaneadas?": "yes", "no" ou null, se a pessoa desistiu (014, contracts/janela.md §1).
+     Os dois botões têm o mesmo peso, e o foco entra no título: Enter sozinho não escolhe nada. */
+  function perguntarGuardar() {
+    const K = window.Textos.guardar;
+    return new Promise((resolve) => App.abrirDialogo({
+      icone: "escaneada", titulo: K.titulo, corpo: "<p>" + K.corpo + "</p>", nota: K.depois, iguais: true,
+      xis: K.fechar, foco: "dialogo-titulo", aoEsc: () => resolve(null),
+      botoes: [{ rotulo: K.guardar, aoClicar: () => resolve("yes") }, { rotulo: K.naoGuardar, aoClicar: () => resolve("no") }],
+    }));
+  }
+
+  /* Preparar uma pasta com "Não guardar" (§3): "yes" ou null. */
+  function passarAGuardar() {
+    const K = window.Textos.guardar;
+    return new Promise((resolve) => App.abrirDialogo({
+      icone: "escaneada", tom: "aviso", titulo: K.preparoTitulo, corpo: "<p>" + K.preparoCorpo + "</p>",
+      xis: K.fechar, foco: "dialogo-titulo", aoEsc: () => resolve(null),
+      botoes: [{ rotulo: K.cancelar, aoClicar: () => resolve(null) }, { rotulo: K.passarAGuardar, primario: true, aoClicar: () => resolve("yes") }],
+    }));
+  }
+
+  /* A resposta que faltava para começar: gravada como nas Preferências, e a execução tenta de novo. */
+  async function responderGuardar(codigo, tipo, pedido, x) {
+    const origem = document.activeElement && document.activeElement.id;
+    const valor = await (codigo === "keep_text_needed" ? perguntarGuardar() : passarAGuardar());
+    App.fecharDialogo();
+    App.focar = origem || null;
+    App.render();
+    if (!valor) return null;
+    const g = await App.gravarGuardar(valor, false);
+    if (g.error) return g.error;
+    return comecar(tipo, pedido, x);
+  }
+
   /* Começa uma execução e a acompanha até o fim. Devolve o erro, se ela nem começou. */
   async function comecar(tipo, pedido, x) {
     const e = App.estado;
@@ -261,6 +295,9 @@
     e.comecando = true;
     const r = await Ponte.chamar("start_run", tipo, pedido);
     e.comecando = false;
+    if (r.error && (r.error.code === "keep_text_needed" || r.error.code === "keep_text_no")) {
+      return responderGuardar(r.error.code, tipo, pedido, x);
+    }
     if (r.error) return r.error;
     x.runId = r.run_id;
     Object.assign(e, { execucao: x, erros: {}, dialogo: null, resumoVerTodos: {}, tela: "andamento",
@@ -828,6 +865,11 @@
     }
     App.focar = el.id;
     App.render();
+  };
+
+  A.dialogoX = function () {
+    const d = App.estado.dialogo;
+    if (d && d.aoEsc) d.aoEsc();
   };
 
   A.dialogo = function (el) {

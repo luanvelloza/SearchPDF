@@ -24,6 +24,9 @@ from tests.integration.gui.test_input_untouched import finish, form
 from tests.integration.gui.test_same_as_cli import TREES
 from tests.pdf_factory import make_corrupt_pdf, make_encrypted_pdf, make_text_pdf
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 RULE = {"term": "maria jose", "mode": "normalized", "threshold": None}
 
 

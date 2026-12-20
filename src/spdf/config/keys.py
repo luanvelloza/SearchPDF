@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from spdf.config.values import GB, MB, Value, ValueKind
-from spdf.shared import CACHE_LIMIT_BYTES, DEFAULT_ENGINE, ROTATE_CHOICES
+from spdf.shared import CACHE_LIMIT_BYTES, DEFAULT_ENGINE, KEEP_TEXT_CHOICES, ROTATE_CHOICES
 
 
 @dataclass(frozen=True, slots=True)
@@ -50,6 +50,10 @@ KEYS: tuple[ConfigKey, ...] = (
     ConfigKey("ocr.cache_max", ValueKind.SIZE, CACHE_LIMIT_BYTES,
               "Teto do texto guardado pelo OCR (100 MB a 100 GB)",
               minimum=100 * MB, maximum=100 * GB),
+    # Feature 014: the person decides whether the text read stays on the computer (FR-014)
+    ConfigKey("ocr.keep_text", ValueKind.CHOICE, "ask",
+              "Guardar o texto lido pelo OCR: ask (perguntar), yes ou no",
+              choices=KEEP_TEXT_CHOICES),
     # Feature 003 (fuzzy search)
     ConfigKey("fuzzy.enabled", ValueKind.BOOL, False,
               "Ligar a busca aproximada em toda busca (desligue numa busca com --no-fuzzy)",

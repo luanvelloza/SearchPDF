@@ -35,6 +35,9 @@ from tests.fake_ocr import FakeEngine, FakeEntryPoint
 from tests.listeners import RecordingListener, check_summary_from_events, install_tee
 from tests.pdf_factory import filler, make_scanned_pdf, make_text_pdf, maria, scanned_receipt
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 RUN = (r"run_started (cloud_files_found (confirm_cloud_download )?)?processing_started "
        r"((page_progress )*file_finished )*(page_progress )*(stopping )?"
        r"processing_finished run_finished")

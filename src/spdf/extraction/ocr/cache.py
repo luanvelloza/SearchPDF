@@ -122,6 +122,10 @@ class OcrCache:
         return [p for p in (self.path, Path(f"{self.path}-wal"), Path(f"{self.path}-shm"))
                 if os.path.exists(to_extended(p))]
 
+    def exists(self) -> bool:
+        """Whether the database file is there (nothing is created to find out)."""
+        return os.path.exists(to_extended(self.path))
+
     def file_size(self) -> int:
         """Disk space of the cache (database + WAL)."""
         return sum(os.path.getsize(to_extended(p)) for p in self._files()

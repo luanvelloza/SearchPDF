@@ -12,6 +12,9 @@ from spdf.gui.store import WindowStore
 from tests.fake_ocr import FakeEngine, FakeEntryPoint
 from tests.pdf_factory import make_scanned_pdf, scanned_receipt
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 # From the text of the pages, the term, the names of the PDFs and the folders.
 WORDS = ("maria", "salário", "recibo", "ponto_marco", "recursos humanos", "resultado sigiloso")
 

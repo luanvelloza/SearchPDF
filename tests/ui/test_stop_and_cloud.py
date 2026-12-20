@@ -51,6 +51,7 @@ def _reading(janela) -> None:
     janela.page.locator(".lendo-linha").first.wait_for(timeout=30_000)
 
 
+@pytest.mark.usefixtures("keeps_text")  # 014: the person chose to keep the text read
 def test_progress_by_page_and_stop_with_esc(janela_ocr, scanned, tmp_path):
     janela, page = janela_ocr, janela_ocr.page
     janela.fill("maria jose", scanned, tmp_path / "saida")
@@ -140,6 +141,7 @@ def test_cloud_skip(janela, clean_tree, tmp_path, cloud, keys):
     assert len(lines) == 3 and all("só na nuvem" in line for line in lines)
 
 
+@pytest.mark.usefixtures("keeps_text")
 def test_closing_during_a_run(janela_ocr, scanned, tmp_path):
     janela, page = janela_ocr, janela_ocr.page
     closed = threading.Event()

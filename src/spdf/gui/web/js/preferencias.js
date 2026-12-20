@@ -114,7 +114,8 @@
         cartao("escaneada", G.cartaoOcr, linha("ocr.engine", selecao(opcoesMotor(chaveDaTela("ocr.engine")), chaveDaTela("ocr.engine").value),
           motorPronto ? "" : G.motorNaoPronto + " " + X.comoInstalar(chaveDaTela("ocr.engine").value)) +
           linha("ocr.rotate", selecao(X.rotacoes, chaveDaTela("ocr.rotate").value)) + linha("ocr.dpi", numero) + linha("ocr.min_chars", numero) +
-          linha("ocr.cache_max", selecao(opcoesLimite(chaveDaTela("ocr.cache_max")), emMb(chaveDaTela("ocr.cache_max").value)), excedente))) +
+          linha("ocr.cache_max", selecao(opcoesLimite(chaveDaTela("ocr.cache_max")), emMb(chaveDaTela("ocr.cache_max").value)), excedente) +
+          linha("ocr.keep_text", selecao(G.guardarOpcoes, chaveDaTela("ocr.keep_text").value)))) +
 
       cartao("historico", G.historico, linhaDaJanela("lembrarTermos", G.lembrarTermos,
         botao("apagarHistorico", "btn-apagar-historico", X.procurar.apagarHistorico, !(h.pastas.length + h.destinos.length + h.termos.length)),
@@ -195,10 +196,43 @@
 
   const DA_JANELA = { lembrarTermos: "lembrar_termos", log: "log_completo" };
 
+  /* A escolha de guardar o texto lido (014): da tela Procurar, ao começar, e daqui. Devolve a resposta da ponte. */
+  App.gravarGuardar = async function (valor, apagar) {
+    const r = await Ponte.chamar("set_keep_text", valor, apagar);
+    if (r.error) return r;
+    e().guardarTexto = r.keep_text;
+    e().paginasGuardadas = r.kept_pages;
+    if (e().ajustes) e().ajustes = r; // as Preferências mostram o valor novo
+    return r;
+  };
+
+  /* Passar a "Não" com texto guardado: apagar também, ou manter (contracts/janela.md §2). Esc desiste da mudança. */
+  async function mudarGuardar(valor, el) {
+    const paginas = e().paginasGuardadas;
+    let apagar = false;
+    if (valor === "no" && paginas > 0) {
+      const escolha = await new Promise((resolve) => App.abrirDialogo({
+        icone: "lixeira", tom: "aviso", titulo: trocar(G.apagarGuardadoTitulo, { paginas: App.contar(paginas, W.pagina) }),
+        corpo: "<p>" + G.apagarGuardadoCorpo + "</p>", aoEsc: () => resolve(null),
+        botoes: [{ rotulo: G.manter, padrao: true, aoClicar: () => resolve("manter") }, { rotulo: G.apagar, primario: true, aoClicar: () => resolve("apagar") }],
+      }));
+      App.fecharDialogo();
+      App.focar = el.id;
+      if (!escolha) return App.render(); // o valor de antes continua
+      apagar = escolha === "apagar";
+    }
+    const r = await App.gravarGuardar(valor, apagar);
+    App.focar = el.id;
+    if (r.error) return App.erroInesperado(r.error);
+    await receber(r);
+    if (apagar) App.mensagem(trocar(G.guardadoApagado, { paginas: App.contar(r.cleared_pages, W.pagina) }));
+  }
+
   A.pref = function (el, ev) {
     if (ev.type !== "change") return; // um número só é conferido ao sair do campo, ou com Enter
     const chave = el.dataset.pref;
     if (DA_JANELA[chave]) return mudarDaJanela({ [DA_JANELA[chave]]: el.checked });
+    if (chave === "ocr.keep_text") return mudarGuardar(el.value, el);
     mudar(chave, el.type === "checkbox" ? String(el.checked) : el.value.trim());
   };
 

@@ -42,6 +42,8 @@
     not_listed: "Esta página não está em nenhuma lista desta janela. Abra a lista de novo.",
     missing: "Este arquivo ou pasta não existe mais. Talvez tenha sido movido ou apagado.",
     cache_in_use: "O texto guardado está em uso por outra busca. Tente de novo quando ela terminar.",
+    keep_text_needed: "Antes de ler as páginas escaneadas, escolha se o texto lido pode ficar guardado neste computador.",
+    keep_text_no: "Preparar uma pasta serve para guardar o texto lido, e você escolheu não guardar.",
     invalid_value: "Valor não aceito. Use um dos valores indicados.",
     config_unreadable: "O arquivo das preferências está com defeito, e nada foi mudado. Nas Preferências, escolha “Começar de novo com os valores padrão”.",
     config_not_saved: "As preferências não puderam ser gravadas, e nada foi mudado. Confira se há espaço no disco e tente de novo.",
@@ -81,6 +83,8 @@
     fill_too_big: "Não cabe no limite do texto guardado",
     cache_unusable: "Não deu para preparar a pasta",
     cache_in_use: "O texto não foi apagado",
+    keep_text_needed: "Falta escolher se o texto fica guardado",
+    keep_text_no: "A pasta não foi preparada",
     config_unreadable: "As preferências não foram mudadas",
     config_not_saved: "As preferências não foram mudadas",
     outro: "Não deu para continuar",
@@ -429,7 +433,14 @@
       "ocr.dpi": ["Resolução da leitura", "De 72 a 600 pontos por polegada. Maior lê melhor letras pequenas, mas demora mais."],
       "ocr.min_chars": ["Páginas com pouco texto", "Páginas com menos letras que isto são lidas como escaneadas."],
       "ocr.cache_max": ["Limite do texto guardado", "Espaço máximo do texto já lido. Ao passar, sai o usado há mais tempo."],
+      "ocr.keep_text": ["Guardar o texto lido", "Fica neste computador, criptografado, para as próximas buscas serem mais rápidas. “Perguntar” pergunta na próxima busca com páginas escaneadas."],
     },
+    guardarOpcoes: [["ask", "Perguntar"], ["yes", "Sim"], ["no", "Não"]],
+    apagarGuardadoTitulo: "Apagar também o que já está guardado ({paginas})?",
+    apagarGuardadoCorpo: "Daqui para frente, o texto lido não fica guardado. O que já está guardado pode ser apagado agora ou mantido para as próximas buscas.",
+    apagar: "Apagar",
+    manter: "Manter",
+    guardadoApagado: "Texto guardado apagado: {paginas}.",
     automatico: "Automático ({n})",
     umPorVez: "1 (um PDF por vez)",
     naoPronto: "não está pronto",
@@ -469,6 +480,20 @@
     antigoTitulo: "O texto já lido das páginas escaneadas foi apagado",
     antigoCorpo: "Ele foi guardado pela versão anterior e não era criptografado. As páginas escaneadas serão lidas de novo quando forem necessárias.",
     entendi: "Entendi",
+  };
+
+  /* "Guardar o texto das páginas escaneadas?" antes da primeira leitura (014, contracts/janela.md §1 e §3). */
+  const guardar = {
+    titulo: "Guardar o texto das páginas escaneadas?",
+    corpo: "O texto lido fica guardado neste computador, criptografado, para as próximas buscas serem mais rápidas. O SearchPDF não envia seus documentos a ninguém.",
+    depois: "Dá para mudar depois nas Preferências.",
+    guardar: "Guardar",
+    naoGuardar: "Não guardar",
+    fechar: "Fechar sem escolher",
+    preparoTitulo: "O texto lido não está sendo guardado",
+    preparoCorpo: "Preparar uma pasta serve para guardar o texto lido, e você escolheu não guardar.",
+    passarAGuardar: "Passar a guardar",
+    cancelar: "Cancelar",
   };
 
   /* Palavras com singular e plural: [um, vários]. */
@@ -561,6 +586,6 @@
     return formatar(erros[codigo] || erros.unexpected, params);
   }
 
-  window.Textos = { erros, titulos, motivos, naoConfere, lista, vista, escaneadas, preferencias, comoInstalar, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
+  window.Textos = { erros, titulos, motivos, naoConfere, lista, vista, escaneadas, preferencias, guardar, comoInstalar, procurar, motores, motoresCurtos, rotacoes, soltar, perguntas, resumo, andamento, palavras,
     abas, ajudas, etapas, janela, formatar, erro };
 })();

@@ -1,0 +1,11 @@
+Termo: maria jose · <TMP>\RH
+┌─┬─┬─┐
+│ Arquivo │ Página │ OCR │
+├─┼─┼─┤
+│ <TMP>\RH\2025\03-Marco\Folha\folha.pdf │ 1 │ │
+│ <TMP>\RH\2025\03-Marco\Ponto\ponto_marco.pdf │ 1 │ ✓ │
+│ <TMP>\RH\2025\03-Marco\Ponto\ponto_marco.pdf │ 2 │ ✓ │
+└─┴─┴─┘
+✔ 3 PDFs verificados · 5 páginas
+✔ 2 páginas passaram pelo OCR (fake) · 0 reaproveitadas do cache
+✔ 3 páginas encontradas em 2 PDFs (2 via OCR)

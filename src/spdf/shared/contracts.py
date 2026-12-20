@@ -138,6 +138,7 @@ class ExtractOptions:
     ocr_dpi: int = 300
     ocr_force: bool = False
     use_cache: bool = True
+    keep_text: bool = True  # False: the text read is not kept (ocr.keep_text no or unanswered)
     ocr_rotate: str = "auto"  # auto | cw | ccw | 180 | none (how the content is rotated)
     # Feature 009 (configuration). All defaults keep the 0.3.0 behavior.
     ocr_engine_source: str = "default"  # cli | config | default: where ocr_engine came from
@@ -180,6 +181,7 @@ class FindOptions:
     ocr_dpi: int = 300
     ocr_force: bool = False
     use_cache: bool = True
+    keep_text: bool = True
     ocr_rotate: str = "auto"
     ocr_engine_source: str = "default"
     ocr_cache_limit: int = 1 << 30
@@ -396,6 +398,7 @@ class FillOptions:
     ocr_dpi: int = 300
     ocr_force: bool = False
     use_cache: bool = True  # False with --no-cache: stored pages are read again and replaced
+    keep_text: bool = True  # the fill refuses False: keeping the text is what it is for
     ocr_rotate: str = "auto"
     ocr_engine_source: str = "default"
     ocr_cache_limit: int = 1 << 30

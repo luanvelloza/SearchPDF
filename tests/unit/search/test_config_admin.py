@@ -311,3 +311,31 @@ def test_ocr_engine_alone_only_with_a_list():
         effective_extract_settings(ExtractRequest(engine="rapidocr"))
     with pytest.raises(ConfigUsageError, match="--ocr-dpi só pode ser usado junto com --ocr"):
         effective_extract_settings(ExtractRequest(engine="rapidocr", dpi=200, from_list=True))
+
+
+# -- 014: ocr.keep_text (T022) -----------------------------------------------------------
+@pytest.mark.parametrize("value", ["yes", "no"])
+def test_keep_text_is_saved_and_read(isolated_config, value):
+    out = update_setting("ocr.keep_text", value)
+    assert (out.value, out.back_to_default) == (value, False)
+    assert effective_extract_settings(ExtractRequest()).keep_text == value
+
+
+def test_keep_text_starts_as_ask_and_reset_goes_back_to_it(isolated_config):
+    from spdf.search.config_admin import list_settings, reset_all, reset_setting
+
+    assert effective_extract_settings(ExtractRequest()).keep_text == "ask"
+    update_setting("ocr.keep_text", "no")
+    reset_setting("ocr.keep_text")
+    assert get_setting("ocr.keep_text").value == "ask"
+    update_setting("ocr.keep_text", "yes")
+    reset_all()
+    view = next(v for v in list_settings().settings if v.key.name == "ocr.keep_text")
+    assert view.value == "ask"
+    assert view.key.description == "Guardar o texto lido pelo OCR: ask (perguntar), yes ou no"
+
+
+def test_keep_text_refuses_another_value(isolated_config):
+    with pytest.raises(ConfigUsageError, match="ask, yes ou no"):
+        update_setting("ocr.keep_text", "sim")
+    assert get_setting("ocr.keep_text").value == "ask"

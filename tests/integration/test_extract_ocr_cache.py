@@ -2,11 +2,16 @@
 
 from datetime import datetime
 
+import pytest
+
 import spdf.search.pipeline_common as pipeline  # process_file is called from here (007)
 from spdf.extraction.ocr.cache import OcrCache
 from spdf.search import run_extract
 from spdf.shared import ExtractOptions, Verbosity
 from tests.conftest import needs_windows_ocr, run_dirs
+
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
 
 W = ("-w", "2")
 

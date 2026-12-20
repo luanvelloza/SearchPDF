@@ -8,6 +8,9 @@ from spdf.extraction.ocr import registry
 from tests.fake_ocr import FakeEngine, FakeEntryPoint
 from tests.pdf_factory import make_scanned_pdf, scanned_receipt
 
+# The person chose to keep the text read (014): preparing a folder keeps it.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 
 @pytest.fixture(scope="module")
 def scanned(tmp_path_factory):

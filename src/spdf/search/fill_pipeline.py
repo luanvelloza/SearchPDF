@@ -87,6 +87,17 @@ class FillUsageError(ValueError):
     """The fill cannot start (message ready for the user; the CLI exits with 2)."""
 
 
+NOT_KEPT_MESSAGE = ("Preparar uma pasta serve para guardar o texto lido, e a opção atual é não "
+                    "guardar.\n  Para guardar: spdf config set ocr.keep_text yes")
+
+
+class FillNotKeptError(FillUsageError):
+    """The fill keeps text, and the person chose not to keep it (014 contracts/cli.md §4)."""
+
+    def __init__(self) -> None:
+        super().__init__(NOT_KEPT_MESSAGE)
+
+
 class FillCapacityError(FillUsageError):
     """The estimated volume is above 90% of the cap (research R5). Nothing was read."""
 
@@ -173,6 +184,8 @@ def run_fill(options: FillOptions, listener: RunListener | None = None,
     any OCR, and GuardViolation if the cache would live inside the input. Events go to
     ``listener`` (012); see run_extract.
     """
+    if not options.keep_text:  # the interfaces refuse it first; this is the guarantee
+        raise FillNotKeptError
     guard = InputGuard(options.input_dir)
     handler = open_log(options, guard)
     log_config_warnings(options)

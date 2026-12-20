@@ -15,11 +15,13 @@ from spdf.search import (
     ConfigUsageError,
     SettingsListing,
     get_setting,
+    kept_pages,
     list_settings,
     reset_all,
     reset_setting,
     update_setting,
 )
+from spdf.shared import format_int
 
 SOURCE_LABELS = {"default": "padrão", "config": "alterado", "cli": "linha de comando"}
 
@@ -98,6 +100,11 @@ def set_(
     else:
         typer.echo(f"✔ {outcome.key.name} = {outcome.display}")
         typer.echo(f"Gravado em {outcome.path}")
+    if outcome.key.name == "ocr.keep_text" and outcome.display == "no":
+        pages = kept_pages()
+        if pages:
+            amount = "1 página guardada" if pages == 1 else f"{format_int(pages)} páginas guardadas"
+            typer.echo(f"Há {amount}. Para apagar: spdf ocr clear")
     warn(outcome.warnings)
 
 

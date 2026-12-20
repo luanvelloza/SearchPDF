@@ -23,6 +23,9 @@ from tests.conftest import FUZZY_TERM, _clean_spec, _fuzzy_spec, _sample_spec, p
 from tests.fake_ocr import FakeEngine, FakeEntryPoint
 from tests.pdf_factory import make_tree
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 TERM = "maria jose"
 cli_app = importlib.import_module("spdf.cli.app")  # spdf.cli.app is also the Typer app
 

@@ -17,6 +17,9 @@ from spdf.gui.store import WindowStore
 from tests.conftest import snapshot
 from tests.fake_ocr import FakeEngine, FakeEntryPoint
 
+# The person chose to keep the text read (014): these tests are about the text kept.
+pytestmark = pytest.mark.usefixtures("keeps_text")
+
 
 @pytest.fixture(autouse=True)
 def setup(write_config, monkeypatch):

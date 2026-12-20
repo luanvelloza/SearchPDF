@@ -464,6 +464,7 @@ select.entrada {
   padding: var(--e4);
 }
 .dialogo {
+  position: relative;
   width: min(30rem, 100%);
   max-height: 100%;
   overflow: auto;
@@ -481,6 +482,10 @@ select.entrada {
 .dialogo .cabeca .icone { color: var(--primaria-texto); margin-top: 0.1875rem; }
 .dialogo .cabeca.aviso .icone { color: var(--aviso-icone); }
 .dialogo h2 { font-size: var(--texto-l); }
+.dialogo h2:focus { outline: none; }
+.dialogo .fechar-dialogo { margin-left: auto; margin-top: calc(-1 * var(--e2)); flex: none; }
+.dialogo .pe.iguais { justify-content: flex-start; }
+.dialogo .pe .nota { margin-left: auto; align-self: center; color: var(--texto-2); font-size: var(--texto-s); }
 .dialogo .corpo {
   padding: var(--e3) var(--e6) var(--e5);
   display: grid;

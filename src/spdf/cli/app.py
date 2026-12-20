@@ -18,6 +18,7 @@ from spdf.cli.common import (
     check_parent,
     console_listener,
     listener_error,
+    settle_keep_text,
     usage_error,
 )
 from spdf.cli.config_cmd import config_app, warn
@@ -175,14 +176,17 @@ def _check_list_ocr(options: ExtractOptions, plan: ListPlan) -> None:
                          "(essas páginas não serão conferidas).")
 
 
-def _run_checked(options, command: str, runner) -> NoReturn:
-    """Check the OCR engine, run the pipeline with the terminal listener and exit with its
-    code."""
+def _run_checked(options, command: str, runner, keep_choice: str,
+                 uses_ocr: bool | None = None) -> NoReturn:
+    """Check the OCR engine, settle whether its text is kept (014), run the pipeline with the
+    terminal listener and exit with its code."""
     if options.ocr:
         try:
             validate_ocr(options)
         except ValueError as exc:
             usage_error(str(exc))
+    options = settle_keep_text(options, keep_choice,
+                               uses_ocr=options.ocr if uses_ocr is None else uses_ocr)
     try:
         report = runner(options, console_listener(command, options))
     except GuardViolation as exc:  # e.g. SPDF_CACHE_DIR inside the input, or a last-moment refusal
@@ -261,14 +265,16 @@ def extract(
         ocr_rotate=ocr_rotate, output_dir=output_dir, per_page=per_page, no_report=no_report,
         dry_run=dry_run, from_list=plan is not None,
     )
-    options = _prepared(prepare_extract, request, guard=guard,
-                        list_path=plan.path if plan is not None else None).options
+    prepared = _prepared(prepare_extract, request, guard=guard,
+                         list_path=plan.path if plan is not None else None)
+    options, keep_choice = prepared.options, prepared.settings.keep_text
     if plan is None:
-        _run_checked(options, "extract", run_extract)
+        _run_checked(options, "extract", run_extract, keep_choice)
     options = dataclasses.replace(options, from_csv=plan.path, mode_source=plan.mode_source,
                                   no_ocr=no_ocr, no_fuzzy=no_fuzzy)
     _check_list_ocr(options, plan)
-    _run_checked(options, "extract_list", lambda o, listener: run_extract_list(o, plan, listener))
+    _run_checked(options, "extract_list", lambda o, listener: run_extract_list(o, plan, listener),
+                 keep_choice, uses_ocr=options.ocr or bool(list_engines(options, plan)))
 
 
 @app.command()
@@ -335,7 +341,7 @@ def find(
         if options.log_file is not None and same_path(csv_path, options.log_file):
             usage_error("--csv e --log não podem ser o mesmo arquivo.")
     options = dataclasses.replace(options, csv_path=csv_path, files_only=files_only)
-    _run_checked(options, "find", run_find)
+    _run_checked(options, "find", run_find, prepared.settings.keep_text)
 
 
 # 013: the window app. No one-letter alias, like config and ocr.
