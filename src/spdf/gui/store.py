@@ -16,6 +16,7 @@ import time
 from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 
+from spdf.shared import places
 from spdf.shared.paths import same_path
 
 VERSION = 1
@@ -28,13 +29,8 @@ _REPLACE_TRIES = 5
 
 
 def gui_dir() -> Path:
-    """SPDF_GUI_DIR, or %LOCALAPPDATA%\\spdf\\janela."""
-    override = os.environ.get("SPDF_GUI_DIR")
-    if override:
-        return Path(override)
-    local = os.environ.get("LOCALAPPDATA") or os.path.join(
-        os.path.expanduser("~"), "AppData", "Local")
-    return Path(local) / "spdf" / "janela"
+    """The folder of the window (spdf.shared.places)."""
+    return places.window_dir()
 
 
 @dataclass(frozen=True, slots=True)

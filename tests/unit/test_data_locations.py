@@ -50,3 +50,14 @@ def test_folders_do_not_depend_on_the_program_folder(profile, monkeypatch, tmp_p
     assert config_dir() == roaming / "spdf"
     assert default_cache_dir() == local / "spdf"
     assert not str(config_dir()).startswith(str(Path.cwd() / "Programs"))
+
+
+def test_the_three_folders_come_from_one_place(profile, monkeypatch, tmp_path):
+    """014: config, cache and window ask spdf.shared.places, so the Store app moves them all."""
+    from spdf.gui.store import gui_dir
+    from spdf.shared import places
+
+    monkeypatch.delenv("SPDF_GUI_DIR", raising=False)
+    monkeypatch.setattr(places, "_store_dir", lambda: tmp_path / "LocalState" / "spdf")
+    assert config_dir() == default_cache_dir() == tmp_path / "LocalState" / "spdf"
+    assert gui_dir() == tmp_path / "LocalState" / "spdf" / "janela"

@@ -16,6 +16,7 @@ from pathlib import Path
 from spdf.config.keys import ConfigKey, all_keys, find_key, sections
 from spdf.config.toml_writer import dumps
 from spdf.config.values import ConfigValueError, Value, accepted, display, from_file, to_file
+from spdf.shared import places
 
 CONFIG_NAME = "config.toml"
 HEADER = 'Gerado pelo spdf. Use "spdf config" para ver e alterar.'
@@ -58,17 +59,8 @@ class ConfigFile:
 
 # -- location ---------------------------------------------------------------------------
 def config_dir() -> Path | None:
-    """SPDF_CONFIG_DIR (tests), %APPDATA%\\spdf, ~\\AppData\\Roaming\\spdf; None if none exists."""
-    override = os.environ.get("SPDF_CONFIG_DIR")
-    if override:
-        return Path(override)
-    appdata = os.environ.get("APPDATA")
-    if appdata:
-        return Path(appdata) / "spdf"
-    try:
-        return Path.home() / "AppData" / "Roaming" / "spdf"
-    except RuntimeError:
-        return None
+    """The folder of config.toml (spdf.shared.places); None if the profile has none."""
+    return places.config_dir()
 
 
 def config_path() -> Path | None:

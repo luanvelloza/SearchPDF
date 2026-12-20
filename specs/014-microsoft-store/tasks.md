@@ -51,15 +51,15 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 **⚠️ CRITICAL**: nenhuma história começa antes desta fase.
 
-- [ ] T005 [P] Testes do lugar dos dados em `tests/unit/shared/test_places.py` e `tests/unit/test_data_locations.py` (FR-006, FR-008):
+- [X] T005 [P] Testes do lugar dos dados em `tests/unit/shared/test_places.py` e `tests/unit/test_data_locations.py` (FR-006, FR-008):
   - a ordem de decisão do [data-model.md](data-model.md#forma-de-instalação), para as três pastas;
   - só a edição ou só a identidade não bastam (R3);
   - executável, uv e desenvolvimento continuam nas pastas de hoje;
   - perfil com espaço e acento.
-- [ ] T006 [P] Testes da proteção em `tests/unit/shared/test_protect.py`: ida e volta com acentos, texto vazio e texto longo; resultado sem o original em UTF-8 nem UTF-16; um byte trocado e dado vazio → erro próprio do módulo, nunca o conteúdo; nenhuma janela do Windows aparece (opção sem interface).
-- [ ] T007 Implementar `src/spdf/shared/places.py` (identidade por `GetCurrentPackageFamilyName`, com `ctypes`) e usá-lo em `src/spdf/config/store.py` (`config_dir`), `src/spdf/extraction/ocr/cache.py` (`default_cache_dir`) e `src/spdf/gui/store.py` (`gui_dir`), sem mudar a assinatura dessas funções (depois de T005).
-- [ ] T008 Implementar `src/spdf/shared/protect.py` (DPAPI, escopo do usuário, sem interface) e exportar em `src/spdf/shared/__init__.py` (depois de T006).
-- [ ] T009 `uv run lint-imports` e suíte completa verdes, com o teste de ouro sem regravar.
+- [X] T006 [P] Testes da proteção em `tests/unit/shared/test_protection.py`: ida e volta com acentos, texto vazio e texto longo; resultado sem o original em UTF-8 nem UTF-16; um byte trocado e dado vazio → erro próprio do módulo, nunca o conteúdo; nenhuma janela do Windows aparece (opção sem interface).
+- [X] T007 Implementar `src/spdf/shared/places.py` (identidade por `GetCurrentPackageFamilyName`, com `ctypes`) e usá-lo em `src/spdf/config/store.py` (`config_dir`), `src/spdf/extraction/ocr/cache.py` (`default_cache_dir`) e `src/spdf/gui/store.py` (`gui_dir`), sem mudar a assinatura dessas funções (depois de T005).
+- [X] T008 Implementar `src/spdf/shared/protection.py` (DPAPI, escopo do usuário, sem interface) e exportar em `src/spdf/shared/__init__.py` (depois de T006).
+- [X] T009 `uv run lint-imports` e suíte completa verdes, com o teste de ouro sem regravar.
 
 **Checkpoint**: nada muda para quem usa o programa; as duas peças novas estão testadas.
 

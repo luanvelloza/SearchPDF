@@ -15,7 +15,7 @@ programa não sabe o que há em cada PDF.
 ## Decisão
 
 - **Criptografia do Windows (DPAPI)**, no escopo da conta da pessoa, por `ctypes`
-  (`spdf.shared.protect`), em todas as formas de instalação. Sem senha nova e sem dependência nova.
+  (`spdf.shared.protection`), em todas as formas de instalação. Sem senha nova e sem dependência nova.
 - **Texto do OCR:** banco novo, `ocr-texto.sqlite3`.
   - o texto de cada página é protegido pela DPAPI;
   - o caminho do PDF vira um código (`HMAC-SHA256`) com um segredo aleatório do próprio banco,

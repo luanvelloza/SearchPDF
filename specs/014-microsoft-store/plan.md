@@ -125,7 +125,7 @@ src/spdf/
 ├── __init__.py                    # 1.0.0
 ├── shared/
 │   ├── places.py                  # NOVO: pastas por forma de instalação; identidade do pacote
-│   ├── protect.py                 # NOVO: DPAPI (proteger, abrir)
+│   ├── protection.py              # NOVO: DPAPI (proteger, abrir)
 │   ├── links.py                   # NOVO: endereços públicos
 │   └── edition.py                 # textos para a Store
 ├── config/                        # ocr.keep_text; config_dir() usa places
@@ -149,7 +149,7 @@ scripts/check_installed_app.py     # NOVO: 50 aberturas do app instalado
 
 tests/
 ├── conftest.py                    # escolha "yes" nos testes que não tratam dela
-├── unit/shared/                   # test_places.py, test_protect.py
+├── unit/shared/                   # test_places.py, test_protection.py
 ├── unit/extraction/ocr/           # test_cache.py revisto, test_legacy.py
 ├── unit/gui/                      # histórico protegido, keep_text_needed, open_link
 ├── integration/                   # test_nothing_readable.py, test_keep_text.py (terminal)

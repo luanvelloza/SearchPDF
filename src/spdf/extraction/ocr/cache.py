@@ -19,6 +19,7 @@ from spdf.shared import (
     ClearResult,
     EngineUsage,
     PdfFile,
+    places,
     to_extended,
 )
 
@@ -45,12 +46,8 @@ CREATE TABLE IF NOT EXISTS ocr_text (
 
 
 def default_cache_dir() -> Path:
-    """SPDF_CACHE_DIR, or %LOCALAPPDATA%\\spdf (local profile, not synced)."""
-    override = os.environ.get("SPDF_CACHE_DIR")
-    if override:
-        return Path(override)
-    local = os.environ.get("LOCALAPPDATA") or os.path.join(os.path.expanduser("~"), "AppData", "Local")
-    return Path(local) / "spdf"
+    """The folder of the OCR text (spdf.shared.places): local profile, not synced."""
+    return places.cache_dir()
 
 
 class OcrCache:

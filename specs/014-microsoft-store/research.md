@@ -61,7 +61,7 @@ deixar o padrão do MSIX: o problema acima.
 ## R5. Proteção dos dados guardados
 
 **Decisão:** DPAPI do Windows (`CryptProtectData`, escopo do usuário, sem interface), por `ctypes`,
-num módulo `spdf.shared.protect`. Nenhuma dependência nova. Se proteger falhar, o dado **não é
+num módulo `spdf.shared.protection`. Nenhuma dependência nova. Se proteger falhar, o dado **não é
 gravado**; se abrir falhar, é tratado como inexistente.
 
 **Motivo:** criptografia do sistema, com a chave ligada à conta, sem senha e sem internet. Um dado
