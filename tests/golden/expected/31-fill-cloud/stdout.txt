@@ -6,7 +6,7 @@
 ✔ 7 páginas passaram pelo OCR (fake) e foram guardadas
   0 já estavam guardadas · 2 não precisavam de OCR
   4 PDFs verificados em <T>
-Texto guardado: 68,4 KB de 1,0 GB
+Texto guardado: 76,4 KB de 1,0 GB
 ℹ O texto guardado vale enquanto o arquivo (caminho, tamanho e data), o motor, o DPI e a
   orientação não mudarem. Para refazer depois de atualizar um motor:
   spdf ocr clear --ocr-engine fake

@@ -130,6 +130,7 @@ class GuiApi:
         self._loaded = threading.Event()
         self._search: ModuleType | None = None
         self._load_error: BaseException | None = None
+        self._legacy_pages = 0  # readable text of an older version, deleted at this opening
 
     # -- opening ------------------------------------------------------------------------
     @bridge("bootstrap")
@@ -172,10 +173,18 @@ class GuiApi:
     def _load(self) -> None:
         try:
             self._search = self._loader()
+            self._clean_legacy_data(self._search)
         except BaseException as exc:  # reported by the next call that needs the search
             self._load_error = exc
         finally:
             self._loaded.set()
+
+    def _clean_legacy_data(self, search: ModuleType) -> None:
+        """What older versions left readable (014 FR-012); a problem never stops the window."""
+        try:
+            self._legacy_pages = search.clean_legacy_data()
+        except Exception as exc:
+            self._records.error("clean_legacy_data", exc)
 
     def _search_module(self) -> ModuleType:
         """spdf.search, waiting for the background load (started now if ready() was not)."""
@@ -218,6 +227,7 @@ class GuiApi:
             "engines": [{"name": e.name, "ready": e.ready, "is_default": e.is_default}
                         for e in engines],
             "config_problem": self._config_problem(listing),
+            "legacy_pages": self._legacy_pages,
         }
 
     def _form_defaults(self):

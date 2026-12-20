@@ -3,6 +3,7 @@
 from spdf.extraction.ocr import (
     OcrCache,
     default_cache_dir,
+    delete_legacy_text,
     discover_engines,
     engine_statuses,
     installed_engine_names,
@@ -26,6 +27,7 @@ __all__ = [
     "OcrContext",
     "OrientationChooser",
     "default_cache_dir",
+    "delete_legacy_text",
     "OcrSettings",
     "PageUnreadable",
     "ViewImage",

@@ -31,7 +31,7 @@ def test_python_install_uses_the_profile_folders(profile):
     assert config_dir() == roaming / "spdf"
     assert config_path() == roaming / "spdf" / CONFIG_NAME
     assert default_cache_dir() == local / "spdf"
-    assert DB_NAME == "ocr-cache.sqlite3"
+    assert DB_NAME == "ocr-texto.sqlite3"
 
 
 def test_executable_uses_the_same_folders(profile, executable_edition):

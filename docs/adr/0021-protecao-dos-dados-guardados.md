@@ -17,9 +17,10 @@ programa não sabe o que há em cada PDF.
 - **Criptografia do Windows (DPAPI)**, no escopo da conta da pessoa, por `ctypes`
   (`spdf.shared.protection`), em todas as formas de instalação. Sem senha nova e sem dependência nova.
 - **Texto do OCR:** banco novo, `ocr-texto.sqlite3`.
-  - o texto de cada página é protegido pela DPAPI;
-  - o caminho do PDF vira um código (`HMAC-SHA256`) com um segredo aleatório do próprio banco,
-    também protegido pela DPAPI;
+  - o banco tem um segredo aleatório, protegido pela DPAPI;
+  - o texto de cada página é criptografado com AES-256-GCM, também do Windows
+    (`spdf.shared.cipher`), com uma chave tirada desse segredo;
+  - o caminho do PDF vira um código (`HMAC-SHA256`) com o mesmo segredo;
   - o tamanho e a data do PDF viram outro código, porque juntos identificariam um arquivo conhecido.
 - **Histórico:** `historico.dat`, protegido num bloco só.
 - **Sem proteção, não grava:** se o Windows não conseguir proteger, nada é guardado. O que não abrir
@@ -34,6 +35,7 @@ programa não sabe o que há em cada PDF.
 
 | Opção | Por que não |
 |---|---|
+| DPAPI direto em cada página | 0,24 a 0,33 ms por chamada: reler 10 mil páginas custava 3,5 s a mais, acima do limite de 2 s |
 | SQLCipher | Dependência nativa nova, e a chave ainda precisaria da DPAPI |
 | Biblioteca `cryptography` | Dependência grande para algo que o Windows já oferece |
 | Senha da pessoa | Atrito em toda abertura; esquecer a senha perderia tudo |
@@ -49,7 +51,9 @@ programa não sabe o que há em cada PDF.
 - A pessoa decide se a cópia do texto deve existir.
 
 **Negativas / riscos:**
-- Reler texto guardado fica mais lento: num protótipo, cerca de 1,2 s a mais em 10 mil páginas.
+- Reler o texto guardado custa cerca de 0,1 s a mais em 10 mil páginas.
+- O programa chama a criptografia do Windows por `ctypes`; os testes conferem os valores de
+  referência do NIST.
 - Uma senha do Windows redefinida por um administrador pode tornar os dados inacessíveis; eles são
   recriados.
 - A proteção não cobre um programa malicioso rodando na mesma conta nem um computador desbloqueado.

@@ -16,8 +16,9 @@ instalação.
 - **Lugar dos dados:** o app da Store usa o `LocalState` do pacote, apagado ao desinstalar; as outras
   formas não mudam ([R3](research.md#r3-saber-que-é-o-app-da-store),
   [R4](research.md#r4-lugar-dos-dados)).
-- **Proteção:** criptografia do Windows (DPAPI) no texto e no histórico, e código com segredo no lugar
-  do caminho dos PDFs. Custo medido: cerca de 1,2 s a mais em 10 mil páginas
+- **Proteção:** criptografia do Windows no texto (AES com chave protegida pela DPAPI) e no histórico
+  (DPAPI), e código com segredo no lugar do caminho dos PDFs. Custo medido: cerca de 0,1 s a mais em
+  10 mil páginas
   ([R5](research.md#r5-proteção-dos-dados-guardados),
   [R6](research.md#r6-cache-novo-ocr-textosqlite3)).
 - **Dados antigos:** o texto legível é apagado na primeira execução; o histórico é convertido
@@ -35,8 +36,8 @@ instalação.
 
 **Language/Version**: Python 3.14; tela em HTML, CSS e JavaScript puros (sem mudança).
 
-**Primary Dependencies**: nenhuma nova no programa. A DPAPI e a identidade do pacote vêm do Windows,
-por `ctypes`. Só para gerar o pacote: `makeappx` e `makepri` do `Microsoft.Windows.SDK.BuildTools`
+**Primary Dependencies**: nenhuma nova no programa. A DPAPI, o AES e a identidade do pacote vêm do
+Windows, por `ctypes`. Só para gerar o pacote: `makeappx` e `makepri` do `Microsoft.Windows.SDK.BuildTools`
 10.0.28000.2957, com SHA-256 fixo, sem ir no pacote.
 
 **Storage**: ver [data-model.md](data-model.md). Novos `ocr-texto.sqlite3` e `historico.dat`; saem
@@ -63,7 +64,7 @@ continua dentro das metas da 013.
 - nenhum endereço externo em `web/`;
 - sem administrador.
 
-**Scale/Scope**: 4 módulos novos no programa, cerca de 15 alterados, um script de pacote, e cerca de
+**Scale/Scope**: 6 módulos novos no programa, cerca de 15 alterados, um script de pacote, e cerca de
 10 arquivos de teste novos.
 
 Não há itens `NEEDS CLARIFICATION`. Três pontos só se confirmam testando, e estão no
@@ -126,6 +127,7 @@ src/spdf/
 ├── shared/
 │   ├── places.py                  # NOVO: pastas por forma de instalação; identidade do pacote
 │   ├── protection.py              # NOVO: DPAPI (proteger, abrir)
+│   ├── cipher.py                  # NOVO: AES-256-GCM do Windows para os textos
 │   ├── links.py                   # NOVO: endereços públicos
 │   └── edition.py                 # textos para a Store
 ├── config/                        # ocr.keep_text; config_dir() usa places
@@ -133,7 +135,8 @@ src/spdf/
 │   ├── cache.py                   # ocr-texto.sqlite3 protegido
 │   ├── legacy.py                  # NOVO: apagar o ocr-cache.sqlite3
 │   └── context.py                 # keep_text
-├── search/                        # keep_text nas opções; worker sem criar o banco; ocr_admin
+├── search/                        # keep_text nas opções; worker sem criar o banco; ocr_admin;
+│                                  # legacy_data.py (NOVO): dados antigos, para as duas interfaces
 ├── cli/                           # pergunta, avisos e limpeza na entrada
 ├── report/                        # textos da pergunta e do spdf ocr
 └── gui/
@@ -149,7 +152,7 @@ scripts/check_installed_app.py     # NOVO: 50 aberturas do app instalado
 
 tests/
 ├── conftest.py                    # escolha "yes" nos testes que não tratam dela
-├── unit/shared/                   # test_places.py, test_protection.py
+├── unit/shared/                   # test_places.py, test_protection.py, test_cipher.py
 ├── unit/extraction/ocr/           # test_cache.py revisto, test_legacy.py
 ├── unit/gui/                      # histórico protegido, keep_text_needed, open_link
 ├── integration/                   # test_nothing_readable.py, test_keep_text.py (terminal)

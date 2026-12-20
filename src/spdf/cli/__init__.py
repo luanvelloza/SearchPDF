@@ -6,6 +6,7 @@ import multiprocessing
 import sys
 
 from spdf.cli.app import app
+from spdf.cli.common import clean_older_data
 
 
 def _configure_streams() -> None:
@@ -20,6 +21,7 @@ def main() -> None:
     multiprocessing.freeze_support()  # executable: worker processes start here (005, R10)
     _configure_streams()
     args = sys.argv[1:] or ["--help"]  # no arguments: show help and exit 0
+    clean_older_data(args)
     app(args=args, prog_name="spdf")
 
 

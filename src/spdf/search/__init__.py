@@ -25,6 +25,7 @@ from spdf.search.fill_pipeline import (
     suggested_cap_gb,
 )
 from spdf.search.find_pipeline import blocking_file, list_file, run_find
+from spdf.search.legacy_data import clean_legacy_data
 from spdf.search.list_pipeline import (
     list_engines,
     list_guard,
@@ -90,6 +91,7 @@ __all__ = [
     "UpdateOutcome",
     "blocking_file",
     "build_list_plan",
+    "clean_legacy_data",
     "clear_ocr_cache",
     "effective_extract_settings",
     "engine_list",

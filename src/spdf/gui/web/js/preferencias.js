@@ -136,6 +136,14 @@
       '<button class="botao texto" data-acao="fecharAvisoPreferencias" id="btn-fechar-aviso-prefs">' + G.fecharAviso + "</button></div></div>";
   };
 
+  /* O texto legível da versão anterior, apagado nesta abertura: dito uma vez (014 FR-012). */
+  T.avisoDoTextoAntigo = function () {
+    if (!e().textoAntigo || e().avisoAntigoVisto) return "";
+    return '<div class="alerta info" id="aviso-texto-antigo">' + I("info") + '<div class="titulo">' + G.antigoTitulo +
+      '</div><div class="corpo">' + G.antigoCorpo + '</div><div class="acoes">' +
+      '<button class="botao" data-acao="fecharAvisoTextoAntigo" id="btn-entendi-texto-antigo">' + G.entendi + "</button></div></div>";
+  };
+
   /* ---------- Ações ---------- */
 
   A.abrirPreferencias = async function () {
@@ -215,6 +223,12 @@
   A.verPreferencias = () => A.aba({ id: "aba-preferencias", dataset: { aba: "preferencias" } });
   A.fecharAvisoPreferencias = function () {
     e().avisoConfigVisto = true;
+    App.focar = "termo";
+    App.render();
+  };
+
+  A.fecharAvisoTextoAntigo = function () {
+    e().avisoAntigoVisto = true;
     App.focar = "termo";
     App.render();
   };

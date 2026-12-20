@@ -93,7 +93,7 @@ RUN_REPORT = RunReport(
     list_mode=MatchMode.EXACT, list_mode_source="list", pages_requested=5,
     list_issues=(ListIssue(ListIssueKind.INVALID, (9,), "x.pdf", "abc", "não é número"),),
 )
-CACHE = CacheStats(Path("C:/Users/u/AppData/Local/spdf/ocr-cache.sqlite3"), 70_000, 7, 1 << 30,
+CACHE = CacheStats(Path("C:/Users/u/AppData/Local/spdf/ocr-texto.sqlite3"), 70_000, 7, 1 << 30,
                    (EngineUsage("windows", 7, 60_000, 70_000),))
 FILL_REPORT = FillReport(
     estimate=ESTIMATE, files_found=30, elapsed=timedelta(minutes=7, microseconds=1),

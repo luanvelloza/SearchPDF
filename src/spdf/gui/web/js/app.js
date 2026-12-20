@@ -60,6 +60,8 @@
       registros: null,
       problemaConfig: null,
       avisoConfigVisto: false,
+      textoAntigo: 0, // páginas legíveis da versão anterior, apagadas nesta abertura (014)
+      avisoAntigoVisto: false,
       dialogo: null,
       mensagem: null,
       fechando: false,
@@ -345,6 +347,7 @@
       rotate: o.ocr_rotate,
     });
     e.problemaConfig = o.config_problem;
+    e.textoAntigo = o.legacy_pages || 0;
     e.motores = o.engines || [];
     e.opcoesLidas = true;
     const depois = formInicial(e.prefs);

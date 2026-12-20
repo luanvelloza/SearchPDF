@@ -44,7 +44,7 @@ Tabela `ocr_text`:
 | `engine` | TEXT | Motor |
 | `stamp` | BLOB | `HMAC(secret, "stamp\0" + tamanho + "\0" + data em ns)` |
 | `dpi`, `rotate` | INTEGER, TEXT | Como foi lida |
-| `text` | BLOB | Texto em UTF-8, protegido |
+| `text` | BLOB | Texto em UTF-8 com AES-256-GCM: 12 bytes de nonce, 16 de conferência e o texto. A chave é `HMAC(secret, "key\0text")`; abre só com o mesmo `doc`, `page` e `engine` |
 | `bytes` | INTEGER | Tamanho de `text` como gravado |
 | `last_used` | REAL | Para o descarte do menos usado |
 

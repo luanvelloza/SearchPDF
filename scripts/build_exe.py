@@ -153,6 +153,7 @@ def quick_test(program: Path, scratch: Path) -> None:
         env.pop(name, None)
     env["SPDF_CONFIG_DIR"] = str(scratch / "config")
     env["SPDF_CACHE_DIR"] = str(scratch / "cache")
+    env["SPDF_GUI_DIR"] = str(scratch / "janela")  # 014: the terminal converts its old history
 
     def spdf(*args: str) -> str:
         proc = subprocess.run([str(exe), *args], env=env, capture_output=True, text=True,

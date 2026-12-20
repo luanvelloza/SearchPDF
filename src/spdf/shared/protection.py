@@ -8,6 +8,8 @@ Who uses this module never writes the data readable when ``protect`` fails.
 from __future__ import annotations
 
 import ctypes
+import os
+from pathlib import Path
 from typing import Any
 
 _UI_FORBIDDEN = 0x1  # CRYPTPROTECT_UI_FORBIDDEN: never a Windows box
@@ -53,4 +55,25 @@ def unprotect(blob: bytes) -> bytes:
     return _run("CryptUnprotectData", blob)
 
 
-__all__ = ["ProtectError", "protect", "unprotect"]
+def protect_old_file(old: Path, new: Path) -> None:
+    """Replace a readable file of an older version with its protected form.
+
+    An existing ``new`` wins: the old file is only deleted. If Windows cannot protect it, it is
+    deleted too (nothing stays readable). Never raises: a disk problem is tried again later.
+    """
+    if not os.path.lexists(old):
+        return
+    tmp = new.with_name(f"{new.name}.{os.getpid()}.old.tmp")
+    try:
+        if not os.path.lexists(new):
+            try:
+                tmp.write_bytes(protect(old.read_bytes()))
+                os.replace(tmp, new)
+            except ProtectError:
+                pass
+        os.remove(old)
+    except OSError:
+        tmp.unlink(missing_ok=True)
+
+
+__all__ = ["ProtectError", "protect", "protect_old_file", "unprotect"]

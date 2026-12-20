@@ -1,6 +1,7 @@
 """Shared contracts, the OCR plugin API, the input guard and the run events (012). Imports nothing else from the project."""
 
 from spdf.shared import places
+from spdf.shared.cipher import Cipher
 from spdf.shared.contracts import (
     ExportResult,
     ExtractOptions,
@@ -88,10 +89,11 @@ from spdf.shared.paths import (
     to_extended,
     typed_as_folder,
 )
-from spdf.shared.protection import ProtectError, protect, unprotect
+from spdf.shared.protection import ProtectError, protect, protect_old_file, unprotect
 
 __all__ = [
     "CACHE_LIMIT_BYTES",
+    "Cipher",
     "DEFAULT_ENGINE",
     "ENTRY_POINT_GROUP",
     "EVENT_TYPES",
@@ -174,6 +176,7 @@ __all__ = [
     "same_path",
     "places",
     "protect",
+    "protect_old_file",
     "source_sort_key",
     "strip_extended",
     "to_extended",

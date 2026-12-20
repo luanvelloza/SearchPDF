@@ -1,10 +1,12 @@
-"""What only the window keeps: janela.json and historico.json (013 research R11).
+"""What only the window keeps: janela.json and the protected historico.dat (013 research R11).
 
 Everything lives in %LOCALAPPDATA%\\spdf\\janela\\ (local profile, not synced), or in
 SPDF_GUI_DIR for the tests. Reading never raises: an unreadable file, or one of another
 version, counts as missing and is replaced at the next write (FR-027). Writing is atomic and
 never raises either: two windows may write at the same time, and the last write wins.
 Nothing here goes to config.toml, to the log or to the error records (FR-026).
+The history has folders and terms, so it is protected with the Windows account (014, ADR 0021);
+without protection it is not kept. The readable historico.json of older versions is converted.
 """
 
 from __future__ import annotations
@@ -16,7 +18,7 @@ import time
 from dataclasses import asdict, dataclass, fields, replace
 from pathlib import Path
 
-from spdf.shared import places
+from spdf.shared import ProtectError, places, protect, protect_old_file, unprotect
 from spdf.shared.paths import same_path
 
 VERSION = 1
@@ -24,7 +26,7 @@ HISTORY_MAX = 10
 THEMES = ("sistema", "claro", "escuro")
 PREVIEW_MAX = 50  # % of the window: the widest the page beside the list can be (FR-020)
 PREFS_NAME = "janela.json"
-HISTORY_NAME = "historico.json"
+HISTORY_NAME = places.HISTORY_NAME
 _REPLACE_TRIES = 5
 
 
@@ -46,7 +48,7 @@ class WindowPrefs:
 
 @dataclass(frozen=True, slots=True)
 class History:
-    """historico.json (data-model History): most recent first, up to HISTORY_MAX each."""
+    """historico.dat (data-model History): most recent first, up to HISTORY_MAX each."""
 
     pastas_pdf: tuple[str, ...] = ()
     pastas_destino: tuple[str, ...] = ()
@@ -84,7 +86,7 @@ def _same_term(a: str, b: str) -> bool:
 
 
 class WindowStore:
-    """Read, write and delete janela.json and historico.json."""
+    """Read, write and delete janela.json and historico.dat."""
 
     def __init__(self, directory: Path | None = None) -> None:
         self.directory = Path(directory) if directory is not None else gui_dir()
@@ -128,9 +130,10 @@ class WindowStore:
                     self._write_history(replace(history, termos=()))
         return prefs
 
-    # -- historico.json -----------------------------------------------------------------
+    # -- historico.dat ------------------------------------------------------------------
     def history(self) -> History:
-        data = self._read(HISTORY_NAME)
+        protect_old_file(self.directory / places.OLD_HISTORY_NAME, self.directory / HISTORY_NAME)
+        data = self._read(HISTORY_NAME, protected=True)
 
         def strings(name: str) -> tuple[str, ...]:
             items = data.get(name)
@@ -170,34 +173,49 @@ class WindowStore:
 
     def clear_history(self) -> None:
         with self._lock:
-            try:
-                os.remove(self.directory / HISTORY_NAME)
-            except OSError:
-                pass
+            for name in (HISTORY_NAME, places.OLD_HISTORY_NAME):
+                try:
+                    os.remove(self.directory / name)
+                except OSError:
+                    pass
 
     # -- files --------------------------------------------------------------------------
     def _write_history(self, history: History) -> None:
-        self._write(HISTORY_NAME, {k: list(v) for k, v in asdict(history).items()})
+        self._write(HISTORY_NAME, {k: list(v) for k, v in asdict(history).items()},
+                    protected=True)
 
-    def _read(self, name: str) -> dict:
+    def _read(self, name: str, *, protected: bool = False) -> dict:
         try:
-            with open(self.directory / name, encoding="utf-8") as fh:
-                data = json.load(fh)
-        except (OSError, ValueError):
+            content = self._content(self.directory / name)
+            data = json.loads((unprotect(content) if protected else content).decode("utf-8"))
+        except (OSError, ValueError, ProtectError):
             return {}
         if not isinstance(data, dict) or data.get("versao") != VERSION:
             return {}
         return data
 
-    def _write(self, name: str, values: dict) -> bool:
+    @staticmethod
+    def _content(path: Path) -> bytes:
+        for attempt in range(_REPLACE_TRIES):
+            try:
+                return path.read_bytes()
+            except PermissionError:  # the other window is replacing it right now
+                if attempt == _REPLACE_TRIES - 1:
+                    raise
+                time.sleep(0.01 * (attempt + 1))
+        raise AssertionError  # the loop returns or raises
+
+    def _write(self, name: str, values: dict, *, protected: bool = False) -> bool:
         """Atomic write (temporary file in the same folder + replace). False if it failed."""
         path = self.directory / name
         tmp = path.with_name(f"{name}.{os.getpid()}.{threading.get_ident()}.tmp")
-        text = json.dumps({"versao": VERSION, **values}, ensure_ascii=False, indent=2)
+        content = (json.dumps({"versao": VERSION, **values}, ensure_ascii=False, indent=2)
+                   + "\n").encode("utf-8")
         try:
+            if protected:
+                content = protect(content)
             self.directory.mkdir(parents=True, exist_ok=True)
-            with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text + "\n")
+            tmp.write_bytes(content)
             for attempt in range(_REPLACE_TRIES):
                 try:
                     os.replace(tmp, path)
@@ -206,7 +224,7 @@ class WindowStore:
                     if attempt == _REPLACE_TRIES - 1:
                         raise
                     time.sleep(0.01 * (attempt + 1))
-        except OSError:
+        except (OSError, ProtectError):
             try:
                 os.remove(tmp)
             except OSError:

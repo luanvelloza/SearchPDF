@@ -1,4 +1,4 @@
-"""WindowStore: janela.json and historico.json (013 research R11, data-model WindowPrefs/History)."""
+"""WindowStore: janela.json and the protected historico.dat (013 research R11, 014 ADR 0021)."""
 
 import json
 import threading
@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
+from spdf.gui import store as store_module
 from spdf.gui.store import HISTORY_MAX, History, WindowPrefs, WindowStore, gui_dir
+from spdf.shared import ProtectError, protect, protection, unprotect
 
 
 @pytest.fixture
@@ -85,7 +87,7 @@ def test_turning_off_remembered_terms_erases_them(store, tmp_path):
     assert store.history().termos == ()
 
 
-# -- historico.json ---------------------------------------------------------------------
+# -- historico.dat ----------------------------------------------------------------------
 def test_history_most_recent_first_without_repeats(store, tmp_path):
     folders = [tmp_path / f"p{i}" for i in range(12)]
     for i, folder in enumerate(folders):
@@ -124,13 +126,13 @@ def test_clear_history(store, tmp_path):
     store.remember_run(str(tmp_path), None, "a")
     store.clear_history()
     assert store.history() == History()
-    assert not (store.directory / "historico.json").exists()
+    assert list(store.directory.iterdir()) == []
     store.clear_history()  # twice is fine
 
 
 def test_unreadable_history_is_ignored(store, tmp_path):
     store.directory.mkdir(parents=True)
-    (store.directory / "historico.json").write_bytes(b"\xff\xfe lixo")
+    (store.directory / "historico.dat").write_bytes(b"\xff\xfe lixo")
     assert store.history() == History()
     store.remember_run(str(tmp_path), None, "a")
     assert store.history().termos == ("a",)
@@ -138,10 +140,81 @@ def test_unreadable_history_is_ignored(store, tmp_path):
 
 def test_history_items_of_the_wrong_type_are_dropped(store):
     store.directory.mkdir(parents=True)
-    (store.directory / "historico.json").write_text(
-        json.dumps({"versao": 1, "pastas_pdf": ["C:\\a", 3, None], "termos": "x"}),
-        encoding="utf-8")
+    (store.directory / "historico.dat").write_bytes(protect(
+        json.dumps({"versao": 1, "pastas_pdf": ["C:\\a", 3, None], "termos": "x"}).encode()))
     assert store.history() == History(pastas_pdf=("C:\\a",))
+
+
+def _readable(folder, *words):
+    return [(p.name, w) for p in folder.rglob("*") if p.is_file() for w in words
+            for encoding in ("utf-8", "utf-16-le")
+            if w.lower().encode(encoding) in p.read_bytes().lower()]
+
+
+def test_the_history_is_not_readable(store, tmp_path):
+    folder = tmp_path / "Pasta Sigilosa"
+    folder.mkdir()
+    store.remember_run(str(folder), str(folder / "saída"), "Maria da Conceição")
+    assert store.history().termos == ("Maria da Conceição",)
+    assert _readable(store.directory, "Sigilosa", "Maria", "Conceição") == []
+
+
+def _old_history(store, **items):
+    store.directory.mkdir(parents=True)
+    path = store.directory / "historico.json"
+    path.write_text(json.dumps({"versao": 1, **items}), encoding="utf-8")
+    return path
+
+
+def test_the_readable_history_of_older_versions_is_converted(store, tmp_path):
+    old = _old_history(store, pastas_pdf=[str(tmp_path)], pastas_destino=["C:\\b"],
+                       termos=["Maria", "José"])
+    expected = History((str(tmp_path),), ("C:\\b",), ("Maria", "José"))
+    assert store.history() == expected
+    assert not old.exists() and store.history() == expected
+    assert _readable(store.directory, "Maria") == []
+
+
+def test_the_new_history_wins_over_an_old_file(store, tmp_path):
+    """An older version used again after the update leaves a readable file behind."""
+    store.remember_run(str(tmp_path), None, "novo")
+    old = store.directory / "historico.json"
+    old.write_text(json.dumps({"versao": 1, "termos": ["velho"]}), encoding="utf-8")
+    assert store.history().termos == ("novo",)
+    assert not old.exists()
+
+
+def test_an_old_history_with_a_defect_is_deleted(store):
+    store.directory.mkdir(parents=True)
+    (store.directory / "historico.json").write_bytes(b"\xff\xfe Maria")
+    assert store.history() == History()
+    assert not (store.directory / "historico.json").exists()
+
+
+def test_without_protection_nothing_is_written(store, tmp_path, monkeypatch):
+    def fail(data):
+        raise ProtectError("sem proteção")
+
+    monkeypatch.setattr(store_module, "protect", fail)
+    store.remember_run(str(tmp_path), None, "Maria")  # no exception
+    assert store.history() == History()
+    assert _readable(tmp_path, "Maria") == []
+
+
+def test_an_old_history_that_cannot_be_converted_does_not_stay_readable(store, monkeypatch):
+    def fail(data):
+        raise ProtectError("sem proteção")
+
+    old = _old_history(store, termos=["Maria"])
+    monkeypatch.setattr(protection, "protect", fail)
+    assert store.history() == History()
+    assert not old.exists() and _readable(store.directory, "Maria") == []
+
+
+def test_clearing_also_deletes_the_file_of_older_versions(store):
+    old = _old_history(store, termos=["Maria"])
+    store.clear_history()
+    assert not old.exists() and store.history() == History()
 
 
 # -- writing ----------------------------------------------------------------------------
@@ -177,8 +250,9 @@ def test_two_windows_writing_at_once(tmp_path):
     for t in threads:
         t.join()
     assert errors == []
-    for name in ("janela.json", "historico.json"):
-        assert json.loads((tmp_path / "j" / name).read_text(encoding="utf-8"))["versao"] == 1
+    prefs = (tmp_path / "j" / "janela.json").read_bytes()
+    saved = unprotect((tmp_path / "j" / "historico.dat").read_bytes())
+    assert json.loads(prefs)["versao"] == json.loads(saved)["versao"] == 1
     assert len(first.history().termos) == 10
     assert not [p for p in (tmp_path / "j").iterdir() if p.suffix == ".tmp"]
 

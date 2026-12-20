@@ -3,7 +3,7 @@
 <DATA> INFO survey t.pdf pages=2 to_read=0 stored=0
 <DATA> INFO survey sub\b.pdf pages=2 to_read=2 stored=0
 <DATA> INFO survey sub\c.pdf pages=2 to_read=2 stored=0
-<DATA> INFO estimate pages_to_read=7 stored=0 redo=0 not_needed=2 bytes=28672 usage=12288 limit=1073741824 fits=True evict=0
+<DATA> INFO estimate pages_to_read=7 stored=0 redo=0 not_needed=2 bytes=28672 usage=20480 limit=1073741824 fits=True evict=0
 <DATA> INFO fill a.pdf done=1 stored=0 seconds=<T>
 <DATA> INFO fill sub\b.pdf done=1 stored=0 seconds=<T>
 <DATA> INFO estimate sample=2 seconds_per_page=<T> seconds=<T>

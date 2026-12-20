@@ -61,7 +61,9 @@ na saída de erro, também com `-q`, porque dados foram apagados:
   As páginas escaneadas serão lidas de novo quando forem necessárias.
 ```
 
-Se estiver em uso e não puder ser apagado, nada aparece, e a limpeza se repete na próxima vez.
+Se estiver em uso e não puder ser apagado, nada aparece, e a limpeza se repete na próxima vez. O `spdf gui` não mostra o aviso: quem mostra é a janela.
+
+O histórico antigo da janela também é convertido pelo terminal, sem aviso, porque nada se perde.
 
 ## 6. Outros motores
 
@@ -69,5 +71,5 @@ Se estiver em uso e não puder ser apagado, nada aparece, e a limpeza se repete 
 
 ## 7. `spdf ocr`
 
-"Contém texto de documentos (dados pessoais)" vira "Criptografado; só a sua conta do Windows consegue
+"Contém texto de documentos (dados pessoais)" vira "Criptografado: só a sua conta do Windows consegue
 ler". Com `no`, mostra também `Guardar: não`.

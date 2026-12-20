@@ -190,6 +190,15 @@ def isolated_config(tmp_path_factory, monkeypatch):
     return config_dir
 
 
+@pytest.fixture(autouse=True)
+def isolated_window(tmp_path_factory, monkeypatch):
+    """Every test uses its own folder for the data of the window, never the user's real one:
+    the terminal also converts the history of older versions (014)."""
+    folder = tmp_path_factory.mktemp("window") / "janela"
+    monkeypatch.setenv("SPDF_GUI_DIR", str(folder))
+    return folder
+
+
 @pytest.fixture
 def write_config(isolated_config):
     """Write a hand-edited config.toml into the isolated configuration folder."""

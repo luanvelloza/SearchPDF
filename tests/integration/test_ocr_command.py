@@ -36,7 +36,7 @@ def test_ocr_lists_engines_default_and_cache(run_spdf, isolated_ocr_cache, tmp_p
     assert [line.split()[0] for line in usage] == ["rapidocr", "windows"]
     assert "1 páginas  ≈" in usage[0] and "2 páginas  ≈" in usage[1]
     assert str(isolated_ocr_cache) in r.stdout
-    assert "dados pessoais" in r.stdout and "Apague com: spdf ocr clear" in r.stdout
+    assert "Criptografado: só a sua conta" in r.stdout and "Apague com: spdf ocr clear" in r.stdout
 
 
 def test_ocr_with_an_empty_cache_and_a_default_not_ready(run_spdf, write_config):
@@ -130,7 +130,7 @@ def test_ocr_clear_everything(run_spdf, isolated_ocr_cache, tmp_path):
 
 def test_ocr_clear_one_engine(run_spdf, isolated_ocr_cache, tmp_path):
     _fill_cache(isolated_ocr_cache, tmp_path, ("windows", "windows", "rapidocr", "velho"))
-    db = isolated_ocr_cache / "ocr-cache.sqlite3"
+    db = isolated_ocr_cache / "ocr-texto.sqlite3"
     r = run_spdf("ocr", "clear", "--ocr-engine", "rapidocr")
     assert r.code == 0, r.stdout + r.stderr
     assert "✔ Texto do motor rapidocr apagado: 1 páginas," in r.stdout

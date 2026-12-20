@@ -37,14 +37,15 @@ completo tem também o que você procurou."
 
 ## 4. Dados antigos
 
-Faixa na tela Procurar, uma vez: "O texto guardado pela versão anterior não era criptografado e foi
-apagado. As páginas escaneadas serão lidas de novo quando forem necessárias." Botão "Entendi".
+Faixa na tela Procurar, uma vez: "O texto já lido das páginas escaneadas foi apagado. Ele foi guardado
+pela versão anterior e não era criptografado. As páginas escaneadas serão lidas de novo quando forem
+necessárias." Botão "Entendi".
 
 ## 5. Ponte
 
 | Método ou campo | Mudança |
 |---|---|
-| `bootstrap()` | ganha `keep_text` (`ask`/`yes`/`no`), `kept_pages` e `legacy_pages` (0 se não houve) |
+| `options()` | ganha `keep_text` (`ask`/`yes`/`no`), `kept_pages` e `legacy_pages` (0 se não houve). Não vai no `bootstrap()`, que responde antes de carregar a busca |
 | `set_keep_text(value, clear)` | grava a escolha; `clear` apaga o texto guardado |
 | `start` e o preparo | com `ask`, devolvem o código `keep_text_needed` em vez de começar |
 | `open_link(name)` | `privacy` ou `project`; outro nome é recusado |

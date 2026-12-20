@@ -68,7 +68,7 @@ def test_cache_limit_from_config_is_enforced(ocr_tree, run_spdf, write_config, i
     write_config('[ocr]\ncache_max = "100MB"\n')
     r = run_spdf(*_base(ocr_tree, tmp_path / "o"), "--ocr")
     assert r.code == 0, r.stdout + r.stderr
-    cache_files = [p for p in isolated_ocr_cache.iterdir() if p.name.startswith("ocr-cache")]
+    cache_files = [p for p in isolated_ocr_cache.iterdir() if p.name.startswith("ocr-texto")]
     assert sum(p.stat().st_size for p in cache_files if not p.name.endswith("-shm")) <= 100 * 1024 ** 2
     r = run_spdf("ocr")
     assert "de 100,0 MB" in r.stdout

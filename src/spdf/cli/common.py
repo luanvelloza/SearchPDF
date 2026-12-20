@@ -11,13 +11,30 @@ from typing import Any, NoReturn
 import typer
 
 from spdf.report.console_listener import ConsoleListener
-from spdf.search import blocking_file
-from spdf.shared import ListenerError
+from spdf.search import blocking_file, clean_legacy_data
+from spdf.shared import ListenerError, format_int
 
 
 def usage_error(message: str) -> NoReturn:
     typer.echo(f"✖ {message}", err=True)
     raise typer.Exit(code=2)
+
+
+_ONLY_SHOWS = {"--version", "-V", "--help", "-h"}
+
+
+def clean_older_data(args: list[str]) -> None:
+    """What older versions left readable goes away at the first run, with one notice about the
+    text (014 contracts/cli.md §5); also with -q, because data was deleted. The window does it
+    itself, where the person sees the notice."""
+    if args[:1] == ["gui"] or _ONLY_SHOWS & set(args):
+        return
+    pages = clean_legacy_data()
+    if pages:
+        amount = "1 página" if pages == 1 else f"{format_int(pages)} páginas"
+        typer.echo(f"ℹ O texto guardado pela versão anterior ({amount}) não era criptografado e "
+                   "foi apagado.\n  As páginas escaneadas serão lidas de novo quando forem "
+                   "necessárias.", err=True)
 
 
 def console_listener(command: str, options: Any) -> ConsoleListener:

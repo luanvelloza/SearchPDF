@@ -102,9 +102,8 @@ def test_fill_stores_what_extract_would_store(tmp_path, settings, scanned, engin
     rows = []
     for s in (settings, other):
         cache = _cache(s)
-        rows.append(cache._db().execute(
-            "SELECT path, page, engine, size, mtime_ns, dpi, rotate, text FROM ocr_text "
-            "ORDER BY page").fetchall())
+        rows.append([(page, cache.get(scanned, page, "fake", s.dpi, s.rotate))
+                     for page in sorted(cache.stored_pages(scanned, "fake", s.dpi, s.rotate))])
         cache.close()
     assert rows[0] == rows[1] and len(rows[0]) == 3
 

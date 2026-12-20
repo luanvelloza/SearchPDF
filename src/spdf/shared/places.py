@@ -20,6 +20,8 @@ from typing import Any
 from spdf.shared.edition import current_edition
 
 STORE_EDITION = "Microsoft Store"
+HISTORY_NAME = "historico.dat"  # of the window; protected (014, ADR 0021)
+OLD_HISTORY_NAME = "historico.json"  # readable, up to 0.11.0
 _ERROR_INSUFFICIENT_BUFFER = 122
 
 
@@ -96,5 +98,13 @@ def window_dir() -> Path:
     return (_store_dir() or _local() / "spdf") / "janela"
 
 
-__all__ = ["STORE_EDITION", "cache_dir", "config_dir", "is_store_app", "package_family",
-           "window_dir"]
+__all__ = [
+    "HISTORY_NAME",
+    "OLD_HISTORY_NAME",
+    "STORE_EDITION",
+    "cache_dir",
+    "config_dir",
+    "is_store_app",
+    "package_family",
+    "window_dir",
+]

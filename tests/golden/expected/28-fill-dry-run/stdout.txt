@@ -3,4 +3,4 @@
 ℹ Tempo estimado: menos de <T> min (amostra de 2 páginas: <T> s por página)
 Simulação: só as 2 páginas da amostra passaram pelo OCR (guardadas). Para preencher: rode sem --dry-run.
   4 PDFs verificados em <T>
-Texto guardado: 28,1 KB de 1,0 GB
+Texto guardado: 36,1 KB de 1,0 GB

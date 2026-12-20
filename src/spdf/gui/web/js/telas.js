@@ -180,7 +180,7 @@
     const f = e.form;
     return '<div class="tela"><div class="tela-corpo" data-rolagem="procurar"><div class="coluna formulario">' +
       '<div class="cabecalho"><img src="' + App.ICONE + '" alt=""><div><h1>' + P.titulo + "</h1>" +
-      '<p class="sub">' + P.sub + "</p></div></div>" + T.avisoDasPreferencias() +
+      '<p class="sub">' + P.sub + "</p></div></div>" + T.avisoDasPreferencias() + T.avisoDoTextoAntigo() +
       campoTermo(f, e.erros) + campoPasta(f, e.erros) + campoDestino(f, e.erros) + campoOcr(f, e.erros) +
       maisOpcoes(f, e.maisOpcoes, e.erros) +
       "</div></div>" +

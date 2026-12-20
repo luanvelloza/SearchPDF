@@ -246,3 +246,25 @@ def test_only_bridge_methods_are_public(api):
     public = {n for n in dir(api) if not n.startswith("_")}
     assert {"bootstrap", "ready", "options", "validate"} <= public
     assert all(callable(getattr(api, n)) for n in public)
+
+
+# -- the readable text of older versions (014, contracts/janela.md §4) ------------------------
+def test_the_window_says_once_that_the_old_text_was_deleted(store, system, isolated_ocr_cache):
+    from tests.unit.extraction.ocr.test_legacy import leftovers, make_old_cache
+
+    make_old_cache(isolated_ocr_cache, 7)
+    api = GuiApi(store)
+    assert api.options()["legacy_pages"] == 7
+    assert leftovers(isolated_ocr_cache) == []
+    assert GuiApi(store).options()["legacy_pages"] == 0
+
+
+def test_a_failure_of_the_cleanup_never_stops_the_window(store, system, monkeypatch):
+    import spdf.search
+
+    def fail():
+        raise RuntimeError("inesperado")
+
+    monkeypatch.setattr(spdf.search, "clean_legacy_data", fail)
+    options = GuiApi(store).options()
+    assert options["legacy_pages"] == 0 and "engines" in options

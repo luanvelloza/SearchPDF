@@ -385,7 +385,7 @@
     naoInstalado: "não instalado",
     vazio: "vazio",
     ocupa: "Ocupa {usado} de {limite}. Ao passar do limite, sai o texto usado há mais tempo; o limite muda nas Preferências.",
-    privado: "É texto dos documentos (dados pessoais) e nunca sai deste computador.",
+    privado: "Fica criptografado: só a sua conta do Windows consegue ler.",
     perguntaTitulo: "Ler mais {paginas}?",
     perguntaTempo: "A leitura leva {tempo}.",
     perguntaSemTempo: "Não deu para medir quanto tempo a leitura leva.",
@@ -466,6 +466,9 @@
     avisoProblema: "As buscas funcionam; no lugar do que não vale, são usados os valores padrão.",
     abrir: "Abrir as Preferências",
     fecharAviso: "Fechar o aviso",
+    antigoTitulo: "O texto já lido das páginas escaneadas foi apagado",
+    antigoCorpo: "Ele foi guardado pela versão anterior e não era criptografado. As páginas escaneadas serão lidas de novo quando forem necessárias.",
+    entendi: "Entendi",
   };
 
   /* Palavras com singular e plural: [um, vários]. */

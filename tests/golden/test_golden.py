@@ -2,7 +2,9 @@
 
 The reference in ``expected/`` was recorded once, with the 0.9.0 code, before the 012 refactor
 (``uv run python -m tests.golden.record``). It is never recorded again in 012: a case that
-changes is a defect of the refactor, not a reference to update.
+changes is a defect of the refactor, not a reference to update. Since then, only a change in
+a CLI contract records it again, with the difference checked line by line (014: size of the
+protected text).
 
 Each run also passes its events through a recording listener before the terminal (012 T021):
 the summary rebuilt from the events alone must match the final report (SC-003), and every

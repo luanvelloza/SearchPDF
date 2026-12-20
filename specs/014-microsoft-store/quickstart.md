@@ -38,7 +38,7 @@ mensagem técnica.
 
 Medir a releitura de 10 mil páginas antes e depois da proteção.
 
-**Esperado:** no máximo 2 s a mais. O protótipo deu cerca de 1,2 s.
+**Esperado:** no máximo 2 s a mais. Medido em 2026-12-20: cerca de 0,1 s.
 
 ## 4. Guardar ou não guardar (SC-007)
 

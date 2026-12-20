@@ -61,7 +61,9 @@ deixar o padrão do MSIX: o problema acima.
 ## R5. Proteção dos dados guardados
 
 **Decisão:** DPAPI do Windows (`CryptProtectData`, escopo do usuário, sem interface), por `ctypes`,
-num módulo `spdf.shared.protection`. Nenhuma dependência nova. Se proteger falhar, o dado **não é
+num módulo `spdf.shared.protection`. Ela protege o histórico inteiro e, no banco do texto, um segredo
+aleatório. Os textos são criptografados com AES-256-GCM do próprio Windows (CNG), com uma chave tirada
+desse segredo (`spdf.shared.cipher`). Nenhuma dependência nova. Se proteger falhar, o dado **não é
 gravado**; se abrir falhar, é tratado como inexistente.
 
 **Motivo:** criptografia do sistema, com a chave ligada à conta, sem senha e sem internet. Um dado
@@ -69,11 +71,15 @@ adulterado é recusado.
 
 | 10 mil páginas de 3 KB, um processo | Gravar | Ler | Arquivo |
 |---|---|---|---|
-| Como hoje | 0,5 s | 0,07 s | 41,6 MB |
-| Protegido (R6) | 2,1 a 2,4 s | 1,2 s | 41,6 MB |
+| Versão 0.11.0 | 0,5 s | 0,08 s | 41,6 MB |
+| DPAPI em cada página (protótipo, 2026-12-18) | 2,1 a 2,4 s | 1,2 s | 41,6 MB |
+| DPAPI em cada página (programa, 2026-12-20) | 5,6 s | 3,65 s | — |
+| **AES com chave protegida pela DPAPI** | 0,6 a 0,8 s | 0,16 a 0,20 s | 41,6 MB |
 
-Reler custa cerca de **1,2 s a mais** (SC-005: até 2 s). Gravar custa 0,2 ms por página, muito menos
-que o OCR.
+**Mudança na implementação (2026-12-20):** o plano protegia cada página com a DPAPI. No programa pronto,
+cada chamada levou o dobro do protótipo e passou do limite do SC-005 (2 s). Com uma chave só, reler
+custa cerca de **0,1 s a mais**. Cada texto fica ligado ao seu PDF, página e motor: trocado de lugar,
+não abre.
 
 **Alternativas:** SQLCipher (dependência nativa nova, e a chave ainda precisaria da DPAPI);
 `cryptography` (AES pronto, mas mais uma dependência grande); senha da pessoa (atrito, e esquecer
@@ -84,7 +90,7 @@ perde tudo); EFS ou BitLocker (não dependem do programa nem existem em todas as
 **Decisão:** arquivo com **nome novo**, em que:
 - a chave é `HMAC-SHA256(segredo, caminho normalizado)`, no lugar do caminho;
 - o tamanho e a data do PDF viram um `HMAC` só, porque juntos identificariam um arquivo conhecido;
-- o texto é protegido pela DPAPI;
+- o texto é criptografado (R5);
 - o segredo, aleatório, fica numa tabela do próprio banco, protegido pela DPAPI. Se não abrir, o
   banco é recriado.
 

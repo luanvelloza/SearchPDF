@@ -84,7 +84,7 @@ def show_status() -> int:
         typer.echo(f"  {usage.engine:<10} {format_int(usage.pages):>{width}} páginas  "
                    f"≈ {format_bytes(usage.approx_bytes)}")
     typer.echo(f"  {stats.path}")
-    typer.echo("  Contém texto de documentos (dados pessoais). Apague com: spdf ocr clear")
+    typer.echo("  Criptografado: só a sua conta do Windows consegue ler. Apague com: spdf ocr clear")
     return 0 if any(s.is_default and s.ready for s in statuses) else 1
 
 

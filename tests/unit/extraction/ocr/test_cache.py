@@ -1,4 +1,4 @@
-"""OCR text cache (data-model.md: OcrCacheEntry, CacheStats; research R7)."""
+"""OCR text cache (data-model.md: OcrCacheEntry, CacheStats; research R7; protected: 014, ADR 0021)."""
 
 import os
 import sqlite3
@@ -6,8 +6,11 @@ import time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path, PurePath
 
+import pytest
+
 from spdf.extraction.ocr.cache import DB_NAME, OcrCache, default_cache_dir
-from spdf.shared import ClearResult, PdfFile
+from spdf.extraction.ocr import cache as cache_module
+from spdf.shared import ClearResult, PdfFile, ProtectError
 from tests.pdf_factory import filler, make_text_pdf
 
 
@@ -171,9 +174,11 @@ def test_average_page_bytes_text_bytes_and_count_since(tmp_path: Path):
     cache.put(pdf, 1, "windows", 300, "a" * 100)
     cache.put(pdf, 2, "windows", 300, "b" * 300)
     cache.put(pdf, 3, "rapidocr", 300, "ç" * 10)             # 20 bytes in UTF-8
-    assert cache.average_page_bytes("windows") == (200, 2)
-    assert cache.average_page_bytes("rapidocr") == (20, 1)
-    assert cache.text_bytes() == 420
+    sizes = dict(cache._db().execute("SELECT page, LENGTH(text) FROM ocr_text"))
+    assert sizes == {1: 128, 2: 328, 3: 48}                   # UTF-8 plus 28 bytes
+    assert cache.average_page_bytes("windows") == (228, 2)
+    assert cache.average_page_bytes("rapidocr") == (sizes[3], 1)
+    assert cache.text_bytes() == sum(sizes.values())
     mark = time.time()
     time.sleep(0.01)
     assert cache.count_since(mark) == 0
@@ -200,10 +205,12 @@ def test_stats_has_one_line_per_engine_in_name_order(tmp_path: Path):
     cache.put(pdf, 1, "rapidocr", 300, "c" * 400)
     cache.put(pdf, 1, "velho", 300, "d" * 200)       # an engine no longer installed
     stats = cache.stats()
-    assert [(e.engine, e.pages, e.text_bytes) for e in stats.engines] == [
-        ("rapidocr", 1, 400), ("velho", 1, 200), ("windows", 2, 600)]
-    factor = stats.size_bytes / 1200
-    assert [e.approx_bytes for e in stats.engines] == [round(n * factor) for n in (400, 200, 600)]
+    assert [(e.engine, e.pages) for e in stats.engines] == [
+        ("rapidocr", 1), ("velho", 1), ("windows", 2)]
+    stored = [e.text_bytes for e in stats.engines]
+    assert sum(stored) == cache.text_bytes() and min(stored) >= 200
+    factor = stats.size_bytes / sum(stored)
+    assert [e.approx_bytes for e in stats.engines] == [round(n * factor) for n in stored]
     assert stats.pages == 4
 
 
@@ -276,3 +283,154 @@ def test_clear_that_cannot_compact_says_so(tmp_path: Path, monkeypatch):
         other.close()
     result = cache.clear()                                    # later: files deleted
     assert (result.pages, result.compacted) == (0, True) and result.freed_bytes > 0
+
+
+# -- 014: protected text and coded paths (ADR 0021, data-model.md) ---------------------------
+def _private_pdf(tmp_path: Path) -> PdfFile:
+    folder = tmp_path / "Pasta Sigilosa"
+    folder.mkdir()
+    return _pdf(folder / "folha-de-marco.pdf")
+
+
+def _readable(folder: Path, *words: str) -> list[tuple[str, str]]:
+    return [(path.name, word) for path in folder.rglob("*") if path.is_file() for word in words
+            for encoding in ("utf-8", "utf-16-le")
+            if word.lower().encode(encoding) in path.read_bytes().lower()]
+
+
+def test_nothing_readable_in_the_files(tmp_path: Path):
+    words = ("maria", "conceição", "folha-de-marco", "sigilosa")
+    cache = OcrCache(tmp_path / "c")
+    cache.put(_private_pdf(tmp_path), 1, "windows", 300, "maria da conceição " * 50)
+    cache.flush_touches()
+    names = {p.name for p in (tmp_path / "c").iterdir()}
+    assert {DB_NAME, f"{DB_NAME}-wal"} <= names                 # the WAL is looked at too
+    assert _readable(tmp_path / "c", *words) == []
+    cache._compact()
+    cache.close()
+    assert _readable(tmp_path / "c", *words) == []
+
+
+def test_path_size_and_date_of_the_pdf_are_not_columns(tmp_path: Path):
+    cache = OcrCache(tmp_path / "c")
+    pdf = _private_pdf(tmp_path)
+    cache.put(pdf, 1, "windows", 300, "x")
+    st = os.stat(pdf.path)
+    columns = {r[1] for r in cache._db().execute("PRAGMA table_info(ocr_text)")}
+    assert columns == {"doc", "page", "engine", "stamp", "dpi", "rotate", "text", "bytes",
+                       "last_used"}
+    row = cache._db().execute("SELECT * FROM ocr_text").fetchone()
+    assert st.st_size not in row and st.st_mtime_ns not in row
+
+
+def test_the_code_of_a_path_depends_on_the_secret(tmp_path: Path):
+    """Testing names against copied files is useless without the secret (FR-010)."""
+    pdf = _private_pdf(tmp_path)
+    codes = set()
+    for name in ("c1", "c2"):
+        cache = OcrCache(tmp_path / name)
+        cache.put(pdf, 1, "windows", 300, "x")
+        codes |= set(cache._db().execute("SELECT doc, stamp FROM ocr_text").fetchone())
+        cache.close()
+    assert len(codes) == 4 and all(len(code) == 32 for code in codes)
+
+
+@pytest.mark.parametrize("text", ["", "ç", "linha\n" * 3000])
+def test_any_text_comes_back_the_same(tmp_path: Path, text):
+    cache = OcrCache(tmp_path / "c")
+    pdf = _pdf(tmp_path / "a.pdf")
+    cache.put(pdf, 1, "windows", 300, text)
+    cache.close()
+    assert OcrCache(tmp_path / "c").get(pdf, 1, "windows", 300) == text
+
+
+def test_text_that_does_not_open_counts_as_missing(tmp_path: Path):
+    cache = OcrCache(tmp_path / "c")
+    pdf = _pdf(tmp_path / "a.pdf")
+    for page in (1, 2):
+        cache.put(pdf, page, "windows", 300, f"pagina {page}")
+    blob = bytearray(cache._db().execute("SELECT text FROM ocr_text WHERE page=1").fetchone()[0])
+    blob[-1] ^= 1
+    cache._db().execute("UPDATE ocr_text SET text=? WHERE page=1", (bytes(blob),))
+    assert cache.get(pdf, 1, "windows", 300) is None
+    assert cache.stored_pages(pdf, "windows", 300) == {2}       # the row is gone: read again
+    assert cache.get(pdf, 2, "windows", 300) == "pagina 2"
+
+
+def test_text_moved_to_another_row_does_not_open(tmp_path: Path):
+    cache = OcrCache(tmp_path / "c")
+    pdf = _pdf(tmp_path / "a.pdf")
+    for page in (1, 2):
+        cache.put(pdf, page, "windows", 300, f"pagina {page}")
+    cache._db().execute("UPDATE ocr_text SET text=(SELECT text FROM ocr_text WHERE page=1) "
+                        "WHERE page=2")
+    assert cache.get(pdf, 2, "windows", 300) is None
+    assert cache.get(pdf, 1, "windows", 300) == "pagina 1"
+
+
+def test_secret_that_does_not_open_starts_again(tmp_path: Path):
+    """Another account, or a password reset by an administrator (FR-011)."""
+    cache = OcrCache(tmp_path / "c")
+    pdf = _pdf(tmp_path / "a.pdf")
+    cache.put(pdf, 1, "windows", 300, "x")
+    cache._db().execute("UPDATE meta SET value=? WHERE name='secret'", (b"de outra conta",))
+    cache.close()
+    again = OcrCache(tmp_path / "c")
+    assert again.get(pdf, 1, "windows", 300) is None
+    assert again.stats().pages == 0
+    again.put(pdf, 1, "windows", 300, "novo")
+    again.close()
+    assert OcrCache(tmp_path / "c").get(pdf, 1, "windows", 300) == "novo"
+
+
+def test_without_protection_nothing_is_written(tmp_path: Path, monkeypatch):
+    cache = OcrCache(tmp_path / "c")
+    pdf = _pdf(tmp_path / "a.pdf")
+    cache.put(pdf, 1, "windows", 300, "x")
+
+    def fail(data):
+        raise ProtectError("sem proteção")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(cache_module.Cipher, "seal", lambda *args: fail(b""))
+        with pytest.raises(ProtectError):
+            cache.put(pdf, 2, "windows", 300, "MARIA")
+    assert cache.stats().pages == 1
+    monkeypatch.setattr(cache_module, "protect", fail)
+    fresh = OcrCache(tmp_path / "d")
+    fresh.initialize()                                          # the search goes on (FR-011)
+    with pytest.raises(ProtectError):
+        fresh.put(pdf, 1, "windows", 300, "MARIA")
+    assert fresh.stats().pages == 0
+    assert _readable(tmp_path / "c", "maria") == _readable(tmp_path / "d", "maria") == []
+
+
+def _first_put(args):
+    directory, path, page = args
+    cache = OcrCache(Path(directory))
+    cache.put(PdfFile(Path(path), PurePath("a.pdf"), os.path.getsize(path)), page, "windows", 300,
+              f"pagina {page}")
+    cache.close()
+
+
+def test_processes_that_start_together_share_the_secret(tmp_path: Path):
+    pdf = _pdf(tmp_path / "a.pdf")
+    pages = range(1, 9)
+    initializer = OcrCache(tmp_path / "c")
+    initializer.initialize()
+    initializer._db().execute("DELETE FROM meta")               # the secret is still to be made
+    initializer.close()
+    with ProcessPoolExecutor(8) as pool:
+        list(pool.map(_first_put, [(str(tmp_path / "c"), str(pdf.path), p) for p in pages]))
+    cache = OcrCache(tmp_path / "c")
+    assert [cache.get(pdf, p, "windows", 300) for p in pages] == [f"pagina {p}" for p in pages]
+
+
+def test_the_file_of_older_versions_is_another_one(tmp_path: Path):
+    """An old version on the same computer cannot replace the new file (014 research R6)."""
+    assert DB_NAME == "ocr-texto.sqlite3"
+    folder = tmp_path / "c"
+    folder.mkdir()
+    (folder / "ocr-cache.sqlite3").write_bytes(b"antigo")
+    OcrCache(folder).put(_pdf(tmp_path / "a.pdf"), 1, "windows", 300, "x")
+    assert (folder / "ocr-cache.sqlite3").read_bytes() == b"antigo"

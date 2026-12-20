@@ -1,14 +1,22 @@
-"""OCR text cache in SQLite (research R7; data-model.md OcrCacheEntry, CacheStats).
+"""OCR text cache in SQLite (002 research R7; protected since 014, ADR 0021).
 
 - One entry per file path + page + engine; a changed file replaces the entry.
-- Validity: file size, modification time (ns) and dpi must match.
+- Validity: file size, modification time (ns), dpi and rotation must match.
 - Cap: 1 GiB of file size (db + WAL); least-recently-used entries are evicted.
-- Lives in the user profile (not synced, never inside the input); not encrypted.
+- Lives in the user profile (not synced, never inside the input).
+- Nothing readable: the file has a random secret, protected with the Windows account
+  (spdf.shared.protection). With it, each text is encrypted (spdf.shared.cipher), and the path,
+  and the size and date of the PDF, become codes (HMAC). Text that does not open counts as
+  missing; a secret that does not open starts the cache again. Without protection, ``put``
+  raises and nothing is written.
 """
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import os
+import secrets
 import sqlite3
 import time
 from pathlib import Path
@@ -16,31 +24,36 @@ from pathlib import Path
 from spdf.shared import (
     CACHE_LIMIT_BYTES,
     CacheStats,
+    Cipher,
     ClearResult,
     EngineUsage,
     PdfFile,
+    ProtectError,
     places,
+    protect,
     to_extended,
+    unprotect,
 )
 
-DB_NAME = "ocr-cache.sqlite3"
+DB_NAME = "ocr-texto.sqlite3"  # not the readable ocr-cache.sqlite3 of older versions (014 R6)
 LIMIT_BYTES = CACHE_LIMIT_BYTES  # moved to spdf.shared (009); name kept
 TARGET_RATIO = 0.90
-SCHEMA_VERSION = 2  # 2: added the "rotate" validity column (research R15)
+SCHEMA_VERSION = 1
+SECRET_BYTES = 32
 
+_META = "CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value BLOB NOT NULL)"
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS ocr_text (
-    path      TEXT    NOT NULL,
+    doc       BLOB    NOT NULL,
     page      INTEGER NOT NULL,
     engine    TEXT    NOT NULL,
-    size      INTEGER NOT NULL,
-    mtime_ns  INTEGER NOT NULL,
+    stamp     BLOB    NOT NULL,
     dpi       INTEGER NOT NULL,
     rotate    TEXT    NOT NULL,
-    text      TEXT    NOT NULL,
+    text      BLOB    NOT NULL,
     bytes     INTEGER NOT NULL,
     last_used REAL    NOT NULL,
-    PRIMARY KEY (path, page, engine)
+    PRIMARY KEY (doc, page, engine)
 )
 """
 
@@ -57,8 +70,10 @@ class OcrCache:
         self.directory = Path(directory)
         self.path = self.directory / DB_NAME
         self._con: sqlite3.Connection | None = None
-        self._meta: dict[str, tuple[int, int]] = {}
-        self._touched: list[tuple[str, int, str]] = []
+        self._secret: bytes | None = None
+        self._cipher: Cipher | None = None
+        self._meta: dict[str, tuple[bytes, bytes]] = {}
+        self._touched: list[tuple[bytes, int, str]] = []
 
     # -- connection -----------------------------------------------------------------
     def initialize(self) -> None:
@@ -70,12 +85,19 @@ class OcrCache:
         con = self._db()
         if con.execute("PRAGMA journal_mode").fetchone()[0].lower() != "wal":
             con.execute("PRAGMA journal_mode=WAL")
-        if con.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
-            # Older layout (e.g. a 0.3.0 pre-release cache): the cache is disposable, recreate it.
-            con.execute("DROP TABLE IF EXISTS ocr_text")
+        con.execute("BEGIN IMMEDIATE")
+        with con:
+            if con.execute("PRAGMA user_version").fetchone()[0] != SCHEMA_VERSION:
+                # Another layout: the cache is disposable, recreate it.
+                con.execute("DROP TABLE IF EXISTS ocr_text")
+                con.execute("DROP TABLE IF EXISTS meta")
+                con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+            con.execute(_META)
             con.execute(_SCHEMA)
-            con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
-        con.execute(_SCHEMA)
+        try:
+            self._key()
+        except ProtectError:
+            pass  # put() raises it again: the run goes on without keeping the text (FR-011)
 
     def _db(self) -> sqlite3.Connection:
         if self._con is None:
@@ -93,6 +115,8 @@ class OcrCache:
         if self._con is not None:
             self._con.close()
             self._con = None
+        self._secret = self._cipher = None  # of the file, which may be deleted now
+        self._meta.clear()
 
     def _files(self) -> list[Path]:
         return [p for p in (self.path, Path(f"{self.path}-wal"), Path(f"{self.path}-shm"))
@@ -104,54 +128,99 @@ class OcrCache:
                    if not str(p).endswith("-shm"))
 
     # -- entries ----------------------------------------------------------------------
-    @staticmethod
-    def _key_path(pdf_file: PdfFile) -> str:
-        return os.path.normcase(os.path.abspath(str(pdf_file.path)))
+    def _stored_secret(self) -> bytes | None:
+        """The secret in the file; None if there is none or Windows does not open it."""
+        row = self._db().execute("SELECT value FROM meta WHERE name='secret'").fetchone()
+        try:
+            return unprotect(row[0]) if row is not None else None
+        except ProtectError:
+            return None
 
-    def _file_meta(self, pdf_file: PdfFile) -> tuple[str, int, int]:
-        key = self._key_path(pdf_file)
-        if key not in self._meta:
+    def _key(self) -> bytes:
+        """The secret of the codes, made once per file. One that does not open (another account,
+        a password reset by an administrator) starts the cache again: its codes are useless."""
+        if self._secret is None:
+            self._secret = self._stored_secret()
+        if self._secret is None:
+            con = self._db()
+            con.execute("BEGIN IMMEDIATE")
+            with con:
+                secret = self._stored_secret()  # another process may have just made it
+                if secret is None:
+                    secret = secrets.token_bytes(SECRET_BYTES)
+                    blob = protect(secret)
+                    con.execute("DELETE FROM ocr_text")
+                    con.execute("INSERT OR REPLACE INTO meta(name, value) VALUES ('secret', ?)",
+                                (blob,))
+            self._secret = secret
+        return self._secret
+
+    def _code(self, kind: str, value: str) -> bytes:
+        data = f"{kind}\0{value}".encode("utf-8", "surrogatepass")
+        return hmac.new(self._key(), data, hashlib.sha256).digest()
+
+    def _text_cipher(self) -> Cipher:
+        if self._cipher is None:
+            self._cipher = Cipher(self._code("key", "text"))  # its own key, from the secret
+        return self._cipher
+
+    @staticmethod
+    def _place(doc: bytes, page: int, engine: str) -> bytes:
+        """What a text is tied to: one moved to another row does not open."""
+        return doc + f"{page}\0{engine}".encode()
+
+    def _file_meta(self, pdf_file: PdfFile) -> tuple[bytes, bytes]:
+        """(doc, stamp): the codes of the path, and of the size and date, of one PDF."""
+        path = os.path.normcase(os.path.abspath(str(pdf_file.path)))
+        if path not in self._meta:
             st = os.stat(to_extended(pdf_file.path))
-            self._meta[key] = (st.st_size, st.st_mtime_ns)
-        size, mtime_ns = self._meta[key]
-        return key, size, mtime_ns
+            self._meta[path] = (self._code("doc", path),
+                                self._code("stamp", f"{st.st_size}\0{st.st_mtime_ns}"))
+        return self._meta[path]
 
     def forget_file_meta(self) -> None:
         self._meta.clear()
 
     def get(self, pdf_file: PdfFile, page: int, engine: str, dpi: int,
             rotate: str = "auto") -> str | None:
-        key, size, mtime_ns = self._file_meta(pdf_file)
+        doc, stamp = self._file_meta(pdf_file)
         row = self._db().execute(
-            "SELECT text FROM ocr_text WHERE path=? AND page=? AND engine=? "
-            "AND size=? AND mtime_ns=? AND dpi=? AND rotate=?",
-            (key, page, engine, size, mtime_ns, dpi, rotate),
+            "SELECT text FROM ocr_text WHERE doc=? AND page=? AND engine=? "
+            "AND stamp=? AND dpi=? AND rotate=?",
+            (doc, page, engine, stamp, dpi, rotate),
         ).fetchone()
         if row is None:
             return None
-        self._touched.append((key, page, engine))
-        return row[0]
+        try:
+            text = self._text_cipher().open(row[0], self._place(doc, page, engine)).decode("utf-8")
+        except (ProtectError, UnicodeDecodeError):  # counts as missing: the page is read again
+            self._db().execute("DELETE FROM ocr_text WHERE doc=? AND page=? AND engine=? "
+                               "AND text=?", (doc, page, engine, row[0]))
+            return None
+        self._touched.append((doc, page, engine))
+        return text
 
     def put(self, pdf_file: PdfFile, page: int, engine: str, dpi: int, text: str,
             rotate: str = "auto") -> None:
-        """Insert or replace; committed immediately (survives Ctrl+C)."""
-        key, size, mtime_ns = self._file_meta(pdf_file)
+        """Insert or replace; committed immediately (survives Ctrl+C). ``bytes`` is the size
+        of the encrypted text. Raises ProtectError, and then nothing is written."""
+        doc, stamp = self._file_meta(pdf_file)
+        blob = self._text_cipher().seal(text.encode("utf-8"), self._place(doc, page, engine))
         self._db().execute(
-            "INSERT OR REPLACE INTO ocr_text(path, page, engine, size, mtime_ns, dpi, rotate, text, "
-            "bytes, last_used) VALUES (?,?,?,?,?,?,?,?,?,?)",
-            (key, page, engine, size, mtime_ns, dpi, rotate, text, len(text.encode("utf-8")),
-             time.time()),
+            "INSERT OR REPLACE INTO ocr_text(doc, page, engine, stamp, dpi, rotate, text, "
+            "bytes, last_used) VALUES (?,?,?,?,?,?,?,?,?)",
+            (doc, page, engine, stamp, dpi, rotate, blob, len(blob), time.time()),
         )
 
     def stored_pages(self, pdf_file: PdfFile, engine: str, dpi: int,
                      rotate: str = "auto") -> set[int]:
         """Pages of one PDF whose text is kept and valid (same rule as ``get``), without
         touching last_used: the fill survey only looks (011 research R2)."""
-        key, size, mtime_ns = self._file_meta(pdf_file)
+        doc, stamp = self._file_meta(pdf_file)
         rows = self._db().execute(
-            "SELECT page FROM ocr_text WHERE path=? AND engine=? AND size=? AND mtime_ns=? "
+            "SELECT page FROM ocr_text WHERE doc=? AND engine=? AND stamp=? "
             "AND dpi=? AND rotate=?",
-            (key, engine, size, mtime_ns, dpi, rotate),
+            (doc, engine, stamp, dpi, rotate),
         ).fetchall()
         return {row[0] for row in rows}
 
@@ -184,7 +253,7 @@ class OcrCache:
             with self._con:
                 self._con.execute("BEGIN")
                 self._con.executemany(
-                    "UPDATE ocr_text SET last_used=? WHERE path=? AND page=? AND engine=?",
+                    "UPDATE ocr_text SET last_used=? WHERE doc=? AND page=? AND engine=?",
                     [(now, *t) for t in self._touched],
                 )
         self._touched.clear()

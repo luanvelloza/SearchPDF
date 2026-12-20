@@ -58,7 +58,7 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
   - perfil com espaço e acento.
 - [X] T006 [P] Testes da proteção em `tests/unit/shared/test_protection.py`: ida e volta com acentos, texto vazio e texto longo; resultado sem o original em UTF-8 nem UTF-16; um byte trocado e dado vazio → erro próprio do módulo, nunca o conteúdo; nenhuma janela do Windows aparece (opção sem interface).
 - [X] T007 Implementar `src/spdf/shared/places.py` (identidade por `GetCurrentPackageFamilyName`, com `ctypes`) e usá-lo em `src/spdf/config/store.py` (`config_dir`), `src/spdf/extraction/ocr/cache.py` (`default_cache_dir`) e `src/spdf/gui/store.py` (`gui_dir`), sem mudar a assinatura dessas funções (depois de T005).
-- [X] T008 Implementar `src/spdf/shared/protection.py` (DPAPI, escopo do usuário, sem interface) e exportar em `src/spdf/shared/__init__.py` (depois de T006).
+- [X] T008 Implementar `src/spdf/shared/protection.py` (DPAPI, escopo do usuário, sem interface) e exportar em `src/spdf/shared/__init__.py` (depois de T006). Na T021, a medida pediu também `src/spdf/shared/cipher.py` (AES com chave protegida, [R5](research.md#r5-proteção-dos-dados-guardados)).
 - [X] T009 `uv run lint-imports` e suíte completa verdes, com o teste de ouro sem regravar.
 
 **Checkpoint**: nada muda para quem usa o programa; as duas peças novas estão testadas.
@@ -73,27 +73,27 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 ### Tests for User Story 2
 
-- [ ] T010 [P] [US2] Testes do cache novo em `tests/unit/extraction/ocr/test_cache.py`:
+- [X] T010 [P] [US2] Testes do cache novo em `tests/unit/extraction/ocr/test_cache.py`:
   - mesmas regras de hoje (reaproveitar, PDF alterado, dpi, giro, teto, descarte, estatísticas, limpeza por motor);
   - nenhum caminho, nome ou texto legível no banco, no `-wal` e no `-shm`;
   - tamanho e data do PDF não aparecem no banco;
   - texto que não abre → linha apagada; segredo que não abre → banco recriado;
   - falha ao proteger → nada gravado;
   - dois processos criando o banco ao mesmo tempo ficam com o mesmo segredo.
-- [ ] T011 [P] [US2] Testes da limpeza em `tests/unit/extraction/ocr/test_legacy.py` ([R7](research.md#r7-dados-antigos-legíveis)): banco antigo com páginas, vazio, corrompido e ausente; `-wal` e `-shm` apagados; banco em uso por outro processo → sem conteúdo legível, sem erro, e apagado na próxima vez; número de páginas devolvido uma vez só.
-- [ ] T012 [P] [US2] Testes do histórico em `tests/unit/gui/test_store.py`: `historico.dat` sem pasta nem termo legível; `historico.json` convertido sem perder itens e apagado; se proteger falhar, nada legível é gravado; arquivo que não abre conta como ausente; "Apagar" remove os dois nomes.
-- [ ] T013 [P] [US2] Teste de ponta a ponta em `tests/integration/test_nothing_readable.py` (SC-002): buscas pelo terminal e pela `GuiApi`, com OCR falso, e procura do termo, de palavras das páginas, dos nomes dos PDFs e das pastas em tudo o que foi guardado, em UTF-8 e UTF-16, fora `erros\` e `logs\`.
-- [ ] T014 [P] [US2] Testes do aviso em `tests/integration/test_legacy_notice.py` e `tests/unit/gui/test_api_basics.py` ([contrato do terminal, §5](contracts/cli.md#5-dados-antigos); [da janela, §4](contracts/janela.md#4-dados-antigos)): uma vez só, com o número de páginas, também com `-q`; nada em `--version` e `--help`; nada quando não havia texto.
+- [X] T011 [P] [US2] Testes da limpeza em `tests/unit/extraction/ocr/test_legacy.py` ([R7](research.md#r7-dados-antigos-legíveis)): banco antigo com páginas, vazio, corrompido e ausente; `-wal` e `-shm` apagados; banco em uso por outro processo → sem conteúdo legível, sem erro, e apagado na próxima vez; número de páginas devolvido uma vez só.
+- [X] T012 [P] [US2] Testes do histórico em `tests/unit/gui/test_store.py`: `historico.dat` sem pasta nem termo legível; `historico.json` convertido sem perder itens e apagado; se proteger falhar, nada legível é gravado; arquivo que não abre conta como ausente; "Apagar" remove os dois nomes.
+- [X] T013 [P] [US2] Teste de ponta a ponta em `tests/integration/test_nothing_readable.py` (SC-002): buscas pelo terminal e pela `GuiApi`, com OCR falso, e procura do termo, de palavras das páginas, dos nomes dos PDFs e das pastas em tudo o que foi guardado, em UTF-8 e UTF-16, fora `erros\` e `logs\`.
+- [X] T014 [P] [US2] Testes do aviso em `tests/integration/test_legacy_notice.py` e `tests/unit/gui/test_api_basics.py` ([contrato do terminal, §5](contracts/cli.md#5-dados-antigos); [da janela, §4](contracts/janela.md#4-dados-antigos)): uma vez só, com o número de páginas, também com `-q`; nada em `--version` e `--help`; nada quando não havia texto.
 
 ### Implementation for User Story 2
 
-- [ ] T015 [US2] Cache protegido em `src/spdf/extraction/ocr/cache.py` (`ocr-texto.sqlite3`), conforme `data-model.md: meta.secret`, `data-model.md: ocr_text.doc`, `data-model.md: ocr_text.stamp`, `data-model.md: ocr_text.text`, `data-model.md: ocr_text.bytes` e as [regras](data-model.md#texto-guardado-ocr-textosqlite3). A interface da classe `OcrCache` não muda (depois de T010).
-- [ ] T016 [US2] Limpeza em `src/spdf/extraction/ocr/legacy.py`, exportada até `src/spdf/search/ocr_admin.py` para as duas interfaces (depois de T011 e T015).
-- [ ] T017 [P] [US2] `historico.dat` e a conversão do antigo em `src/spdf/gui/store.py`, conforme [data-model.md, Histórico](data-model.md#histórico-historicodat) (depois de T012).
-- [ ] T018 [US2] Limpeza e aviso no terminal em `src/spdf/cli/__init__.py` e `src/spdf/cli/common.py` (depois de T014 e T016).
-- [ ] T019 [US2] Limpeza e aviso na janela: `legacy_pages` no `bootstrap()` em `src/spdf/gui/api.py` e a faixa em `src/spdf/gui/web/js/telas.js`, `acoes.js` e `textos.js` (depois de T016).
-- [ ] T020 [US2] Textos do texto guardado em `src/spdf/cli/ocr_cmd.py` ([contrato, §7](contracts/cli.md#7-spdf-ocr)) e em `src/spdf/gui/web/js/textos.js`; nome novo do banco em `tests/integration/test_ocr_command.py`, `tests/integration/test_extract_config.py`, `tests/unit/shared/test_events_json.py` e `tests/unit/test_data_locations.py`; regravar o teste de ouro e conferir que só esses textos mudaram.
-- [ ] T021 [US2] Medida em `tests/benchmark/test_cache_protection.py` (marcador `benchmark`): reler 10 mil páginas custa no máximo 2 s a mais que o formato antigo (SC-005).
+- [X] T015 [US2] Cache protegido em `src/spdf/extraction/ocr/cache.py` (`ocr-texto.sqlite3`), conforme `data-model.md: meta.secret`, `data-model.md: ocr_text.doc`, `data-model.md: ocr_text.stamp`, `data-model.md: ocr_text.text`, `data-model.md: ocr_text.bytes` e as [regras](data-model.md#texto-guardado-ocr-textosqlite3). A interface da classe `OcrCache` não muda (depois de T010).
+- [X] T016 [US2] Limpeza em `src/spdf/extraction/ocr/legacy.py`, e `src/spdf/search/legacy_data.py` (`clean_legacy_data`: texto e histórico) para as duas interfaces (depois de T011 e T015).
+- [X] T017 [P] [US2] `historico.dat` e a conversão do antigo em `src/spdf/gui/store.py`, conforme [data-model.md, Histórico](data-model.md#histórico-historicodat) (depois de T012).
+- [X] T018 [US2] Limpeza e aviso no terminal em `src/spdf/cli/__init__.py` e `src/spdf/cli/common.py` (depois de T014 e T016).
+- [X] T019 [US2] Limpeza e aviso na janela: `legacy_pages` no `options()` em `src/spdf/gui/api.py` e a faixa em `src/spdf/gui/web/js/telas.js`, `preferencias.js`, `app.js` e `textos.js` (depois de T016).
+- [X] T020 [US2] Textos do texto guardado em `src/spdf/cli/ocr_cmd.py` ([contrato, §7](contracts/cli.md#7-spdf-ocr)) e em `src/spdf/gui/web/js/textos.js`; nome novo do banco em `tests/integration/test_ocr_command.py`, `tests/integration/test_extract_config.py`, `tests/unit/shared/test_events_json.py` e `tests/unit/test_data_locations.py`; regravar o teste de ouro e conferir que só esses textos mudaram.
+- [X] T021 [US2] Medida em `tests/benchmark/test_cache_protection.py` (marcador `benchmark`): reler 10 mil páginas custa no máximo 2 s a mais que o formato antigo (SC-005).
 
 **Checkpoint**: nada pessoal legível no perfil, fora os registros. Entregável sozinha.
 

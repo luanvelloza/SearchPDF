@@ -5,7 +5,7 @@
 ✔ 1 páginas passaram pelo OCR (fake) e foram guardadas
   0 já estavam guardadas · 2 não precisavam de OCR
   4 PDFs verificados em <T>
-Texto guardado: 20,1 KB de 1,0 GB
+Texto guardado: 28,1 KB de 1,0 GB
 ⚠ 3 PDFs não verificados:
     a.pdf — execução interrompida
     sub\b.pdf — execução interrompida
