@@ -20,6 +20,16 @@ A falha vista uma vez no teste técnico antes da spec (janela sem título após 
 nas 54 aberturas (4 de ensaio e 50). A causa continua desconhecida; o script pode repetir a
 verificação com qualquer pacote instalado (`--name`).
 
+## Privacidade (US4), 2026-12-22, mesma máquina
+
+| Verificação | Resultado |
+|---|---|
+| WebView2 quieto no executável gerado (T045) | SmartScreen, preenchimento automático e senhas desligados; o processo do WebView2 com `--edge-webview-disable-crash-reporting=1`. Controle negativo, sem a classe derivada: as três opções desligadas, mas sem a opção dos relatórios de falha |
+| Janela real com busca e revisão (T050) | Tudo o que a página pediu foi `file:`, `data:` ou `blob:`; nenhuma palavra das páginas, do termo, dos PDFs ou da pasta em `janela\` (com `webview\`), no texto guardado e na configuração |
+| Testes com o pacote instalado | 6 passaram, agora também com o resultado extraído intacto depois de desinstalar |
+| 50 aberturas com o WebView2 quieto (SC-009) | 50 de 50. Título: 0,86 s (mediana), 1,38 s (maior); fechamento até 0,89 s. Pacote removido depois, sem alias sobrando |
+| Política | Tabela em [politica.md](politica.md): 18 de 20 afirmações conferidas; faltam o guia de instalação (T052) e o fato do Partner Center (T064) |
+
 ## Em aberto
 
 - [ ] T043 **(autor)**: instalar o mesmo pacote num Windows 10 22H2. Sem esse teste, `MinVersion`

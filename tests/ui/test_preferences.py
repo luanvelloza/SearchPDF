@@ -163,3 +163,38 @@ def test_invalid_keys_are_named_and_the_notice_can_be_closed(janela, write_confi
     assert page.locator("#aviso-preferencias").count() == 0
     _open(janela)
     assert "Resolução da leitura" in page.locator("#problema-preferencias").inner_text()
+
+
+# -- "Sobre" (014 FR-019, contracts/janela.md §2) ----------------------------------------------
+def test_about_shows_the_version_and_opens_the_links_by_name(janela):
+    from spdf import __version__
+    from spdf.shared import links
+
+    page = _open(janela)
+    assert __version__ in page.locator("#versao-app").inner_text()
+    page.locator("#link-privacy").click()
+    page.wait_for_function("document.activeElement && document.activeElement.id === 'link-privacy'")
+    page.locator("#link-project").click()
+    for _ in range(50):
+        if len(janela.opened) >= 2:
+            break
+        page.wait_for_timeout(100)
+    assert janela.opened[-2:] == [links.PRIVACY_POLICY, links.PROJECT_PAGE]
+    assert page.locator("#endereco-link").count() == 0
+    assert "não são criptografados" in page.locator(".tela").inner_text()
+
+
+def test_a_link_the_browser_does_not_open_shows_the_address_to_copy(janela):
+    from spdf.shared import links
+
+    def fails(_address):
+        raise OSError("sem navegador")
+
+    janela.api._startfile = fails
+    page = _open(janela)
+    page.locator("#link-privacy").click()
+    field = page.locator("#endereco-link")
+    field.wait_for()
+    assert field.input_value() == links.PRIVACY_POLICY
+    assert field.evaluate("el => el === document.activeElement && el.readOnly")
+    assert "O navegador não abriu" in page.locator(".endereco-link").inner_text()

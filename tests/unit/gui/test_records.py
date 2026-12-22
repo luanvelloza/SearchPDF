@@ -168,3 +168,60 @@ def test_two_windows_writing_and_clearing(store):
         t.join()
     assert errors == []
     assert len(list(store.errors_dir.iterdir())) <= RECORDS_MAX
+
+
+# -- what the records may hold (014 FR-013) ---------------------------------------------
+SECRET = "RECIBO DE PAGAMENTO Funcionário: TEXTO SIGILOSO DA PAGINA 7319 Salário base"
+
+
+def test_an_error_in_the_middle_of_the_ocr_leaves_no_page_text(store, write_config,
+                                                               keeps_text, monkeypatch,
+                                                               tmp_path):
+    """The page was read, then something unexpected broke: the record of the error and the
+    full record name the error and the folder, never what the page said."""
+    from spdf.extraction.ocr import registry
+    from spdf.extraction.ocr.context import OcrContext
+    from spdf.gui.api import GuiApi
+    from tests.fake_ocr import FakeEngine, FakeEntryPoint
+    from tests.pdf_factory import make_scanned_pdf, scanned_receipt
+
+    from spdf.search import worker
+
+    write_config('[run]\nworkers = 1\n[ocr]\nengine = "fake"\n')
+    fake = FakeEngine(text=SECRET)
+    monkeypatch.setattr(registry, "discover_engines",
+                        lambda: {"fake": FakeEntryPoint("fake", lambda: fake)})
+    worker._engine.cache_clear()  # one engine per process: not the one of another test
+    read = OcrContext.page_texts
+
+    def breaks_after_reading(self, *args, **kwargs):
+        texts = read(self, *args, **kwargs)
+        if any(SECRET in t.text for t in texts):
+            raise RuntimeError("falha inesperada depois de ler a página")
+        return texts
+
+    monkeypatch.setattr(OcrContext, "page_texts", breaks_after_reading)
+    root = tmp_path / "Ponto"
+    make_scanned_pdf(root / "janeiro.pdf", [scanned_receipt("Pessoa do teste dos registros")])
+    store.update_prefs(log_completo=True)
+    api = GuiApi(store)
+    form = {"term": "sigiloso", "input_dir": str(root), "output_dir": str(tmp_path / "saida"),
+            "mode": "normalized", "ocr": True, "fuzzy": False, "fuzzy_threshold": 85,
+            "recursive": True, "download_cloud": True, "include": "", "exclude": "",
+            "ocr_engine": "fake", "ocr_rotate": "auto", "write_report": True, "per_page": False}
+    started = api.start_run("extract", {"form": form})
+    assert "run_id" in started, started
+    run_id = started["run_id"]
+    deadline, after, ended = time.monotonic() + 60, 0, None
+    while ended is None and time.monotonic() < deadline:
+        batch = api.next_events(run_id, after)
+        after = batch["last"]
+        ended = next((m for m in batch["messages"] if m["kind"] in ("done", "failed")), None)
+    assert ended is not None and fake.calls
+    written = [p for folder in (store.errors_dir, store.logs_dir) if folder.exists()
+               for p in folder.iterdir()]
+    assert any("falha inesperada" in p.read_text(encoding="utf-8") for p in written)
+    for path in written:
+        text = path.read_text(encoding="utf-8")
+        assert "SIGILOSO DA PAGINA" not in text and "7319" not in text, path.name
+    worker._engine.cache_clear()

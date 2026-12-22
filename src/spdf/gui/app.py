@@ -5,7 +5,13 @@ window opens already in the color of the theme, so there is no white flash in da
 (R15). Two Windows events call the page: closing (FR-014) and dropping a folder (FR-005).
 
 With SPDF_GUI_SMOKE=<file>, the window opens hidden, waits for the page to call ready() and
-for the search to load, writes the times to the file and closes (R15, the package test).
+for the search to load, writes the times and the WebView2 options to the file and closes (R15,
+the package test).
+
+WebView2 is kept quiet (014 R9): no SmartScreen, no autofill, no saved passwords and no crash
+reports. pywebview 6.2.1 has no option for this, so a class derived from its control creates the
+environment and the settings change before the first page. If that fails, the window opens as
+before and the package test fails.
 """
 
 from __future__ import annotations
@@ -35,6 +41,10 @@ ASK_TO_CLOSE = "window.searchpdf && window.searchpdf.onCloseRequested()"
 LISTS = "Listas do SearchPDF (*.csv)"
 CLOSE_DELAY = 0.1
 END_TIMEOUT = 60.0
+QUIET_SETTINGS = {"IsReputationCheckingRequired": "smartscreen",
+                  "IsGeneralAutofillEnabled": "autofill",
+                  "IsPasswordAutosaveEnabled": "password_autosave"}
+CRASH_FLAG = "--edge-webview-disable-crash-reporting=1"
 
 
 def window_size(work_area: tuple[int, int] | None) -> tuple[int, int]:
@@ -106,6 +116,111 @@ def _on_drop(window):
     return handler
 
 
+class _Quiet:
+    """The WebView2 options of 014 R9, and what was seen of them (for the measurement mode)."""
+
+    def __init__(self) -> None:
+        self.environment = "default"
+        self.settings: dict[str, bool | None] = dict.fromkeys(QUIET_SETTINGS.values())
+        self.browser_pid: int | None = None
+        self.errors: list[str] = []
+
+    def install(self) -> bool:
+        """Patch pywebview's WebView2; any failure leaves it as it was."""
+        try:
+            import webview.platforms.edgechromium as chromium  # noqa: PLC0415 - like webview
+
+            self._install(chromium)
+        except Exception as error:  # noqa: BLE001 - the window opens as before (R9)
+            self.errors.append(f"install: {error}"[:300])
+            return False
+        return True
+
+    def _install(self, chromium: ModuleType) -> None:
+        from Microsoft.Web.WebView2.Core import (  # noqa: PLC0415 - loaded by pywebview
+            CoreWebView2Environment,
+            CoreWebView2EnvironmentOptions,
+        )
+        from System import Action  # noqa: PLC0415
+        from System.Threading.Tasks import Task, TaskScheduler  # noqa: PLC0415
+
+        quiet = self
+        base = chromium.WebView2
+        original_ready = chromium.EdgeChrome.on_webview_ready
+
+        class QuietWebView2(base):  # type: ignore[misc, valid-type] - a .NET class
+            __namespace__ = "SearchPDF.Window"
+
+            def EnsureCoreWebView2Async(self, environment):  # noqa: N802 - .NET name
+                """The environment with crash reports of our own, that is: none (R9)."""
+                if environment is not None:
+                    return base.EnsureCoreWebView2Async(self, environment)
+                if getattr(self, "_spdf_asked", False):
+                    return None  # pywebview asks again while ours is being created
+                self._spdf_asked = True
+                try:
+                    props = self.CreationProperties
+                    options = CoreWebView2EnvironmentOptions(
+                        props.AdditionalBrowserArguments, None, None, False, None)
+                    options.IsCustomCrashReportingEnabled = True
+                    task = CoreWebView2Environment.CreateAsync(
+                        props.BrowserExecutableFolder, props.UserDataFolder, options)
+                except Exception as error:  # noqa: BLE001
+                    quiet.errors.append(f"environment: {error}"[:300])
+                    return base.EnsureCoreWebView2Async(self, None)
+
+                def created(done) -> None:
+                    try:
+                        made = done.Result
+                        quiet.environment = "custom"
+                    except Exception as error:  # noqa: BLE001
+                        quiet.errors.append(f"environment: {error}"[:300])
+                        made = None
+                    base.EnsureCoreWebView2Async(self, made)
+
+                task.ContinueWith(Action[Task[CoreWebView2Environment]](created),
+                                  TaskScheduler.FromCurrentSynchronizationContext())
+                return task
+
+        def on_webview_ready(chrome, sender, args) -> None:
+            """Before pywebview loads the first page."""
+            if args.IsSuccess:
+                quiet.settle(sender.CoreWebView2)
+            original_ready(chrome, sender, args)
+
+        chromium.WebView2 = QuietWebView2
+        chromium.EdgeChrome.on_webview_ready = on_webview_ready
+
+    def settle(self, core) -> None:
+        try:
+            settings = core.Settings
+            for name, key in QUIET_SETTINGS.items():
+                setattr(settings, name, False)
+                self.settings[key] = bool(getattr(settings, name))
+            self.browser_pid = int(core.BrowserProcessId)
+        except Exception as error:  # noqa: BLE001 - the window still opens
+            self.errors.append(f"settings: {error}"[:300])
+
+    def report(self) -> dict:
+        """What the package test checks: the three settings and the flag of the processes."""
+        started = winsys.command_line(self.browser_pid) if self.browser_pid else None
+        return {**self.settings, "environment": self.environment,
+                "crash_reporting_off": None if started is None else CRASH_FLAG in started,
+                "errors": self.errors}
+
+
+_QUIET: list[_Quiet] = []
+
+
+def quiet_webview() -> _Quiet:
+    """Once per process: pywebview keeps the patched class."""
+    if not _QUIET:
+        quiet = _Quiet()
+        quiet.install()
+        _QUIET.append(quiet)
+    return _QUIET[0]
+
+
 class _Smoke:
     """The opening measurement: times in seconds since the process started."""
 
@@ -114,6 +229,7 @@ class _Smoke:
         self.times: dict[str, float | None] = {"window_created": None, "screen_ready": None,
                                               "search_loaded": None}
         self.window = None
+        self.quiet: _Quiet | None = None
 
     def mark(self, name: str) -> None:
         self.times[name] = winsys.process_age()
@@ -126,7 +242,10 @@ class _Smoke:
         if api._loaded.wait(SMOKE_TIMEOUT) and api._search_loaded():
             self.mark("search_loaded")
         try:
-            self.path.write_text(json.dumps(self.times, indent=2), encoding="utf-8")
+            found = dict(self.times)
+            if self.quiet is not None:
+                found["webview2"] = self.quiet.report()
+            self.path.write_text(json.dumps(found, indent=2), encoding="utf-8")
         finally:
             if self.window is not None:
                 self.window.destroy()
@@ -135,11 +254,16 @@ class _Smoke:
 def run(store: WindowStore | None = None, *, smoke: str | None = None,
         webview: ModuleType | None = None) -> int:
     """Open the window and return when it closes."""
+    quiet = None
     if webview is None:
         import webview  # noqa: PLC0415 - imported only here (R4), as late as possible (R15)
+
+        quiet = quiet_webview()
     store = store if store is not None else WindowStore()
     clear_webview_data(store)
     measure = _Smoke(Path(smoke)) if smoke else None
+    if measure is not None:
+        measure.quiet = quiet
 
     api_box: dict[str, GuiApi] = {}
 

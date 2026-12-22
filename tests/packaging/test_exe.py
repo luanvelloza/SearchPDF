@@ -130,14 +130,30 @@ def test_the_window_opens(package, tmp_path):
     assert program_files(package[1]) == before
 
 
+def test_webview2_is_quiet_in_the_built_window(package, tmp_path):
+    """014 R9, contracts/janela.md §6: in the open window SmartScreen, autofill and password
+    saving are off, and the WebView2 processes start with crash reports turned off."""
+    target = tmp_path / "tempos.json"
+    env = dict(os.environ, SPDF_GUI_SMOKE=str(target), SPDF_GUI_DIR=str(tmp_path / "janela"))
+    proc = subprocess.run([str(package[1] / "programa" / "spdf-gui.exe")], env=env, timeout=120)
+    assert proc.returncode == 0
+    webview2 = json.loads(target.read_text(encoding="utf-8"))["webview2"]
+    assert webview2 == {"smartscreen": False, "autofill": False, "password_autosave": False,
+                        "environment": "custom", "crash_reporting_off": True, "errors": []}
+
+
 def test_search_and_preview_in_the_built_window(package, tmp_path):
     """The real spdf-gui.exe, driven through the WebView2 debugging port: the search and the
-    page preview start their processes from this same executable, and nothing is left behind."""
+    page preview start their processes from this same executable, and nothing is left behind.
+    Nor anything readable: the term, the pages, the PDFs and the folder are nowhere in what the
+    window keeps, webview\\ included (014 SC-002, T050)."""
     import psutil
+
+    from tests.integration.test_nothing_readable import readable
 
     sync_api = pytest.importorskip("playwright.sync_api")
     exe = package[1] / "programa" / "spdf-gui.exe"
-    root = tmp_path / "RH"
+    root = tmp_path / "Recursos Humanos"
     make_tree(root, {"a/folha.pdf": ([maria(1), filler(2), maria(3)], [1, 3]),
                      "b/ponto.pdf": ([filler(1), maria(2)], [2])})
     before = snapshot(root)
@@ -159,6 +175,8 @@ def test_search_and_preview_in_the_built_window(package, tmp_path):
                         raise
                     time.sleep(0.3)
             page = browser.contexts[0].pages[0]
+            asked: list[str] = []  # everything the page asks for from here on: nothing online
+            page.on("request", lambda request: asked.append(request.url))
             page.wait_for_function("window.App && App.estado.opcoesLidas")
             page.locator("#termo").fill("MARIA JOSÉ")
             page.locator("#pasta").fill(str(root))
@@ -169,6 +187,7 @@ def test_search_and_preview_in_the_built_window(package, tmp_path):
                                    timeout=30_000)
             page.evaluate("window.pywebview.api.confirm_close()")
         assert proc.wait(timeout=60) == 0
+        assert [url for url in asked if not url.startswith(("file:", "data:", "blob:"))] == []
     finally:
         if proc.poll() is None:
             proc.kill()
@@ -179,6 +198,11 @@ def test_search_and_preview_in_the_built_window(package, tmp_path):
         time.sleep(0.5)
     assert not (tmp_path / "janela" / "erros").exists()
     assert snapshot(root) == before
+    kept = [tmp_path / "janela", Path(os.environ["SPDF_CACHE_DIR"]),
+            Path(os.environ["SPDF_CONFIG_DIR"])]
+    assert (tmp_path / "janela" / "webview").is_dir()
+    words = ("maria jos", "123.456.789", "analista", "folha.pdf", "ponto.pdf", "recursos humanos")
+    assert readable(kept, words) == []
 
 
 def test_version_status_and_speed(package, run_exe):

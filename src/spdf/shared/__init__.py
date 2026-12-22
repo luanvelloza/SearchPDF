@@ -1,6 +1,6 @@
 """Shared contracts, the OCR plugin API, the input guard and the run events (012). Imports nothing else from the project."""
 
-from spdf.shared import places
+from spdf.shared import links, places
 from spdf.shared.cipher import Cipher
 from spdf.shared.contracts import (
     ExportResult,
@@ -176,6 +176,7 @@ __all__ = [
     "is_within",
     "resolve",
     "same_path",
+    "links",
     "places",
     "protect",
     "protect_old_file",

@@ -1,0 +1,12 @@
+# GitHub Pages da pasta docs/ (014 R11): publica só a política de privacidade.
+# Os outros documentos desta pasta são lidos no GitHub, não no site.
+title: SearchPDF
+description: Política de privacidade do SearchPDF
+lang: pt-BR
+theme: jekyll-theme-primer
+exclude:
+  - ARQUITETURA.md
+  - CLI.md
+  - INSTALACAO.md
+  - ROADMAP.md
+  - adr

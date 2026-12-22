@@ -17,7 +17,7 @@ Funcionalidade 013, a janela **SearchPDF** ([spec](specs/013-gui/spec.md), [ADR 
   - **Listas salvas:** salvar a lista e abrir depois, também as do `spdf find --csv`. Cada página é conferida de novo ao abrir;
   - **Páginas escaneadas:** preparar uma pasta antes, com o tempo estimado, e ver ou apagar o texto guardado;
   - **Preferências:** as chaves do `spdf config` com explicação, tema claro ou escuro (também na barra de título), histórico e registros técnicos;
-  - **Sem internet:** nada é enviado nem buscado fora do computador.
+  - **Sem servidor:** a tela vem toda no programa, sem endereço de internet, e o SearchPDF não envia seus documentos, termos nem resultados a ninguém.
 - **`spdf gui`** abre a janela. Pelo Python, com o extra opcional `gui`; no executável, o `spdf-gui.exe` já vem na mesma pasta.
 - **`run.workers`** no `spdf config`: quantos PDFs ler ao mesmo tempo (`auto` ou um número), para deixar o computador mais leve sem digitar `-w` toda vez.
 - `spdf.exe` com o ícone do SearchPDF. O `instalar.cmd` também percebe a janela aberta e não troca o programa com ela em uso.

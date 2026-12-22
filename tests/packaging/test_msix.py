@@ -186,10 +186,18 @@ def test_an_update_keeps_the_data(installed, tmp_path):
     assert _spdf("config", "get", "ocr.dpi").stdout.strip().endswith("400")
 
 
-def test_uninstalling_leaves_nothing(installed):
-    """The last test of the module: SC-004."""
+def test_uninstalling_leaves_nothing(installed, tmp_path):
+    """The last test of the module: SC-004. What was extracted stays where it is (the policy)."""
+    root = tmp_path / "RH"
+    make_tree(root, {"a.pdf": ([maria(1), filler(2)], [1])})
+    proc = _spdf("extract", "-t", "maria jose", "-i", str(root), "-o", str(tmp_path / "saida"),
+                 "-w", "1")
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    results = _snapshot([tmp_path / "saida"])
+    assert results
     _powershell(f"Get-AppxPackage -Name '{NAME}' | Remove-AppxPackage")
     assert _package() is None
     assert not installed["data"].exists()
     assert not ALIAS.exists()  # no other package offers spdf.exe
     assert _snapshot(OTHER_FORMS) == installed["others"]
+    assert _snapshot([tmp_path / "saida"]) == results

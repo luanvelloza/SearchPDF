@@ -44,6 +44,7 @@
     cache_in_use: "O texto guardado está em uso por outra busca. Tente de novo quando ela terminar.",
     keep_text_needed: "Antes de ler as páginas escaneadas, escolha se o texto lido pode ficar guardado neste computador.",
     keep_text_no: "Preparar uma pasta serve para guardar o texto lido, e você escolheu não guardar.",
+    unknown_link: "Este link não existe no SearchPDF.",
     invalid_value: "Valor não aceito. Use um dos valores indicados.",
     config_unreadable: "O arquivo das preferências está com defeito, e nada foi mudado. Nas Preferências, escolha “Começar de novo com os valores padrão”.",
     config_not_saved: "As preferências não puderam ser gravadas, e nada foi mudado. Confira se há espaço no disco e tente de novo.",
@@ -457,7 +458,7 @@
     historicoApagado: "Histórico apagado.",
     registros: "Registros técnicos",
     gravarLog: "Gravar o registro completo de cada busca",
-    logDescricao: "Serve para investigar um problema; inclui o que foi procurado e os nomes dos arquivos. Ficam no máximo os 10 mais recentes, por 30 dias.",
+    logDescricao: "Serve para investigar um problema. Os registros não são criptografados, para você poder ler. O registro completo tem também o que você procurou. Os registros podem ter nomes de arquivos e pastas; ficam no máximo os 10 mais recentes, por 30 dias.",
     registrosOcupam: "Ocupam {tamanho}, em {arquivos}.",
     semRegistros: "Nada guardado agora.",
     apagarRegistros: "Apagar registros",
@@ -480,6 +481,15 @@
     antigoTitulo: "O texto já lido das páginas escaneadas foi apagado",
     antigoCorpo: "Ele foi guardado pela versão anterior e não era criptografado. As páginas escaneadas serão lidas de novo quando forem necessárias.",
     entendi: "Entendi",
+    sobre: "Sobre",
+    versao: "Versão",
+    versaoDe: "SearchPDF {versao} · {edicao}",
+    links: "Mais informações",
+    linksDescricao: "Abrem no navegador.",
+    politica: "Política de privacidade",
+    projeto: "Página do projeto",
+    linkNaoAbriu: "O navegador não abriu. Copie o endereço:",
+    enderecoRotulo: "Endereço de {nome}",
   };
 
   /* "Guardar o texto das páginas escaneadas?" antes da primeira leitura (014, contracts/janela.md §1 e §3). */

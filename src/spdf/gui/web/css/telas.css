@@ -480,6 +480,9 @@
 .pref-linha .estado-valor { font-size: var(--texto-xs); color: var(--texto-3); display: flex; gap: 0.25rem; align-items: center; }
 .pref-linha .estado-valor .botao.texto { min-height: 0; padding: 0 0.25rem; font-size: var(--texto-xs); }
 .pref-linha .mensagem-erro { grid-column: 1 / -1; }
+.pref-linha .links-sobre { display: flex; gap: 0.25rem; flex-wrap: wrap; justify-content: end; }
+.pref-linha .endereco-link { grid-column: 1 / -1; display: grid; gap: 0.25rem; font-size: var(--texto-s); color: var(--texto-2); }
+.pref-linha .endereco-link .entrada { width: 100%; }
 .pref-linha select.entrada,
 .pref-linha input.entrada { width: 12.5rem; flex: none; }
 .pref-linha input.entrada.curta { width: 5.625rem; }

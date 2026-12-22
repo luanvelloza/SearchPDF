@@ -123,8 +123,25 @@
 
       cartao("documento", G.registros, linhaDaJanela("log", G.gravarLog, botao("apagarRegistros", "btn-apagar-registros", G.apagarRegistros, !r || !r.files),
         G.logDescricao + " " + (r && r.files ? trocar(G.registrosOcupam, { tamanho: App.tamanho(r.bytes), arquivos: App.contar(r.files, W.arquivo) }) : G.semRegistros))) +
-      "</div></div></div>";
+      sobre() + "</div></div></div>";
   };
+
+  /* "Sobre": a versão e os dois links públicos. A tela só sabe o nome do link; o endereço vem
+     do Python e aparece só se o navegador não abrir, para copiar (contracts/janela.md §2). */
+  const NOMES_DOS_LINKS = { privacy: () => G.politica, project: () => G.projeto };
+  function sobre() {
+    const app = e().app;
+    const link = (nome) => '<button class="botao texto" data-acao="abrirLink" data-link="' + nome + '" id="link-' + nome + '">' +
+      NOMES_DOS_LINKS[nome]() + "</button>";
+    const naoAbriu = e().linkNaoAbriu;
+    return cartao("info", G.sobre,
+      '<div class="pref-linha"><span class="rotulo">' + G.versao + '</span><div class="controle"><span id="versao-app">' +
+        esc(trocar(G.versaoDe, { versao: app.versao, edicao: app.edicao })) + "</span></div></div>" +
+      '<div class="pref-linha"><span class="rotulo">' + G.links + '</span><div class="controle links-sobre">' + link("privacy") + link("project") +
+        '</div><span class="descricao">' + G.linksDescricao + "</span>" +
+        (naoAbriu ? '<div class="endereco-link" role="status"><span>' + G.linkNaoAbriu + '</span><input class="entrada mono" id="endereco-link" readonly value="' +
+          esc(naoAbriu.endereco) + '" aria-label="' + esc(trocar(G.enderecoRotulo, { nome: NOMES_DOS_LINKS[naoAbriu.nome]() })) + '"></div>' : "") + "</div>");
+  }
 
   /* O aviso na tela Procurar, para quem não abriu as Preferências (US6, cenário 3). */
   T.avisoDasPreferencias = function () {
@@ -237,6 +254,19 @@
   };
 
   A.tema = (el) => mudarDaJanela({ tema: el.dataset.valor });
+
+  A.abrirLink = async function (el) {
+    const nome = el.dataset.link;
+    const r = await Ponte.chamar("open_link", nome);
+    if (r.error) return App.erroInesperado(r.error);
+    e().linkNaoAbriu = r.opened ? null : { nome: nome, endereco: r.address };
+    App.focar = r.opened ? el.id : "endereco-link";
+    App.render();
+    if (!r.opened) {
+      const campo = document.getElementById("endereco-link");
+      if (campo) campo.select();
+    }
+  };
 
   A.voltarPadrao = async function (el) {
     const chave = el.dataset.chave;

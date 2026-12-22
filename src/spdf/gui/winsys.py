@@ -201,3 +201,41 @@ def process_age() -> float | None:
         return _process_age_raw()
     except (OSError, AttributeError):
         return None
+
+
+class _UnicodeString(ctypes.Structure):
+    _fields_ = [("length", ctypes.c_ushort), ("maximum", ctypes.c_ushort),
+                ("buffer", ctypes.c_void_p)]
+
+
+def _command_line_raw(pid: int) -> str | None:
+    """The command line of another process (NtQueryInformationProcess, class 60), or None."""
+    if sys.platform != "win32":
+        return None
+    kernel32, ntdll = ctypes.windll.kernel32, ctypes.windll.ntdll
+    kernel32.OpenProcess.restype = ctypes.c_void_p
+    ntdll.NtQueryInformationProcess.restype = ctypes.c_long
+    handle = kernel32.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        size = ctypes.c_ulong(0)
+        ntdll.NtQueryInformationProcess(ctypes.c_void_p(handle), 60, None, 0, ctypes.byref(size))
+        if not size.value:
+            return None
+        data = ctypes.create_string_buffer(size.value)
+        if ntdll.NtQueryInformationProcess(ctypes.c_void_p(handle), 60, data, size,
+                                           ctypes.byref(size)) != 0:
+            return None
+        text = _UnicodeString.from_buffer(data)
+        return ctypes.wstring_at(text.buffer, text.length // 2) if text.buffer else None
+    finally:
+        kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+
+def command_line(pid: int) -> str | None:
+    """How a process was started, for the WebView2 check of the measurement mode (014 R9)."""
+    try:
+        return _command_line_raw(pid)
+    except (OSError, AttributeError, ValueError):
+        return None

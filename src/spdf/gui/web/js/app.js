@@ -48,6 +48,7 @@
       sugestao: null,
       prefs,
       prefErros: {},
+      linkNaoAbriu: null, // {nome, endereco} do link que o navegador não abriu (014)
       prefRascunho: {},
       historico: { termos: D.historicoTermos.slice(), pastas: D.historicoPastas.slice(),
         destinos: D.historicoDestinos.slice() },

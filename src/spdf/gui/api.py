@@ -34,6 +34,7 @@ from spdf.shared import (
     InputGuard,
     MatchMode,
     clean_user_path,
+    links,
     resolve,
     strip_extended,
 )
@@ -768,6 +769,24 @@ class GuiApi:
             raise RuntimeError("abrir arquivos só existe no Windows")
         self._startfile(str(target))
         return {"ok": True}
+
+    @bridge("open_link")
+    def open_link(self, name: object) -> dict:
+        """ "Política de privacidade" and "Página do projeto" in the browser (014 §2, §5).
+
+        Only these names: the page never says where a link goes. If the browser does not open,
+        the page shows the address to copy.
+        """
+        address = links.PUBLIC.get(name) if isinstance(name, str) else None
+        if address is None:
+            raise BridgeError("unknown_link")
+        if self._startfile is None:
+            return {"opened": False, "address": address}
+        try:
+            self._startfile(address)
+        except OSError:
+            return {"opened": False, "address": address}
+        return {"opened": True, "address": address}
 
     @bridge("choose_folder")
     def choose_folder(self, field: str, start: str | None = None) -> dict:

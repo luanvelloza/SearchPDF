@@ -165,16 +165,16 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 ### Tests for User Story 4
 
-- [ ] T044 [P] [US4] Testes em `tests/unit/gui/test_api_basics.py` e `tests/architecture/test_public_promises.py`: `open_link` aceita só `privacy` e `project`; falha ao abrir devolve o endereço; nenhum texto da janela, README, guias, CHANGELOG ou textos da Store promete que "nada é enviado" (FR-022). `tests/architecture/test_gui_web_offline.py` continua valendo.
-- [ ] T045 [P] [US4] Teste da janela real em `tests/packaging/test_exe.py` e no modo de verificação de `src/spdf/gui/app.py`: as quatro opções do [contrato, §6](contracts/janela.md#6-webview2).
-- [ ] T046 [P] [US4] Teste dos registros em `tests/unit/gui/test_records.py` (FR-013): um erro no meio do OCR não leva o texto da página para o registro.
+- [X] T044 [P] [US4] Testes em `tests/unit/gui/test_api_basics.py` e `tests/architecture/test_public_promises.py`: `open_link` aceita só `privacy` e `project`; falha ao abrir devolve o endereço; nenhum texto da janela, README, guias, CHANGELOG ou textos da Store promete que "nada é enviado" (FR-022). `tests/architecture/test_gui_web_offline.py` continua valendo.
+- [X] T045 [P] [US4] Teste da janela real em `tests/packaging/test_exe.py` e no modo de verificação de `src/spdf/gui/app.py`: as quatro opções do [contrato, §6](contracts/janela.md#6-webview2).
+- [X] T046 [P] [US4] Teste dos registros em `tests/unit/gui/test_records.py` (FR-013): um erro no meio do OCR não leva o texto da página para o registro.
 
 ### Implementation for User Story 4
 
-- [ ] T047 [US4] WebView2 quieto em `src/spdf/gui/app.py` ([R9](research.md#r9-webview2-quieto)): classe derivada, opções aplicadas antes da primeira página e queda para o modo atual se ela falhar (depois de T045).
-- [ ] T048 [US4] `src/spdf/shared/links.py`, `open_link` em `src/spdf/gui/api.py`, e o grupo "Sobre" e a explicação dos registros em `src/spdf/gui/web/js/telas.js`, `acoes.js` e `textos.js` ([contrato, §2](contracts/janela.md#2-preferências)) (depois de T044).
-- [ ] T049 [P] [US4] Site em `docs/privacidade.md`, `docs/index.md` e `docs/_config.yml`, publicando só a política ([R11](research.md#r11-política-e-site)). O texto vem de `specs/014-microsoft-store/textos/politica-de-privacidade.md`, ainda com o aviso de rascunho.
-- [ ] T050 [US4] Tabela "afirmação da política → como foi conferida" em `specs/014-microsoft-store/checklists/politica.md`, com cada linha conferida no programa, e a procura dos termos em `janela\webview\` com a janela real (SC-002, SC-008).
+- [X] T047 [US4] WebView2 quieto em `src/spdf/gui/app.py` ([R9](research.md#r9-webview2-quieto)): classe derivada, opções aplicadas antes da primeira página e queda para o modo atual se ela falhar (depois de T045).
+- [X] T048 [US4] `src/spdf/shared/links.py`, `open_link` em `src/spdf/gui/api.py`, e o grupo "Sobre" e a explicação dos registros em `src/spdf/gui/web/js/telas.js`, `acoes.js` e `textos.js` ([contrato, §2](contracts/janela.md#2-preferências)) (depois de T044).
+- [X] T049 [P] [US4] Site em `docs/privacidade.md`, `docs/index.md` e `docs/_config.yml`, publicando só a política ([R11](research.md#r11-política-e-site)). O texto vem de `specs/014-microsoft-store/textos/politica-de-privacidade.md`, ainda com o aviso de rascunho.
+- [X] T050 [US4] Tabela "afirmação da política → como foi conferida" em `specs/014-microsoft-store/checklists/politica.md`, com cada linha conferida no programa, e a procura dos termos em `janela\webview\` com a janela real (SC-002, SC-008).
 
 **Checkpoint**: cada frase da política foi conferida.
 

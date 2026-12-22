@@ -268,3 +268,44 @@ def test_a_failure_of_the_cleanup_never_stops_the_window(store, system, monkeypa
     monkeypatch.setattr(spdf.search, "clean_legacy_data", fail)
     options = GuiApi(store).options()
     assert options["legacy_pages"] == 0 and "engines" in options
+
+
+# -- public links (014 FR-019, contracts/janela.md §2, §5) ------------------------------------
+@pytest.mark.parametrize("name", ["privacy", "project"])
+def test_open_link_opens_the_public_address(store, system, name):
+    from spdf.shared import links
+
+    opened = []
+    api = GuiApi(store, startfile=opened.append)
+    address = links.PUBLIC[name]
+    assert api.open_link(name) == {"opened": True, "address": address}
+    assert opened == [address]
+
+
+@pytest.mark.parametrize("name", ["", "file", "C:\\Windows\\notepad.exe",
+                                  "https://exemplo.com", None, 3])
+def test_open_link_refuses_any_other_name(store, system, name):
+    opened = []
+    api = GuiApi(store, startfile=opened.append)
+    assert api.open_link(name) == {"error": {"code": "unknown_link", "field": None,
+                                             "params": {}}}
+    assert opened == []
+
+
+def test_a_link_that_does_not_open_gives_the_address(store, system):
+    from spdf.shared import links
+
+    def fails(_address):
+        raise OSError("sem navegador")
+
+    api = GuiApi(store, startfile=fails)
+    assert api.open_link("privacy") == {"opened": False, "address": links.PRIVACY_POLICY}
+    assert not store.errors_dir.exists()  # not an unexpected error: the page shows the address
+
+
+def test_without_startfile_the_address_is_given(store, system):
+    from spdf.shared import links
+
+    api = GuiApi(store)
+    api._startfile = None
+    assert api.open_link("project") == {"opened": False, "address": links.PROJECT_PAGE}
