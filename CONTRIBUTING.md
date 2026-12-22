@@ -1,6 +1,6 @@
-# Contribuindo com o searchPDF (`spdf`)
+# Contribuindo com o SearchPDF
 
-Obrigado pelo interesse! Este guia resume como o projeto é desenvolvido. As regras de fundo estão na [constituição](.specify/memory/constitution.md); a arquitetura, em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+Obrigado pelo interesse! Este guia resume como o SearchPDF (a janela e o comando `spdf`) é desenvolvido. As regras de fundo estão na [constituição](.specify/memory/constitution.md); a arquitetura, em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
 ## Regra número um
 
@@ -22,10 +22,12 @@ O ambiente é criado pelo [uv](https://docs.astral.sh/uv/) a partir do registro 
 (`uv.lock`), com o Python do `.python-version` (3.14):
 
 ```powershell
-uv sync --locked --all-extras     # cria ou atualiza o .venv (motores de OCR e todas as ferramentas)
+uv sync --locked --all-extras     # cria ou atualiza o .venv (motores de OCR, janela e ferramentas)
+uv run spdf gui                   # abre a janela a partir do código
 uv run pytest                     # unidade, integração e arquitetura
 uv run lint-imports               # regras de dependência entre os módulos
-uv run pytest -m packaging        # gera e testa o executável (leva minutos)
+uv run pytest -m ui               # a tela da janela, no Microsoft Edge instalado
+uv run pytest -m packaging        # gera e testa o executável e o pacote de teste da Store (leva minutos)
 ```
 
 O ambiente de desenvolvimento é sempre criado pelo uv; outros jeitos (pip direto) não são
@@ -43,7 +45,37 @@ arquivo com hash diferente.
 As licenças das dependências são conferidas por `scripts/licenses.py` (seção
 [Dependências](#dependências)).
 
-Os testes nunca usam a configuração nem o cache reais: as fixtures `isolated_config` e `isolated_ocr_cache` apontam `SPDF_CONFIG_DIR` e `SPDF_CACHE_DIR` para pastas temporárias.
+Os testes nunca usam os dados reais: as fixtures `isolated_config`, `isolated_ocr_cache` e `isolated_window` apontam `SPDF_CONFIG_DIR`, `SPDF_CACHE_DIR` e `SPDF_GUI_DIR` para pastas temporárias. Para rodar o `spdf` à mão sem tocar nos seus dados, defina as três variáveis antes. Por padrão, quem ainda não escolheu não guarda o texto lido pelo OCR; os testes sobre o texto guardado usam a fixture `keeps_text`.
+
+## Gerar os pacotes
+
+### Executável
+
+```powershell
+uv run python scripts/build_exe.py      # dist\spdf-<versão>-windows-x64.zip e o .sha256
+```
+
+### Pacote de teste da Microsoft Store
+
+O pacote de teste se chama `SearchPDF.Teste` e não tem assinatura: só se instala com o **modo de
+desenvolvedor** do Windows ligado (Configurações → Sistema → Para desenvolvedores). Ele usa o
+programa do `build_exe.py` (o mesmo do `.zip`).
+
+```powershell
+uv run python scripts/build_msix.py                                  # build\msix\pacote e o .msix de teste
+Add-AppxPackage -Register build\msix\pacote\AppxManifest.xml        # instala a partir da pasta
+spdf --version                                                       # num terminal novo: "(Microsoft Store)"
+uv run python scripts/check_installed_app.py --name SearchPDF.Teste --times 10   # abre e fecha a janela
+Get-AppxPackage SearchPDF.Teste | Remove-AppxPackage                 # remove, com os dados dele
+```
+
+Na primeira vez, o `build_msix.py` baixa as ferramentas de empacotamento da Microsoft (NuGet
+`Microsoft.Windows.SDK.BuildTools`), confere a impressão digital antes de usar e guarda em
+`build\tools`. O `pytest -m packaging` instala, confere e remove o pacote de teste sozinho; ele pula
+esses testes sem o modo de desenvolvedor ou com o `SearchPDF.Teste` já instalado.
+
+O pacote de envio à Store (`--store`) usa a identidade da conta do mantenedor
+(`packaging/msix/identity.toml`) e só é gerado a partir de uma tag `vX.Y.Z`.
 
 ## Dependências
 
@@ -203,6 +235,7 @@ Optional footer, e.g. BREAKING CHANGE: ... or Refs: #12
 
 **Escopos:**
 - os módulos do pipeline: `cli`, `search`, `discovery`, `extraction`, `matching`, `export`, `report`, `shared`;
+- a janela e as áreas transversais: `gui`, `config`, `ocr`, `privacy`, `msix`;
 - ou a área de documentação: `spec`, `adr`, `constitution`, `roadmap`.
 
 **Exemplos:**
@@ -224,28 +257,32 @@ BREAKING CHANGE: the short option for --target is now -t only.
 
 ## Versionamento
 
-O `spdf` segue [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`):
+O SearchPDF segue [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH`):
 
 | Fase | Regra |
 |---|---|
-| Antes da `1.0.0` | Cada funcionalidade do roadmap incrementa o MINOR: `0.1.0` = 001 (MVP), `0.2.0` = 002 (OCR)... Correções incrementam o PATCH |
+| Até a `0.11.0` | Cada funcionalidade do roadmap incrementou o MINOR: `0.1.0` = 001 (MVP), `0.2.0` = 002 (OCR)... Correções, o PATCH |
 | A partir da `1.0.0` | **MAJOR**: mudança incompatível no que o usuário usa (subcomandos, opções, códigos de saída, layout da pasta de resultado, colunas do `relatorio.csv`). **MINOR**: funcionalidade nova compatível (ex.: colunas novas **no fim** do relatório). **PATCH**: correções |
 
 - A versão é definida em **um único lugar**: `__version__` em `src/spdf/__init__.py`. O `pyproject.toml` a lê de lá.
-- Cada versão publicada recebe uma tag git `vX.Y.Z` e uma entrada no [CHANGELOG.md](CHANGELOG.md).
+- Cada versão publicada recebe uma tag git `vX.Y.Z` e uma entrada no [CHANGELOG.md](CHANGELOG.md). A mesma versão vale para a Store (`X.Y.Z.0` no pacote), o executável e a instalação pelo Python.
 - A constituição tem versionamento próprio, independente do programa.
 
 ## Roteiro de uma versão
 
 1. `uv run python scripts/update_deps.py` → testes → commit `build(deps): ...` (se houver
-   atualização).
+   atualização). Antes de qualquer versão do `spdf`.
 2. Conferências:
    - `uv run python scripts/audit_deps.py`;
    - `uv run python scripts/licenses.py --check --output THIRD_PARTY_LICENSES.md` e
      `uv run python scripts/licenses.py --tools`;
-   - a suíte em cada versão do Python declarada como testada (`uv run --python 3.X pytest`) e
-     `uv run pytest -m packaging`.
+   - a suíte em cada versão do Python declarada como testada (`uv run --python 3.X pytest`),
+     `uv run pytest -m ui` e `uv run pytest -m packaging` (com o modo de desenvolvedor ligado);
+   - se a versão muda o que é guardado ou enviado, revisar a política de privacidade e a tabela
+     de conferência dela (`specs/014-microsoft-store/checklists/politica.md`).
 3. Versão no `src/spdf/__init__.py`, entrada no CHANGELOG, merge na `main` (só com o pedido do
    mantenedor) e a tag `vX.Y.Z`.
-4. Na tag: `uv run python scripts/build_exe.py` e distribuir o `.zip` com o `.sha256`.
-5. Atualizar no [guia de instalação](docs/INSTALACAO.md) a linha de instalação com a tag nova.
+4. Na tag: `uv run python scripts/build_exe.py` e publicar o `.zip` com o `.sha256` na página de
+   versões do GitHub; `uv run python scripts/build_msix.py --store` e enviar o pacote à Store.
+5. Atualizar a versão nas linhas de instalação do [README](README.md) e do
+   [guia de instalação](docs/INSTALACAO.md).

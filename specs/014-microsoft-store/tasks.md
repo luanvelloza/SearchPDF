@@ -186,9 +186,9 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 **Independent Test**: instalar seguindo só o README. Sem conta no GitHub, só dá para testar com o repositório público (T069).
 
-- [ ] T051 [US5] `README.md` (FR-026): nome "SearchPDF"; primeiro a Store ("em breve" até a publicação) e o executável com a impressão digital; depois o uv; diferença entre o executável e o "Download ZIP" do código; link da política; a promessa do FR-019.
-- [ ] T052 [P] [US5] `docs/INSTALACAO.md` e `packaging/windows/LEIA-ME.txt` (FR-027): para cada forma, instalar, atualizar, remover e onde ficam os dados; duas formas instaladas; versão antiga e nova no mesmo computador.
-- [ ] T053 [P] [US5] `CONTRIBUTING.md`: nome "SearchPDF", ambiente de desenvolvimento e como gerar o pacote de teste.
+- [X] T051 [US5] `README.md` (FR-026): nome "SearchPDF"; primeiro a Store ("em breve" até a publicação) e o executável com a impressão digital; depois o uv; diferença entre o executável e o "Download ZIP" do código; link da política; a promessa do FR-019.
+- [X] T052 [P] [US5] `docs/INSTALACAO.md` e `packaging/windows/LEIA-ME.txt` (FR-027): para cada forma, instalar, atualizar, remover e onde ficam os dados; duas formas instaladas; versão antiga e nova no mesmo computador.
+- [X] T053 [P] [US5] `CONTRIBUTING.md`: nome "SearchPDF", ambiente de desenvolvimento e como gerar o pacote de teste.
 
 **Checkpoint**: o README serve para alguém que nunca viu o projeto.
 

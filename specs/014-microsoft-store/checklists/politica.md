@@ -33,7 +33,7 @@ conferência final é a do quickstart, item 10, com a 1.0.0 (T059).
 |---|---|---|---|
 | 11 | Nas abas Preferências e Páginas escaneadas | "Apagar histórico" e "Apagar registros": `tests/ui/test_preferences.py`; o texto guardado: `tests/ui/test_scanned.py` e "Apagar" ao passar para "Não": `tests/ui/test_keep_text.py` | ✅ |
 | 12 | Ao desinstalar a versão da Store, tudo o que o programa guardou é apagado | `tests/packaging/test_msix.py::test_uninstalling_leaves_nothing` (a pasta do pacote some; as outras formas ficam iguais) | ✅ |
-| 13 | Nas outras versões, siga o guia de instalação | `docs/INSTALACAO.md`, "Onde ficam os seus dados". Ainda diz "não é cifrado": é atualizado na Parte 7 (T052) e conferido de novo então | ⏳ T052 |
+| 13 | Nas outras versões, siga o guia de instalação | `docs/INSTALACAO.md`, seção 5, "Apagar": pela janela, pelo terminal e as pastas a apagar depois de remover o executável ou a instalação pelo Python; o mesmo no `LEIA-ME.txt` do executável. Seções conferidas por `tests/architecture/test_install_guides.py` | ✅ |
 | 14 | Os arquivos que você extraiu ou salvou continuam onde estão | Resultado extraído pelo app da Store fica igual depois de desinstalar: `test_uninstalling_leaves_nothing`. O `remover.cmd` do executável só apaga a pasta do programa e tira o `spdf` do PATH (`packaging/windows/spdf-path.ps1`, `Remove-SpdfFolder`); os resultados ficam na pasta que a pessoa escolheu | ✅ |
 
 ## O que a Microsoft pode receber

@@ -1,12 +1,14 @@
-spdf - busca de nomes em PDFs (executável para Windows 10 e 11)
-=================================================================
+SearchPDF - encontre nomes em PDFs (executável para Windows 10 e 11)
+====================================================================
 
-Este pacote traz a janela SearchPDF, o comando spdf e o motor de OCR do Windows. Não precisa de Python nem de
-administrador.
+Este pacote traz a janela SearchPDF, o comando spdf e o motor de OCR do Windows. Não precisa de
+Python nem de administrador.
 
 Guia completo (outras formas de instalar, motores de OCR, problemas comuns):
-docs/INSTALACAO.md no repositório do spdf
 https://github.com/luanvelloza/SearchPDF/blob/main/docs/INSTALACAO.md
+
+Política de privacidade:
+https://luanvelloza.github.io/SearchPDF/privacidade
 
 
 INSTALAR
@@ -17,7 +19,8 @@ INSTALAR
        Get-FileHash .\spdf-<versão>-windows-x64.zip
 
    O "Hash" mostrado deve ser igual ao do arquivo .sha256 que veio junto. Se for diferente,
-   não use o pacote: peça outro a quem enviou.
+   não use o pacote: baixe de novo da página de versões
+   (https://github.com/luanvelloza/SearchPDF/releases).
 
 2. Botão direito no .zip -> Propriedades -> marque "Desbloquear" -> OK.
    Isso evita o aviso do Windows em cada arquivo.
@@ -41,27 +44,37 @@ ATUALIZAR
 ---------
 
 Faça os mesmos passos com o pacote da versão nova: o instalar.cmd troca a versão anterior.
-Feche antes a janela do SearchPDF e os terminais que estiverem usando o spdf.
+Feche antes a janela do SearchPDF e os terminais que estiverem usando o spdf. As preferências e
+o texto guardado continuam valendo.
+
+Se o spdf também estiver instalado pelo Python, atualize as duas formas: uma versão anterior à
+1.0.0 volta a guardar o texto lido sem criptografia.
 
 
 REMOVER
 -------
 
 Dê clique duplo em remover.cmd (o de qualquer versão serve). Ele tira o spdf do PATH e apaga
-%LOCALAPPDATA%\Programs\spdf.
+%LOCALAPPDATA%\Programs\spdf. Os seus dados ficam (veja abaixo como apagar).
 
 
 ONDE FICAM OS SEUS DADOS
 ------------------------
 
-- Configuração: %APPDATA%\spdf\config.toml
-- Texto guardado do OCR: %LOCALAPPDATA%\spdf\ocr-cache.sqlite3
-- Histórico e registros da janela: %LOCALAPPDATA%\spdf\janela
+- Preferências: %APPDATA%\spdf\config.toml
+- Texto guardado do OCR: %LOCALAPPDATA%\spdf\ocr-texto.sqlite3 (criptografado)
+- Histórico e registros da janela: %LOCALAPPDATA%\spdf\janela (o histórico, criptografado;
+  os registros não, para você poder ler)
 
-São os mesmos lugares em qualquer forma de instalação, e ficam no seu perfil quando o spdf é
-removido. O texto guardado do OCR pode conter dados pessoais: para apagá-lo, rode
-"spdf ocr clear" antes de remover, ou apague essas pastas. O histórico da janela guarda as pastas e
-os nomes procurados: para apagá-lo, use "Apagar histórico", nas Preferências da janela.
+"Criptografado" quer dizer que só a sua conta do Windows, neste computador, consegue ler. São os
+mesmos lugares da instalação pelo Python; o app da Microsoft Store tem os seus, separados.
+
+Os dados ficam no seu perfil quando o spdf é removido. Para apagá-los: na janela, "Páginas
+escaneadas" (texto guardado) e "Apagar histórico" e "Apagar registros" nas Preferências; ou
+apague as pastas %LOCALAPPDATA%\spdf e %APPDATA%\spdf depois de remover.
+
+O texto guardado pelas versões até a 0.11.0 não era criptografado: a 1.0.0 apaga esse texto na
+primeira vez que abre e avisa.
 
 
 AVISO DO WINDOWS E ANTIVÍRUS
@@ -69,7 +82,7 @@ AVISO DO WINDOWS E ANTIVÍRUS
 
 O spdf ainda não tem assinatura digital. Se o Windows mostrar "O Windows protegeu o computador",
 confira o hash (passo 1) e só então clique em "Mais informações" -> "Executar assim mesmo".
-Se o antivírus bloquear um arquivo, confira o hash e fale com quem enviou o pacote.
+Se o antivírus bloquear um arquivo, confira o hash e fale com o suporte de TI antes de liberar.
 
 
 OUTROS MOTORES DE OCR

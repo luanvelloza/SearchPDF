@@ -28,7 +28,7 @@ verificação com qualquer pacote instalado (`--name`).
 | Janela real com busca e revisão (T050) | Tudo o que a página pediu foi `file:`, `data:` ou `blob:`; nenhuma palavra das páginas, do termo, dos PDFs ou da pasta em `janela\` (com `webview\`), no texto guardado e na configuração |
 | Testes com o pacote instalado | 6 passaram, agora também com o resultado extraído intacto depois de desinstalar |
 | 50 aberturas com o WebView2 quieto (SC-009) | 50 de 50. Título: 0,86 s (mediana), 1,38 s (maior); fechamento até 0,89 s. Pacote removido depois, sem alias sobrando |
-| Política | Tabela em [politica.md](politica.md): 18 de 20 afirmações conferidas; faltam o guia de instalação (T052) e o fato do Partner Center (T064) |
+| Política | Tabela em [politica.md](politica.md): 19 de 20 afirmações conferidas (o guia de instalação, na US5); falta o fato do Partner Center (T064) |
 
 ## Em aberto
 

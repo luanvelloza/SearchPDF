@@ -1,13 +1,49 @@
-# searchPDF (`spdf`)
+# SearchPDF
 
 **Encontre um nome, CPF ou qualquer texto em milhares de PDFs e receba só as páginas que importam.**
 
-`spdf` é uma ferramenta para Windows, com linha de comando e uma **janela** opcional, o **SearchPDF**, para quem não usa o terminal. Ela varre uma pasta, e todas as subpastas, procurando um termo dentro dos PDFs. Para cada PDF onde o termo aparece, gera um **PDF novo** contendo apenas as páginas encontradas. Os arquivos originais **nunca são alterados**.
+O **SearchPDF** é um programa gratuito e de código aberto para Windows. Você escolhe a pasta, digita o que procura e recebe **PDFs novos**, só com as páginas encontradas. As subpastas entram na busca, as páginas escaneadas também podem entrar, e os arquivos originais **nunca são alterados**. Quem prefere o terminal tem o comando **`spdf`**, com as mesmas regras e os mesmos resultados.
 
-![Python](https://img.shields.io/badge/python-3.14%2B-3776AB)
-![Plataforma](https://img.shields.io/badge/plataforma-Windows-0078D6)
+![Plataforma](https://img.shields.io/badge/plataforma-Windows%2010%20e%2011-0078D6)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-green)
-![Versão](https://img.shields.io/badge/vers%C3%A3o-0.11.0-blue)
+![Versão](https://img.shields.io/badge/vers%C3%A3o-1.0.0-blue)
+
+## Instalar
+
+| Forma | Para quem | O que vem |
+|---|---|---|
+| **Microsoft Store** | Quem quer instalar com um clique e receber as atualizações automaticamente | A janela e o comando `spdf`. **Em breve** |
+| **Executável** | Quem não pode ou não quer usar a Store | A janela e o comando `spdf`. Sem Python e sem administrador |
+| **Pelo Python** ([uv](https://docs.astral.sh/uv/)) | Quem já usa Python ou quer outros motores de OCR | O comando `spdf` e, se quiser, a janela |
+
+**Executável:** na [página de versões](https://github.com/luanvelloza/SearchPDF/releases), baixe o `spdf-1.0.0-windows-x64.zip` e o `.sha256`, que é a impressão digital dele. Confira antes de abrir:
+
+```powershell
+Get-FileHash .\spdf-1.0.0-windows-x64.zip      # o Hash deve ser igual ao do arquivo .sha256
+```
+
+Depois, descompacte e dê clique duplo em `instalar.cmd`.
+
+> **O botão "Code → Download ZIP" não é o programa.** Ele baixa o código-fonte, para quem quer
+> estudar ou desenvolver. O programa pronto é o `.zip` da página de versões.
+
+**Pelo Python**, com a janela e o motor de OCR do Windows:
+
+```powershell
+uv tool install --python 3.14 "spdf[windows-ocr,gui] @ git+https://github.com/luanvelloza/SearchPDF.git@v1.0.0"
+spdf --version
+spdf gui          # abre a janela
+```
+
+O passo a passo de cada forma, como atualizar, como remover e onde ficam os dados estão no
+[guia de instalação](docs/INSTALACAO.md).
+
+## Privacidade
+
+O SearchPDF lê seus PDFs no seu computador. **Ele não envia seus documentos, suas buscas nem os
+resultados a ninguém**, e não tem cadastro, anúncios nem rastreamento. O texto lido das páginas
+escaneadas (se você permitir) e o histórico ficam criptografados no computador. Detalhes, inclusive o
+que o Windows pode enviar à Microsoft, na [política de privacidade](https://luanvelloza.github.io/SearchPDF/privacidade).
 
 ---
 
@@ -28,7 +64,7 @@ RH\
 
 Quando chega um processo trabalhista, alguém precisa reunir **todas as páginas de um funcionário**. Sem uma ferramenta, isso significa abrir PDF por PDF, procurar o nome e imprimir ou exportar página por página. São milhares de arquivos e horas de trabalho.
 
-Com o `spdf`, é um comando:
+Com o SearchPDF, é uma busca na janela ou um comando no terminal:
 
 ```powershell
 spdf extract -t "Maria José da Silva" -i "D:\RH" -o "C:\Processos\Caso-Maria"
@@ -84,36 +120,16 @@ Cada arquivo se chama `<nome original>-<termo>.pdf`. Nomes repetidos recebem ` (
 
 ## Garantias
 
-O `spdf` foi feito para lidar com documentos que podem virar prova num processo. Por isso, três regras são inegociáveis. Todas estão na [constituição do projeto](.specify/memory/constitution.md) e são verificadas por testes automatizados:
+O SearchPDF foi feito para lidar com documentos que podem virar prova num processo. Por isso, três regras são inegociáveis. Todas estão na [constituição do projeto](.specify/memory/constitution.md) e são verificadas por testes automatizados:
 
 1. **A pasta de entrada é somente leitura.** Nenhum PDF é alterado e nada é criado dentro dela. Se a pasta de saída estiver dentro da entrada, o programa recusa antes de começar. Toda gravação é verificada antes de acontecer e nada é sobrescrito. Os testes comparam o hash de cada arquivo da entrada antes e depois de cada execução.
-2. **Tudo é processado localmente.** Nenhum conteúdo sai da sua máquina, o que é importante para a LGPD.
+2. **Tudo é processado no seu computador.** O SearchPDF não envia documentos, termos nem resultados a ninguém, o que é importante para a LGPD ([política de privacidade](https://luanvelloza.github.io/SearchPDF/privacidade)).
 3. **Nada se perde em silêncio.** Um PDF corrompido ou com senha não interrompe o lote: ele é pulado, listado no resumo e no relatório, e o código de saída sinaliza que nem tudo foi verificado. Assim, "não encontrei" nunca se confunde com "não consegui olhar tudo".
-
-## Instalação
-
-Duas formas, no Windows 10 ou 11:
-
-| Forma | Requisitos | Motores de OCR |
-|---|---|---|
-| **Executável** (com a janela) | Nenhum: não precisa de Python | O do Windows |
-| **Pelo Python** | O [uv](https://docs.astral.sh/uv/), que instala o Python 3.14 se faltar | Os que você escolher |
-
-Pelo Python, com a janela e o motor de OCR do Windows:
-
-```powershell
-uv tool install --python 3.14 "spdf[windows-ocr,gui] @ git+https://github.com/luanvelloza/SearchPDF.git@v0.11.0"
-spdf --version
-spdf gui          # abre a janela
-```
-
-O passo a passo das duas formas, os motores de OCR, como atualizar e remover estão no
-[guia de instalação](docs/INSTALACAO.md). Para desenvolver o `spdf`, veja
-[Desenvolvimento](#desenvolvimento).
 
 ## Uso
 
-Pela janela: `spdf gui`, ou a tecla Windows + R e `spdf-gui`. Pela linha de comando:
+Pela janela: **SearchPDF** no menu Iniciar (app da Store), `spdf gui` no terminal, ou a tecla
+Windows + R e `spdf-gui` (executável e Python). Pela linha de comando:
 
 ```
 spdf extract -t TERMO [-i ENTRADA] [-o SAÍDA] [opções]
@@ -175,7 +191,7 @@ spdf config                         # mostra tudo, com o que é padrão e o que 
 spdf config reset --all             # volta tudo ao padrão
 ```
 
-A opção digitada na busca sempre vence o que está gravado. As preferências ficam em `%APPDATA%\spdf\config.toml`, sem dados pessoais.
+A opção digitada na busca sempre vence o que está gravado. As preferências ficam num `config.toml`, sem dados pessoais, na pasta de dados da sua forma de instalação ([guia de instalação](docs/INSTALACAO.md#5-onde-ficam-os-seus-dados)).
 
 A referência completa, com todas as regras e exemplos, está em [docs/CLI.md](docs/CLI.md).
 
@@ -202,7 +218,7 @@ Isso dá **cerca de 3 minutos para 1 milhão de páginas** em disco local. Na pr
 ## Limitações atuais
 
 - **OCR depende da qualidade do escaneamento.** Erros de leitura (como `Luis` em vez de `Luiz`) só são encontrados com `--fuzzy`, e vão para `aproximados\` para revisão. Nomes parecidos de pessoas diferentes (`Mario` / `Maria`) também podem aparecer lá.
-- **Texto guardado pelo OCR** fica sem cifragem no perfil local do usuário. Apague com `spdf ocr clear` quando quiser. O histórico da janela também fica lá, e é apagado nas Preferências dela.
+- **Registros técnicos não são criptografados**, para você poder ler. Os de erro podem ter nomes de arquivos e pastas; o registro completo (só se você ligar) tem também o que você procurou. Apague nas Preferências da janela.
 - **Um termo por execução.**
 - **Feito e testado para Windows.**
 
@@ -222,7 +238,7 @@ discovery ──► extraction ──► matching ──► export + report
 
 Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus porquês em [docs/adr/](docs/adr/README.md).
 
-**Stack:** [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium, o motor de PDF do Chrome), [Typer](https://typer.tiangolo.com/) e [Rich](https://github.com/Textualize/rich). Todas as dependências têm licença compatível com MIT.
+**Stack:** [pypdfium2](https://github.com/pypdfium2-team/pypdfium2) (PDFium, o motor de PDF do Chrome), [Typer](https://typer.tiangolo.com/), [Rich](https://github.com/Textualize/rich) e, na janela, [pywebview](https://pywebview.flowrl.com/) com o WebView2 do Windows. Todas as dependências têm licença compatível com MIT.
 
 ## Roadmap
 
@@ -239,23 +255,24 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 005: Instalação e empacotamento (executável, instalação pelo Python) | ✅ v0.9.0 |
 | 012: Eventos e cancelamento nos pipelines | ✅ v0.10.0 |
 | 013: Janela SearchPDF (`spdf gui`) | ✅ v0.11.0 |
-| 014: Publicação na Microsoft Store | ⏳ Planejada |
+| 014: Projeto público: Microsoft Store, dados protegidos, repositório aberto | ⏳ Em andamento (1.0.0) |
 
 Detalhes e próximas melhorias em [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Desenvolvimento
 
-O projeto é desenvolvido com **desenvolvimento guiado por especificação**, usando o [Spec Kit](https://github.com/github/spec-kit). Cada funcionalidade tem spec, plano, pesquisa, contratos e tarefas em [`specs/`](specs/) antes de qualquer código.
+O SearchPDF é desenvolvido com **desenvolvimento guiado por especificação**, usando o [Spec Kit](https://github.com/github/spec-kit). Cada funcionalidade tem spec, plano, pesquisa, contratos e tarefas em [`specs/`](specs/) antes de qualquer código.
 
 ```powershell
 git clone https://github.com/luanvelloza/SearchPDF.git
 cd SearchPDF
 uv sync --locked --all-extras                # o .venv a partir do uv.lock (instala o Python 3.14 se faltar)
+uv run spdf gui                              # a janela, a partir do código
 
 uv run pytest                                # unidade, integração e arquitetura
 uv run lint-imports                          # regras de dependência entre os módulos
 uv run pytest -m ui                          # a tela da janela, no Edge instalado
-uv run pytest -m packaging                   # gera o executável e confere
+uv run pytest -m packaging                   # gera o executável e o pacote de teste da Store, e confere
 uv run pytest -m benchmark -s
 uv run python scripts\make_sample.py C:\spdf-teste\RH   # massa de teste manual
 ```
@@ -268,6 +285,7 @@ uv run python scripts\make_sample.py C:\spdf-teste\RH   # massa de teste manual
 | [docs/adr/](docs/adr/README.md) | Registro das decisões de arquitetura |
 | [specs/001-extract-pages/](specs/001-extract-pages/spec.md) | Spec, plano, pesquisa e validação da v0.1.0 |
 | [CHANGELOG.md](CHANGELOG.md) | Histórico de versões |
+| [Política de privacidade](https://luanvelloza.github.io/SearchPDF/privacidade) | O que fica guardado e o que pode ser enviado |
 
 ## Contribuindo
 
