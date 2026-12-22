@@ -8,5 +8,6 @@ exclude:
   - ARQUITETURA.md
   - CLI.md
   - INSTALACAO.md
+  - PUBLICACAO.md
   - ROADMAP.md
   - adr

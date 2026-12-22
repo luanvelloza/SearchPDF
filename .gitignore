@@ -16,6 +16,18 @@ dist/
 htmlcov/
 .import_linter_cache/
 
+# Documentos e dados de verdade nunca entram no repositório público (014, T063). Os testes criam
+# os PDFs que usam em pastas temporárias. Um arquivo destes que precise entrar vai com git add -f.
+*.pdf
+*.csv
+*.xls
+*.xlsx
+*.ods
+*.sqlite3
+*.db
+.env
+.env.*
+
 # Sistema e editores
 Thumbs.db
 desktop.ini

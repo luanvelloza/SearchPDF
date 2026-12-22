@@ -283,6 +283,7 @@ O SearchPDF segue [Semantic Versioning](https://semver.org/) (`MAJOR.MINOR.PATCH
 3. Versão no `src/spdf/__init__.py`, entrada no CHANGELOG, merge na `main` (só com o pedido do
    mantenedor) e a tag `vX.Y.Z`.
 4. Na tag: `uv run python scripts/build_exe.py` e publicar o `.zip` com o `.sha256` na página de
-   versões do GitHub; `uv run python scripts/build_msix.py --store` e enviar o pacote à Store.
+   versões do GitHub; `uv run python scripts/build_msix.py --store` e enviar o pacote à Store. O
+   passo a passo no Partner Center e no GitHub está em [docs/PUBLICACAO.md](docs/PUBLICACAO.md).
 5. Atualizar a versão nas linhas de instalação do [README](README.md) e do
    [guia de instalação](docs/INSTALACAO.md).
