@@ -8,3 +8,9 @@
 # package = "nome-do-pacote"
 # reason = "o código afetado não é usado pelo spdf"
 # review_by = 2027-01-31
+
+[[exception]]
+id = "CVE-2026-137940"  # GHSA-rr9w-vmjp-9cg9
+package = "pillow"
+reason = "Divisão e resto do ImageMath em imagens modo I vindas de um TIFF malicioso. O SearchPDF não usa o ImageMath e não abre imagens de fora: o Pillow só grava em JPEG a página RGB que o PDFium desenhou (spdf/gui/pages.py), e nenhuma outra dependência usa o ImageMath. Sem versão corrigida em 2026-12-22."
+review_by = 2027-01-31

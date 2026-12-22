@@ -30,11 +30,29 @@ verificação com qualquer pacote instalado (`--name`).
 | 50 aberturas com o WebView2 quieto (SC-009) | 50 de 50. Título: 0,86 s (mediana), 1,38 s (maior); fechamento até 0,89 s. Pacote removido depois, sem alias sobrando |
 | Política | Tabela em [politica.md](politica.md): 19 de 20 afirmações conferidas (o guia de instalação, na US5); falta o fato do Partner Center (T064) |
 
+## Quickstart com a versão final (T059), 2026-12-22, versão 1.0.0
+
+Mesma máquina. PDFs fictícios de `scripts/make_sample.py` (com `--scanned 20`); dados sempre em
+pastas isoladas ou na pasta do pacote de teste.
+
+| Item | Como | Resultado |
+|---|---|---|
+| 1. Suíte e regras | `pytest` em partes, `lint-imports`, `pytest -m ui` | Unidade 866 + 249 da janela, integração 321, ouro 33, tela 105; 6 contratos. Executável 11 e pacote da Store 6 (`-m packaging`) |
+| 2. Nada legível e dados que não abrem | `test_nothing_readable.py`; janela real com `janela\webview\` (`test_exe.py`); dado alterado: `test_cache.py` (texto, linha trocada, segredo), `test_protection.py`, histórico com defeito (`test_store.py`) | Zero ocorrências; o que não abre conta como inexistente e é lido de novo. **2.4 é do autor** (T060) |
+| 3. Desempenho (SC-005) | `pytest -m benchmark tests/benchmark/test_cache_protection.py` | 10 mil páginas: 0,08 s → 0,17 s (+0,09 s; limite +2 s) |
+| 4. Guardar ou não (SC-007) | `test_keep_text` (unidade, integração, tela) e à mão: `extract --ocr < NUL` e `ocr fill < NUL` | Sem terminal: não esperou, avisou, nenhum banco criado, a escolha continuou `ask`; o `fill` saiu com código 2 e a explicação |
+| 5. Dados da versão anterior | O `spdf.exe` **publicado da 0.11.0** (`dist\`) criou o banco legível com 20 páginas; depois a 1.0.0 | Aviso uma vez, com as 20 páginas; banco apagado; na segunda vez, sem aviso. Com o banco antigo aberto por outro processo: a busca funcionou, o conteúdo foi apagado e o arquivo sumiu na execução seguinte. Histórico: `test_legacy_notice.py` |
+| 6. App instalado | Pacote de teste 1.0.0.0 | `spdf 1.0.0 (Microsoft Store)`; busca com `--ocr -w 2` pelo alias; dados só em `LocalState\spdf`; `%LOCALAPPDATA%\spdf` e `%APPDATA%\spdf` iguais antes e depois (291 arquivos, só nome, tamanho e data). Atualização: `test_an_update_keeps_the_data`. Ícone e tema no menu Iniciar: conferência visual do autor |
+| 7. Mesmo resultado (SC-006) | A mesma busca com OCR no app da Store, no executável e na forma uv | Relatórios e PDFs idênticos (15 linhas, 11 PDFs; código 3 pelos PDFs corrompido e com senha da amostra) |
+| 8. 50 aberturas (SC-009) | `check_installed_app.py --times 50` | 50 de 50; título em 0,85 s (mediana), 1,27 s (maior) |
+| 9. Desinstalar (SC-004) | `Remove-AppxPackage` | Pacote, pasta do pacote e alias removidos; resultados extraídos intactos; dados da outra forma iguais. Só "com dados de outra forma" (esta máquina tem); "sem" está no teste com perfil vazio |
+| 10. Privacidade (SC-008) | `test_webview2_is_quiet_in_the_built_window`, [politica.md](politica.md), `test_records.py`, `test_public_promises.py`, `test_preferences.py` | Quatro opções conferidas; 19 de 20 afirmações (falta T064); registro sem texto das páginas; nenhuma promessa além da do FR-019. **Do autor:** 10.2 (sem Wi-Fi e sem cabo) e 10.4 com o navegador de verdade, depois de a política estar no ar (T066) |
+
 ## Em aberto
 
 - [ ] T043 **(autor)**: instalar o mesmo pacote num Windows 10 22H2. Sem esse teste, `MinVersion`
   passa a 10.0.22000 e a página da Store diz "Windows 11".
-- [ ] Quickstart, itens 1 a 10, com a versão final (T059).
+- [ ] Quickstart, itens 2.4, 10.2 e 10.4, e a conferência visual do item 6 **(autor)**.
 - [ ] Arquivos guardados em outra conta do Windows (SC-003) e a primeira busca de uma pessoa nova
   (SC-001), pelo autor (T060).
 - [ ] Instalação pela Store num computador sem o SearchPDF (T068).

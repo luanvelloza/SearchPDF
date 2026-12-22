@@ -198,12 +198,12 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 **Purpose**: documentação de referência, versão e conferência final, antes de publicar.
 
-- [ ] T054 [P] `docs/CLI.md`: `ocr.keep_text`, a pergunta, os avisos, o nome novo do banco e "criptografado".
-- [ ] T055 [P] `docs/ARQUITETURA.md`: `places`, `protect`, cache, histórico, forma Store e WebView2.
-- [ ] T056 [P] `docs/ROADMAP.md`: 014 como projeto público, com o inglês como etapa seguinte.
-- [ ] T057 Versão 1.0.0 em `src/spdf/__init__.py` e `uv.lock`, e a entrada em `CHANGELOG.md`: proteção, texto antigo apagado, escolha, Store e o compromisso de compatibilidade; corrigir a frase "nada é enviado" da 0.11.0.
-- [ ] T058 `uv run python scripts/licenses.py` e `uv run python scripts/audit_deps.py`, sem pendência.
-- [ ] T059 Rodar o [quickstart](quickstart.md), itens 1 a 10, com a versão final, e registrar em `specs/014-microsoft-store/checklists/validation.md`.
+- [X] T054 [P] `docs/CLI.md`: `ocr.keep_text`, a pergunta, os avisos, o nome novo do banco e "criptografado".
+- [X] T055 [P] `docs/ARQUITETURA.md`: `places`, `protect`, cache, histórico, forma Store e WebView2.
+- [X] T056 [P] `docs/ROADMAP.md`: 014 como projeto público, com o inglês como etapa seguinte.
+- [X] T057 Versão 1.0.0 em `src/spdf/__init__.py` e `uv.lock`, e a entrada em `CHANGELOG.md`: proteção, texto antigo apagado, escolha, Store e o compromisso de compatibilidade; corrigir a frase "nada é enviado" da 0.11.0.
+- [X] T058 `uv run python scripts/licenses.py` e `uv run python scripts/audit_deps.py`, sem pendência.
+- [X] T059 Rodar o [quickstart](quickstart.md), itens 1 a 10, com a versão final, e registrar em `specs/014-microsoft-store/checklists/validation.md`.
 - [ ] T060 **(autor)** Testar os arquivos guardados em outra conta do Windows (SC-003) e a primeira busca de uma pessoa nova em até 3 minutos (SC-001); registrar em `specs/014-microsoft-store/checklists/validation.md`.
 
 **Checkpoint**: programa pronto; falta só publicar.
@@ -220,7 +220,7 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 - [ ] T062 [P] [US6] Pelo menos cinco imagens da janela em `packaging/msix/loja/`, com documentos fictícios de `scripts/make_sample.py`, e a conferência final de `specs/014-microsoft-store/textos/pagina-da-loja.md` (FR-024).
 - [ ] T063 [US6] Varredura de todo o histórico ([R15](research.md#r15-varredura-antes-de-abrir-o-repositório)), com cada achado conferido e só o resumo, sem dado pessoal, em `specs/014-microsoft-store/checklists/varredura.md`. Um achado real interrompe a publicação até o autor decidir.
 - [ ] T064 [US6] **(autor)** Criar a conta no Partner Center e reservar o nome; preencher `packaging/msix/identity.toml` com os valores dela.
-- [ ] T065 [US6] **(autor)** Aprovar o merge na `main` e a tag `v1.0.0`; tirar antes o aviso de rascunho de `docs/privacidade.md` e pôr a data (FR-023).
+- [ ] T065 [US6] **(autor)** Aprovar o merge na `main` e a tag `v1.0.0`; tirar antes o aviso de rascunho de `docs/privacidade.md` e pôr a data nela e na entrada 1.0.0 do `CHANGELOG.md` (FR-023).
 - [ ] T066 [US6] **(autor)** Tornar o repositório público e ligar o GitHub Pages em `docs/`; conferir a política sem estar conectado ao GitHub.
 - [ ] T067 [US6] **(autor)** Gerar `dist/SearchPDF-1.0.0-x64.msix` com `scripts/build_msix.py --store`, rodar o Windows App Certification Kit e enviar para o público privado.
 - [ ] T068 [US6] **(autor)** Instalar pela Store num computador sem o SearchPDF, repetir o [quickstart](quickstart.md), itens 6 a 10, e registrar em `specs/014-microsoft-store/checklists/validation.md` (SC-010).

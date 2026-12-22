@@ -255,7 +255,8 @@ Detalhes em [docs/ARQUITETURA.md](docs/ARQUITETURA.md), e as decisões e seus po
 | 005: Instalação e empacotamento (executável, instalação pelo Python) | ✅ v0.9.0 |
 | 012: Eventos e cancelamento nos pipelines | ✅ v0.10.0 |
 | 013: Janela SearchPDF (`spdf gui`) | ✅ v0.11.0 |
-| 014: Projeto público: Microsoft Store, dados protegidos, repositório aberto | ⏳ Em andamento (1.0.0) |
+| 014: Projeto público: Microsoft Store, dados protegidos, repositório aberto | ✅ v1.0.0 |
+| 015: Versão em inglês | ⏳ Planejada |
 
 Detalhes e próximas melhorias em [docs/ROADMAP.md](docs/ROADMAP.md).
 

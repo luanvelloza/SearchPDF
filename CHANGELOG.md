@@ -6,6 +6,29 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
+## [1.0.0] - (data da publicação)
+
+Funcionalidade 014: o **SearchPDF** vira um projeto público, para qualquer pessoa ([spec](specs/014-microsoft-store/spec.md), [ADR 0020](docs/adr/0020-pacote-e-dados-na-store.md), [ADR 0021](docs/adr/0021-protecao-dos-dados-guardados.md)). É a primeira versão pública, a mesma na Microsoft Store, no executável e na instalação pelo Python.
+
+**Compromisso de compatibilidade:** a partir desta versão, o projeto segue o [Semantic Versioning](https://semver.org/lang/pt-BR/) para valer. Uma mudança incompatível nos subcomandos, nas opções, nos códigos de saída, na pasta de resultado ou nas colunas do `relatorio.csv` só entra numa 2.0.0.
+
+### Added
+- **Microsoft Store:** o SearchPDF no menu Iniciar e o comando `spdf` no terminal, num pacote só. Os dados do app da Store ficam numa pasta própria, que o Windows apaga ao desinstalar. `spdf --version` diz `(Microsoft Store)`.
+- **Guardar ou não o texto lido** (`ocr.keep_text`: `ask`, `yes` ou `no`): antes da primeira leitura de páginas escaneadas, o terminal e a janela perguntam se o texto pode ficar guardado no computador. Com "Não", a busca lê as páginas e não guarda nada. Muda-se depois nas Preferências ou com `spdf config set ocr.keep_text`.
+- **Grupo "Sobre"** nas Preferências da janela: a versão, a política de privacidade e a página do projeto.
+- **Política de privacidade** publicada em `https://luanvelloza.github.io/SearchPDF/privacidade`.
+- **Instalação pelo GitHub:** o executável, com a impressão digital, na página de versões, e a instalação pelo uv, sem conta no GitHub.
+
+### Changed
+- **Dados pessoais criptografados** com a conta do Windows, em todas as formas de instalação: o texto lido das páginas escaneadas e de quais PDFs ele veio (`ocr-texto.sqlite3`, no lugar do `ocr-cache.sqlite3`) e as últimas pastas e termos da janela (`historico.dat`). Copiados para outra conta ou outro computador, não abrem.
+- **Sem terminal, o texto lido não é guardado** enquanto ninguém escolher, e um aviso diz como escolher. O resultado e o código de saída não mudam. O `spdf ocr fill` sem terminal e sem escolha sai com o código `2`: em scripts, grave antes `spdf config set ocr.keep_text yes`.
+- **Componente da janela (WebView2) mais quieto:** a verificação de endereços (SmartScreen), o preenchimento automático, o salvamento de senhas e os relatórios de falha ficam desligados, só no SearchPDF.
+- `spdf ocr` diz que o texto guardado é criptografado e, com `ocr.keep_text = no`, mostra `Guardar: não`. A dica sobre outros motores de OCR fala em "esta instalação", no executável e na Store.
+- O nome **SearchPDF** no README, nos guias e na janela; `spdf` continua sendo o comando.
+
+### Removed
+- **O texto legível guardado pelas versões anteriores** é apagado na primeira execução, com um aviso único; as páginas escaneadas são lidas de novo quando forem necessárias. O histórico antigo da janela é convertido para a forma criptografada.
+
 ## [0.11.0] - 2026-12-16
 
 Funcionalidade 013, a janela **SearchPDF** ([spec](specs/013-gui/spec.md), [ADR 0019](docs/adr/0019-janela-pywebview.md)), para quem não usa o terminal. A linha de comando continua igual, conferida pelo teste de ouro.

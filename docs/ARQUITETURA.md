@@ -1,4 +1,4 @@
-# spdf — Arquitetura
+# SearchPDF — Arquitetura
 
 > Documento vivo. Decisões individuais estão registradas em [`adr/`](adr/).
 > Referência conceitual: *Fundamentos da Arquitetura de Software* (Richards & Ford).
@@ -57,7 +57,7 @@ Descobrir PDFs  →  Extrair texto  →  Comparar termo  →  Exportar páginas 
 | `config` | Serviço (fora do pipeline) | Chaves declaradas, conversão e validação de valores, leitura tolerante e gravação atômica do `config.toml` (009, [ADR 0012](adr/0012-configuracao-permanente.md)) | `config.toml` → valores e avisos |
 | `cli` | Entrada | Subcomandos e opções, códigos de saída. Cria o `ConsoleListener` e o passa aos pipelines (012). Só apresentação: as regras ficam no `search`, para que a janela use as mesmas funções | — |
 | `gui` | Entrada | A janela **SearchPDF** (013, [ADR 0019](adr/0019-janela-pywebview.md)), opcional: segundo cliente do `search`, ao lado do `cli`. A `GuiApi` (`api.py`) é a ponte entre a tela (`web/`: HTML, CSS e JavaScript, sem build) e o `search`. Formulário → `SearchRequest` (`form.py`), uma execução por vez numa thread (`runs.py`), lista (`lists.py`), prévia das páginas num processo próprio (`pages.py`), dados da janela (`store.py`, `records.py`) e o que se pergunta ao Windows (`winsys.py`). Só o `app.py` importa o pywebview | — |
-| `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), os **avisos de uma execução e o ouvinte** (`shared/events.py`, 012, [§7](#7-fluxo-de-execução-e-paralelismo)), formatação, a trava da entrada (`InputGuard`) e a edição da instalação (`shared/edition.py`, [§11](#11-distribuição)) | — |
+| `shared` | — | Contratos (os dados que passam pelos pipes), a **API pública de plugins de OCR** (`shared/ocr.py`), os **avisos de uma execução e o ouvinte** (`shared/events.py`, 012, [§7](#7-fluxo-de-execução-e-paralelismo)), formatação, a trava da entrada (`InputGuard`) a edição da instalação (`shared/edition.py`, [§11](#11-distribuição)), **onde ficam os dados** de cada forma (`shared/places.py`), a **proteção dos dados pessoais** (`shared/protection.py` e `shared/cipher.py`, [§12](#12-dados-pessoais-guardados)) e os endereços públicos (`shared/links.py`) | — |
 
 Cada módulo é um pacote Python com uma **API pública** (o que o `__init__.py` exporta). Todo o resto é interno e não pode ser importado de fora.
 
@@ -203,7 +203,9 @@ tela (web/, WebView2) ──start_run──► GuiApi ──► RunSession: thre
 - **Erros são códigos:** a ponte devolve `{"error": {"code", "field", "params"}}`, e todo texto fica em `web/js/textos.js`, em português simples. Um teste confere que nenhum código fica sem texto.
 - **Prévia das páginas:** o pypdfium2 não é thread-safe e a busca pode estar rodando, então um **processo próprio** desenha as páginas (`search/page_view.py`), uma por vez, e o pedido mais novo passa na frente. A imagem vai em memória; nada é gravado em disco.
 - **Cache do OCR entre execuções:** cada execução da janela tem a sua thread, e a conexão do SQLite é de uma thread só. Ao terminar, a execução solta as conexões (`bind_local_run(None)`).
-- **Abertura rápida:** a janela abre antes de carregar o `search`, que vem por trás. `SPDF_GUI_SMOKE=<arquivo>` abre escondida, grava os tempos e fecha.
+- **Abertura rápida:** a janela abre antes de carregar o `search`, que vem por trás. `SPDF_GUI_SMOKE=<arquivo>` abre escondida, grava os tempos e as opções do WebView2 e fecha.
+- **WebView2 quieto (014, R9):** o pywebview 6.2.1 não oferece as opções, então o `app.py` troca o controle do WebView2 por uma classe derivada que cria o ambiente com `IsCustomCrashReportingEnabled` (sem relatórios de falha à Microsoft) e, antes da primeira página, desliga `IsReputationCheckingRequired` (SmartScreen), `IsGeneralAutofillEnabled` e `IsPasswordAutosaveEnabled`. Se a troca falhar, a janela abre como antes e o teste do executável reprova a versão.
+- **Links públicos (014):** a tela pede `open_link("privacy" | "project")`; só o Python (`shared/links.py`) conhece os endereços, abertos no navegador por `os.startfile`. Nenhum endereço entra em `web/`.
 
 ---
 
@@ -218,7 +220,11 @@ tela (web/, WebView2) ──start_run──► GuiApi ──► RunSession: thre
 | Os avisos só usam a biblioteca padrão e os contratos (012) | Teste com AST de `spdf/shared/events.py` | `tests/architecture/test_events_module.py` |
 | `cli` e `gui` independentes; a janela só usa `search` e `shared`; as bibliotecas da janela só no `gui` (013) | Contratos do import-linter | `tests/architecture/` |
 | Todo código de erro e todo motivo de falha tem texto na tela, sem falar do terminal (013) | Teste que lê os códigos do `gui` e do contrato da ponte | `tests/architecture/test_gui_texts.py` |
-| A janela não busca nada na internet (013, Princípio II) | Teste que procura endereços nos arquivos de `web/` | `tests/architecture/` |
+| A janela não busca nada na internet (013, Princípio II) | Teste que procura endereços nos arquivos de `web/`; na janela real, tudo o que a página pede é `file:`, `data:` ou `blob:` (014) | `tests/architecture/`, `tests/packaging/test_exe.py` |
+| O programa não tem código de rede, e nenhum texto promete mais do que ele garante (014, FR-022) | Teste com AST de `src/spdf` (nenhuma biblioteca de rede) e busca da frase na janela, nos guias, no CHANGELOG e nos textos da Store | `tests/architecture/test_public_promises.py` |
+| Nada legível no que o programa guarda (014, SC-002) | Busca do termo, das palavras das páginas, dos nomes dos PDFs e das pastas em UTF-8, UTF-16 e cp1252 em tudo o que é guardado (fora os registros), também na pasta do WebView2 da janela real | `tests/integration/test_nothing_readable.py`, `tests/packaging/test_exe.py` |
+| WebView2 quieto (014) | A janela gerada informa as quatro opções; o processo do WebView2 tem `--edge-webview-disable-crash-reporting=1` | `tests/packaging/test_exe.py` |
+| Manifesto do pacote da Store (014) | Um aplicativo, alias `spdf.exe` de console, só `runFullTrust`, `pt-BR`, imagens existentes | `tests/architecture/test_msix_manifest.py` |
 | A janela e a CLI dão o mesmo resultado (013) | Mesmas opções, mesmos PDFs e mesmo relatório | `tests/integration/gui/test_same_as_cli.py` |
 | Saída da CLI idêntica à 0.9.0 (012) | Teste de ouro: 31 casos gravados antes da refatoração; o resumo montado só com os avisos bate com o relatório | `tests/golden/` |
 | Desempenho | Benchmark de páginas/segundo sobre um conjunto de PDFs sintéticos; acompanhado, não bloqueante | `tests/benchmark/` |
@@ -247,7 +253,7 @@ searchPdf/
 │       ├── matching/
 │       ├── export/
 │       ├── report/          (dados: accumulator, csv_report, find_csv; terminal: console, fill_console, console_listener)
-│       └── shared/          (contracts, events: avisos e ouvinte; ocr: API dos motores)
+│       └── shared/          (contracts, events: avisos e ouvinte; ocr: API dos motores; places: pastas dos dados; protection e cipher: proteção dos dados; links: endereços públicos)
 ├── tests/
 │   ├── unit/                (um diretório por módulo)
 │   ├── integration/         (PDFs de teste gerados nos fixtures)
@@ -255,10 +261,10 @@ searchPdf/
 │   ├── ui/                  (a tela no Edge, com a busca de verdade; marcador ui)
 │   ├── golden/              (saída da CLI gravada com a 0.9.0; ver 012)
 │   ├── benchmark/
-│   └── packaging/           (scripts do PATH; pacote do executável, marcador packaging)
-├── scripts/                 (build_exe, update_deps, audit_deps, licenses, amostras)
-├── packaging/               (windows/: freeze.py, instalar.cmd, remover.cmd, spdf-path.ps1, LEIA-ME.txt; icon/: ícone do aplicativo; exceções e licenças)
-├── docs/
+│   └── packaging/           (scripts do PATH; pacote do executável e pacote de teste da Store, marcador packaging)
+├── scripts/                 (build_exe, build_msix, check_installed_app, update_deps, audit_deps, licenses, amostras)
+├── packaging/               (windows/: freeze.py, instalar.cmd, remover.cmd, spdf-path.ps1, LEIA-ME.txt; msix/: manifesto e identidade da Store; icon/: ícones; exceções e licenças)
+├── docs/                    (guias, ADRs e o site da política: _config.yml, index.md, privacidade.md)
 └── specs/
 ```
 
@@ -274,8 +280,10 @@ searchPdf/
 | Ler texto e montar PDFs | pypdfium2 | PDFium (motor do Chrome); lê texto, copia páginas para documento novo e renderiza para OCR. Licença compatível com MIT ([ADR 0009](adr/0009-licenca-mit-e-pypdfium2.md)). Não é thread-safe: paralelismo só por processos |
 | Busca aproximada (003) | RapidFuzz ≥ 3.14 (MIT) | Implementado em C++; dependência obrigatória, importada só com `--fuzzy` ([ADR 0013](adr/0013-algoritmo-da-busca-aproximada.md)) |
 | OCR (002) | OCR do Windows (padrão) e RapidOCR (alternativa), como plugins opcionais | Extras `spdf[windows-ocr]` (~2 MB) e `spdf[rapidocr]` (~287 MB); Tesseract descartado ([ADR 0011](adr/0011-ocr-plugins-windows-padrao.md)) |
-| Cache de OCR | SQLite (biblioteca padrão) | Modo WAL, teto de 1 GiB (configurável em `ocr.cache_max`), `%LOCALAPPDATA%\spdf\ocr-cache.sqlite3` |
-| Configuração (009) | `tomllib` (biblioteca padrão) + gravador TOML próprio | `%APPDATA%\spdf\config.toml`, sem dados pessoais; separado do cache, que tem dados pessoais ([ADR 0012](adr/0012-configuracao-permanente.md)) |
+| Cache de OCR | SQLite (biblioteca padrão) | Modo WAL, teto de 1 GiB (configurável em `ocr.cache_max`), `ocr-texto.sqlite3` na pasta da forma de instalação (§11), criptografado (§12) |
+| Proteção dos dados (014) | DPAPI e AES-256-GCM do Windows (CNG), por `ctypes` | Sem dependência nova ([ADR 0021](adr/0021-protecao-dos-dados-guardados.md)) |
+| Pacote da Store (014) | `makeappx` e `makepri` do NuGet `Microsoft.Windows.SDK.BuildTools`, baixados com a impressão digital conferida | Só para gerar o pacote; não vão no programa ([ADR 0020](adr/0020-pacote-e-dados-na-store.md)) |
+| Configuração (009) | `tomllib` (biblioteca padrão) + gravador TOML próprio | `config.toml`, sem dados pessoais; separado do cache, que tem dados pessoais ([ADR 0012](adr/0012-configuracao-permanente.md)) |
 | Janela (013) | pywebview (BSD) + WebView2, pythonnet, Pillow | Extra opcional `spdf[gui]`; o WebView2 Runtime já vem no Windows 11 ([ADR 0019](adr/0019-janela-pywebview.md)) |
 | Testes | pytest; Playwright com o Edge instalado para a tela | |
 | Regras de arquitetura | import-linter | |
@@ -288,8 +296,9 @@ searchPdf/
 
 ## 11. Distribuição
 
-Desde a 0.9.0 (etapa 005). Decisões nas ADRs [0015](adr/0015-empacotamento-e-distribuicao.md),
-[0016](adr/0016-lugar-dos-dados-e-msix.md) e [0017](adr/0017-dependencias-travadas.md); guia em
+Desde a 0.9.0 (etapa 005); a Store desde a 1.0.0 (014). Decisões nas ADRs
+[0015](adr/0015-empacotamento-e-distribuicao.md), [0016](adr/0016-lugar-dos-dados-e-msix.md),
+[0017](adr/0017-dependencias-travadas.md) e [0020](adr/0020-pacote-e-dados-na-store.md); guia em
 [INSTALACAO.md](INSTALACAO.md).
 
 **Formas de instalação:**
@@ -298,13 +307,14 @@ Desde a 0.9.0 (etapa 005). Decisões nas ADRs [0015](adr/0015-empacotamento-e-di
 |---|---|---|
 | Pelo Python | `uv tool install` a partir de uma tag do GitHub; o uv instala o Python 3.14 se faltar | Os extras escolhidos (`windows-ocr`, `rapidocr`, `ocr`) e plugins de terceiros; a janela, com o extra `gui` |
 | Executável | `spdf-X.Y.Z-windows-x64.zip`: pasta do cx_Freeze + `instalar.cmd`/`remover.cmd`; `spdf.exe` e `spdf-gui.exe` na mesma pasta, com o mesmo `lib\` | Só o `windows` |
+| Microsoft Store (014) | MSIX gerado por `scripts/build_msix.py` a partir da mesma pasta do executável: `spdf-gui.exe` no menu Iniciar e `spdf.exe` como alias de console; só `runFullTrust` | Só o `windows` |
 | Desenvolvimento | `uv sync --locked --all-extras` (`.venv`) | Todos |
 
 **Edição:** o executável traz `spdf/shared/edition.json` (`{"name": "executável", "engines":
-["windows"]}`), lido por `spdf.shared.current_edition()`. Sem o arquivo, a edição é `None` e
+["windows"]}`; no pacote da Store, `"Microsoft Store"`), lido por `spdf.shared.current_edition()`. Sem o arquivo, a edição é `None` e
 nada muda. Com ele:
 - `discover_engines()` (microkernel do OCR) só vê os motores da edição;
-- `spdf --version` diz `(executável)`;
+- `spdf --version` diz `(executável)` ou `(Microsoft Store)`;
 - o `spdf ocr` e a mensagem de motor desconhecido apontam o guia para os outros motores.
 
 A edição fica no `shared`, sem importar nada do projeto; os testes a simulam com
@@ -325,12 +335,51 @@ no `spdf.exe` e no `spdf-gui.exe`. Um teste de arquitetura confere.
 O `instalar.cmd` copia o programa para `%LOCALAPPDATA%\Programs\spdf` e edita o PATH do usuário
 (`packaging/windows/spdf-path.ps1`). Nada é descompactado no Temp.
 
-**Lugar dos dados:** a configuração (`%APPDATA%\spdf\config.toml`) e o cache do OCR
-(`%LOCALAPPDATA%\spdf\ocr-cache.sqlite3`) são os mesmos em todas as formas, sem migração. A janela
-usa os dois e guarda o que é só dela em `%LOCALAPPDATA%\spdf\janela`: preferências (`janela.json`),
-histórico (`historico.json`, com nomes e pastas procurados), registros técnicos (`erros\` e
-`logs\`, no máximo 10 de cada e por 30 dias) e os dados do WebView2. Tudo pode ser apagado pela
-própria janela. Nada fica na pasta do programa.
+**Pacote da Store:** gerado só por `scripts/build_msix.py`, a partir do programa do
+`build_exe.py`:
+1. o manifesto (`packaging/msix/AppxManifest.xml`) com a identidade (`identity.toml` da conta da
+   Store, ou a de teste `SearchPDF.Teste`) e a versão `X.Y.Z.0`;
+2. `edition.json` da Store e as imagens com o `resources.pri` (`makepri`);
+3. o `.msix` (`makeappx`). O pacote de envio (`--store`) só sai de uma tag e é assinado pela Store;
+   o de teste se instala a partir da pasta, no modo de desenvolvedor.
 
-**Previsto:** a Store (014) põe a janela no menu Iniciar e exclui as duas pastas de dados da
-virtualização do MSIX.
+`scripts/check_installed_app.py` abre e fecha o app instalado pelos dois caminhos (menu Iniciar e
+`spdf gui`), quantas vezes for pedido.
+
+**Lugar dos dados:** um lugar só no código, `spdf.shared.places`, decide as três pastas, nesta
+ordem:
+1. as variáveis dos testes (`SPDF_CONFIG_DIR`, `SPDF_CACHE_DIR`, `SPDF_GUI_DIR`);
+2. o app da Store (o `edition.json` diz "Microsoft Store" **e** o Windows informa a família do
+   pacote): `%LOCALAPPDATA%\Packages\<família>\LocalState\spdf\`, apagada pelo Windows ao
+   desinstalar;
+3. as outras formas, que dividem as mesmas pastas: `%APPDATA%\spdf\config.toml` e
+   `%LOCALAPPDATA%\spdf\` (texto do OCR e `janela\`).
+
+A janela guarda em `janela\`: preferências (`janela.json`), histórico (`historico.dat`,
+criptografado), registros técnicos (`erros\` e `logs\`, no máximo 10 de cada e por 30 dias) e os
+dados do WebView2. Tudo pode ser apagado pela própria janela. Nada fica na pasta do programa.
+
+---
+
+## 12. Dados pessoais guardados
+
+Desde a 1.0.0 (014, [ADR 0021](adr/0021-protecao-dos-dados-guardados.md)). Dois dados pessoais
+ficam no computador: o texto lido das páginas escaneadas, com o PDF de onde veio, e o histórico da
+janela. Os dois são protegidos com a conta do Windows, em todas as formas de instalação.
+
+| Peça | O que faz |
+|---|---|
+| `shared/protection.py` | DPAPI (`CryptProtectData`) no escopo da conta, por `ctypes`: sem senha e sem chave para guardar. Outra conta ou outro computador não abrem; um dado alterado é recusado |
+| `shared/cipher.py` | AES-256-GCM do Windows (CNG). A DPAPI custa ~0,3 ms por chamada, então protege só um segredo, e cada página é cifrada com uma chave tirada dele. O contexto (a chave da linha) entra na autenticação: um texto movido de linha é recusado |
+| `extraction/ocr/cache.py` | `ocr-texto.sqlite3`: o segredo protegido numa tabela do próprio banco; o texto cifrado; o caminho do PDF e o par tamanho e data viram `HMAC-SHA256` com o segredo. Se o segredo não abrir, o banco é recriado vazio |
+| `extraction/ocr/legacy.py` | Apaga o `ocr-cache.sqlite3` legível das versões até a 0.11.0 na primeira execução, com um aviso único |
+| `gui/store.py` | `historico.dat`, protegido num bloco só; o `historico.json` antigo é convertido e apagado |
+
+**Regras:**
+- **Sem proteção, não grava:** se o Windows não conseguir proteger, nada é guardado; o que não abre
+  conta como inexistente, e a busca lê de novo, sem mensagem técnica.
+- **Por escolha:** guardar o texto lido depende de `ocr.keep_text` (`ask`, `yes`, `no`); a pergunta
+  vem antes da primeira leitura, no terminal e na janela, e sem ninguém para responder não guarda. O
+  `search` decide (`keep_text` nas opções); o `OcrContext` só não chama o `_store`.
+- **Ficam legíveis:** as preferências, sem dado pessoal, e os registros, que existem para a pessoa
+  ler. Os registros de erro nunca levam o texto das páginas.

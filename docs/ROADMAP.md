@@ -1,4 +1,4 @@
-# spdf — Roadmap
+# SearchPDF — Roadmap
 
 Cada funcionalidade é pequena, utilizável sozinha e passa pelo ciclo completo do Spec Kit (`/speckit-specify` → `/speckit-clarify` → `/speckit-plan` → `/speckit-tasks` → `/speckit-implement`).
 
@@ -19,9 +19,10 @@ O bloco **"Entrada para o `/speckit-specify`"** de cada item é o texto a usar q
 | 011 | Comando `spdf ocr` (motores, cache e preenchimento do cache) | ✅ Implementada (v0.8.0) | [specs/011-ocr-command](../specs/011-ocr-command/spec.md) |
 | 012 | Eventos e cancelamento nos pipelines | ✅ Implementada (v0.10.0) | [specs/012-pipeline-events](../specs/012-pipeline-events/spec.md) |
 | 013 | Interface de janela (`spdf gui`) | ✅ Implementada (v0.11.0; falta o teste com colegas) | [specs/013-gui](../specs/013-gui/spec.md) |
-| 014 | Publicação na Microsoft Store | ⏳ Planejada | — |
+| 014 | Projeto público: Microsoft Store, dados protegidos e repositório aberto | ⏳ Pronta para publicar (1.0.0) | [specs/014-microsoft-store](../specs/014-microsoft-store/spec.md) |
+| 015 | Versão em inglês | ⏳ Planejada | — |
 
-**Próxima:** 014 (Microsoft Store).
+**Próxima:** 015 (versão em inglês), depois da publicação da 014.
 
 Melhorias sem número ainda:
 - vários `--target` na mesma execução;
@@ -281,13 +282,29 @@ O texto abaixo é o planejamento original.
 
 ---
 
-## 014 — Publicação na Microsoft Store
+## 014 — Projeto público: Microsoft Store, dados protegidos e repositório aberto
 
-**Origem:** decidida em 2026-12-07: instalação com um clique para os colegas.
+**Feita para a 1.0.0** ([spec](../specs/014-microsoft-store/spec.md), [ADR 0020](adr/0020-pacote-e-dados-na-store.md), [ADR 0021](adr/0021-protecao-dos-dados-guardados.md)); falta publicar (passos do autor):
+- **Projeto público:** o SearchPDF para qualquer pessoa, gratuito, com o repositório aberto no GitHub (portfólio), não só para os colegas.
+- **Microsoft Store:** pacote MSIX com a janela no menu Iniciar e o `spdf` como alias de execução no terminal; os dados do app da Store numa pasta própria, apagada ao desinstalar.
+- **Dados protegidos:** o texto lido pelo OCR, o PDF de onde ele veio e o histórico da janela criptografados com a conta do Windows, em todas as formas de instalação; o texto legível das versões anteriores é apagado.
+- **Escolha:** guardar ou não o texto lido (`ocr.keep_text`), perguntado antes da primeira leitura, no terminal e na janela.
+- **Privacidade:** SmartScreen, preenchimento automático, senhas e relatórios de falha do WebView2 desligados; política de privacidade no GitHub Pages, ligada no grupo "Sobre" das Preferências; nenhum texto promete mais do que o programa garante (FR-022).
+- **Instalação pelo GitHub:** executável com a impressão digital na página de versões e instalação pelo uv, para quem não usa a Store.
+- **1.0.0:** a primeira versão pública, a mesma nas três formas; a partir dela, mudança incompatível na linha de comando exige a 2.0.0.
 
-**Escopo:** pacote MSIX com a janela (bloco no menu Iniciar) e a CLI (alias de execução `spdf` no terminal), publicado na Microsoft Store.
+**Origem:** decidida em 2026-12-07 como instalação com um clique para os colegas; revista em 2026-12-17 para projeto público.
 
-**Pontos já levantados:**
-- Conta de desenvolvedor, política de privacidade (o programa lê documentos com dados pessoais, mas nada sai da máquina) e assinatura do pacote; conferir as regras vigentes na época.
-- Atualizações pela Store; a versão continua seguindo o SemVer do projeto.
-- Depende da 005 (empacotamento) e da 013 (interface).
+---
+
+## 015 — Versão em inglês
+
+**Origem:** decidida em 2026-12-17, na conversa da 014: a 1.0.0 sai só em português, e o inglês é a etapa seguinte.
+
+**Pontos a decidir antes do `/speckit-specify`:**
+- O que traduzir: a janela, as mensagens do terminal, a página da Store, a política e os guias.
+- Como escolher o idioma: o do Windows, uma preferência, ou os dois.
+- O que não muda: comandos, opções e chaves do `spdf config` já são em inglês; as colunas do `relatorio.csv` e os nomes da pasta de resultado são compatibilidade da 1.0.0 (mudar exige a 2.0.0).
+- Depende da 014 publicada.
+
+**Entrada para o `/speckit-specify`:** a escrever depois da conversa sobre o escopo.
