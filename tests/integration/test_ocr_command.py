@@ -66,7 +66,7 @@ def test_no_engine_installed_points_to_the_guide(monkeypatch):
 
 
 # -- the executable's edition (005, contracts/cli-changes.md) ------------------------------------
-HINT = ('Outros motores de OCR (ex.: rapidocr) não vêm no executável: veja "Motores de OCR" no '
+HINT = ('Outros motores de OCR (ex.: rapidocr) não vêm nesta instalação: veja "Motores de OCR" no '
         "guia de instalação (INSTALACAO.md).")
 
 

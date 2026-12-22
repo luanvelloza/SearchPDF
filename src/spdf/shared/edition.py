@@ -1,8 +1,9 @@
 """The distribution edition: which form of spdf is running (specs/005-install-packaging, R9).
 
 Only the executable has ``spdf/shared/edition.json``, written by scripts/build_exe.py:
-``{"name": "executável", "engines": ["windows"]}``. The Python install and the development
-environment have no such file, so ``current_edition()`` is ``None`` there.
+``{"name": "executável", "engines": ["windows"]}``; the app of the Microsoft Store has
+``{"name": "Microsoft Store", ...}``, written by scripts/build_msix.py (014). The Python install
+and the development environment have no such file, so ``current_edition()`` is ``None`` there.
 
 Tests point ``SPDF_EDITION_FILE`` to another file, like SPDF_CONFIG_DIR and SPDF_CACHE_DIR.
 """
@@ -17,7 +18,7 @@ from pathlib import Path
 
 EDITION_FILE_ENV = "SPDF_EDITION_FILE"
 OTHER_ENGINES_HINT = (
-    'Outros motores de OCR (ex.: rapidocr) não vêm no executável: veja "Motores de OCR" no '
+    'Outros motores de OCR (ex.: rapidocr) não vêm nesta instalação: veja "Motores de OCR" no '
     "guia de instalação (INSTALACAO.md)."
 )
 

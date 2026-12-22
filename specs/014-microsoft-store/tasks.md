@@ -139,18 +139,18 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 
 ### Tests for User Story 1
 
-- [ ] T034 [P] [US1] Regras do manifesto em `tests/architecture/test_msix_manifest.py` ([contrato, §3](contracts/pacote-e-publicacao.md#3-manifesto)): um aplicativo, alias `spdf.exe` de console, só `runFullTrust`, `pt-BR`, e toda imagem citada existe em `packaging/icon/msix/`.
-- [ ] T035 [P] [US1] Testes do script em `tests/unit/scripts/test_build_msix.py`: versão `X.Y.Z.0`; `--store` recusa árvore suja, commit sem tag, versão 0.x, identidade vazia e de teste; SHA-256 errado da ferramenta interrompe antes de extrair.
-- [ ] T036 [P] [US1] Testes da forma "Microsoft Store" em `tests/unit/shared/test_edition.py`, `tests/unit/extraction/ocr/test_registry_edition.py` e `tests/unit/gui/test_smoke_mode.py` (FR-004, [R10](research.md#r10-textos-que-dependem-da-forma-de-instalação)): `--version`, dica sobre outros motores sem "executável", nenhum `AppUserModelID` dentro do pacote.
+- [X] T034 [P] [US1] Regras do manifesto em `tests/architecture/test_msix_manifest.py` ([contrato, §3](contracts/pacote-e-publicacao.md#3-manifesto)): um aplicativo, alias `spdf.exe` de console, só `runFullTrust`, `pt-BR`, e toda imagem citada existe em `packaging/icon/msix/`.
+- [X] T035 [P] [US1] Testes do script em `tests/unit/scripts/test_build_msix.py`: versão `X.Y.Z.0`; `--store` recusa árvore suja, commit sem tag, versão 0.x, identidade vazia e de teste; SHA-256 errado da ferramenta interrompe antes de extrair.
+- [X] T036 [P] [US1] Testes da forma "Microsoft Store" em `tests/unit/shared/test_edition.py`, `tests/unit/extraction/ocr/test_registry_edition.py` e `tests/unit/gui/test_smoke_mode.py` (FR-004, [R10](research.md#r10-textos-que-dependem-da-forma-de-instalação)): `--version`, dica sobre outros motores sem "executável", nenhum `AppUserModelID` dentro do pacote.
 
 ### Implementation for User Story 1
 
-- [ ] T037 [P] [US1] `packaging/msix/AppxManifest.xml` a partir da branch `spike/014-msix`, `packaging/msix/priconfig.xml` sem `<packaging>` e `packaging/msix/identity.toml` vazio (depois de T034).
-- [ ] T038 [US1] `scripts/build_msix.py` a partir da branch `spike/014-msix` ([contrato, §1](contracts/pacote-e-publicacao.md#1-scriptsbuild_msixpy), [R2](research.md#r2-ferramentas-de-empacotamento)), com uma opção de versão só para o pacote de teste, usada no teste de atualização (depois de T035 e T037).
-- [ ] T039 [US1] Textos e identidade em `src/spdf/shared/edition.py` e `src/spdf/gui/app.py` (depois de T036).
-- [ ] T040 [US1] `scripts/check_installed_app.py`: 50 aberturas do app instalado, 25 pelo menu Iniciar e 25 pelo `spdf gui`, com título, fechamento e diagnóstico ([R13](research.md#r13-a-janela-que-não-fechou-no-teste)). Só fecha os processos que abriu.
-- [ ] T041 [US1] Testes com o pacote instalado em `tests/packaging/test_msix.py` (marcador `packaging`; pulados sem o modo de desenvolvedor): conteúdo do pacote e licenças, `spdf --version`, dados em `LocalState`, pastas das outras formas intactas, atualização que mantém os dados, desinstalação sem sobras (SC-004) e mesmo resultado do executável (SC-006). O pacote de teste é removido no fim.
-- [ ] T042 [US1] Gerar o executável e o pacote, rodar T041 e T040, e registrar o resultado em `specs/014-microsoft-store/checklists/validation.md`. Se uma das 50 aberturas falhar, achar e corrigir a causa antes de seguir (SC-009).
+- [X] T037 [P] [US1] `packaging/msix/AppxManifest.xml` a partir da branch `spike/014-msix`, `packaging/msix/priconfig.xml` sem `<packaging>` e `packaging/msix/identity.toml` vazio (depois de T034).
+- [X] T038 [US1] `scripts/build_msix.py` a partir da branch `spike/014-msix` ([contrato, §1](contracts/pacote-e-publicacao.md#1-scriptsbuild_msixpy), [R2](research.md#r2-ferramentas-de-empacotamento)), com uma opção de versão só para o pacote de teste, usada no teste de atualização (depois de T035 e T037).
+- [X] T039 [US1] Textos e identidade em `src/spdf/shared/edition.py` e `src/spdf/gui/app.py` (depois de T036).
+- [X] T040 [US1] `scripts/check_installed_app.py`: 50 aberturas do app instalado, 25 pelo menu Iniciar e 25 pelo `spdf gui`, com título, fechamento e diagnóstico ([R13](research.md#r13-a-janela-que-não-fechou-no-teste)). Só fecha os processos que abriu.
+- [X] T041 [US1] Testes com o pacote instalado em `tests/packaging/test_msix.py` (marcador `packaging`; pulados sem o modo de desenvolvedor): conteúdo do pacote e licenças, `spdf --version`, dados em `LocalState`, pastas das outras formas intactas, atualização que mantém os dados, desinstalação sem sobras (SC-004) e mesmo resultado do executável (SC-006). O pacote de teste é removido no fim.
+- [X] T042 [US1] Gerar o executável e o pacote, rodar T041 e T040, e registrar o resultado em `specs/014-microsoft-store/checklists/validation.md`. Se uma das 50 aberturas falhar, achar e corrigir a causa antes de seguir (SC-009).
 - [ ] T043 [US1] **(autor)** Instalar o mesmo pacote num Windows 10 22H2; sem esse teste, `MinVersion` passa a 10.0.22000 em `packaging/msix/AppxManifest.xml`, e `specs/014-microsoft-store/textos/pagina-da-loja.md` diz "Windows 11" ([R14](research.md#r14-versão-mínima-do-windows)).
 
 **Checkpoint**: o app se instala, funciona, atualiza e some sem deixar nada.

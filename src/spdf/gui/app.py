@@ -20,6 +20,7 @@ from types import ModuleType
 from spdf.gui import winsys
 from spdf.gui.api import GuiApi
 from spdf.gui.store import WindowPrefs, WindowStore
+from spdf.shared import places
 
 TITLE = "SearchPDF"
 INDEX = Path(__file__).with_name("web") / "index.html"
@@ -148,7 +149,9 @@ def run(store: WindowStore | None = None, *, smoke: str | None = None,
         else:  # the first page shows fast: the preview process is already open (SC-013)
             threading.Thread(target=api_box["api"]._viewer.open, daemon=True).start()
 
-    if not getattr(sys, "frozen", False):  # spdf-gui.exe already has its own identity and icon
+    # spdf-gui.exe already has its own identity and icon, and the app of the Store its package's:
+    # another one would part the window from its icon in the Start menu (014 R10).
+    if not getattr(sys, "frozen", False) and places.package_family() is None:
         winsys.set_app_id(APP_ID)
     api = GuiApi(store, on_ready=on_ready)
     api_box["api"] = api

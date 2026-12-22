@@ -18,6 +18,21 @@ def test_version_of_the_executable(run_spdf, executable_edition):
         assert r.stdout.strip() == f"spdf {__version__} (executável)"
 
 
+def test_version_of_the_app_of_the_store(run_spdf, tmp_path, monkeypatch):
+    """014 contracts/cli.md §1: the app of the Store says so in --version."""
+    from spdf.shared import current_edition
+
+    path = tmp_path / "edition.json"
+    path.write_text('{"name": "Microsoft Store", "engines": ["windows"]}', encoding="utf-8")
+    monkeypatch.setenv("SPDF_EDITION_FILE", str(path))
+    current_edition.cache_clear()
+    try:
+        r = run_spdf("--version")
+        assert r.code == 0 and r.stdout.strip() == f"spdf {__version__} (Microsoft Store)"
+    finally:
+        current_edition.cache_clear()
+
+
 def test_help_without_arguments_exits_zero(run_spdf):
     for args in (("--help",), ("-h",), ()):
         r = run_spdf(*args)

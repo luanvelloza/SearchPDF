@@ -68,7 +68,8 @@ O histórico antigo da janela também é convertido pelo terminal, sem aviso, po
 
 ## 6. Outros motores
 
-"Outros motores de OCR (ex.: rapidocr) não vêm nesta instalação: veja "Motores de OCR" no guia."
+"Outros motores de OCR (ex.: rapidocr) não vêm nesta instalação: veja "Motores de OCR" no guia de
+instalação (INSTALACAO.md)." O mesmo texto no executável e no app da Store.
 
 ## 7. `spdf ocr`
 

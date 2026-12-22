@@ -31,3 +31,8 @@ def audit_deps():
 @pytest.fixture(scope="session")
 def update_deps():
     return load_script("update_deps")
+
+
+@pytest.fixture(scope="session")
+def build_msix():
+    return load_script("build_msix")

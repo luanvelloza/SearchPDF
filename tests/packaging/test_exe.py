@@ -28,7 +28,7 @@ from tests.pdf_factory import filler, make_scanned_pdf, make_tree, maria, scanne
 pytestmark = pytest.mark.packaging
 
 ROOT = Path(__file__).resolve().parents[2]
-HINT = ('Outros motores de OCR (ex.: rapidocr) não vêm no executável: veja "Motores de OCR" no '
+HINT = ('Outros motores de OCR (ex.: rapidocr) não vêm nesta instalação: veja "Motores de OCR" no '
         "guia de instalação (INSTALACAO.md).")
 CONTENT = {"programa", "licencas", "instalar.cmd", "remover.cmd", "spdf-path.ps1", "LEIA-ME.txt",
            "LICENCAS.txt"}
@@ -212,6 +212,7 @@ def test_find_with_workers_keeps_the_input_intact(package, run_exe, tmp_path):
     assert not any(run_exe.temp.iterdir())
 
 
+@pytest.mark.usefixtures("keeps_text")  # 014: the fill only runs keeping the text read
 def test_interrupt_leaves_no_process(package, run_exe, tmp_path):
     psutil = pytest.importorskip("psutil")
     root = tmp_path / "escaneados"

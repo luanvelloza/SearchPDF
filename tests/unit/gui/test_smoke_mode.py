@@ -150,6 +150,16 @@ def test_the_taskbar_identity_is_not_python(store, monkeypatch):
     assert names == ["SearchPDF"]  # the executable already has its own
 
 
+def test_no_other_identity_inside_the_package(store, monkeypatch):
+    """The app of the Store has its package's: another would part the window from its icon in
+    the Start menu (014 R10)."""
+    names = []
+    monkeypatch.setattr(winsys, "set_app_id", names.append)
+    monkeypatch.setattr(app.places, "package_family", lambda: "SearchPDF.Teste_abc123")
+    app.run(store, webview=FakeWebview(page=False))
+    assert names == []
+
+
 def test_the_title_bar_follows_the_theme(store, monkeypatch):
     painted = []
     monkeypatch.setattr(winsys, "title_bar", lambda *args: painted.append(args))

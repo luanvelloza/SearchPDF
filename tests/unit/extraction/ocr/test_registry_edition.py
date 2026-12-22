@@ -38,3 +38,19 @@ def test_without_edition_nothing_changes(monkeypatch, tmp_path):
         load_engine("naoexiste")
     assert OTHER_ENGINES_HINT not in str(info.value)
     current_edition.cache_clear()
+
+
+def test_the_app_of_the_store_has_the_same_hint(tmp_path, monkeypatch):
+    path = tmp_path / "edition.json"
+    path.write_text(json.dumps({"name": "Microsoft Store", "engines": ["windows"]}),
+                    encoding="utf-8")
+    monkeypatch.setenv("SPDF_EDITION_FILE", str(path))
+    current_edition.cache_clear()
+    try:
+        assert installed_engine_names() == ["windows"]
+        with pytest.raises(ValueError) as info:
+            load_engine("rapidocr")
+        assert str(info.value).endswith(OTHER_ENGINES_HINT)
+        assert "executável" not in str(info.value)
+    finally:
+        current_edition.cache_clear()

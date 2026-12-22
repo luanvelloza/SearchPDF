@@ -1,0 +1,7 @@
+# The identity of SearchPDF in Partner Center (014, contracts/pacote-e-publicacao.md §2).
+# Copy the three values exactly as Partner Center shows them after the name is reserved
+# (Product identity). They are public, not secrets. Empty until then: build_msix.py --store
+# refuses an empty identity.
+name = ""
+publisher = ""
+publisher_display_name = ""

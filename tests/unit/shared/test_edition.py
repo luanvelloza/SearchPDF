@@ -60,5 +60,15 @@ def test_invalid_file_is_a_package_error(edition_file, content, problem):
 
 
 def test_other_engines_hint_text():
-    assert OTHER_ENGINES_HINT == ('Outros motores de OCR (ex.: rapidocr) não vêm no executável: '
+    assert OTHER_ENGINES_HINT == ('Outros motores de OCR (ex.: rapidocr) não vêm nesta instalação: '
                                   'veja "Motores de OCR" no guia de instalação (INSTALACAO.md).')
+
+
+def test_the_hint_does_not_name_one_form_of_installation():
+    """The same line in the executable and in the app of the Store (014 R10)."""
+    assert "executável" not in OTHER_ENGINES_HINT and "Store" not in OTHER_ENGINES_HINT
+
+
+def test_the_edition_of_the_store(edition_file):
+    edition_file('{"name": "Microsoft Store", "engines": ["windows"]}')
+    assert current_edition() == Edition(name="Microsoft Store", engines=("windows",))
