@@ -45,10 +45,10 @@ público (T066), o autor confere no próprio GitHub, que também fica visível:
 - **Actions**: os registros das execuções, se houver;
 - **Branches que só existem no GitHub**: as que a máquina não baixou.
 
-## Ponto para o autor decidir
+## Ponto decidido pelo autor
 
-- **Nome no `LICENSE`:** está com o nome completo do autor, em parte com minúsculas, e a Store mostra
-  só "Luan Velloza". Não é vazamento, é o nome do autor. Só fica estranho com o repositório aberto.
+- **Nome no `LICENSE`:** estava com o nome completo do autor, em parte com minúsculas. Decisão
+  (2026-12-22): o nome completo, com as iniciais maiúsculas.
 
 ## Proteção daqui para frente
 
