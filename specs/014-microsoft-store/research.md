@@ -195,6 +195,11 @@ menu Iniciar e metade pelo `spdf gui`, e guarda título, classe da janela e proc
 **Decisão:** `MinVersion` 10.0.19041 (Windows 10 2004), **se** o pacote passar no roteiro num Windows
 10. Sem esse teste até o envio, 10.0.22000 (Windows 11), e a página da Store diz isso.
 
+**Revisão (2026-12-24, decisão do autor):** fica 10.0.19041. O executável, que é o mesmo programa do
+pacote, funcionou num Windows 10 sem rede; o pacote da Store não foi testado nele. O risco aceito é
+o da parte que só o pacote tem: ícone, alias, pasta própria e identidade. Um defeito dela no Windows
+10 é corrigido numa versão seguinte.
+
 ## R15. Varredura antes de abrir o repositório
 
 **Decisão:** uma passada do `gitleaks` (MIT, só na máquina do autor) em todo o histórico, mais uma

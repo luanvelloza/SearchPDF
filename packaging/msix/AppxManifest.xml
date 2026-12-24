@@ -19,8 +19,8 @@
     <Logo>Assets\StoreLogo.png</Logo>
   </Properties>
 
-  <!-- MinVersion: Windows 10 2004 only if the package passes the checks on a Windows 10;
-       otherwise 10.0.22000.0, Windows 11 (research R14, task T043). -->
+  <!-- MinVersion: Windows 10 2004. Kept by the author's decision on 2026-12-24, after the
+       executable worked on Windows 10; the package itself was not tested there (research R14). -->
   <Dependencies>
     <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0"
                         MaxVersionTested="10.0.26100.0" />

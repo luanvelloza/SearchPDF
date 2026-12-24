@@ -65,9 +65,9 @@ feitos do commit `be35187`.
 
 ## Em aberto
 
-- [ ] T043 **(autor)**: instalar o pacote da Store num Windows 10 22H2. O executável já funciona no
-  Windows 10 (2026-12-24), mas o pacote não foi testado nele. Sem esse teste, `MinVersion` passa a
-  10.0.22000 e a página da Store diz "Windows 11".
+- [X] T043 **(autor)**: encerrada por decisão do autor (2026-12-24). O executável funciona no
+  Windows 10; o pacote da Store não foi testado nele, e o `MinVersion` continua 10.0.19041
+  ([R14](../research.md#r14-versão-mínima-do-windows)).
 - [ ] Quickstart, itens 2.4 e 10.4 **(autor)**. 10.2 e a conferência visual do item 6: ✅ 2026-12-24.
 - [ ] Arquivos guardados em outra conta do Windows (SC-003) e a primeira busca de uma pessoa nova
   (SC-001), pelo autor (T060). Adiados para depois do lançamento (2026-12-24).
