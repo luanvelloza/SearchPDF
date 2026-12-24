@@ -2,6 +2,7 @@
 # Copy the three values exactly as Partner Center shows them after the name is reserved
 # (Product identity). They are public, not secrets. Empty until then: build_msix.py --store
 # refuses an empty identity.
-name = ""
-publisher = ""
-publisher_display_name = ""
+# Filled on 2026-12-24 from Partner Center (Product management -> Product identity).
+name = "LuanVelloza.SearchPDF"
+publisher = "CN=5CDD19B6-D6D1-4178-AB40-6B07E6FA4880"
+publisher_display_name = "Luan Velloza"

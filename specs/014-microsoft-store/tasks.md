@@ -219,7 +219,7 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 - [X] T061 [P] [US6] `docs/PUBLICACAO.md` (FR-031): o roteiro do contrato, a justificativa do `runFullTrust`, as respostas sugeridas para a classificação etária e o que se repete nas próximas versões.
 - [ ] T062 [P] [US6] Pelo menos cinco imagens da janela em `packaging/msix/loja/`, com documentos fictícios de `scripts/make_sample.py`, e a conferência final de `specs/014-microsoft-store/textos/pagina-da-loja.md` (FR-024). **Adiada (2026-12-22):** as imagens vão junto com o vídeo, num trabalho próprio de divulgação; o envio à Store (T067) precisa de pelo menos uma.
 - [X] T063 [US6] Varredura de todo o histórico ([R15](research.md#r15-varredura-antes-de-abrir-o-repositório)), com cada achado conferido e só o resumo, sem dado pessoal, em `specs/014-microsoft-store/checklists/varredura.md`. Um achado real interrompe a publicação até o autor decidir.
-- [ ] T064 [US6] **(autor)** Criar a conta no Partner Center e reservar o nome; preencher `packaging/msix/identity.toml` com os valores dela.
+- [X] T064 [US6] **(autor)** Criar a conta no Partner Center e reservar o nome; preencher `packaging/msix/identity.toml` com os valores dela. **Feita em 2026-12-24.**
 - [ ] T065 [US6] **(autor)** Aprovar o merge na `main` e a tag `v1.0.0`; tirar antes o aviso de rascunho de `docs/privacidade.md` e pôr a data nela e na entrada 1.0.0 do `CHANGELOG.md` (FR-023).
 - [ ] T066 [US6] **(autor)** Tornar o repositório público e ligar o GitHub Pages em `docs/`; conferir a política sem estar conectado ao GitHub.
 - [ ] T067 [US6] **(autor)** Gerar `dist/SearchPDF-1.0.0-x64.msix` com `scripts/build_msix.py --store`, rodar o Windows App Certification Kit e enviar para o público privado.
