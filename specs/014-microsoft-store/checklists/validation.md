@@ -28,7 +28,7 @@ verificação com qualquer pacote instalado (`--name`).
 | Janela real com busca e revisão (T050) | Tudo o que a página pediu foi `file:`, `data:` ou `blob:`; nenhuma palavra das páginas, do termo, dos PDFs ou da pasta em `janela\` (com `webview\`), no texto guardado e na configuração |
 | Testes com o pacote instalado | 6 passaram, agora também com o resultado extraído intacto depois de desinstalar |
 | 50 aberturas com o WebView2 quieto (SC-009) | 50 de 50. Título: 0,86 s (mediana), 1,38 s (maior); fechamento até 0,89 s. Pacote removido depois, sem alias sobrando |
-| Política | Tabela em [politica.md](politica.md): 19 de 20 afirmações conferidas (o guia de instalação, na US5); falta o fato do Partner Center (T064) |
+| Política | Tabela em [politica.md](politica.md): 19 de 20 afirmações conferidas (o guia de instalação, na US5); falta o fato do Partner Center, conferido com o app enviado (T067) |
 
 ## Quickstart com a versão final (T059), 2026-12-22, versão 1.0.0
 
@@ -46,7 +46,7 @@ pastas isoladas ou na pasta do pacote de teste.
 | 7. Mesmo resultado (SC-006) | A mesma busca com OCR no app da Store, no executável e na forma uv | Relatórios e PDFs idênticos (15 linhas, 11 PDFs; código 3 pelos PDFs corrompido e com senha da amostra) |
 | 8. 50 aberturas (SC-009) | `check_installed_app.py --times 50` | 50 de 50; título em 0,85 s (mediana), 1,27 s (maior) |
 | 9. Desinstalar (SC-004) | `Remove-AppxPackage` | Pacote, pasta do pacote e alias removidos; resultados extraídos intactos; dados da outra forma iguais. Só "com dados de outra forma" (esta máquina tem); "sem" está no teste com perfil vazio |
-| 10. Privacidade (SC-008) | `test_webview2_is_quiet_in_the_built_window`, [politica.md](politica.md), `test_records.py`, `test_public_promises.py`, `test_preferences.py` | Quatro opções conferidas; 19 de 20 afirmações (falta T064); registro sem texto das páginas; nenhuma promessa além da do FR-019. **Do autor:** 10.2 (sem Wi-Fi e sem cabo) ✅ (2026-12-24); 10.4 com o navegador de verdade, depois de a política estar no ar (T066) |
+| 10. Privacidade (SC-008) | `test_webview2_is_quiet_in_the_built_window`, [politica.md](politica.md), `test_records.py`, `test_public_promises.py`, `test_preferences.py` | Quatro opções conferidas; 19 de 20 afirmações (a 17 com o app enviado, T067); registro sem texto das páginas; nenhuma promessa além da do FR-019. **Do autor:** 10.2 (sem Wi-Fi e sem cabo) ✅ (2026-12-24); 10.4 com o navegador de verdade, depois de a política estar no ar (T066) |
 
 ## Testes do autor (2026-12-24)
 

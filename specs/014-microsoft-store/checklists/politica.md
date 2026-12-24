@@ -4,6 +4,10 @@ Cada afirmação de [textos/politica-de-privacidade.md](../textos/politica-de-pr
 conferida no programa. A política só é publicada (T065) com todas as linhas conferidas na versão final,
 e esta tabela é revista a cada versão que mude o que é guardado ou enviado.
 
+**Publicada em 2026-12-24 com 19 de 20 linhas conferidas, por decisão do autor.** A 17 descreve o que a
+Microsoft faz com qualquer app da Store, e os relatórios só aparecem no Partner Center depois do envio;
+o autor confere na primeira submissão (T067).
+
 Conferido em 2026-12-22, na branch `feat/014-microsoft-store` (versão 0.11.0 em desenvolvimento). A
 conferência final é a do quickstart, item 10, com a 1.0.0 (T059).
 
@@ -42,7 +46,7 @@ conferência final é a do quickstart, item 10, com a 1.0.0 (T059).
 |---|---|---|---|
 | 15 | Windows, Store e WebView2 podem enviar dados técnicos à Microsoft | Aviso, não promessa do SearchPDF: os dados obrigatórios do WebView2 não podem ser desligados por um programa ([research R9](../research.md#r9-webview2-quieto)) | ✅ |
 | 16 | O SearchPDF desliga os envios opcionais do WebView2 que um programa pode desligar | Na janela real: verificação de endereços (SmartScreen), preenchimento automático e senhas desligados, e o processo do WebView2 com `--edge-webview-disable-crash-reporting=1`: `tests/packaging/test_exe.py::test_webview2_is_quiet_in_the_built_window`. Sem a classe derivada a opção não aparece (controle negativo, medido em 2026-12-22). Falha ao aplicar volta ao modo normal: `tests/unit/gui/test_quiet_webview.py` | ✅ |
-| 17 | A Microsoft Store mostra ao desenvolvedor estatísticas de uso e de falhas | Fato do Partner Center, conferido pelo autor ao criar a conta (T064) | ⏳ T064 |
+| 17 | A Microsoft Store mostra ao desenvolvedor estatísticas de uso e de falhas | Fato do Partner Center, conferido pelo autor no Partner Center, com o app enviado | ⏳ T067 |
 
 ## Arquivos no OneDrive
 

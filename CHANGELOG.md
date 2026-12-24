@@ -6,7 +6,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Unreleased]
 
-## [1.0.0] - (data da publicação)
+## [1.0.0] - 2026-12-24
 
 Funcionalidade 014: o **SearchPDF** vira um projeto público, para qualquer pessoa ([spec](specs/014-microsoft-store/spec.md), [ADR 0020](docs/adr/0020-pacote-e-dados-na-store.md), [ADR 0021](docs/adr/0021-protecao-dos-dados-guardados.md)). É a primeira versão pública, a mesma na Microsoft Store, no executável e na instalação pelo Python.
 
@@ -266,7 +266,8 @@ Primeira versão: funcionalidade 001, extrair páginas por termo ([spec](specs/0
   - nada é sobrescrito.
 - Verificado por teste de integridade (hash) em todos os cenários.
 
-[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/luanvelloza/SearchPDF/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.11.0...v1.0.0
 [0.11.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/luanvelloza/SearchPDF/compare/v0.8.0...v0.9.0

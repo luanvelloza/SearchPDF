@@ -1,9 +1,6 @@
 # Política de Privacidade do SearchPDF
 
-> **Rascunho: não publicar ainda.** Vale só quando o programa fizer tudo o que está escrito aqui
-> (FR-023). Este aviso sai na publicação.
-
-Versão 1.0.0 · *(data da publicação)*
+Versão 1.0.0 · 24 de dezembro de 2026
 
 **Resumo:** o SearchPDF lê seus PDFs no seu computador. Ele não envia seus documentos, suas buscas nem os resultados a ninguém. Não tem cadastro, anúncios nem rastreamento.
 
