@@ -51,8 +51,13 @@ def test_the_store_refuses_the_identity(build_msix, values, problem):
     assert len(problems) == 1 and problem in problems[0]
 
 
-def test_the_identity_file_starts_empty(build_msix):
-    assert build_msix.read_identity() == build_msix.Identity("", "", "")
+def test_the_identity_file_has_the_partner_center_identity(build_msix):
+    """Filled from Product identity after the name was reserved (014 T064)."""
+    identity = build_msix.read_identity()
+    assert identity.name.endswith(".SearchPDF")
+    assert re.fullmatch(r"CN=[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}", identity.publisher)
+    assert identity.publisher_display_name == "Luan Velloza"
+    assert build_msix.store_problems("1.0.0", identity, True, ["v1.0.0"]) == []
 
 
 def test_the_identity_is_read_as_written(build_msix, tmp_path):
