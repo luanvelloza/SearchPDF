@@ -42,17 +42,33 @@ pastas isoladas ou na pasta do pacote de teste.
 | 3. Desempenho (SC-005) | `pytest -m benchmark tests/benchmark/test_cache_protection.py` | 10 mil páginas: 0,08 s → 0,17 s (+0,09 s; limite +2 s) |
 | 4. Guardar ou não (SC-007) | `test_keep_text` (unidade, integração, tela) e à mão: `extract --ocr < NUL` e `ocr fill < NUL` | Sem terminal: não esperou, avisou, nenhum banco criado, a escolha continuou `ask`; o `fill` saiu com código 2 e a explicação |
 | 5. Dados da versão anterior | O `spdf.exe` **publicado da 0.11.0** (`dist\`) criou o banco legível com 20 páginas; depois a 1.0.0 | Aviso uma vez, com as 20 páginas; banco apagado; na segunda vez, sem aviso. Com o banco antigo aberto por outro processo: a busca funcionou, o conteúdo foi apagado e o arquivo sumiu na execução seguinte. Histórico: `test_legacy_notice.py` |
-| 6. App instalado | Pacote de teste 1.0.0.0 | `spdf 1.0.0 (Microsoft Store)`; busca com `--ocr -w 2` pelo alias; dados só em `LocalState\spdf`; `%LOCALAPPDATA%\spdf` e `%APPDATA%\spdf` iguais antes e depois (291 arquivos, só nome, tamanho e data). Atualização: `test_an_update_keeps_the_data`. Ícone e tema no menu Iniciar: conferência visual do autor |
+| 6. App instalado | Pacote de teste 1.0.0.0 | `spdf 1.0.0 (Microsoft Store)`; busca com `--ocr -w 2` pelo alias; dados só em `LocalState\spdf`; `%LOCALAPPDATA%\spdf` e `%APPDATA%\spdf` iguais antes e depois (291 arquivos, só nome, tamanho e data). Atualização: `test_an_update_keeps_the_data`. Ícone no menu Iniciar: conferido pelo autor (2026-12-24) |
 | 7. Mesmo resultado (SC-006) | A mesma busca com OCR no app da Store, no executável e na forma uv | Relatórios e PDFs idênticos (15 linhas, 11 PDFs; código 3 pelos PDFs corrompido e com senha da amostra) |
 | 8. 50 aberturas (SC-009) | `check_installed_app.py --times 50` | 50 de 50; título em 0,85 s (mediana), 1,27 s (maior) |
 | 9. Desinstalar (SC-004) | `Remove-AppxPackage` | Pacote, pasta do pacote e alias removidos; resultados extraídos intactos; dados da outra forma iguais. Só "com dados de outra forma" (esta máquina tem); "sem" está no teste com perfil vazio |
-| 10. Privacidade (SC-008) | `test_webview2_is_quiet_in_the_built_window`, [politica.md](politica.md), `test_records.py`, `test_public_promises.py`, `test_preferences.py` | Quatro opções conferidas; 19 de 20 afirmações (falta T064); registro sem texto das páginas; nenhuma promessa além da do FR-019. **Do autor:** 10.2 (sem Wi-Fi e sem cabo) e 10.4 com o navegador de verdade, depois de a política estar no ar (T066) |
+| 10. Privacidade (SC-008) | `test_webview2_is_quiet_in_the_built_window`, [politica.md](politica.md), `test_records.py`, `test_public_promises.py`, `test_preferences.py` | Quatro opções conferidas; 19 de 20 afirmações (falta T064); registro sem texto das páginas; nenhuma promessa além da do FR-019. **Do autor:** 10.2 (sem Wi-Fi e sem cabo) ✅ (2026-12-24); 10.4 com o navegador de verdade, depois de a política estar no ar (T066) |
+
+## Testes do autor (2026-12-24)
+
+Com os pacotes de teste da 1.0.0 (`spdf-1.0.0-dev-windows-x64.zip` e o pacote de teste da Store),
+feitos do commit `be35187`.
+
+| Teste | Resultado |
+|---|---|
+| Executável num PC com Windows 10 | ✅ Funciona, num computador antigo |
+| Busca com Wi-Fi e cabo desligados (10.2) | ✅ Funciona igual |
+| Ícone no menu Iniciar (item 6) | ✅ Certo |
+| Pacote da Store num Windows 10 (T043) | Não testado: no Windows 10 foi usado o executável |
+| Primeira busca de uma pessoa nova (SC-001) | Não medido. Impressão do autor: rápido no computador antigo com Windows 10. Fica para depois do lançamento |
+| Arquivos guardados em outra conta do Windows (2.4, SC-003) | Fica para depois do lançamento |
+| Links da janela no navegador (10.4) | Depois de o repositório ficar público (T066) |
 
 ## Em aberto
 
-- [ ] T043 **(autor)**: instalar o mesmo pacote num Windows 10 22H2. Sem esse teste, `MinVersion`
-  passa a 10.0.22000 e a página da Store diz "Windows 11".
-- [ ] Quickstart, itens 2.4, 10.2 e 10.4, e a conferência visual do item 6 **(autor)**.
+- [ ] T043 **(autor)**: instalar o pacote da Store num Windows 10 22H2. O executável já funciona no
+  Windows 10 (2026-12-24), mas o pacote não foi testado nele. Sem esse teste, `MinVersion` passa a
+  10.0.22000 e a página da Store diz "Windows 11".
+- [ ] Quickstart, itens 2.4 e 10.4 **(autor)**. 10.2 e a conferência visual do item 6: ✅ 2026-12-24.
 - [ ] Arquivos guardados em outra conta do Windows (SC-003) e a primeira busca de uma pessoa nova
-  (SC-001), pelo autor (T060).
+  (SC-001), pelo autor (T060). Adiados para depois do lançamento (2026-12-24).
 - [ ] Instalação pela Store num computador sem o SearchPDF (T068).

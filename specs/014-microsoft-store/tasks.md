@@ -151,7 +151,7 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 - [X] T040 [US1] `scripts/check_installed_app.py`: 50 aberturas do app instalado, 25 pelo menu Iniciar e 25 pelo `spdf gui`, com título, fechamento e diagnóstico ([R13](research.md#r13-a-janela-que-não-fechou-no-teste)). Só fecha os processos que abriu.
 - [X] T041 [US1] Testes com o pacote instalado em `tests/packaging/test_msix.py` (marcador `packaging`; pulados sem o modo de desenvolvedor): conteúdo do pacote e licenças, `spdf --version`, dados em `LocalState`, pastas das outras formas intactas, atualização que mantém os dados, desinstalação sem sobras (SC-004) e mesmo resultado do executável (SC-006). O pacote de teste é removido no fim.
 - [X] T042 [US1] Gerar o executável e o pacote, rodar T041 e T040, e registrar o resultado em `specs/014-microsoft-store/checklists/validation.md`. Se uma das 50 aberturas falhar, achar e corrigir a causa antes de seguir (SC-009).
-- [ ] T043 [US1] **(autor)** Instalar o mesmo pacote num Windows 10 22H2; sem esse teste, `MinVersion` passa a 10.0.22000 em `packaging/msix/AppxManifest.xml`, e `specs/014-microsoft-store/textos/pagina-da-loja.md` diz "Windows 11" ([R14](research.md#r14-versão-mínima-do-windows)).
+- [ ] T043 [US1] **(autor)** Instalar o mesmo pacote num Windows 10 22H2; sem esse teste, `MinVersion` passa a 10.0.22000 em `packaging/msix/AppxManifest.xml`, e `specs/014-microsoft-store/textos/pagina-da-loja.md` diz "Windows 11" ([R14](research.md#r14-versão-mínima-do-windows)). **2026-12-24:** o executável funciona no Windows 10; o pacote da Store não foi testado nele.
 
 **Checkpoint**: o app se instala, funciona, atualiza e some sem deixar nada.
 
@@ -204,7 +204,7 @@ description: "Task list for feature 014 — SearchPDF on the Microsoft Store"
 - [X] T057 Versão 1.0.0 em `src/spdf/__init__.py` e `uv.lock`, e a entrada em `CHANGELOG.md`: proteção, texto antigo apagado, escolha, Store e o compromisso de compatibilidade; corrigir a frase "nada é enviado" da 0.11.0.
 - [X] T058 `uv run python scripts/licenses.py` e `uv run python scripts/audit_deps.py`, sem pendência.
 - [X] T059 Rodar o [quickstart](quickstart.md), itens 1 a 10, com a versão final, e registrar em `specs/014-microsoft-store/checklists/validation.md`.
-- [ ] T060 **(autor)** Testar os arquivos guardados em outra conta do Windows (SC-003) e a primeira busca de uma pessoa nova em até 3 minutos (SC-001); registrar em `specs/014-microsoft-store/checklists/validation.md`.
+- [ ] T060 **(autor)** Testar os arquivos guardados em outra conta do Windows (SC-003) e a primeira busca de uma pessoa nova em até 3 minutos (SC-001); registrar em `specs/014-microsoft-store/checklists/validation.md`. **Adiada para depois do lançamento (2026-12-24).**
 
 **Checkpoint**: programa pronto; falta só publicar.
 
